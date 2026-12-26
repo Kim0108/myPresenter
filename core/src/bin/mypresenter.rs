@@ -78,6 +78,8 @@ struct Win {
     /// Goes first: nothing stays on the monitor of an output that closes.
     held: Option<core::hold::Held>,
     display: Option<renderer::Display>,
+    /// When the swapchain was last asked for.
+    opened: Instant,
     windows: display::Outputs,
 }
 
@@ -129,11 +131,28 @@ fn open_win(s: &Screen, r: &mut Renderer, open: bool) -> Option<Win> {
     let display = match unsafe { r.display(w.handle(), width, height) } {
         Ok(d) => Some(d),
         Err(e) => {
-            eprintln!("screen {}: no swapchain: {e}", s.name);
+            eprintln!("screen {}: no swapchain, trying again every {REOPEN:?}: {e}", s.name);
             None
         }
     };
-    Some(Win { held: core::hold::Held::new(w), display, windows })
+    Some(Win { held: core::hold::Held::new(w), display, opened: Instant::now(), windows })
+}
+
+/// How long an output window without a swapchain waits for its next try.
+const REOPEN: std::time::Duration = std::time::Duration::from_secs(5);
+
+impl Win {
+    /// Drops a swapchain that the system refused and tries the window again. True when it has a new one.
+    fn reopen(&mut self, r: &Renderer) -> bool {
+        if self.display.as_ref().is_some_and(|d| d.refused) { self.display = None; }
+        if self.display.is_some() || self.opened.elapsed() < REOPEN { return false; }
+        self.opened = Instant::now();
+        let Some((w, (width, height))) = self.windows.windows.first().and_then(Option::as_ref)
+            .and_then(|w| Some((w, w.size()?))) else { return false };
+        // SAFETY: Win drops the swapchain before the window it presents to.
+        self.display = unsafe { r.display(w.handle(), width, height) }.ok();
+        self.display.is_some()
+    }
 }
 
 /// The render target, NDI sender and window of one screen; None for a screen not drawn here. The
@@ -2930,11 +2949,12 @@ fn run() {
         let settled = !late_media && cue.show.transition_progress(t) >= 1.0;
         for target in &mut targets {
             let Some(win) = &mut target.win else { continue };
+            let reopened = win.reopen(&r);
             let (Some(Some(w)), Some(d)) = (win.windows.windows.first(), win.display.as_mut())
             else {
                 continue;
             };
-            let resized = w.take_changed();
+            let resized = w.take_changed() || reopened;
             let behind = target.screen.key.map_or([0; 3], engine::model::KeyColor::rgb);
             let mut presented = false;
             if resized {

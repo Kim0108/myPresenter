@@ -20,6 +20,8 @@ pub struct Display {
     bind: Option<(wgpu::Texture, wgpu::BindGroup)>,
     /// Frames not shown because the swapchain had no image ready (timeout, occluded, lost).
     pub skipped: u64,
+    /// The system refused the window its swapchain. This Display shows nothing any more: make another.
+    pub refused: bool,
 }
 
 impl Display {
@@ -60,7 +62,7 @@ impl Renderer {
         if view_format != config.format {
             config.view_formats = vec![view_format];
         }
-        surface.configure(&self.device, &config);
+        self.configure(&surface, &config)?;
 
         let layout = self
             .device
@@ -131,7 +133,22 @@ impl Renderer {
             pipeline,
             bind: None,
             skipped: 0,
+            refused: false,
         })
+    }
+
+    /// Sets up a swapchain. The error is this window's alone: outside the scope wgpu ends the program with it.
+    fn configure(&self, surface: &wgpu::Surface, config: &wgpu::SurfaceConfiguration) -> Result<(), String> {
+        let scope = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
+        surface.configure(&self.device, config);
+        pollster::block_on(scope.pop()).map_or(Ok(()), |e| Err(e.to_string()))
+    }
+
+    fn again(&self, d: &mut Display) {
+        if let Err(e) = self.configure(&d.surface, &d.config) {
+            eprintln!("an output window lost its swapchain: {e}");
+            d.refused = true;
+        }
     }
 
     unsafe fn surface(&self, window: WindowHandle) -> Result<wgpu::Surface<'static>, String> {
@@ -152,32 +169,33 @@ impl Renderer {
         if (d.config.width, d.config.height) != (width, height) && width > 0 && height > 0 {
             d.config.width = width;
             d.config.height = height;
-            d.surface.configure(&self.device, &d.config);
+            self.again(d);
         }
     }
 
     /// Shows `out` on the display, scaled to its size, with `behind` (sRGB) where it is transparent.
     /// Skips the frame when no image is ready.
     pub fn present(&self, d: &mut Display, out: &Output, behind: [u8; 3]) -> bool {
+        if d.refused { return false; }
         let frame = match d.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(f) => f,
             wgpu::CurrentSurfaceTexture::Suboptimal(f) => {
                 // wgpu cannot reconfigure with a live SurfaceTexture.
                 drop(f);
-                d.surface.configure(&self.device, &d.config);
+                self.again(d);
                 d.skipped += 1;
                 return false;
             }
             wgpu::CurrentSurfaceTexture::Outdated => {
-                d.surface.configure(&self.device, &d.config);
+                self.again(d);
                 d.skipped += 1;
                 return false;
             }
             wgpu::CurrentSurfaceTexture::Lost => {
                 // SAFETY: same window as when the Display was made, still alive per display()'s contract.
                 if let Ok(s) = unsafe { self.surface(d.window) } {
-                    s.configure(&self.device, &d.config);
                     d.surface = s;
+                    self.again(d);
                 }
                 d.skipped += 1;
                 return false;
