@@ -313,7 +313,8 @@ Future<void> _background(WidgetTester tester, _Recorder core) async {
   await tester.enterText(find.descendant(of: find.byType(BackgroundMaker), matching: find.byType(EditableText)).first, 'Ibadah Pemuda');
   await tap(button('Save'));
   final made = edits().single;
-  expect((made.id, made.name, made.delete), ('', 'Ibadah Pemuda', false));
+  expect(made.id, matches(RegExp(r'^[0-9a-f-]{36}$')), reason: 'a second try saves the same background');
+  expect((made.name, made.delete), ('Ibadah Pemuda', false));
   final art = (jsonDecode(made.recipe) as Map)['art'] as Map;
   expect((art['style'], art['symbol'], art['palette']), ('balik', 'mahkota', 'fajar'));
   expect((jsonDecode(made.recipe) as Map)['filters'], hasLength(1));

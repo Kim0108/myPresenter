@@ -2037,6 +2037,8 @@ The footer says **Core not answering**. The monitor shows **Last known cue**. Th
 3. If the message stays, tell the worship lead or the person who prepared this computer.
 4. When the connection returns, check **Live** before you try the same command again.
 
+If the core does not start again, myPresenter looks for a newer version. A window then shows the next step. It offers the new version, the download page or the log file. Your library and settings stay. The window closes when the core answers again.
+
 ## The core is slow
 
 **Waiting for the core…** shows with an amber triangle. Your keys still work. They go in order when the core answers.
@@ -4815,6 +4817,8 @@ Pesan **Core tidak menjawab** muncul di bagian bawah jendela. Monitor menampilka
 2. Tunggu sampai koneksi pulih.
 3. Jika pesan tetap muncul, beri tahu worship lead atau orang yang menyiapkan komputer ini.
 4. Setelah tersambung lagi, periksa **Live** sebelum mengulangi perintah.
+
+Jika core tidak kembali, myPresenter mencari versi yang lebih baru. Setelah itu sebuah jendela menunjukkan langkah berikutnya. Jendela itu menawarkan versi baru, halaman unduhan, atau file log. Pustaka dan pengaturan Anda tetap ada. Jendela itu tertutup saat core menjawab lagi.
 
 ## Core lambat
 
