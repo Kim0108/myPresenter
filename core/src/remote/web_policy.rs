@@ -71,8 +71,8 @@ impl Paths {
                 for slide in p.groups.iter().flat_map(|group| &group.slides) {
                     let element = match slide.elements.as_slice() {
                         [one] => one,
-                        [image, movie] if p.deck.as_ref().is_some_and(|d| d.pictures() == pb::DeckPictures::Canva)
-                            && matches!(movie.kind, Some(pb::element::Kind::Video(_))) => image,
+                        [image, movies @ ..] if p.deck.as_ref().is_some_and(|d| d.pictures() == pb::DeckPictures::Canva)
+                            && movies.iter().all(|m| matches!(m.kind, Some(pb::element::Kind::Video(_)))) => image,
                         _ => continue,
                     };
                     let Some(pb::element::Kind::Image(image)) = &element.kind else { continue };

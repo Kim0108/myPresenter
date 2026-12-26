@@ -7,7 +7,7 @@ use std::{fs, io::{self, BufRead, Read, Write}};
 use url::Url;
 
 const INVALID: &str = "Canva: transfer";
-const LIMIT: u64 = 1536 * 1024 * 1024;
+const LIMIT: u64 = 3 * 1024 * 1024 * 1024;
 
 #[derive(Deserialize, Serialize)]
 struct Manifest {
@@ -20,6 +20,26 @@ struct Manifest {
     review: Vec<u32>,
     // Viewer label, JPEG bytes, small preview bytes, optional MOV bytes.
     slides: Vec<(String, u64, u64, u64)>,
+    /// Videos and sounds that play from their own file, after the files of the slides.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    media: Vec<Media>,
+}
+
+#[derive(Deserialize, Serialize)]
+struct Media {
+    file: String,
+    bytes: u64,
+    /// Left, top, width and height on the slide. A sound has no place.
+    place: Option<[f32; 4]>,
+    /// The slides that show it, from 1.
+    slides: Vec<usize>,
+}
+
+/// `3-1.mp4`: the first video of page 3. Nothing else may name a file in a package.
+fn media_name(name: &str) -> bool {
+    let number = |s: &str| (1..=3).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit());
+    name.split_once('.').is_some_and(|(stem, ext)| google::FILES.contains(&ext)
+        && stem.split_once('-').is_some_and(|(page, i)| number(page) && number(i)))
 }
 
 pub(super) use api::rundown::prepared_canva as prepared;
@@ -35,7 +55,7 @@ pub fn prepare_package(link: &str, id: &str, root: &Path, rate: FrameRate, repor
     let mut manifest = Manifest {
         id: id.into(), url: url.to_string(), version: canva_sync::saved_version(root, id),
         frame_rate: Some(rate.to_string()),
-        name: doc.name.clone(), review: doc.deck.as_ref().unwrap().review_pages.clone(), slides: vec![],
+        name: doc.name.clone(), review: doc.deck.as_ref().unwrap().review_pages.clone(), slides: vec![], media: vec![],
     };
     let mut files = vec![];
     for (index, slide) in doc.groups[0].slides.iter().enumerate() {
@@ -47,7 +67,20 @@ pub fn prepare_package(link: &str, id: &str, root: &Path, rate: FrameRate, repor
             Ok(bytes)
         };
         manifest.slides.push((slide.label.clone(), size("jpg")?, size("thumb.jpg")?,
-            if slide.elements.len() == 2 { size("mov")? } else { 0 }));
+            if canva::clip(slide) { size("mov")? } else { 0 }));
+    }
+    for (slide, number) in doc.groups[0].slides.iter().zip(1..) {
+        let videos = slide.elements[canva::media_from(slide)..].iter().filter_map(|e| match e {
+            Element::Video { path, rect, .. } => Some((path, Some(*rect))),
+            _ => None,
+        });
+        for (path, place) in videos.chain(slide.pptx_audio.iter().map(|path| (path, None))) {
+            let file = Path::new(path).file_name().and_then(|n| n.to_str()).filter(|n| media_name(n)).ok_or(INVALID)?;
+            if let Some(known) = manifest.media.iter_mut().find(|m| m.file == file) { known.slides.push(number); continue; }
+            let bytes = Path::new(path).metadata().map_err(|_| INVALID)?.len();
+            manifest.media.push(Media { file: file.into(), bytes, place, slides: vec![number] });
+            files.push(path.into());
+        }
     }
     let write = || -> io::Result<()> {
         let mut file = fs::File::create_new(root.join("ready"))?;
@@ -87,13 +120,15 @@ fn receive(mut input: impl Read, size: u64, digest: &str, expected: &Target<'_>,
     let mut header = vec![];
     // Only the prefix is buffered. Keep the body in the same reader.
     let mut stream = io::BufReader::new(&mut input);
-    stream.by_ref().take(32 * 1024).read_until(b'\n', &mut header)?;
+    stream.by_ref().take(128 * 1024).read_until(b'\n', &mut header)?;
     if !header.ends_with(b"\n") { return Err(bad()); }
     let data: Manifest = serde_json::from_slice(&header)?;
     let url = canva::parse(&data.url).map_err(|_| bad())?;
-    if url.host_str() != Some("www.canva.com") || !prepared(&data.id) || data.name.is_empty()
-        || data.name.chars().count() > 160 || !(1..=250).contains(&data.slides.len())
-        || data.review.iter().any(|&i| i == 0 || i as usize > data.slides.len()) { return Err(bad()); }
+    if canva::Site::of(&url).is_none() || !prepared(&data.id) || data.name.is_empty()
+        || data.name.chars().count() > 160 || !(1..=canva::MAX_STEPS).contains(&data.slides.len())
+        || data.review.iter().any(|&i| i == 0 || i as usize > data.slides.len())
+        || data.media.iter().any(|m| !media_name(&m.file) || m.bytes == 0 || m.place.is_some_and(|p| p.iter().any(|n| !n.is_finite()))
+            || m.slides.is_empty() || m.slides.iter().any(|&i| i == 0 || i > data.slides.len())) { return Err(bad()); }
     // Older workers requested all frames with no booth-specific ceiling.
     let recorded = data.frame_rate.as_deref().unwrap_or("60").parse::<FrameRate>().map_err(|_| bad())?;
     let id = match expected {
@@ -120,38 +155,48 @@ fn receive(mut input: impl Read, size: u64, digest: &str, expected: &Target<'_>,
         let total = data.slides.last().and_then(|s| s.0.split('.').next()?.parse::<u64>().ok()).ok_or_else(bad)?;
         if !(1..=150).contains(&total) { return Err(bad()); }
         let mut percent = 0;
+        let mut save = |path: &Path, length: u64| -> io::Result<()> {
+            if length > size.saturating_sub(bytes) { return Err(bad()); }
+            let mut file = fs::File::create_new(path)?;
+            let mut left = length;
+            while left > 0 {
+                let n = buffer.len().min(left as usize);
+                stream.read_exact(&mut buffer[..n])?;
+                hash.update(&buffer[..n]);
+                file.write_all(&buffer[..n])?;
+                bytes += n as u64;
+                left -= n as u64;
+                let done = ((bytes*100/size) as u32).min(99);
+                if done != percent {
+                    if !permitted() { return Err(bad()); }
+                    percent = done;
+                    if matches!(expected, Target::Plan(_)) { progress.transfer(done); }
+                }
+            }
+            Ok(())
+        };
         for (index, (label, still, thumb, mov)) in data.slides.into_iter().enumerate() {
             if label == (page+1).to_string() {
                 page += 1;
                 step = 0;
-            } else if page > 0 && step < 32 && label == format!("{page}.{}", step+1) {
+            } else if page > 0 && step < canva::MAX_BUILDS && label == format!("{page}.{}", step+1) {
                 step += 1;
             } else { return Err(bad()); }
             if still == 0 || thumb == 0 || still > 32 << 20 || thumb > 2 << 20 { return Err(bad()); }
             let path = out.join(format!("{:03}.jpg", index+1));
             for (ext, length) in [("jpg", still), ("thumb.jpg", thumb), ("mov", mov)] {
                 if length == 0 { continue; }
-                if length > size.saturating_sub(bytes) { return Err(bad()); }
-                let mut file = fs::File::create_new(path.with_extension(ext))?;
-                let mut left = length;
-                while left > 0 {
-                    let n = buffer.len().min(left as usize);
-                    stream.read_exact(&mut buffer[..n])?;
-                    hash.update(&buffer[..n]);
-                    file.write_all(&buffer[..n])?;
-                    bytes += n as u64;
-                    left -= n as u64;
-                    let done = ((bytes*100/size) as u32).min(99);
-                    if done != percent {
-                        if !permitted() { return Err(bad()); }
-                        percent = done;
-                        if matches!(expected, Target::Plan(_)) { progress.transfer(done); }
-                    }
-                }
+                save(&path.with_extension(ext), length)?;
             }
             if image::image_dimensions(&path).ok() != Some((WIDTH, 1080)) { return Err(bad()); }
             slides.push(canva::public_slide(&id, index+1, label, &path, mov > 0));
             if matches!(expected, Target::Link(..)) { progress.saved(page, total, slides.len()); }
+        }
+        if !data.media.is_empty() { fs::create_dir(out.join("media"))?; }
+        for media in data.media {
+            let path = out.join("media").join(&media.file);
+            save(&path, media.bytes)?;
+            for i in media.slides { canva::add_media(&mut slides[i - 1], media.place, path.to_string_lossy().into_owned()); }
         }
         if bytes != size || format!("{:x}", hash.finalize()) != digest || !permitted() { return Err(bad()); }
         canva_sync::save_source(&out, &url, &id, data.version, recorded)?;
@@ -210,12 +255,15 @@ mod tests {
         let manifest = Manifest {
             id: id.into(), url: url.to_string(), version: Some(7), frame_rate: Some("30".into()), name: "Service".into(),
             review: vec![], slides: vec![("1".into(), jpeg.len() as u64, jpeg.len() as u64, 4)],
+            media: vec![Media { file: "1-1.mp4".into(), bytes: 5, place: Some([10., 20., 300., 200.]), slides: vec![1] },
+                Media { file: "1-2.mka".into(), bytes: 5, place: None, slides: vec![1] }],
         };
         let mut bytes = serde_json::to_vec(&manifest).unwrap();
         bytes.push(b'\n');
         bytes.extend(&jpeg);
         bytes.extend(&jpeg);
         bytes.extend(b"clip");
+        bytes.extend(b"videosound");
         let digest = format!("{:x}", Sha256::digest(&bytes));
         let get = |input: &[u8], target: Target<'_>, allowed| {
             receive(input, bytes.len() as u64, &digest, &target, &dir, &canva::Progress::default(), || allowed)
@@ -223,6 +271,7 @@ mod tests {
         let mut corrupted = bytes.clone();
         *corrupted.last_mut().unwrap() ^= 1;
         assert!(!prepared(&format!("{id}/..")));
+        assert!(media_name("12-3.mp4") && !["../1-1.mp4", "1-1.jpg", "1-1.mp4/x", "1.mp4", "a-1.mp4"].iter().any(|n| media_name(n)));
         assert!(get(&bytes, Target::Plan("other"), true).is_err());
         assert!(get(&bytes, Target::Link(&url, 8, FrameRate::Fps30), true).is_err());
         assert!(get(&bytes, Target::Link(&url, 7, FrameRate::Fps60), true).is_err());
@@ -239,6 +288,10 @@ mod tests {
             let Element::Video { path, .. } = &doc.groups[0].slides[0].elements[1] else { panic!("missing clip") };
             assert_eq!(Path::new(path), saved.join("001.mov"));
             assert_eq!(fs::read(path).unwrap(), b"clip");
+            // The video and the sound play from their own files.
+            let slide = &doc.groups[0].slides[0];
+            assert!(matches!(&slide.elements[2..], [Element::Video { path, rect: [10., 20., 300., 200.], .. }] if fs::read(path).unwrap() == b"video"));
+            assert!(canva::clip(slide) && slide.pptx_audio.iter().all(|path| fs::read(path).unwrap() == b"sound") && slide.pptx_audio.len() == 1);
         }
         fs::remove_dir_all(dir).unwrap();
     }

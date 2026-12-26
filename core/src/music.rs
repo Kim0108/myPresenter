@@ -338,6 +338,24 @@ fn download(dir: &Path, id: &str) -> Result<PathBuf, String> {
     Ok(file)
 }
 
+/// A YouTube video for a slide, as a file with the picture and one with the sound, or one with both.
+/// H.264 up to 1080 lines plays on every computer. Other formats only when there is no H.264.
+pub(crate) fn video(dir: &Path, id: &str, sound: bool) -> Result<(PathBuf, Option<PathBuf>), String> {
+    let url = format!("https://www.youtube.com/watch?v={id}");
+    let get = |name: &str, format: &str| -> Result<PathBuf, String> {
+        let file = dir.join(name);
+        run_with(true, &["-f", format, "--no-playlist", "--no-mtime", "--no-part", "--max-filesize", "2G", "--concurrent-fragments", "4",
+            "--retries", "10", "--fragment-retries", "10", "-o", file.to_str().ok_or("video folder path")?], &url)?;
+        if file.is_file() { Ok(file) } else { Err("yt-dlp saved no file".into()) }
+    };
+    std::thread::scope(|scope| {
+        let voice = sound.then(|| scope.spawn(|| get("sound", "ba[ext=m4a]/ba/b")));
+        let picture = get("picture", "bv[vcodec^=avc1][height<=1080]/bv[height<=1080]/b[height<=1080]/b")?;
+        // A video without a sound track still plays.
+        Ok((picture, voice.and_then(|v| v.join().ok()?.ok())))
+    })
+}
+
 fn check(file: &Path, seconds: Option<f64>) -> Result<(), String> {
     let source = audio::Source::open(file, 30., false).map_err(|e| format!("the downloaded song does not play: {e}"))?;
     match (source.duration, seconds) {
@@ -412,6 +430,12 @@ fn update() -> bool {
 /// JavaScript (some formats need it; it is slower), and again after an update of yt-dlp. A refusal by
 /// YouTube that comes and goes is retried on the way.
 fn run(args: &[&str], url: &str) -> Result<String, String> {
+    run_with(false, args, url)
+}
+
+/// YouTube sends a video about five times faster to a client that runs its script (measured on
+/// 26 December 2026), so a large file starts with QuickJS.
+fn run_with(script: bool, args: &[&str], url: &str) -> Result<String, String> {
     let attempt = |js: bool| {
         let mut c = command(&program());
         c.args(["--ignore-config", "--no-warnings", "--no-progress", "--socket-timeout", "15"]);
@@ -425,7 +449,7 @@ fn run(args: &[&str], url: &str) -> Result<String, String> {
         }
         String::from_utf8(out.stdout).map_err(|e| e.to_string())
     };
-    attempt(false)
+    attempt(script)
         .or_else(|err| {
             eprintln!("yt-dlp failed, trying again with QuickJS: {url}: {err}");
             attempt(true)

@@ -26,7 +26,7 @@ impl Source {
     fn needs_upgrade(&self, doc: &Presentation, rate: FrameRate) -> bool {
         // Legacy captures requested every frame, including at 60 Hz.
         self.frame_rate.parse::<FrameRate>().is_ok_and(|r| r.fps().round() < rate.fps().round())
-            && doc.groups.iter().flat_map(|g| &g.slides).any(|s| matches!(s.elements.get(1), Some(Element::Video { .. })))
+            && doc.groups.iter().flat_map(|g| &g.slides).any(|s| canva::clip(s))
     }
 }
 
@@ -76,18 +76,35 @@ pub(super) fn marker(url: &Url) -> Option<String> {
 }
 
 fn version(html: &str, url: &Url) -> Option<u64> {
+    if canva::Site::of(url) == Some(canva::Site::Google) {
+        let (_, tail) = html.split_once("viewerData = {")?;
+        // The title comes first and can hold any word. The number is the last one before the slides.
+        let (_, number) = tail.split_once("docData:")?.0.rsplit_once("revision:")?;
+        return Some(number.split(',').next()?.trim().parse::<f64>().ok()? as u64);
+    }
     let (_, tail) = html.split_once(&marker(url)?)?;
     let (number, _) = tail.split_once(',')?;
     number.parse().ok()
 }
 
-pub(super) fn probe(url: &Url) -> Result<Option<u64>, &'static str> {
-    let mut reply = super::import_agent().get(url.as_str())
-        .config().timeout_global(Some(Duration::from_secs(10))).build()
+pub(super) fn open(url: &Url) -> Result<ureq::http::Response<ureq::Body>, &'static str> {
+    super::import_agent().get(url.as_str())
+        .config().timeout_global(Some(Duration::from_secs(10))).http_status_as_error(false).build()
         .header("Accept", "text/html").header("Cache-Control", "no-cache")
-        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36").call().map_err(|_| canva::VIEWER)?;
+        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36").call().map_err(|_| canva::VIEWER)
+}
+
+pub(super) fn probe(url: &Url) -> Result<Option<u64>, &'static str> {
+    let mut reply = open(url)?;
     if !reply.status().is_success() {
         return Err(canva::VIEWER);
+    }
+    if canva::Site::of(url) == Some(canva::Site::Google) {
+        // The page of a deck holds all its slides, up to tens of MB. The number stands in the first part.
+        let mut head = vec![];
+        std::io::Read::read_to_end(&mut std::io::Read::take(reply.body_mut().as_reader(), 512 * 1024), &mut head)
+            .map_err(|_| canva::VIEWER)?;
+        return version(&String::from_utf8_lossy(&head), url).map(Some).ok_or(canva::VIEWER);
     }
     let html = reply
         .body_mut()
@@ -129,7 +146,7 @@ fn eligible(p: &Presentation) -> bool {
 pub(super) fn register_link(access: &crate::remote::Access, folder: &Path, id: &str) {
     if let Ok(saved) = source(folder, id)
         && let Ok(url) = canva::parse(&saved.url)
-        && url.host_str() == Some("www.canva.com")
+        && canva::Site::of(&url).is_some()
     {
         access.register_canva(id, &url);
     }
@@ -159,11 +176,9 @@ pub(super) fn already_saved(docs: &api::Library, dir: &Path, link: &mut PublicLi
             let regular = |file: &Path| file.symlink_metadata().is_ok_and(|m| m.is_file() && m.len() > 0);
             matches!(step.elements.first(), Some(Element::Image { path, .. }) if Path::new(path) == image)
                 && regular(&image) && image::image_dimensions(&image).ok() == Some((WIDTH, 1080))
-                && match &step.elements[1..] {
-                    [] => true,
-                    [Element::Video { path, .. }] => Path::new(path) == clip && regular(&clip),
-                    _ => false,
-                }
+                && step.elements[1..].iter().all(|e| matches!(e, Element::Video { path, .. }
+                    if (Path::new(path) == clip || Path::new(path).parent() == Some(&base.join("media"))) && regular(Path::new(path))))
+                && step.pptx_audio.iter().all(|path| regular(Path::new(path)))
         }) {
             return Some(unchanged(doc, entry.revision));
         }
@@ -185,7 +200,7 @@ fn refresh(
     let current = folder(dir, before).ok_or(NO_LINK)?;
     let old = source(current, &before.id)?;
     let url = canva::parse(&old.url)?;
-    if url.host_str() != Some("www.canva.com") {
+    if canva::Site::of(&url).is_none() {
         return Err(NO_LINK.into());
     }
     if let Some(access) = access {
@@ -201,7 +216,9 @@ fn refresh(
     // Allow a manual retry to repair a legacy capture warning even when
     // the speaker has not changed the Canva design. Never loop on auto-sync.
     let upgrade = old.needs_upgrade(before, rate);
-    let repair = upgrade || manual && before.deck.as_ref().is_some_and(|d| !d.review_pages.is_empty());
+    // A PowerPoint file in Google Drive keeps the number 1 when it changes. Read it again on request.
+    let unnumbered = hint == Some(1) && canva::Site::of(&url) == Some(canva::Site::Google);
+    let repair = upgrade || manual && (unnumbered || before.deck.as_ref().is_some_and(|d| !d.review_pages.is_empty()));
     if let (Some(latest), Some(previous)) = (hint, old.version) {
         if latest < previous {
             return Err(canva::VIEWER.into());
@@ -261,7 +278,18 @@ fn keeps_motion(before: &Presentation, after: &Presentation) -> bool {
 fn identical(before: &Presentation, after: &Presentation, current: &Path, out: &Path) -> bool {
     let a = &before.groups[0].slides;
     let b = &after.groups[0].slides;
-    before.deck == after.deck
+    // The videos and sounds of Google Slides: name and size, and where each one stands on its slide.
+    let media = |folder: &Path| {
+        let mut files: Vec<_> = std::fs::read_dir(folder.join("media")).into_iter().flatten().flatten()
+            .map(|f| (f.file_name(), f.metadata().map(|m| m.len()).unwrap_or_default())).collect();
+        files.sort();
+        files
+    };
+    let places = |slides: &[Slide]| slides.iter().map(|s| (s.pptx_audio.len(), s.elements.iter().filter_map(|e| match e {
+        Element::Video { rect, .. } => Some(*rect),
+        _ => None,
+    }).collect::<Vec<_>>())).collect::<Vec<_>>();
+    before.deck == after.deck && media(current) == media(out) && places(a) == places(b)
         && a.len() == b.len()
         && a.iter().zip(b).enumerate().all(|(i, (old, new))| {
             if old.label != new.label || old.elements.len() != new.elements.len() {
@@ -416,7 +444,7 @@ impl CanvaSync {
         }
         let folder = folder(dir, doc)?.to_owned();
         let slides = &doc.groups[0].slides;
-        if !(1..=250).contains(&slides.len()) {
+        if !(1..=canva::MAX_STEPS).contains(&slides.len()) {
             return None;
         }
         let mut labels = Vec::with_capacity(slides.len());

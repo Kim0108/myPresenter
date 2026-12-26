@@ -3184,7 +3184,21 @@ fn layer_key(mut id: u64, elements: &[Element]) -> u64 {
 /// A card can be trimmed after its first frame was preloaded. Address the
 /// decoder and its audio by source range, so the next take uses the new edit.
 fn slide_video_key(slide: &Slide, path: &str, looping: bool) -> String {
-    video_key(&slide.id, slide.playback.unwrap_or_default(), path, looping)
+    video_key(media_owner(slide, path), slide.playback.unwrap_or_default(), path, looping)
+}
+
+/// A video or sound of Google Slides belongs to its deck. The next click on the page shows a new
+/// slide with the same file, and it plays on.
+fn media_owner<'s>(slide: &'s Slide, path: &str) -> &'s str {
+    if crate::import::canva::plays_on(slide, path) {
+        slide.id.rsplit_once("-s").map_or(&slide.id, |(deck, _)| deck)
+    } else { &slide.id }
+}
+
+/// `path` started on the slide before this one, and goes on.
+fn continues(before: Option<&Slide>, slide: &Slide, path: &str) -> bool {
+    before.is_some_and(|b| b.id != slide.id && media_owner(b, path) == media_owner(slide, path)
+        && b.elements.iter().any(|e| matches!(e, ModelElement::Video { path: p, .. } if p == path)))
 }
 
 fn video_key(id: &str, p: model::MediaPlayback, path: &str, looping: bool) -> String {
@@ -3432,7 +3446,9 @@ impl Cache {
                     || show.lib.screens.iter().any(|s| !s.stage && show.screen_background(s).0 == Some(path));
             }
             [show.on_air(), next].into_iter().flatten().any(|slide| key.strip_prefix("slide:")
-                .and_then(|s| s.strip_prefix(&slide.id)).is_some_and(|s| s.starts_with(':')))
+                .and_then(|s| s.strip_prefix(&slide.id)).is_some_and(|s| s.starts_with(':'))
+                || slide.elements.iter().any(|e| matches!(e, ModelElement::Video { path, looping, .. }
+                    if slide_video_key(slide, path, *looping) == key)))
         });
         self.made.retain(|path, (id, _, asked)| {
             let kept = now - *asked < 5. || keep(&format!("bg:{path}"));
@@ -3492,15 +3508,13 @@ impl Cache {
             }
         }
         let Some(slide) = show.on_air() else { return wants };
-        if !crate::import::canva::plays_after(slide, show.previous_slide().map(|(s, _)| s)) {
-            return wants;
-        }
+        let clip = crate::import::canva::plays_after(slide, show.previous_slide().map(|(s, _)| s));
         let playback = slide.playback.unwrap_or_default();
         if playback.volume_percent == Some(0) { return wants; }
-        if crate::import::pptx_page(slide).is_some() {
+        if crate::import::page_number(slide).is_some() {
             for path in &slide.pptx_audio {
                 wants.push(crate::sound::Want {
-                    key: format!("pptx:{}:{path}", slide.id),
+                    key: format!("pptx:{}:{path}", media_owner(slide, path)),
                     playlist: None,
                     path: path.clone(),
                     looping: false,
@@ -3510,7 +3524,7 @@ impl Cache {
             }
         }
         for e in &slide.elements {
-            if let ModelElement::Video { path, looping, .. } = e {
+            if let ModelElement::Video { path, looping, .. } = e && (clip || crate::import::canva::plays_on(slide, path)) {
                 let key = slide_video_key(slide, path, *looping);
                 if let Some(id) = self.videos.id(&key) {
                     wants.push(crate::sound::Want {
@@ -3623,13 +3637,14 @@ impl Cache {
         let live = Some((slide.id.clone(), show.live_since()));
         let again = self.live != live;
         self.live = live;
+        let before = show.previous_slide().map(|(s, _)| s);
         slide
             .elements
             .iter()
             .filter_map(|e| match e {
                 ModelElement::Video { path, looping, .. } => {
                     let key = slide_video_key(slide, path, *looping);
-                    if again && (!looping || slide.playback.is_some()) {
+                    if again && (!looping || slide.playback.is_some()) && !continues(before, slide, path) {
                         self.videos.restart_if_shown(&key, f64::INFINITY, r);
                     }
                     if *looping { return None; }
@@ -3746,6 +3761,7 @@ impl Cache {
     fn slide_videos(
         &mut self,
         slide: &Slide,
+        elements: &[ModelElement],
         screen: &Screen,
         fps: f64,
         r: &Renderer,
@@ -3755,7 +3771,7 @@ impl Cache {
             screen.height as f32 / slide.size[1].max(1.0),
         );
         let (mut out, mut ready) = (Vec::new(), true);
-        for e in &slide.elements {
+        for e in elements {
             if let ModelElement::Video {
                 rect,
                 path,
@@ -3959,8 +3975,9 @@ impl Cache {
             let _ = self.pptx_layers(s, screen);
         }
         // A text template must not blank a poster or a standalone video.
+        let (recorded, media) = s.elements.split_at(crate::import::canva::media_from(s));
         let (mut videos, mut open) = if motion_at.is_some() && (template.is_none() || picture) {
-            self.slide_videos(s, screen, fps, r)
+            self.slide_videos(s, recorded, screen, fps, r)
         } else {
             (Vec::new(), true)
         };
@@ -4006,6 +4023,23 @@ impl Cache {
                 converted.id = key((converted.id, "animated"));
                 complete = true;
             }
+        }
+        if !media.is_empty() && (template.is_none() || picture) {
+            let (media, ready) = self.slide_videos(s, media, screen, fps, r);
+            let motion = !videos.is_empty();
+            // Only the frame that goes live waits for the video. After a recording the slide stands already.
+            if motion_at.is_some_and(|at| !at.is_finite()) || recorded.len() == 1 { open &= ready; }
+            if !motion {
+                // Videos lie behind the layer of the slide. Move its picture behind them.
+                videos.extend(converted.elements.drain(..).filter_map(|e| match e {
+                    Element::Image { media, rect } => Some((media, rect, 1.)),
+                    Element::Watermark { media, rect, opacity } => Some((media, rect, opacity)),
+                    _ => None,
+                }));
+                converted.id = key((converted.id, "animated"));
+            }
+            // A video that plays stays in front of the recording of the next click. A new one waits for its end.
+            videos.extend(media.into_iter().filter(|m| if motion { r.video_shown(m.0) } else { r.video_ready(m.0) }));
         }
         let design = look.and_then(|l| l.screens.iter().find(|row| row.screen_id == screen.id))
             .and_then(|row| row.design.as_ref());
@@ -4059,7 +4093,7 @@ impl Cache {
             if show.on_air().is_none_or(|current| current.id != next.id) {
                 let held = show.still_shown().and_then(|s| s.audience_view().0).is_some_and(|(s, _)| s.id == next.id);
                 for e in &next.elements {
-                    if let ModelElement::Video { path, looping, .. } = e {
+                    if let ModelElement::Video { path, looping, .. } = e && !continues(show.on_air(), next, path) {
                         done &= !held && self.videos.restart_if_shown(&slide_video_key(next, path, *looping), now, r);
                     }
                 }
@@ -4443,7 +4477,7 @@ fn slide_frame(
     let quiet = !on_air.is_some_and(|s| has_picture(s.0)) && !template.is_some_and(|t| has_picture(t.slide));
     let (transition, progress) = if let Some(timed) = timed {
         timed
-    } else if same_page || on_air.is_some_and(|(s, _)| s.elements.len() == 2 && crate::import::canva::page_number(s).is_some()) {
+    } else if same_page || on_air.is_some_and(|(s, _)| s.elements.len() > 1 && crate::import::canva::page_number(s).is_some()) {
         (Transition::Cut, 1.0)
     } else {
         let text = on_air.is_some_and(|(s, _)| s.elements.iter().any(|e| matches!(e, ModelElement::Text(_))));
@@ -6694,6 +6728,85 @@ mod tests {
         let page = booth.frame(3.6);
         assert_eq!(words_of(&page.current), "picture");
         assert_eq!(page.background, Some(Fill::Color([0., 0., 0., 1.])));
+    }
+
+    #[test]
+    fn a_video_of_google_slides_waits_for_the_motion_and_plays_on_over_the_next_click() {
+        use crate::import::canva::MEDIA;
+        let mut booth = Booth::new("google");
+        for (name, frames) in [("002.mov", "15"), ("003.mov", "15"), ("1-1.mp4", "150")] {
+            assert!(std::process::Command::new("ffmpeg")
+                .args(["-v", "error", "-f", "lavfi", "-i", "testsrc2=s=64x36:r=30", "-frames:v", frames, "-pix_fmt", "yuv420p", "-y"])
+                .arg(booth.files.join(name)).status().unwrap().success());
+        }
+        let file = |name: &str| booth.files.join(name).to_string_lossy().into_owned();
+        let (film, song) = (file("1-1.mp4"), file("1-2.mka"));
+        let slides: Vec<Slide> = [("1", false, false), ("1.1", true, true), ("1.2", true, true), ("1.3", false, true), ("2", false, false)]
+            .into_iter().zip(1..).map(|((label, motion, media), n)| {
+            let path = file(&format!("{n:03}.png"));
+            image::RgbaImage::from_pixel(16, 9, image::Rgba([200, 40, 20, 255])).save(&path).unwrap();
+            let video = |name: &str, path: String, rect| ModelElement::Video { name: name.into(), path, rect, opacity: 1., looping: false };
+            let mut elements = vec![ModelElement::Image { name: "Slide".into(), rect: [0., 0., 1920., 1080.], path, opacity: 1., group: String::new() }];
+            if motion { elements.push(video("Canva", file(&format!("{n:03}.mov")), [0., 0., 1920., 1080.])); }
+            if media { elements.push(video(MEDIA, film.clone(), [400., 200., 800., 400.])); }
+            Slide { id: format!("canva-ab-s{n}"), label: label.into(), enabled: true, size: [1920., 1080.], elements,
+                pptx_audio: if media { vec![song.clone()] } else { vec![] }, ..Default::default() }
+        }).collect();
+        let deck = Arc::new(Presentation { id: "canva-ab".into(), groups: vec![model::Group { slides, ..Default::default() }], ..Default::default() });
+        // The videos open on threads of their own.
+        let until = |booth: &mut Booth, now: f64, right: &dyn Fn(&Booth, &[(MediaId, [f32; 4], f32)]) -> bool| {
+            for _ in 0..500 {
+                let media = booth.frame(now).media;
+                if right(booth, &media) { return media; }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            panic!("not reached at {now}: {:?}", booth.frame(now).media)
+        };
+        let key = format!("slide:canva-ab:0:None:false:{film}");
+        booth.cue.show.switch(deck, 1, None, vec![], None, 0, 1.);
+        booth.frame(1.);
+        booth.cache.finish_media(&mut booth.r);
+        booth.frame(1.5);
+
+        // The click plays its recording. The video and the picture under it follow.
+        booth.cue.show.go(1, 2.);
+        let motion = until(&mut booth, 2., &|b, m| m.len() == 1 && b.cache.videos.id(&key).is_some_and(|id| b.r.video_ready(id) && m[0].0 != id));
+        let id = booth.cache.videos.id(&key).unwrap();
+        booth.cache.finish_media(&mut booth.r);
+        assert_eq!(booth.frame(2.3).media, motion);
+        assert!(booth.r.video_epoch(id).is_none(), "it waits for the end of the motion");
+        let playing = until(&mut booth, 2.9, &|_, m| m.len() == 2);
+        assert_eq!(playing[1], (id, [100., 50., 200., 100.], 1.));
+        booth.frame(2.95);
+        let began = booth.r.video_epoch(id).unwrap();
+
+        // The next recording runs under the video, which goes on.
+        booth.cue.show.go(2, 3.);
+        let over = until(&mut booth, 3., &|_, m| m.len() == 2 && m[0].0 != playing[0].0);
+        assert_eq!(over[1].0, id);
+        booth.cache.finish_media(&mut booth.r);
+        assert_eq!(booth.frame(3.8).media[1].0, id);
+        // Longer than a second without a click: the video on air stays open.
+        booth.cache.retire_idle_videos(&booth.cue.show, 3.9, &mut booth.r);
+        let sounds: Vec<String> = booth.cache.sounding(&booth.cue.show).into_iter().map(|w| w.key).collect();
+        booth.cue.show.go(3, 4.);
+        booth.preload(4.);
+        assert_eq!(booth.frame(4.).media[1].0, id);
+        assert_eq!(booth.r.video_epoch(id), Some(began), "no click starts it again");
+        let later: Vec<String> = booth.cache.sounding(&booth.cue.show).into_iter().map(|w| w.key).collect();
+        assert!(later.len() == 2 && later.iter().all(|key| sounds.contains(key)), "{sounds:?} {later:?}");
+
+        // It ends with its page, and coming back plays it from the start.
+        booth.cue.show.go(4, 5.);
+        booth.frame(5.);
+        booth.cache.finish_media(&mut booth.r);
+        booth.frame(5.5);
+        assert!(booth.videos(6.).iter().all(|m| *m != id));
+        booth.cue.show.go(3, 7.);
+        until(&mut booth, 7., &|b, m| m.len() == 2 && b.cache.videos.id(&key) == Some(m[1].0));
+        let again = booth.cache.videos.id(&key).unwrap();
+        booth.frame(7.1);
+        assert!(booth.r.video_epoch(again).is_some_and(|at| at >= 7.));
     }
 
     #[test]

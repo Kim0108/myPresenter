@@ -23,6 +23,7 @@ mod font_bank;
 pub(crate) mod canva;
 mod canva_sync;
 mod canva_media;
+mod google;
 pub use canva_media::{MediaSync, copy_attachment};
 pub(crate) mod drive;
 pub use drive::import_remote_media;
@@ -327,7 +328,7 @@ pub fn deck_result(doc: &Presentation, revision: u64, embedded_fonts: Vec<String
         canva_pages: doc.groups.last().and_then(|g| g.slides.last())
             .and_then(canva::page_number).unwrap_or_default(),
         canva_clips: doc.groups.iter().flat_map(|g| &g.slides)
-            .filter(|s| s.elements.len() == 2 && canva::page_number(s).is_some()).count() as u32,
+            .filter(|s| canva::clip(s)).count() as u32,
         embedded_fonts,
         ..Default::default()
     }

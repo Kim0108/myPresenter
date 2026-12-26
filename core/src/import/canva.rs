@@ -1,9 +1,11 @@
 //! Prepare the public viewer off air. The browser and share link never reach
 //! the renderer. Each confirmed click has a still and, if it moved, a clip with the available slide audio.
+//! Canva came first, so its name stands in ids, messages and stored files. Google Slides goes the same way.
 use super::*;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 use std::{
+    collections::HashMap,
     fs,
     net::TcpStream,
     process::{Child, Command, Stdio},
@@ -17,9 +19,13 @@ const BROWSER: &str = "Canva: browser";
 pub(super) const VIEWER: &str = "Canva: viewer";
 const STORAGE: &str = "Canva: storage";
 const LIMIT: &str = "Canva: limit";
+/// Google says at once that a link is closed or gone.
+const PRIVATE: &str = "Canva: private";
 const HEIGHT: u32 = 1080;
 const MAX_PAGES: u64 = 150;
-const MAX_STEPS: usize = 250;
+pub(super) const MAX_STEPS: usize = 500;
+/// The most steps after the first on one page.
+pub(super) const MAX_BUILDS: u32 = 100;
 
 // A manual refresh can join an automatic refresh already in progress.
 // Keep only the last observation. Never hold the lock during capture or I/O.
@@ -114,6 +120,32 @@ pub(crate) fn valid_request(r: &pb::ImportDeck) -> bool {
         && parse(&r.canva_url).is_ok()
 }
 
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Site { Canva, Google }
+
+impl Site {
+    /// The site of a viewer address. A short link has none until `resolve`.
+    pub(crate) fn of(url: &Url) -> Option<Self> {
+        match url.host_str()? {
+            "www.canva.com" => Some(Self::Canva),
+            "docs.google.com" => Some(Self::Google),
+            _ => None,
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self { Self::Canva => "Canva", Self::Google => "Google Slides" }
+    }
+
+    /// Says what the page shows now. The page of Canva and of Google differ, the answer does not.
+    fn inspect(self) -> &'static str {
+        match self {
+            Self::Canva => include_str!("canva_viewer.js"),
+            Self::Google => include_str!("google_viewer.js"),
+        }
+    }
+}
+
 pub(crate) fn parse(raw: &str) -> Result<Url, &'static str> {
     if raw.len() > 2048 || raw.contains(['\\', '\n', '\r']) {
         return Err(LINK);
@@ -128,6 +160,23 @@ pub(crate) fn parse(raw: &str) -> Result<Url, &'static str> {
                 .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
     };
     let segments = url.path().trim_matches('/').split('/').collect::<Vec<_>>();
+    if url.host_str() == Some("docs.google.com") {
+        // Every address of a deck has its id after "d": to edit, to view, to present, of a second
+        // account, of a school, and published to the web. All open the same bare viewer.
+        let at = segments.iter().position(|s| *s == "presentation").ok_or(LINK)?;
+        let known = match &segments[..at] { [] => true, ["a", domain] => domain.len() <= 253, _ => false };
+        let rest = match &segments[at + 1..] { ["u", n, rest @ ..] if component(n) => rest, rest => rest };
+        let id = match rest {
+            ["d", "e", id, ..] if component(id) => format!("e/{id}"),
+            ["d", id, ..] if id.len() >= 20 && component(id) => id.to_string(),
+            _ => return Err(LINK),
+        };
+        if !known { return Err(LINK); }
+        let key = url.query_pairs().find(|(k, v)| k == "resourcekey" && component(v))
+            .map_or(String::new(), |(_, v)| format!("&resourcekey={v}"));
+        return Url::parse(&format!("https://docs.google.com/presentation/d/{id}/embed?start=false&loop=false&rm=minimal{key}"))
+            .map_err(|_| LINK);
+    }
     match (url.host_str(), segments.as_slice()) {
         (Some("canva.link"), [slug]) if component(slug) => (),
         (Some("www.canva.com"), ["design", id, token, "view"]) if component(id) && component(token) => (),
@@ -140,8 +189,14 @@ pub(crate) fn parse(raw: &str) -> Result<Url, &'static str> {
 
 pub(super) fn resolve(raw: &str) -> Result<Url, &'static str> {
     let url = parse(raw)?;
-    if url.host_str() != Some("canva.link") {
-        return Ok(url);
+    match Site::of(&url) {
+        // Ask before a browser starts, so a closed link says so in a second.
+        Some(Site::Google) => {
+            let code = canva_sync::open(&url)?.status().as_u16();
+            return match code { 200 => Ok(url), 301..=303 | 401 | 403 | 404 | 410 => Err(PRIVATE), _ => Err(VIEWER) };
+        }
+        Some(Site::Canva) => return Ok(url),
+        None => (),
     }
     // Validate the destination before allowing the browser to visit it.
     let response = super::import_agent().get(url.as_str()).config()
@@ -154,7 +209,7 @@ pub(super) fn resolve(raw: &str) -> Result<Url, &'static str> {
             .and_then(|v| v.to_str().ok())
             .ok_or(LINK)?,
     )?;
-    if target.host_str() != Some("www.canva.com") {
+    if Site::of(&target) != Some(Site::Canva) {
         return Err(LINK);
     }
     Ok(target)
@@ -165,6 +220,25 @@ pub(crate) fn page_number(slide: &Slide) -> Option<u32> {
         return None;
     }
     slide.label.split('.').next()?.parse().ok()
+}
+
+/// Where the videos of Google Slides begin among the elements of a slide. Its picture and the
+/// recording of its motion come first.
+pub(crate) fn media_from(slide: &Slide) -> usize {
+    if page_number(slide).is_none() { return slide.elements.len(); }
+    slide.elements.iter().position(|e| matches!(e, Element::Video { name, .. } if name == MEDIA))
+        .unwrap_or(slide.elements.len())
+}
+
+/// `path` is a video or sound of the deck, not the recording of one click.
+pub(crate) fn plays_on(slide: &Slide, path: &str) -> bool {
+    page_number(slide).is_some() && (slide.pptx_audio.iter().any(|p| p == path)
+        || slide.elements[media_from(slide)..].iter().any(|e| matches!(e, Element::Video { path: p, .. } if p == path)))
+}
+
+/// The recording of the motion of this step.
+pub(crate) fn clip(slide: &Slide) -> bool {
+    page_number(slide).is_some() && media_from(slide) == 2
 }
 
 /// The file ordinal is specific to this recording. Stable slide IDs can be
@@ -262,12 +336,17 @@ struct Viewer {
     audio: Vec<u8>,
     review: bool,
     inspect: &'static str,
+    /// How many pictures the browser sent for this click.
+    pictures: u32,
+    /// The length of one frame in milliseconds, while we hold the clock of the page.
+    frame: Option<f64>,
 }
 
 impl Viewer {
     fn open(url: &Url, id: &str, rate: FrameRate) -> Result<Self, &'static str> {
         let profile = std::env::temp_dir().join(format!("mypresenter-{id}-{:016x}", super::unique("browser", 0)));
         fs::create_dir(&profile).map_err(|_| STORAGE)?;
+        let site = Site::of(url).unwrap_or(Site::Canva);
         let child = browsers()
             .into_iter()
             .find_map(|exe| {
@@ -294,6 +373,9 @@ impl Viewer {
                         "--disable-background-networking",
                         "--window-size=1920,1080",
                     ])
+                    // Videos of a deck play from their own files. Their players only cost time here.
+                    .args((site == Site::Google).then_some(
+                        "--host-resolver-rules=MAP *.youtube.com ~NOTFOUND, MAP *.youtube-nocookie.com ~NOTFOUND, MAP youtube.googleapis.com ~NOTFOUND"))
                     .arg(format!("--user-data-dir={}", profile.display()))
                     .arg("about:blank")
                     .stdin(Stdio::null())
@@ -359,13 +441,19 @@ impl Viewer {
             bytes: Arc::default(),
             audio: vec![],
             review: false,
-            inspect: include_str!("canva_viewer.js"),
+            inspect: site.inspect(),
+            pictures: 0,
+            frame: None,
         };
         viewer.call("Browser.setDownloadBehavior", json!({"behavior":"deny"}))?;
         viewer.call(
             "Emulation.setDeviceMetricsOverride",
             json!({"width":WIDTH,"height":HEIGHT,"deviceScaleFactor":1,"mobile":false}),
         )?;
+        if site == Site::Google {
+            viewer.call("Page.enable", json!({}))?;
+            viewer.call("Page.addScriptToEvaluateOnNewDocument", json!({"source":include_str!("google_clock.js")}))?;
+        }
         // Opening the viewer includes the first remote HTTP response.
         // Keep the shorter deadline for all subsequent local CDP commands.
         viewer.ws.get_mut().set_read_timeout(Some(Duration::from_secs(30))).map_err(|_| BROWSER)?;
@@ -375,7 +463,7 @@ impl Viewer {
     }
 
     fn account(&self, n: usize) -> Result<(), &'static str> {
-        if self.bytes.fetch_add(n, std::sync::atomic::Ordering::Relaxed) + n > 1024 * 1024 * 1024 {
+        if self.bytes.fetch_add(n, std::sync::atomic::Ordering::Relaxed) + n > 3 * 1024 * 1024 * 1024 {
             return Err(LIMIT);
         }
         Ok(())
@@ -396,39 +484,65 @@ impl Viewer {
                 return Err(LIMIT);
             }
             let msg = self.ws.read().map_err(|_| BROWSER)?;
-            let Message::Text(text) = msg else { continue };
-            let mut reply: Value = serde_json::from_str(&text).map_err(|_| BROWSER)?;
-            if reply["id"] == 1 {
-                if reply.get("error").is_some() {
-                    return Err(BROWSER);
-                }
-                return Ok(reply["result"].take());
-            }
-            if reply["method"] == "Page.screencastFrame" {
-                let p = &reply["params"];
-                self.send(2, "Page.screencastFrameAck", json!({"sessionId":p["sessionId"]}))?;
-                let ms = (p["metadata"]["timestamp"].as_f64().ok_or(VIEWER)? * 1000.).round() as i64;
-                // Acknowledge every update, but reject oversampling before
-                // base64 decoding or counting the bytes against the deck.
-                if let (Some((first, _)), Some((last, _))) = (self.frames.first(), self.frames.last())
-                    && capture_tick(self.rate, ms.saturating_sub(*first))
-                        <= capture_tick(self.rate, last.saturating_sub(*first))
-                {
-                    continue;
-                }
-                let data = STANDARD
-                    .decode(p["data"].as_str().ok_or(VIEWER)?)
-                    .map_err(|_| VIEWER)?;
-                if self.frames.last().is_some_and(|(_, prev)| prev == &data) {
-                    continue;
-                }
-                self.account(data.len())?;
-                if self.frames.len() >= 1440 {
-                    return Err(LIMIT);
-                }
-                self.frames.push((ms, data));
+            if let Some(reply) = self.receive(msg)? { return Ok(reply); }
+        }
+    }
+
+    /// Wait until the browser sent this many pictures of the click.
+    fn pictures(&mut self, count: u32) -> Result<(), &'static str> {
+        if self.pictures >= count { return Ok(()); }
+        let start = Instant::now();
+        self.ws.get_mut().set_read_timeout(Some(Duration::from_millis(20))).map_err(|_| BROWSER)?;
+        while self.pictures < count && start.elapsed() < Duration::from_millis(500) {
+            match self.ws.read() {
+                Ok(msg) => { self.receive(msg)?; }
+                Err(tungstenite::Error::Io(e)) if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) => (),
+                Err(_) => return Err(BROWSER),
             }
         }
+        self.ws.get_mut().set_read_timeout(Some(Duration::from_secs(8))).map_err(|_| BROWSER)
+    }
+
+    /// Keep a picture of the page. Any other message is the answer to a call, or nothing we need.
+    fn receive(&mut self, msg: Message) -> Result<Option<Value>, &'static str> {
+        let Message::Text(text) = msg else { return Ok(None) };
+        let mut reply: Value = serde_json::from_str(&text).map_err(|_| BROWSER)?;
+        if reply["id"] == 1 {
+            if reply.get("error").is_some() {
+                return Err(BROWSER);
+            }
+            return Ok(Some(reply["result"].take()));
+        }
+        if reply["method"] == "Page.screencastFrame" {
+            let p = &reply["params"];
+            self.send(2, "Page.screencastFrameAck", json!({"sessionId":p["sessionId"]}))?;
+            self.pictures += 1;
+            let ms = match self.frame {
+                Some(frame) => (f64::from(self.pictures - 1) * frame).round() as i64,
+                None => (p["metadata"]["timestamp"].as_f64().ok_or(VIEWER)? * 1000.).round() as i64,
+            };
+            // Acknowledge every update, but reject oversampling before
+            // base64 decoding or counting the bytes against the deck.
+            // Google Slides moves one output frame at a time and needs no such check.
+            if self.frame.is_none() && let (Some((first, _)), Some((last, _))) = (self.frames.first(), self.frames.last())
+                && capture_tick(self.rate, ms.saturating_sub(*first))
+                    <= capture_tick(self.rate, last.saturating_sub(*first))
+            {
+                return Ok(None);
+            }
+            let data = STANDARD
+                .decode(p["data"].as_str().ok_or(VIEWER)?)
+                .map_err(|_| VIEWER)?;
+            if self.frames.last().is_some_and(|(_, prev)| prev == &data) {
+                return Ok(None);
+            }
+            self.account(data.len())?;
+            if self.frames.len() >= 1440 {
+                return Err(LIMIT);
+            }
+            self.frames.push((ms, data));
+        }
+        Ok(None)
     }
 
     fn state(&mut self) -> Result<Value, &'static str> {
@@ -567,6 +681,46 @@ impl Viewer {
         Ok((state, std::mem::take(&mut self.frames)))
     }
 
+    /// Stop the clock of Google Slides. From here the page moves only in `play`.
+    fn hold(&mut self) -> Result<(), &'static str> {
+        self.evaluate("__mpClock.hold()")?;
+        self.call("Page.startScreencast", json!({"format":"jpeg","quality":91,"maxWidth":WIDTH,"maxHeight":HEIGHT}))?;
+        Ok(())
+    }
+
+    /// One click in Google Slides, frame by frame at the rate of the booth. `length` is the time its
+    /// effects take. A slow computer only takes longer, it loses no frame.
+    fn play(&mut self, length: f64, progress: &Progress) -> Result<(Value, Frames), &'static str> {
+        self.frames.clear();
+        self.audio.clear();
+        self.review = false;
+        self.pictures = 0;
+        let frame = 1000. / self.rate.fps();
+        self.frame = Some(frame);
+        let start = Instant::now();
+        let mut heartbeat = start;
+        let mut count = 0_u32;
+        let state = loop {
+            let state = self.evaluate(&format!("__mpClock.step({frame}, {}).then(() => ({}))", count == 0, self.inspect.trim()))?;
+            count += 1;
+            // Each frame gives one picture. The browser drops pictures when more than two are on their way.
+            self.pictures(count.saturating_sub(2))?;
+            if heartbeat.elapsed() >= Duration::from_secs(2) {
+                progress.update(|_| {});
+                heartbeat = Instant::now();
+            }
+            if state["ready"] == true && f64::from(count) * frame > length && state["quiet"].as_f64().is_some_and(|quiet| quiet > 1.5 * frame) {
+                break state;
+            }
+            if start.elapsed().as_secs() >= 60 || count > 1440 { return Err(VIEWER); }
+        };
+        self.pictures(count)?;
+        let frames = std::mem::take(&mut self.frames);
+        #[cfg(test)]
+        println!("Click: {count} frames of {length} ms in {} ms, {} of {} pictures", start.elapsed().as_millis(), frames.len(), self.pictures);
+        Ok((state, frames))
+    }
+
     fn still(&mut self) -> Result<Vec<u8>, &'static str> {
         let shot = self.call("Page.captureScreenshot", json!({"format":"jpeg","quality":94}))?;
         let data = STANDARD
@@ -579,7 +733,7 @@ impl Viewer {
 
 // The browser already encoded the frames. Mux them with their actual timing,
 // without a second lossy encode or an external FFmpeg executable.
-fn movie(path: &Path, frames: &Frames, audio: &[u8], rate: FrameRate) -> Result<(), ffmpeg_next::Error> {
+pub(super) fn movie(path: &Path, frames: &Frames, audio: &[u8], rate: FrameRate) -> Result<(), ffmpeg_next::Error> {
     use ffmpeg_next as av;
     av::init()?;
     let mut out = av::format::output(path)?;
@@ -678,29 +832,50 @@ pub(super) fn capture(url: &Url, id: &str, out: &Path, previous: Option<u64>, ra
     });
     let result = match run(true) {
         Err(RETRY) => {
-            #[cfg(test)]
-            println!("Retry in one window");
+            eprintln!("Canva: the capture starts again in one window");
             fs::remove_dir_all(&temp).map_err(|_| STORAGE)?;
             run(false)
         }
         result => result,
     };
-    let (name, steps, version) = result?;
+    let Captured { name, steps, version, pages, files } = result?;
     canva_sync::save_source(out, url, id, version, rate).map_err(|_| STORAGE)?;
-    let mut slides = vec![];
+    let mut slides: Vec<Slide> = vec![];
     let mut review = vec![];
-    for (i, step) in steps.into_iter().enumerate() {
-        let from = step.path(&temp);
-        let path = out.join(format!("{:03}.jpg", i + 1));
-        for ext in ["jpg", "thumb.jpg", "mov"] {
-            if (ext == "mov" && !step.clip) || (ext == "thumb.jpg" && !from.with_extension(ext).exists()) { continue; }
-            fs::rename(from.with_extension(ext), path.with_extension(ext)).map_err(|_| STORAGE)?;
+    // The videos and sounds that began on this page. They play on over its next clicks.
+    let mut playing: Vec<(&google::Media, String)> = vec![];
+    let mut steps = steps.into_iter().peekable();
+    let mut build = 0;
+    while let Some(step) = steps.next() {
+        if step.build == 0 { (build, playing) = (0, vec![]); }
+        let page = pages.get(step.page as usize - 1);
+        let media = |at: Option<usize>| page.iter().flat_map(|p| p.media.iter().zip(0..)).filter(|(m, _)| m.at == at)
+            .filter_map(|(m, i)| Some((m, files.get(&(step.page, i))?.to_string_lossy().into_owned()))).collect::<Vec<_>>();
+        // A video that waits for a click on the video itself gets a click of its own at the end of the page.
+        let last = steps.peek().is_none_or(|next| next.page != step.page);
+        let extra = if last { media(None) } else { vec![] };
+        let starts = std::iter::once(media(Some(step.press))).chain(extra.into_iter().map(|m| vec![m]));
+        for (n, new) in starts.enumerate() {
+            let number = slides.len() + 1;
+            if number > MAX_STEPS { return Err(LIMIT); }
+            let (from, path) = (step.path(&temp), out.join(format!("{number:03}.jpg")));
+            let clip = step.clip && n == 0;
+            for ext in ["jpg", "thumb.jpg", "mov"] {
+                if (ext == "mov" && !clip) || (ext == "thumb.jpg" && !from.with_extension(ext).exists()) { continue; }
+                fs::copy(from.with_extension(ext), path.with_extension(ext)).map_err(|_| STORAGE)?;
+            }
+            let label = if build == 0 { step.page.to_string() } else { format!("{}.{build}", step.page) };
+            build += 1;
+            playing.extend(new);
+            let mut slide = public_slide(id, number, label, &path, clip);
+            for (media, file) in &playing { add_media(&mut slide, (!media.sound).then_some(media.place), file.clone()); }
+            slides.push(slide);
+            if n == 0 && step.review { review.push(number as u32); }
         }
-        if step.review { review.push((i + 1) as u32); }
-        let label = if step.build == 0 { step.page.to_string() } else { format!("{}.{}", step.page, step.build) };
-        slides.push(public_slide(id, i + 1, label, &path, step.clip));
     }
     let _ = fs::remove_dir_all(&temp);
+    // A video with a click of its own adds a step.
+    if !pages.is_empty() { progress.saved(pages.len() as u64, pages.len() as u64, slides.len()); }
     Ok(public_deck(id, name, slides, review))
 }
 
@@ -711,6 +886,10 @@ pub(crate) fn thumbnail(path: &Path) -> Option<Vec<u8>> {
 const RETRY: &str = "Canva: retry single window";
 
 fn revision(viewer: &mut Viewer, url: &Url) -> Result<Option<u64>, &'static str> {
+    if Site::of(url) == Some(Site::Google) {
+        let source = viewer.evaluate("Math.trunc(window.viewerData?.revision) || null")?;
+        return Ok(source.as_u64());
+    }
     let marker = canva_sync::marker(url).ok_or(LINK)?;
     // Read only the revision of the design actually open in this viewer.
     let expression = format!(r#"(() => {{
@@ -770,6 +949,8 @@ fn opening_clip(viewer: &mut Viewer, progress: &Progress, path: &Path) -> Result
 struct Step {
     page: u64,
     build: u32,
+    /// The click on this page that made it, 0 when the page arrived.
+    press: usize,
     review: bool,
     clip: bool,
 }
@@ -780,7 +961,20 @@ impl Step {
     }
 }
 
+/// The name of a video that plays from its own file, not from a recording.
+pub(crate) const MEDIA: &str = "Google Slides";
+
+struct Captured {
+    name: String,
+    steps: Vec<Step>,
+    version: Option<u64>,
+    /// Google Slides: the plan of each page, and the file of each video and sound that arrived.
+    pages: Vec<google::Page>,
+    files: HashMap<(u64, usize), PathBuf>,
+}
+
 struct Capture<'a> {
+    pages: &'a [google::Page],
     total: u64,
     out: &'a Path,
     progress: &'a Progress,
@@ -788,17 +982,18 @@ struct Capture<'a> {
 }
 
 impl Capture<'_> {
-    fn save(&self, viewer: &mut Viewer, page: u64, build: u32, still: &[u8], frames: Frames) -> Result<Step, &'static str> {
-        if build > 32 { return Err(LIMIT); }
+    fn save(&self, viewer: &mut Viewer, page: u64, (build, press): (u32, usize), still: &[u8], frames: Frames) -> Result<Step, &'static str> {
+        if build > MAX_BUILDS { return Err(LIMIT); }
         if image::ImageReader::with_format(std::io::Cursor::new(still), image::ImageFormat::Jpeg)
             .into_dimensions().ok() != Some((WIDTH, HEIGHT)) {
             return Err(VIEWER);
         }
-        let mut step = Step { page, build, review: viewer.review, clip: false };
+        let seen = viewer.state()?["review"] == true;
+        let mut step = Step { page, build, press, review: viewer.review || seen, clip: false };
         let path = step.path(self.out);
         fs::write(&path, still).map_err(|_| STORAGE)?;
         let _ = self.thumbnails.try_send(path.clone());
-        if !step.review {
+        if !viewer.review {
             match store_clip(&path, frames, &viewer.audio, still, viewer.rate) {
                 Ok(saved) => step.clip = saved,
                 Err(()) => step.review = true,
@@ -815,8 +1010,18 @@ impl Capture<'_> {
         let mut build = 0;
         let mut steps = vec![];
         let mut ended = false;
+        // Google Slides names its clicks. A click that starts a video changes nothing in the picture.
+        let mut press = 0;
         while page < stop || stop == self.total {
-            let (state, movement) = viewer.record(true, self.progress, page)?;
+            let plan = self.pages.get(page as usize - 1);
+            let clicks = plan.map_or(0, |p| p.presses.len() - 1);
+            if plan.is_some() && page == self.total && press >= clicks { break; }
+            let (state, movement) = if let Some(plan) = plan {
+                press += 1;
+                if press > clicks + 40 { return Err(VIEWER); }
+                let next = self.pages.get(page as usize).map_or(0., |p| p.presses[0]);
+                viewer.play(plan.presses.get(press).copied().unwrap_or(next), self.progress)?
+            } else { viewer.record(true, self.progress, page)? };
             if page == self.total && state["ended"] == true {
                 ended = true;
                 break;
@@ -826,6 +1031,12 @@ impl Capture<'_> {
             let after = viewer.still()?;
             if next == page {
                 if after == still {
+                    if let Some(plan) = plan {
+                        if !plan.media.iter().any(|m| m.at == Some(press)) { continue; }
+                        build += 1;
+                        steps.push(self.save(&mut viewer, page, (build, press), &after, vec![])?);
+                        continue;
+                    }
                     if page == self.total { break; }
                     return Err(VIEWER);
                 }
@@ -833,8 +1044,9 @@ impl Capture<'_> {
             } else {
                 page = next;
                 build = 0;
+                press = 0;
             }
-            steps.push(self.save(&mut viewer, page, build, &after, movement)?);
+            steps.push(self.save(&mut viewer, page, (build, press), &after, movement)?);
             still = after;
         }
         Ok(Part { viewer, start, last: still, steps, ended })
@@ -856,6 +1068,12 @@ fn lanes(total: u64, version: Option<u64>, cpus: usize) -> usize {
     (cpus / 4).min(total as usize / 6).clamp(1, 4)
 }
 
+/// Where the other windows begin: a page and its address. Canva opens each page by its number.
+fn cuts(pages: &[google::Page], total: u64, count: usize) -> Vec<(u64, String)> {
+    if !pages.is_empty() { return google::cuts(pages, count); }
+    (0..count as u64).map(|i| 1 + (total - 1) * i / count as u64).map(|n| (n, n.to_string())).collect()
+}
+
 fn ready(viewer: &mut Viewer, page: u64) -> Result<Value, &'static str> {
     let start = Instant::now();
     loop {
@@ -874,7 +1092,7 @@ fn ready(viewer: &mut Viewer, page: u64) -> Result<Value, &'static str> {
 
 fn capture_steps(url: &Url, id: &str, out: &Path, previous: Option<u64>, rate: FrameRate,
                  thumbnails: std::sync::mpsc::SyncSender<PathBuf>, progress: &Progress,
-                 parallel: bool) -> Result<(String, Vec<Step>, Option<u64>), &'static str> {
+                 parallel: bool) -> Result<Captured, &'static str> {
     progress.phase(Phase::CanvaOpening);
     let mut viewer = Viewer::open(url, id, rate)?;
     // The page counter appears before the first illustration, fonts and
@@ -894,18 +1112,44 @@ fn capture_steps(url: &Url, id: &str, out: &Path, previous: Option<u64>, rate: F
         return Err(canva_sync::CURRENT);
     }
     let cpus = std::thread::available_parallelism().map_or(1, usize::from);
-    let count = if parallel { lanes(total, version, cpus) } else { 1 };
-    let ctx = Capture { total, out, progress, thumbnails };
-    let boundaries = |i: usize| 1 + (total - 1) * i as u64 / count as u64;
+    let site = Site::of(url).ok_or(LINK)?;
+    let pages: Vec<google::Page> = match site {
+        Site::Canva => vec![],
+        Site::Google => serde_json::from_value(viewer.evaluate(include_str!("google_deck.js"))?).map_err(|_| VIEWER)?,
+    };
+    if site == Site::Google && pages.len() as u64 != total { return Err(VIEWER); }
+    let count = match site {
+        _ if !parallel => 1,
+        Site::Canva => lanes(total, version, cpus),
+        // Each window should save more time than it takes to open.
+        Site::Google => (pages.iter().map(google::Page::work).sum::<f64>() / 5_000.) as usize,
+    }.min(cpus / 4).clamp(1, if cpus >= 32 { 8 } else { 4 });
+    let files = Mutex::new(HashMap::new());
+    let ctx = Capture { pages: &pages, total, out, progress, thumbnails };
+    let cuts = cuts(&pages, total, count);
+    let stop = |i: usize| cuts.get(i + 1).map_or(total, |c| c.0);
     let (mut part, mut steps, first) = std::thread::scope(|scope| {
         let mut others = vec![];
         let ctx = &ctx;
-        for i in 1..count {
-            let (start, stop) = (boundaries(i), boundaries(i + 1));
+        // Videos and sounds arrive while the pages are recorded, three at a time.
+        let media: Vec<_> = pages.iter().zip(1_u64..).flat_map(|(p, n)| p.media.iter().enumerate().map(move |(i, m)| (n, i, m))).collect();
+        let folder = out.with_file_name("media");
+        let (files, media) = (&files, Arc::new(Mutex::new(media.into_iter())));
+        let fetchers: Vec<_> = (0..3).map(|_| {
+            let (media, folder) = (media.clone(), folder.clone());
+            scope.spawn(move || loop {
+                let Some((page, i, one)) = media.lock().ok().and_then(|mut m| m.next()) else { return };
+                if let Ok(file) = google::fetch(one, &folder, &format!("{page}-{}", i + 1)) && let Ok(mut files) = files.lock() {
+                    files.insert((page, i), file);
+                }
+            })
+        }).collect();
+        for (i, (start, address)) in cuts.iter().enumerate().skip(1) {
+            let (start, stop) = (*start, stop(i));
             let bytes = viewer.bytes.clone();
             let deadline = viewer.deadline;
             let mut target = url.clone();
-            target.set_fragment(Some(&start.to_string()));
+            target.set_fragment(Some(address));
             let worker = std::thread::Builder::new().name(format!("Canva {start}")).spawn_scoped(scope, move || {
                 let mut window = Viewer::open(&target, id, rate)?;
                 window.bytes = bytes;
@@ -914,6 +1158,7 @@ fn capture_steps(url: &Url, id: &str, out: &Path, previous: Option<u64>, rate: F
                 if first["pages"] != total || first["media"] == true || revision(&mut window, url)? != version {
                     return Err(VIEWER);
                 }
+                if site == Site::Google { window.hold()?; }
                 let still = window.still()?;
                 ctx.range(window, start, stop, still)
             }).map_err(|_| RETRY)?;
@@ -926,30 +1171,43 @@ fn capture_steps(url: &Url, id: &str, out: &Path, previous: Option<u64>, rate: F
             if state["page"] != 1 { return Err(VIEWER); }
             frames
         } else { vec![] };
+        if site == Site::Google { viewer.hold()?; }
         let still = viewer.still()?;
-        let opening = ctx.save(&mut viewer, 1, 0, &still, frames)?;
-        let mut part = ctx.range(viewer, 1, boundaries(1), still)?;
+        let opening = ctx.save(&mut viewer, 1, (0, 0), &still, frames)?;
+        let mut part = ctx.range(viewer, 1, stop(0), still)?;
         let mut steps = vec![opening];
         steps.append(&mut part.steps);
         for worker in others {
             let mut next = worker.join().map_err(|_| RETRY)?.map_err(|e| if e == LIMIT || e == STORAGE { e } else { RETRY })?;
             // A different final image (video, build state, refresh) is
             // ambiguous. Discard the uncommitted run and walk normally.
-            if next.start != part.last { return Err(RETRY); }
+            // Google Slides names its revision and its clicks, so only a moving picture can differ there.
+            if site == Site::Canva && next.start != part.last { return Err(RETRY); }
             let _ = part.viewer.send(3, "Browser.close", json!({}));
             steps.append(&mut next.steps);
             part = next;
         }
+        if site == Site::Google && fetchers.iter().any(|f| !f.is_finished()) {
+            let _ = part.viewer.send(3, "Browser.close", json!({}));
+            progress.phase(Phase::CanvaMedia);
+        }
+        fetchers.into_iter().for_each(|f| { let _ = f.join(); });
         Ok((part, steps, first))
     })?;
     progress.phase(Phase::CanvaFinishing);
-    if part.ended && first["media"] != true {
+    if site == Site::Canva && part.ended && first["media"] != true {
         let path = steps[0].path(out);
         steps[0].clip = opening_clip(&mut part.viewer, progress, &path).unwrap_or(false);
     }
     let _ = part.viewer.send(3, "Browser.close", json!({}));
-    let name = first["title"].as_str().filter(|s| !s.is_empty()).unwrap_or("Canva").to_owned();
-    Ok((name, steps, version))
+    let name = first["title"].as_str().filter(|s| !s.is_empty()).unwrap_or(site.name()).to_owned();
+    // A video that did not arrive leaves its picture. The page asks for a look.
+    let files = files.into_inner().map_err(|_| STORAGE)?;
+    for step in &mut steps {
+        let Some(page) = pages.get(step.page as usize - 1) else { continue };
+        if step.build == 0 && (0..page.media.len()).any(|i| !files.contains_key(&(step.page, i))) { step.review = true; }
+    }
+    Ok(Captured { name, steps, version, pages, files })
 }
 
 
@@ -978,6 +1236,14 @@ pub(super) fn public_slide(id: &str, i: usize, label: String, path: &Path, clip:
         });
     }
     slide
+}
+
+/// A video at its place on the slide, or a sound, from its own file.
+pub(super) fn add_media(slide: &mut Slide, place: Option<[f32; 4]>, path: String) {
+    match place {
+        Some(rect) => slide.elements.push(Element::Video { name: MEDIA.into(), rect, path, opacity: 1., looping: false }),
+        None => slide.pptx_audio.push(path),
+    }
 }
 
 pub(super) fn public_deck(id: &str, name: String, slides: Vec<Slide>, review: Vec<u32>) -> Imported {
@@ -1068,6 +1334,28 @@ mod tests {
         ] {
             assert!(parse(s).is_err());
         }
+        let id = "1VBTokMbexfaq9PEY1iF_Ctq0Gzv8iibWqfj7xEaNiug";
+        let viewer = format!("https://docs.google.com/presentation/d/{id}/embed?start=false&loop=false&rm=minimal");
+        for s in [
+            format!("https://docs.google.com/presentation/d/{id}/edit?usp=sharing#slide=id.p"),
+            format!("https://docs.google.com/presentation/d/{id}"),
+            format!("https://docs.google.com/presentation/u/1/d/{id}/view"),
+            format!("https://docs.google.com/a/school.example/presentation/d/{id}/present"),
+            viewer.clone(),
+        ] {
+            assert_eq!(parse(&s).unwrap().as_str(), viewer, "{s}");
+        }
+        assert!(parse("https://docs.google.com/presentation/d/e/2PACX-1vQ/pub?start=true").unwrap().as_str().contains("/d/e/2PACX-1vQ/embed?"));
+        assert!(parse(&format!("https://docs.google.com/presentation/d/{id}/edit?resourcekey=0-a_B")).unwrap().as_str().ends_with("&resourcekey=0-a_B"));
+        for s in [
+            format!("https://docs.google.com/document/d/{id}/edit"),
+            format!("https://docs.google.com.attacker.test/presentation/d/{id}/edit"),
+            format!("https://docs.google.com/x/presentation/d/{id}/edit"),
+            "https://docs.google.com/presentation/create".into(),
+            "https://docs.google.com/presentation/d/a%2fb/edit".into(),
+        ] {
+            assert!(parse(&s).is_err(), "{s}");
+        }
         let mut r = pb::ImportDeck {
             canva_url: public.into(),
             library: "PPT".into(),
@@ -1157,10 +1445,11 @@ mod tests {
         let url = resolve(&raw).unwrap();
         let progress = Progress::default();
         let rate = std::env::var("MP_TEST_RATE").unwrap_or_else(|_| "60".into()).parse().unwrap();
+        let begun = Instant::now();
         let copy = prepare(&url, &dest, rate, &progress).unwrap();
         let steps = &copy.doc.groups[0].slides;
         let count = page_number(steps.last().unwrap()).unwrap();
-        let movies = steps.iter().filter(|s| s.elements.len() == 2).count();
+        let movies = steps.iter().filter(|s| clip(s)).count();
         println!(
             "Canva prepared {count} pages, {} steps, {movies} clips",
             steps.len()
@@ -1173,7 +1462,8 @@ mod tests {
                 .windows(2)
                 .all(|pair| page_number(&pair[1]).unwrap() - page_number(&pair[0]).unwrap() <= 1)
         );
-        assert!(copy.doc.deck.as_ref().unwrap().review_pages.is_empty());
+        println!("To review: {:?}, after {:?}", copy.doc.deck.as_ref().unwrap().review_pages, begun.elapsed());
+        assert!(Site::of(&url) == Some(Site::Google) || copy.doc.deck.as_ref().unwrap().review_pages.is_empty());
         let mut docs = api::Library::default();
         docs.apply_presentation(&pb::EditPresentation {
             id: copy.doc.id.clone(),
@@ -1194,10 +1484,11 @@ mod tests {
             if let Element::Image { path, .. } = &slide.elements[0] {
                 assert_eq!(image::image_dimensions(path).unwrap(), (WIDTH, HEIGHT));
             }
-            if let Some(Element::Video { path, .. }) = slide.elements.get(1) {
-                assert_eq!(Path::new(path).extension().unwrap(), "mov");
+            for path in slide.elements[1..].iter().filter_map(|e| if let Element::Video { path, .. } = e { Some(path) } else { None })
+                .chain(&slide.pptx_audio) {
                 let video = ffmpeg_next::format::input(path).unwrap();
                 assert!(video.duration() > 0);
+                println!("Step {} plays {} for {:.1} s", slide.label, Path::new(path).file_name().unwrap().display(), video.duration() as f64 / 1e6);
             }
         }
     }
