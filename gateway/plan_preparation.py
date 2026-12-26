@@ -183,7 +183,7 @@ class Preparation:
         # whether it runs on the server or the paired booth.
         public_link(link)
         google = google_slides(link)
-        if google and not self.plan.canva.google(booth, online):
+        if google and online and not self.plan.canva.google(booth, online):
             raise web.HTTPConflict(text="Update myPresenter at the booth to use this option.")
         if any(b == booth and not t.done() for (b, _), (_, t) in self.canva_jobs.items()):
             raise web.HTTPConflict(text="Another presentation is being prepared. Try again shortly.")

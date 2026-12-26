@@ -761,6 +761,10 @@ class MyPlan:
         speakers = self.speakers.for_pic(booth)
         media = self.library.media(booth)
         self.originals.include(booth, result.get("presentations", []), media)
+        features = result.get("features", [])
+        # A PC that is off may come back with a newer version, so what it said last does not hide Google Slides.
+        # canva.check_delivery keeps the card here until the connected version can take it.
+        later = not confirmed and "googleSlides" not in features and self.canva.available(booth, False)
         return json_response(result | {
             "speakerOrigin": self.gateway.origin, "speakers": speakers,
             "liveRundown": self.speakers.live(booth),
@@ -768,9 +772,10 @@ class MyPlan:
             "confirmed": confirmed, "checkedAt": now, "pending": pending,
             "lyricScreens": self.preparation.screens(booth, snapshot) if confirmed else [],
             "libraryQueue": True, "serverScripture": bool(self.gateway.lyrics_core),
-            "features": [*result.get("features", []), "editNewDraft", *(["drive"] if self.assets.drive.enabled else []),
+            "features": [*features, "editNewDraft", *(["drive"] if self.assets.drive.enabled else []),
                          *(["canvaMedia"] if self.canva.media_enabled else []),
-                         *(["serverCanva"] if self.canva.available(booth, confirmed) else [])],
+                         *(["serverCanva"] if self.canva.available(booth, confirmed) else []),
+                         *(["googleSlides"] if later else [])],
             "draftKey": self.gateway.digest("local-draft", booth, account),
             "removable": self.removable(booth, result) if confirmed else [],
             "placements": self.placements.list(booth, account), "mediaCatalog": media,

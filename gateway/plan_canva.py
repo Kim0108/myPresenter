@@ -61,7 +61,7 @@ class CanvaPackages:
         return bool(snapshot.get("planCategories") or "canvaPackages" in snapshot.get("features", ()))
 
     def google(self, booth, online):
-        """The PC can play Google Slides. An older one would keep only the still pictures."""
+        """The PC can play Google Slides. An older one refuses the package."""
         if online:
             return "googleSlides" in self.plan.gateway.plan_features.get(booth, ())
         cached = self.db.execute("SELECT payload FROM plan_snapshots WHERE booth=?", (booth,)).fetchone()
@@ -69,7 +69,8 @@ class CanvaPackages:
 
     def check_delivery(self, booth, snapshot, edit):
         """Use the connected receiver's capabilities, never the saved snapshot's."""
-        if "canvaPackages" in self.plan.gateway.plan_features.get(booth, ()):
+        features = self.plan.gateway.plan_features.get(booth, ())
+        if {"canvaPackages", "googleSlides"} <= set(features):
             return
         known = {p["id"] for p in snapshot.get("presentations", [])}
         for segment in edit.get("replace", {}).get("segments", ()):
@@ -77,7 +78,10 @@ class CanvaPackages:
                 target = item.get("presentation", {}).get("presentationId", "")
                 if target not in known and re.fullmatch(r"canva-p[a-f0-9]{32}", target):
                     # The sync worker keeps this revision queued for automatic retry.
-                    raise web.HTTPServiceUnavailable(text="Update myPresenter at the booth to receive Canva slides.")
+                    if "canvaPackages" not in features:
+                        raise web.HTTPServiceUnavailable(text="Update myPresenter at the booth to receive Canva slides.")
+                    if self.mark(target):
+                        raise web.HTTPServiceUnavailable(text="Update myPresenter at the booth to receive Google Slides.")
 
     @property
     def media_enabled(self):

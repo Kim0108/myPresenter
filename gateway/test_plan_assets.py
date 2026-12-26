@@ -1677,6 +1677,42 @@ class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(reply.status, 200, await reply.text())
             prepare.assert_called_once()
 
+    async def test_google_slides_are_offered_while_the_booth_is_off_and_wait_for_a_version_that_takes_them(self):
+        path = f"/plan/api/booths/{self.booth}/"
+        link = "https://docs.google.com/presentation/d/" + "x"*44 + "/edit?usp=sharing"
+        packages, db = self.plan.canva, self.plan.db
+        # The last thing the server heard from this PC came from a version without Google Slides.
+        snapshot = {"rundowns": [], "templates": [], "presentations": [], "features": ["canvaPackages"],
+                    "epoch": "first", "planCategories": True, "planProtocol": 90}
+        db.execute("UPDATE plan_snapshots SET payload=? WHERE booth=?", (json.dumps(snapshot), self.booth))
+        google, canva = "canva-p" + "a"*32, "canva-p" + "b"*32
+        for ident in (google, canva):
+            db.execute("INSERT INTO plan_canva VALUES (?,?,?,?,?,?,?,?)",
+                       (ident, self.booth, "Slides", "a"*64, "1", 1, "b"*64, int(time.time())))
+        db.execute("INSERT INTO plan_google_slides VALUES (?)", (google,))
+        db.commit()
+        ready = {"presentation": {"id": google, "googleSlides": True}}
+        with patch.object(packages, "worker", "/example"), \
+                patch.object(packages, "prepare", AsyncMock(return_value=ready)) as prepare:
+            listed = await (await self.client.get(path + "plans", headers=self.pic())).json()
+            self.assertFalse(listed["confirmed"])
+            self.assertEqual(listed["features"].count("googleSlides"), 1)
+            reply = await self.client.post(path + "canva", json={"url": link}, headers=self.pic())
+            self.assertEqual(reply.status, 200, await reply.text())
+            prepare.assert_called_once()
+        # Without the program that prepares links, nothing is offered.
+        with patch.object(packages, "worker", None):
+            listed = await (await self.client.get(path + "plans", headers=self.pic())).json()
+            self.assertNotIn("googleSlides", listed["features"])
+        edit = lambda ident: {"replace": {"segments": [{"items": [{"presentation": {"presentationId": ident}}]}]}}
+        self.gateway.plan_features[self.booth] = {"canvaPackages"}
+        packages.check_delivery(self.booth, snapshot, edit(canva))
+        packages.check_delivery(self.booth, snapshot | {"presentations": [{"id": google}]}, edit(google))
+        with self.assertRaises(web.HTTPServiceUnavailable):
+            packages.check_delivery(self.booth, snapshot, edit(google))
+        self.gateway.plan_features[self.booth] = {"canvaPackages", "googleSlides"}
+        packages.check_delivery(self.booth, snapshot, edit(google))
+
     async def test_offline_pic_can_attach_before_booth_knows_the_card_or_canva(self):
         db = self.plan.db
         path = f"/plan/api/booths/{self.booth}/plans"
