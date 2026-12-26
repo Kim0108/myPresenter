@@ -22,6 +22,11 @@ class TileGrid {
   /// Every slide is in view without scrolling.
   final bool fits;
 
+  /// The same tiles for a card that may be longer.
+  TileGrid get scrolling => withWords(words);
+  TileGrid withWords(double words) =>
+      TileGrid(cols: cols, width: width, body: body, caption: caption, gap: gap, words: words, fits: false);
+
   double get height => body + caption;
   double get row => height + gap;
 
@@ -162,22 +167,26 @@ TileGrid fitAbove(int count, double width, double height, {TileWords? words, req
 
 /// Places the tiles of a [TileGrid]. While a panel opens beside the grid, [t] moves them from the places of [from].
 class TileGridDelegate extends SliverGridDelegate {
-  const TileGridDelegate(this.grid, {this.from, this.t = 1});
+  const TileGridDelegate(this.grid, {this.from, this.t = 1, this.up});
   final TileGrid grid;
   final TileGrid? from;
   final double t;
 
-  @override
-  SliverGridLayout getLayout(SliverConstraints constraints) => _TileLayout(grid, from == null || t >= 1 ? grid : from!, t);
+  /// The number of tiles, when the grid grows up from its last row: child 0 is then the last tile.
+  final int? up;
 
   @override
-  bool shouldRelayout(TileGridDelegate old) => old.grid != grid || old.from != from || old.t != t;
+  SliverGridLayout getLayout(SliverConstraints constraints) => _TileLayout(grid, from == null || t >= 1 ? grid : from!, t, up);
+
+  @override
+  bool shouldRelayout(TileGridDelegate old) => old.grid != grid || old.from != from || old.t != t || old.up != up;
 }
 
 class _TileLayout extends SliverGridLayout {
-  const _TileLayout(this.to, this.from, this.t);
+  const _TileLayout(this.to, this.from, this.t, this.up);
   final TileGrid from, to;
   final double t;
+  final int? up;
 
   @override
   double computeMaxScrollOffset(int childCount) {
@@ -188,21 +197,29 @@ class _TileLayout extends SliverGridLayout {
   @override
   SliverGridGeometry getGeometryForChildIndex(int index) {
     double at(double Function(TileGrid) of) => lerpDouble(of(from), of(to), t)!;
+    final count = up, child = index;
+    if (count != null) index = count - 1 - child;
     return SliverGridGeometry(
-      scrollOffset: at((g) => index ~/ g.cols * g.row), crossAxisOffset: at((g) => index % g.cols * (g.width + g.gap)),
+      scrollOffset: at((g) => (count == null ? index ~/ g.cols : (count - 1) ~/ g.cols - index ~/ g.cols) * g.row), crossAxisOffset: at((g) => index % g.cols * (g.width + g.gap)),
       mainAxisExtent: at((g) => g.height), crossAxisExtent: at((g) => g.width),
     );
   }
 
   @override
   int getMinChildIndexForScrollOffset(double scrollOffset) {
-    int first(TileGrid g) => math.max(0, scrollOffset ~/ g.row) * g.cols;
+    int first(TileGrid g) {
+      final row = math.max(0, scrollOffset ~/ g.row);
+      return row == 0 || up == null ? row * g.cols : math.max(0, row * g.cols - _missing(g));
+    }
     return math.min(first(from), first(to));
   }
 
   @override
   int getMaxChildIndexForScrollOffset(double scrollOffset) {
-    int last(TileGrid g) => math.max(0, (scrollOffset / g.row).ceil() * g.cols - 1);
+    int last(TileGrid g) => math.max(0, (scrollOffset / g.row).ceil() * g.cols - 1 - (up == null ? 0 : _missing(g)));
     return math.max(last(from), last(to));
   }
+
+  /// The empty places at the end of the last row.
+  int _missing(TileGrid g) => up == 0 ? 0 : g.cols - 1 - (up! - 1) % g.cols;
 }

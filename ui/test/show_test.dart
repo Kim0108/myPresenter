@@ -347,10 +347,19 @@ void main() {
 
     show.onTelemetry(telemetry(id: 'b', slide: 1, item: 2));
     await tester.pump();
-    expect(tester.getRect(gridSlides(1)).top, moreOrLessEquals(place.top, epsilon: 24), reason: 'it starts where the operator saw it');
+    expect(tester.getRect(gridSlides(1)), place, reason: 'it stays under the pointer, at the same size');
     await tester.pumpAndSettle();
     expect(tallyOf(tester, 1), Tally.live);
-    expect(tester.getRect(gridSlides(1)).top, lessThan(place.top - 100));
+    expect(tester.getRect(gridSlides(1)), place, reason: 'a second press on the same place takes the same slide');
+    // The card before it is still there, above.
+    final last = aboveSlides(8), above = tester.getRect(last);
+    expect(above.bottom, lessThan(place.top));
+    expect(above.size, place.size);
+    await tester.tap(last);
+    expect(core.sent.last.goSlide, GoSlide(item: 1, presentationId: 'a', index: 8));
+    show.onTelemetry(telemetry(slide: 8, item: 1));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(gridSlides(8)), above, reason: 'the way back does not move the slides either');
     await done(tester);
   });
 

@@ -177,6 +177,28 @@ class _SlidesPaneState extends State<SlidesPane> {
   // How far the slides of the next card still rise to the top when it becomes the card of the centre.
   double _rise = 0;
 
+  /// A slide of another card that the operator pressed here, and where the pointer was. Its card opens around it:
+  /// the slide stays under the pointer, at the same size, with the cards before it above.
+  ({int item, int index, Offset at, Duration when})? _press;
+  Offset _pointer = Offset.zero;
+  Duration _pointerAt = Duration.zero;
+  ({TileGrid grid, double width, int size, int index, double slack})? _held;
+  List<int> _above = const [], _column = const [];
+  double _view = 0;
+
+  void _pressOther(int item, int index, VoidCallback take) {
+    if (_again()) return;
+    _press = (item: item, index: index, at: _pointer, when: _pointerAt);
+    take();
+  }
+
+  /// The second press of a double click, after another card came under the pointer: it must not take what now lies there.
+  bool _again() => switch (_press) {
+    null => false,
+    final press => press.item == _gridOf?.$1 && _held == null &&
+        (_pointer - press.at).distance < 12 && _pointerAt - press.when < const Duration(milliseconds: 1200),
+  };
+
   @override
   void initState() {
     super.initState();
@@ -259,23 +281,25 @@ class _SlidesPaneState extends State<SlidesPane> {
     return at > top || bottom - top > view ? top : at + view < bottom ? bottom - view : at;
   }
 
-  void _follow(String id, int? item, int? live, double? nextTop, TileGrid grid, double view, {required bool below, required bool leaving}) {
+  void _follow(String id, int? item, int? live, double? nextTop, TileGrid grid, double view, {required bool below, required bool leaving, required bool held}) {
     final cols = grid.cols, row = grid.row;
     final key = (id: id, item: item, live: live, nextTop: nextTop, cols: cols, row: row, view: view,
         reveal: widget.show.revealLive.value);
     if (key == _lastLiveKey) return;
+    final revealed = _lastLiveKey?.reveal != key.reveal;
     final changed = _lastLiveKey?.id != id || _lastLiveKey?.item != item;
     final previous = _lastLiveKey?.live;
     final followRow = !changed && id.startsWith('canva-') && previous != null && live != null &&
         (live - previous).abs() == 1 && !MpTheme.of(context).reducedMotion;
     _lastLiveKey = key;
     // A slide of another card is on its way, or has just arrived: the slides stay where they are until that card is shown.
-    final stay = !changed && (leaving || live == null && nextTop == null);
+    // The slide that the operator pressed stays under the pointer until they go on.
+    final stay = held && (changed || !revealed) || !changed && (leaving || live == null && nextTop == null);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scroll.hasClients || key != _lastLiveKey) return;
       if (!stay) {
         final at = grid.fits && !below ? 0.0 : _place(live, nextTop, grid, view, changed ? 0 : _scroll.offset);
-        final target = at.clamp(0.0, _scroll.position.maxScrollExtent);
+        final target = at.clamp(_scroll.position.minScrollExtent, _scroll.position.maxScrollExtent);
         if (target != _scroll.offset && !(changed && _glide != null)) {
           if (followRow && (target - _scroll.offset).abs() <= row + 6) {
             _scroll.animateTo(target, duration: MpMotion.durMenu, curve: MpMotion.easeOut);
@@ -628,7 +652,20 @@ class _SlidesPaneState extends State<SlidesPane> {
                   final size = widget.tileSize.value;
                   final pictures = order.any((ref) => ref.pageImage != null || ref.text.isEmpty && ref.slide.elements.isNotEmpty);
                   final words = size != tileFit || reading || media || pictures && !lyric ? null : _measure(t, order, reading: !lyric);
-                  final tiles = size != tileFit || reading || media ? _fixed(t, box, order, lyric: lyric, media: mediaHere, reading: reading,
+                  final arrived = _gridOf == null || (_gridOf!.$1, _gridOf!.$2) != (item, id);
+                  if (arrived) {
+                    final top = _scroll.hasClients ? _tops[item] : null;
+                    final hold = top != null && _grid != null && _press?.item == item && !media &&
+                        (currentSlide == null || currentSlide == _press!.index);
+                    _above = hold ? [for (final at in _column) if (at < item!) at] : const [];
+                    _held = hold ? (grid: _grid!.scrolling, width: box.maxWidth, size: size, index: _press!.index,
+                        // Fewer lines above the slides leave more room for them, and the list may end here.
+                        slack: math.max(0, box.maxHeight - _view)) : null;
+                  } else if (_held case final held? when held.width != box.maxWidth || held.size != size) {
+                    _held = null;
+                  }
+                  final tiles = _held != null ? _held!.grid.withWords(_wordsIn(t, order, _held!.grid) ?? TileGrid.minWords * t.textScale)
+                      : size != tileFit || reading || media ? _fixed(t, box, order, lyric: lyric, media: mediaHere, reading: reading,
                           second: across != null ? gapY : cards.isNotEmpty && !c.playlist!.items[cards.first].hasPresentation() ? headed : null)
                       : cards.isNotEmpty
                           // It has its place from the start, so the slides of this card do not move when it comes.
@@ -648,6 +685,14 @@ class _SlidesPaneState extends State<SlidesPane> {
                     tops[card.at] = end;
                     end += (card.count / tiles.cols).ceil() * tiles.row - gapY;
                   }
+                  // The cards before this one, from the nearest up.
+                  final above = [for (final at in _above.reversed) _Below.of(c, at)];
+                  end = pad;
+                  for (final card in above) {
+                    end -= headed + (card.count / tiles.cols).ceil() * tiles.row - gapY;
+                    tops[card.at] = end;
+                  }
+                  _column = [..._above, ?item, ...cards];
                   final leaving = pending != null && pending.item != item;
                   final double? nextTop;
                   if (across != null) {
@@ -658,7 +703,16 @@ class _SlidesPaneState extends State<SlidesPane> {
                     // A verse from the panel stands below too: the page it goes back to stays where it is.
                     nextTop = !onThis || leaving ? null : switch (tops[next?.item]) { null => null, final top => top + next!.index ~/ tiles.cols * tiles.row };
                   }
-                  if (_gridOf == null || (_gridOf!.$1, _gridOf!.$2) != (item, id)) {
+                  if (arrived && _held != null) {
+                    // The lines above the slides may be other ones for this card. The slides do not move with them.
+                    final from = _scroll.offset - _tops[item]! + pad + _view - box.maxHeight;
+                    _before = null;
+                    _glide = null;
+                    _rise = 0;
+                    final old = _scroll;
+                    _scroll = ScrollController(initialScrollOffset: from)..addListener(_trackLive);
+                    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+                  } else if (arrived) {
                     // The slides of the next card were already in view: they go to their place from there and keep their identity.
                     final top = _gridOf == null || t.reducedMotion || !_scroll.hasClients ? null : _tops[item];
                     final from = top == null ? null : _scroll.offset - top + pad;
@@ -681,12 +735,14 @@ class _SlidesPaneState extends State<SlidesPane> {
                   _grid = tiles;
                   _gridOf = of;
                   _tops = tops;
+                  _view = box.maxHeight;
                   // Telemetry can arrive before the document on a reconnect.
                   // An empty grid cannot scroll to the live slide yet.
                   if (order.isEmpty) {
                     _lastLiveKey = null;
                   } else {
-                    _follow(id, item, currentSlide, nextTop, tiles, box.maxHeight, below: below.isNotEmpty, leaving: leaving);
+                    _follow(id, item, currentSlide, nextTop, tiles, box.maxHeight, below: below.isNotEmpty || above.isNotEmpty, leaving: leaving,
+                        held: _held != null && (currentSlide == null || currentSlide == _held!.index));
                   }
                   return ColoredBox(color: t.c.bgBase, child: TweenAnimationBuilder<double>(
                     tween: Tween(end: _moves.toDouble()), duration: t.dur(MpMotion.durDialog), curve: MpMotion.easeOut,
@@ -708,7 +764,22 @@ class _SlidesPaneState extends State<SlidesPane> {
                     final view = CustomScrollView(
                     key: ValueKey((item, id)),
                     controller: _scroll,
-                    slivers: [SliverPadding(
+                    center: const ValueKey('card'),
+                    slivers: [
+                    if (above.isNotEmpty) SliverToBoxAdapter(child: SizedBox(height: pad + (_held?.slack ?? 0))),
+                    for (final (n, card) in above.indexed.toList().reversed) ...[
+                      SliverPadding(
+                        key: ValueKey(('above', card.at)),
+                        padding: const EdgeInsets.symmetric(horizontal: pad),
+                        sliver: _cardGrid(context, card, tiles: tiles, from: from, moved: moved, dimmed: selection.active, up: true),
+                      ),
+                      // The name of the card under it. That of the card in the centre reaches into the room above its slides.
+                      SliverToBoxAdapter(child: SizedBox(height: headed - (n == 0 ? pad : 0), child: OverflowBox(
+                        alignment: Alignment.topCenter, minHeight: headed, maxHeight: headed,
+                        child: _cardName(context, n == 0 ? item! : above[n - 1].at, after: card.at)))),
+                    ],
+                    SliverPadding(
+                    key: const ValueKey('card'),
                     padding: const EdgeInsets.all(pad).copyWith(bottom: below.isEmpty ? pad : 0),
                     sliver: SliverGrid.builder(
                     gridDelegate: TileGridDelegate(tiles, from: from, t: moved),
@@ -768,7 +839,7 @@ class _SlidesPaneState extends State<SlidesPane> {
                         badges: badges[i],
                         pictureHeight: from == null ? body : lerpDouble(from.body, body, moved),
                         words: tiles.words > MpFont.fsTile || words > MpFont.fsTile ? words : null,
-                        onPressed: c.liveControlsAvailable ? () => selection.press(i, () => c.clickSlide(item, id, i)) : null,
+                        onPressed: c.liveControlsAvailable ? () => _again() ? null : selection.press(i, () => c.clickSlide(item, id, i)) : null,
                       )), actions: [
                         if (sl.enabled) ?cueAction(s, c, target),
                         if (canArrange) ObjectAction(s.orderForService, MpIcons.list, () => liveOrder!.value = card, tip: s.orderForServiceTip),
@@ -786,8 +857,15 @@ class _SlidesPaneState extends State<SlidesPane> {
                     for (final (n, card) in below.indexed)
                       _below(context, card, after: n == 0 ? item! : below[n - 1].at, tiles: tiles, from: from, moved: moved,
                         last: n == below.length - 1, dimmed: selection.active),
+                      if (_held case final held? when held.slack > 0) SliverToBoxAdapter(child: SizedBox(height: held.slack)),
                     ]);
-                    return ClipRect(child: Transform.translate(offset: Offset(0, _rise * (1 - moved)), child: view));
+                    return Listener(
+                      onPointerDown: (e) {
+                        _pointer = e.position;
+                        _pointerAt = e.timeStamp;
+                      },
+                      child: ClipRect(child: Transform.translate(offset: Offset(0, _rise * (1 - moved)), child: view)),
+                    );
                   }));
                 },
               ));
@@ -1068,21 +1146,46 @@ class _SlidesPaneState extends State<SlidesPane> {
   /// A card below the one in the centre: its name, then its slides at the same size. The name stays in view while its
   /// slides scroll by.
   Widget _below(BuildContext context, _Below card, {required int after, required TileGrid tiles, required TileGrid? from,
-      required double moved, required bool last, required bool dimmed}) {
+      required double moved, required bool last, required bool dimmed}) => SliverMainAxisGroup(slivers: [
+    PinnedHeaderSliver(child: _cardName(context, card.at, after: after)),
+    SliverPadding(
+      padding: EdgeInsets.fromLTRB(MpSpace.s3, 0, MpSpace.s3, last ? MpSpace.s3 : 0),
+      sliver: _cardGrid(context, card, tiles: tiles, from: from, moved: moved, dimmed: dimmed),
+    ),
+  ]);
+
+  Widget _cardName(BuildContext context, int at, {required int after}) {
+    final t = MpTheme.of(context), c = widget.show, it = c.playlist!.items[at], segment = c.segmentOf(at);
+    return Container(
+      key: ValueKey(('below', at)),
+      margin: const EdgeInsets.only(top: MpSpace.s3),
+      color: t.c.bgBase,
+      // In front: a border of the box itself would make the name one pixel higher than the scroll position counts.
+      foregroundDecoration: BoxDecoration(border: Border(top: BorderSide(color: t.c.strokeRegion))),
+      child: RegionHeader(itemLabel(it, c.lib.value.presentations), icon: itemIcon(it, c.lib.value),
+        meta: segment == null || segment.id == c.segmentOf(after)?.id ? null : segment.name),
+    );
+  }
+
+  /// The letters of a card in tiles of another card: as large as its own lines fit.
+  double? _wordsIn(MpTheme t, List<SlideRef> order, TileGrid tiles) {
+    if (widget.tileSize.value != tileFit || !order.any((ref) => ref.text.isNotEmpty && ref.pageImage == null)) return null;
+    final measured = _measure(t, order, reading: order.first.reading != null);
+    final low = TileGrid.minWords * t.textScale;
+    for (var size = math.max(tiles.words, TileGrid.goodWords * t.textScale); size >= low; size -= t.textScale) {
+      if (measured.fit(size, tiles.width - 34 * t.textScale, tiles.body - 18 * t.textScale)) return size;
+    }
+    return null;
+  }
+
+  /// The slides of a card above or below the one in the centre. [up] builds them from the last one.
+  Widget _cardGrid(BuildContext context, _Below card, {required TileGrid tiles, required TileGrid? from, required double moved,
+      required bool dimmed, bool up = false}) {
     final t = MpTheme.of(context), s = S.of(context), c = widget.show;
     final it = card.item, order = card.order, id = card.id;
-    final segment = c.segmentOf(card.at);
     final doc = id.isEmpty ? null : c.doc(id);
     final background = doc == null || _loadingLooks ? null : _backgrounds.cards(c, widget.setup, card.at, doc, order);
-    // Its lines may be longer than those of the card above: the letters get as large as they fit in the same tile.
-    double? words;
-    if (widget.tileSize.value == tileFit && order.isNotEmpty && order.any((ref) => ref.text.isNotEmpty && ref.pageImage == null)) {
-      final measured = _measure(t, order, reading: order.first.reading != null);
-      final low = TileGrid.minWords * t.textScale;
-      for (var size = math.max(tiles.words, TileGrid.goodWords * t.textScale); size >= low && words == null; size -= t.textScale) {
-        if (measured.fit(size, tiles.width - 34 * t.textScale, tiles.body - 18 * t.textScale)) words = size;
-      }
-    }
+    final words = _wordsIn(t, order, tiles);
     final next = c.boothConnected ? c.nextShown : null;
     final pending = c.boothConnected && c.sentShowing.value ? c.pending.value : null;
     final onAir = c.boothConnected && c.onAirItem == card.at;
@@ -1105,29 +1208,21 @@ class _SlidesPaneState extends State<SlidesPane> {
           slide: ref, count: order.length, posters: _deckPosters, background: background?.call(i), tally: tally,
           pictureHeight: height,
           words: words == null || words <= MpFont.fsTile ? null : words,
-          onPressed: c.liveControlsAvailable ? () => c.clickSlide(card.at, id, i) : null,
+          onPressed: c.liveControlsAvailable ? () => _pressOther(card.at, i, () => c.clickSlide(card.at, id, i)) : null,
         )),
       );
     }
 
-    return SliverMainAxisGroup(slivers: [
-      PinnedHeaderSliver(child: Container(
-        key: ValueKey(('below', card.at)),
-        margin: const EdgeInsets.only(top: MpSpace.s3),
-        decoration: BoxDecoration(color: t.c.bgBase, border: Border(top: BorderSide(color: t.c.strokeRegion))),
-        child: RegionHeader(itemLabel(it, c.lib.value.presentations), icon: itemIcon(it, c.lib.value),
-          meta: segment == null || segment.id == c.segmentOf(after)?.id ? null : segment.name),
-      )),
-      SliverPadding(
-        padding: EdgeInsets.fromLTRB(MpSpace.s3, 0, MpSpace.s3, last ? MpSpace.s3 : 0),
-        sliver: SliverGrid.builder(
-          gridDelegate: TileGridDelegate(tiles, from: from, t: moved),
-          itemCount: card.loaded ? card.count : 0,
-          // A choice of slides belongs to one card.
-          itemBuilder: (context, i) => dimmed ? IgnorePointer(child: Opacity(opacity: .5, child: tile(context, i))) : tile(context, i),
-        ),
-      ),
-    ]);
+    final count = card.loaded ? card.count : 0;
+    return SliverGrid.builder(
+      gridDelegate: TileGridDelegate(tiles, from: from, t: moved, up: up ? count : null),
+      itemCount: count,
+      itemBuilder: (context, n) {
+        final i = up ? count - 1 - n : n;
+        // A choice of slides belongs to one card.
+        return dimmed ? IgnorePointer(child: Opacity(opacity: .5, child: tile(context, i))) : tile(context, i);
+      },
+    );
   }
 
   /// The next card keeps the usual number column. Its title replaces the group.
