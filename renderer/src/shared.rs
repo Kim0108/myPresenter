@@ -1,7 +1,7 @@
 //! A monitor can skip GPU readback when Vulkan and Flutter can open the same
 //! D3D11 texture. Only one frame is in flight. The core publishes the handle
 //! after queue completion and waits for the reader's GPU acknowledgement.
-use super::{Output, Renderer};
+use super::{Output, Renderer, vulkan_copy::to_image};
 use ash::{khr::external_memory_win32, vk};
 use std::sync::{
     Arc, OnceLock,
@@ -192,84 +192,11 @@ impl Image {
         }
     }
 
-    fn copy(self: &Arc<Self>, output: &Output) -> wgpu::CommandBuffer {
-        let mut encoder = self._device.create_command_encoder(&Default::default());
-        encoder.transition_resources(
-            std::iter::empty(),
-            std::iter::once(wgpu::TextureTransition {
-                texture: &output.target,
-                selector: None,
-                state: wgpu::TextureUses::COPY_SRC,
-            }),
-        );
-        let color = vk::ImageSubresourceRange::default()
-            .aspect_mask(vk::ImageAspectFlags::COLOR)
-            .level_count(1)
-            .layer_count(1);
-        let layer = vk::ImageSubresourceLayers::default()
-            .aspect_mask(vk::ImageAspectFlags::COLOR)
-            .layer_count(1);
-        let region = vk::ImageCopy::default()
-            .src_subresource(layer)
-            .dst_subresource(layer)
-            .extent(vk::Extent3D {
-                width: output.width,
-                height: output.height,
-                depth: 1,
-            });
-        let barrier = vk::ImageMemoryBarrier::default()
-            .image(self.image)
-            .subresource_range(color);
-        let acquire = barrier
-            .src_queue_family_index(vk::QUEUE_FAMILY_EXTERNAL)
-            .dst_queue_family_index(self.family)
-            .old_layout(vk::ImageLayout::UNDEFINED)
-            .new_layout(vk::ImageLayout::TRANSFER_DST_OPTIMAL)
-            .dst_access_mask(vk::AccessFlags::TRANSFER_WRITE);
-        let release = barrier
-            .src_queue_family_index(self.family)
-            .dst_queue_family_index(vk::QUEUE_FAMILY_EXTERNAL)
-            .old_layout(vk::ImageLayout::TRANSFER_DST_OPTIMAL)
-            .new_layout(vk::ImageLayout::GENERAL)
-            .src_access_mask(vk::AccessFlags::TRANSFER_WRITE);
-        // SAFETY: same Vulkan device, byte-compatible RGBA8 images. wgpu
-        // tracks the source. Only this encoder touches the imported target,
-        // discarding its old contents after the D3D reader finished.
-        unsafe {
-            let src = output.target.as_hal::<Vulkan>().unwrap().raw_handle();
-            encoder.as_hal_mut::<Vulkan, _, _>(|raw| {
-                let cmd = raw.unwrap().raw_handle();
-                self.api.cmd_pipeline_barrier(
-                    cmd,
-                    vk::PipelineStageFlags::TOP_OF_PIPE,
-                    vk::PipelineStageFlags::TRANSFER,
-                    vk::DependencyFlags::empty(),
-                    &[],
-                    &[],
-                    &[acquire],
-                );
-                self.api.cmd_copy_image(
-                    cmd,
-                    src,
-                    vk::ImageLayout::TRANSFER_SRC_OPTIMAL,
-                    self.image,
-                    vk::ImageLayout::TRANSFER_DST_OPTIMAL,
-                    &[region],
-                );
-                self.api.cmd_pipeline_barrier(
-                    cmd,
-                    vk::PipelineStageFlags::TRANSFER,
-                    vk::PipelineStageFlags::BOTTOM_OF_PIPE,
-                    vk::DependencyFlags::empty(),
-                    &[],
-                    &[],
-                    &[release],
-                );
-            });
-        }
+    fn copy(self: &Arc<Self>, output: &Output) -> [wgpu::CommandBuffer; 2] {
         let hold = self.clone();
-        encoder.on_submitted_work_done(move || hold.done.store(true, Ordering::Release));
-        encoder.finish()
+        let done = move || hold.done.store(true, Ordering::Release);
+        // SAFETY: the image was made on this device at the output's size, and `done` holds it.
+        unsafe { to_image(&self._device, output, &self.api, self.family, self.image, done) }
     }
 }
 
@@ -283,7 +210,7 @@ pub enum SharedFrame {
     Opening,
     Unsupported,
     Busy,
-    Draw([wgpu::CommandBuffer; 2]),
+    Draw([wgpu::CommandBuffer; 3]),
 }
 
 impl SharedPreview {
@@ -337,7 +264,8 @@ impl SharedPreview {
         let image = self.image.as_ref().unwrap();
         if !self.pending && (first || stale) {
             self.pending = true;
-            return SharedFrame::Draw([r.compose_downscale(dst, src), image.copy(dst)]);
+            let [ready, copy] = image.copy(dst);
+            return SharedFrame::Draw([r.compose_downscale(dst, src), ready, copy]);
         }
         SharedFrame::Busy
     }

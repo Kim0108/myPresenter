@@ -5,6 +5,8 @@
 //! slides that output should show. Runs on Vulkan (hardware H.264 through gpu-video) or DX12.
 
 mod budget;
+#[cfg(any(windows, all(test, target_os = "linux")))]
+mod vulkan_copy;
 mod background;
 #[cfg(windows)]
 mod shared;
