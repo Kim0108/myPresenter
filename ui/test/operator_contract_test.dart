@@ -279,7 +279,7 @@ Future<void> _background(WidgetTester tester, _Recorder core) async {
     // A booth that is still making the pattern ready.
     if (r.hasRenderBackground()) return Response(backgroundPicture: BackgroundPicture(pending: true));
     if (!r.hasEditBackground()) return null;
-    final edit = r.editBackground, id = edit.id.isEmpty ? 'gereja-1' : edit.id;
+    final edit = r.editBackground, id = edit.id;
     saved = [for (final b in saved) if (b.path != 'latar:$id') b,
       if (!edit.delete) BackgroundChoice(path: 'latar:$id', name: edit.name, recipe: edit.recipe)];
     show.displayVersion.value++;
@@ -333,7 +333,7 @@ Future<void> _background(WidgetTester tester, _Recorder core) async {
   await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
   await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
   await settle();
-  expect((edits().last.id, edits().last.name), ('gereja-1', 'Ibadah Remaja'));
+  expect((edits().last.id, edits().last.name), (made.id, 'Ibadah Remaja'));
 
   // Another background to start from gives a new one: the saved one stays as it is. Undo goes back to it.
   final count = edits().length;
@@ -356,11 +356,11 @@ Future<void> _background(WidgetTester tester, _Recorder core) async {
 
   await tap(find.byWidgetPredicate((w) => w is BackgroundTile && w.name == 'Ibadah Remaja'));
   await tap(button('Delete'));
-  expect(edits().last, EditBackground(id: 'gereja-1', delete: true));
+  expect(edits().last, EditBackground(id: made.id, delete: true));
   expect(find.byWidgetPredicate((w) => w is BackgroundTile && w.name == 'Ibadah Remaja'), findsNothing);
   await show.note.value!.onUndo!();
   await settle();
-  expect(edits().last, EditBackground(id: 'gereja-1', name: 'Ibadah Remaja', recipe: made.recipe));
+  expect(edits().last, EditBackground(id: made.id, name: 'Ibadah Remaja', recipe: made.recipe));
   expect(find.byWidgetPredicate((w) => w is BackgroundTile && w.name == 'Ibadah Remaja'), findsOneWidget);
   expect(core.sent, isEmpty, reason: 'nothing on air changes');
   await tester.pumpWidget(const SizedBox());
