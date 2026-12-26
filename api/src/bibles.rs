@@ -16,9 +16,13 @@ pub struct Bibles {
     all: RwLock<Vec<Arc<Entry>>>,
     /// Where a Bible that is added in the app goes.
     folder: std::sync::OnceLock<PathBuf>,
+    /// Gets the zip of a free Bible.
+    source: std::sync::OnceLock<Source>,
     /// The thread that forgets quiet texts runs.
     watched: AtomicBool,
 }
+
+type Source = Box<dyn Fn(&str) -> Result<Vec<u8>, String> + Send + Sync>;
 
 struct Entry {
     info: pb::BibleInfo,
@@ -86,6 +90,8 @@ impl Bibles {
 
     pub(crate) fn set_folder(&self, folder: PathBuf) { let _ = self.folder.set(folder); }
 
+    pub(crate) fn set_source(&self, source: Source) { let _ = self.source.set(source); }
+
     /// Reads a Bible file, saves it under the names the operator chose, or removes one that was added here.
     pub(crate) fn import(&self, request: pb::ImportBible) -> Result<Vec<pb::BibleInfo>, pb::Error> {
         let refuse = |e: String| error(pb::ErrorCode::Rejected, e);
@@ -99,7 +105,20 @@ impl Bibles {
             drop(all);
             return Ok(self.list());
         }
-        let mut bible = engine::import::bibles::read(Path::new(&request.path)).map_err(|_| refuse("BIBLE_NOT_READ".into()))?;
+        let read = |path: &Path| engine::import::bibles::read(path).map_err(|e| { eprintln!("Bible not read: {}: {e}", path.display()); refuse("BIBLE_NOT_READ".into()) });
+        let mut bible = if request.download.is_empty() { read(Path::new(&request.path))? } else {
+            let id = request.download.as_str();
+            if !(2..=40).contains(&id.len()) || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b)) || request.info.is_none() {
+                return Err(error(pb::ErrorCode::BadRequest, "BIBLE_ID"));
+            }
+            let zip = self.source.get().ok_or_else(|| "no source".to_owned()).and_then(|get| get(id))
+                .map_err(|e| { eprintln!("Bible not downloaded: {id}: {e}"); refuse("BIBLE_NOT_DOWNLOADED".into()) })?;
+            let file = folder.join(format!("{id}.download"));
+            std::fs::create_dir_all(folder).and_then(|()| std::fs::write(&file, zip)).map_err(|e| refuse(e.to_string()))?;
+            let bible = read(&file);
+            let _ = std::fs::remove_file(&file);
+            bible?
+        };
         let Some(info) = request.info else {
             return Ok(vec![pb::BibleInfo {
                 abbreviation: bible.abbreviation, name: bible.name, language: bible.language,
@@ -112,7 +131,9 @@ impl Bibles {
         }
         let taken = |all: &[Arc<Entry>]| all.iter().any(|b| !b.info.added && b.info.abbreviation.eq_ignore_ascii_case(short));
         if taken(&self.entries()) { return Err(refuse("BIBLE_EXISTS".into())); }
-        (bible.abbreviation, bible.name, bible.copyright) = (short.to_owned(), info.name.trim().to_owned(), info.copyright.trim().to_owned());
+        // A free Bible says in its own files whose it is
+        if request.download.is_empty() || !info.copyright.trim().is_empty() { bible.copyright = info.copyright.trim().to_owned(); }
+        (bible.abbreviation, bible.name) = (short.to_owned(), info.name.trim().to_owned());
         if bible.language != info.language { bible.speak(&info.language); }
         let saved = pb::BibleInfo {
             abbreviation: bible.abbreviation.clone(), name: bible.name.clone(), language: bible.language.clone(),
@@ -248,6 +269,25 @@ mod tests {
         assert!(john(&simple).contains("将他的独生子赐给他们"));
         assert!(john(&full).contains("將他的獨生子賜給他們"));
         assert_eq!((simple.books[1].name.as_str(), full.books[1].name.as_str()), ("出埃及记", "出埃及記"));
+    }
+
+    #[test]
+    fn a_free_bible_is_downloaded_once_and_saved_with_its_own_copyright() {
+        let folder = std::env::temp_dir().join(format!("mp-free-bible-{}", std::process::id()));
+        let bibles = Bibles::default();
+        bibles.set_folder(folder.clone());
+        bibles.set_source(Box::new(|id| if id == "indtest" {
+            Ok(r#"<XMLBIBLE biblename="x"><INFORMATION><rights>© Somebody</rights></INFORMATION><BIBLEBOOK bnumber="43"><CHAPTER cnumber="3"><VERS vnumber="16">Karena begitu besar</VERS></CHAPTER></BIBLEBOOK></XMLBIBLE>"#.into())
+        } else { Err("no internet".into()) }));
+        let get = |id: &str| bibles.import(pb::ImportBible { download: id.into(), info: Some(pb::BibleInfo {
+            abbreviation: "TST".into(), name: "Alkitab Tes".into(), language: "id".into(), ..Default::default() }), ..Default::default() });
+        assert_eq!(get("other").unwrap_err().message, "BIBLE_NOT_DOWNLOADED");
+        for id in ["", "x", "../secret", "a/b", "http:x"] { assert!(get(id).is_err(), "{id}"); }
+        let added = get("indtest").unwrap().remove(0);
+        assert_eq!((added.name.as_str(), added.copyright.as_str(), added.added), ("Alkitab Tes", "© Somebody", true));
+        let files: Vec<_> = std::fs::read_dir(&folder).unwrap().flatten().map(|e| e.file_name()).collect();
+        assert_eq!(files, ["tst.json"], "the download itself does not stay");
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]

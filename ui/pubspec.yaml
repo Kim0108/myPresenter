@@ -46,6 +46,7 @@ flutter:
     - assets/designs.json
     - assets/designs/id/
     - assets/designs/en/
+    - assets/bibles/
     - assets/backgrounds/
     - assets/backgrounds/ready/
     - assets/backgrounds/pattern/

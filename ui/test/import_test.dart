@@ -84,7 +84,9 @@ class ImportBooth {
         if (unreadable) throw CoreError(ErrorCode.ERROR_CODE_REJECTED, 'BIBLE_NOT_READ');
         return Response(bibles: BibleList(bibles: [BibleInfo(abbreviation: 'TB', name: 'Alkitab', language: '', books: 27)]));
       } else {
-        bibles = [...bibles, change.info.deepCopy()..added = true..books = 27];
+        if (change.download.isNotEmpty && unreadable) throw CoreError(ErrorCode.ERROR_CODE_REJECTED, 'BIBLE_NOT_DOWNLOADED');
+        read.add(r.deepCopy());
+        bibles = [...bibles, change.info.deepCopy()..added = true..books = change.download.isEmpty ? 27 : 66];
       }
       return Response(bibles: BibleList(bibles: bibles));
     }
@@ -170,6 +172,41 @@ Future<void> importSongs(WidgetTester tester, FakeCore core, {String language = 
 }
 
 /// Settings > Import and backups: add a Bible under a name of your own, find it in the list, remove it.
+/// A free Bible: found by its language, downloaded with one press, and in the list of the church at once.
+Future<void> freeBible(WidgetTester tester, ImportBooth booth, S s) async {
+  booth.core.protocolMinor = 92;
+  await press(tester, s.bibleAdd);
+  expect(find.text(s.bibleOwnFile), findsOneWidget);
+  await shot?.call(tester, 'bible-free');
+  Finder get(String name) => find.byWidgetPredicate((w) => w is MpButton && w.label == s.bibleGet && w.tooltip!.contains(name));
+  final field = find.descendant(of: find.byWidgetPredicate((w) => w is MpTextField && w.name == s.bibleFind), matching: find.byType(EditableText));
+  await tester.enterText(field, 'espanol 1909');
+  await settle(tester);
+  expect(find.text('Santa Biblia — Reina Valera 1909'), findsOneWidget, reason: 'accents do not matter');
+  await tester.enterText(field, 'xyzzy');
+  await settle(tester);
+  expect(find.text(s.bibleFindNone('xyzzy')), findsOneWidget);
+  await tester.enterText(field, 'indonesia');
+  await settle(tester);
+  await shot?.call(tester, 'bible-free-found');
+  booth.unreadable = true;
+  await tester.tap(get('Alkitab Yang Terbuka'));
+  await settle(tester);
+  expect(find.text(s.bibleNotDownloaded('Alkitab Yang Terbuka')), findsOneWidget);
+  await shot?.call(tester, 'bible-free-offline');
+  booth.unreadable = false;
+  await tester.tap(get('Alkitab Yang Terbuka'));
+  await settle(tester);
+  expect(booth.read.last.importBible.download, 'indayt');
+  expect(booth.read.last.importBible.info.abbreviation, 'AYT');
+  expect(booth.show.bibles.value.last.name, 'Alkitab Yang Terbuka');
+  expect(get('Alkitab Yang Terbuka'), findsNothing);
+  expect(find.text(s.bibleHere), findsOneWidget);
+  await shot?.call(tester, 'bible-free-here');
+  await press(tester, s.close);
+  expect(find.textContaining('AYT · Alkitab Yang Terbuka'), findsOneWidget);
+}
+
 Future<void> importBible(WidgetTester tester, FakeCore core, {String language = 'en'}) async {
   window(tester, const Size(1920, 1032));
   final booth = ImportBooth(core, language: language)..files = [r'D:\Alkitab\Alkitab Terjemahan Baru Edisi 2.xml'];
@@ -217,6 +254,7 @@ Future<void> importBible(WidgetTester tester, FakeCore core, {String language = 
   await settle(tester);
   await press(tester, s.bibleRemove);
   expect(row, findsNothing);
+  await freeBible(tester, booth, s);
   expect(booth.show.bible.value, 'TB');
   await _leave(tester);
 }

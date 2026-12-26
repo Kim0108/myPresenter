@@ -26726,8 +26726,86 @@ abstract class S {
   /// No description provided for @bibleAddTip.
   ///
   /// In en, this message translates to:
-  /// **'Add translation. Opens a window to add a Bible from a file. Nothing changes until you save.'**
+  /// **'Add translation. Opens a window with free Bibles to download, and a button to add a Bible from your own file.'**
   String get bibleAddTip;
+
+  /// No description provided for @bibleFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free Bibles'**
+  String get bibleFree;
+
+  /// No description provided for @bibleFreeFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From eBible.org. Your church may use all of them at no cost.'**
+  String get bibleFreeFrom;
+
+  /// No description provided for @bibleFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a language or a Bible'**
+  String get bibleFind;
+
+  /// No description provided for @bibleFindNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No free Bible matches \"{words}\". Try the English name of the language.'**
+  String bibleFindNone(String words);
+
+  /// No description provided for @bibleGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get bibleGet;
+
+  /// No description provided for @bibleGetTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Download {name}. Gets {size} from eBible.org and saves this Bible on the booth computer. The screens do not change.'**
+  String bibleGetTip(String name, String size);
+
+  /// No description provided for @bibleHere.
+  ///
+  /// In en, this message translates to:
+  /// **'In your list'**
+  String get bibleHere;
+
+  /// No description provided for @bibleNewTestament.
+  ///
+  /// In en, this message translates to:
+  /// **'New Testament'**
+  String get bibleNewTestament;
+
+  /// No description provided for @biblePublicDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Public domain'**
+  String get biblePublicDomain;
+
+  /// No description provided for @bibleOwnLicence.
+  ///
+  /// In en, this message translates to:
+  /// **'Own licence'**
+  String get bibleOwnLicence;
+
+  /// No description provided for @biblePsalmNumbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Psalm 23 is number 22 here'**
+  String get biblePsalmNumbers;
+
+  /// No description provided for @bibleNotDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is not downloaded. Check the internet connection of this computer, then try again.'**
+  String bibleNotDownloaded(String name);
+
+  /// No description provided for @bibleOwnFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own file'**
+  String get bibleOwnFile;
 
   /// No description provided for @bibleAddHint.
   ///
@@ -26828,7 +26906,7 @@ abstract class S {
   /// No description provided for @bibleUnreadable.
   ///
   /// In en, this message translates to:
-  /// **'myPresenter cannot read a Bible from this. Choose an OSIS, Zefania, OpenSong, USFM or JSON file.'**
+  /// **'myPresenter found no Bible in this file. EasyWorship and SWORD use formats of their own that it cannot read. Try the same Bible as OSIS, USFM, Zefania, Excel or CSV.'**
   String get bibleUnreadable;
 
   /// No description provided for @bibleNotSaved.
@@ -26858,7 +26936,7 @@ abstract class S {
   /// No description provided for @bibleRemoveBody.
   ///
   /// In en, this message translates to:
-  /// **'Verses that are already in your rundowns stay. To use this translation again, add its file again.'**
+  /// **'Verses that are already in your rundowns stay. To use this translation again, add it again.'**
   String get bibleRemoveBody;
 
   /// No description provided for @frLibSongs.
@@ -26984,7 +27062,7 @@ abstract class S {
   /// No description provided for @bibleFormats.
   ///
   /// In en, this message translates to:
-  /// **'Files that end in .xml, .usfm, .sfm or .json work: OSIS, Zefania, OpenSong and USFM. If each book has its own file, choose the folder.'**
+  /// **'Files of ProPresenter, OpenLP, FreeShow, OpenSong, MyBible, MySword and e-Sword, Excel and CSV tables, and OSIS, Zefania, USFM, USX and JSON. A zip is fine too.'**
   String get bibleFormats;
 
   /// No description provided for @bibleSomeBooks.

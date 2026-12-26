@@ -1180,9 +1180,10 @@ message ImportSongs {
 
 // 1.87. One change at a time.
 message ImportBible {
-  string path = 1;    // OSIS, Zefania, OpenSong, USFM (a file or a folder) or JSON
+  string path = 1;    // a file, a folder or a zip: USFM, USX, OSIS, Zefania, OpenSong, ProPresenter, OpenLP, MyBible, MySword, e-Sword, Excel, CSV or JSON
   BibleInfo info = 2; // absent: only read the file and answer what it holds. Present: save it under these names; answers the new list
   string remove = 3;  // the abbreviation of a Bible that was added here
+  string download = 4; // 1.92. Instead of path: the id of a free Bible in ui/assets/bibles/catalog.json. The core gets it from eBible.org and saves it under info
 }
 
 message GetLooks {}

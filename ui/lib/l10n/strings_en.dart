@@ -15587,7 +15587,52 @@ class SEn extends S {
 
   @override
   String get bibleAddTip =>
-      'Add translation. Opens a window to add a Bible from a file. Nothing changes until you save.';
+      'Add translation. Opens a window with free Bibles to download, and a button to add a Bible from your own file.';
+
+  @override
+  String get bibleFree => 'Free Bibles';
+
+  @override
+  String get bibleFreeFrom => 'From eBible.org. Your church may use all of them at no cost.';
+
+  @override
+  String get bibleFind => 'Find a language or a Bible';
+
+  @override
+  String bibleFindNone(String words) {
+    return 'No free Bible matches \"$words\". Try the English name of the language.';
+  }
+
+  @override
+  String get bibleGet => 'Download';
+
+  @override
+  String bibleGetTip(String name, String size) {
+    return 'Download $name. Gets $size from eBible.org and saves this Bible on the booth computer. The screens do not change.';
+  }
+
+  @override
+  String get bibleHere => 'In your list';
+
+  @override
+  String get bibleNewTestament => 'New Testament';
+
+  @override
+  String get biblePublicDomain => 'Public domain';
+
+  @override
+  String get bibleOwnLicence => 'Own licence';
+
+  @override
+  String get biblePsalmNumbers => 'Psalm 23 is number 22 here';
+
+  @override
+  String bibleNotDownloaded(String name) {
+    return '$name is not downloaded. Check the internet connection of this computer, then try again.';
+  }
+
+  @override
+  String get bibleOwnFile => 'Your own file';
 
   @override
   String get bibleAddHint => 'Choose the file of a Bible that your church may use.';
@@ -15650,7 +15695,7 @@ class SEn extends S {
 
   @override
   String get bibleUnreadable =>
-      'myPresenter cannot read a Bible from this. Choose an OSIS, Zefania, OpenSong, USFM or JSON file.';
+      'myPresenter found no Bible in this file. EasyWorship and SWORD use formats of their own that it cannot read. Try the same Bible as OSIS, USFM, Zefania, Excel or CSV.';
 
   @override
   String get bibleNotSaved => 'The Bible is not saved. Try again.';
@@ -15670,7 +15715,7 @@ class SEn extends S {
 
   @override
   String get bibleRemoveBody =>
-      'Verses that are already in your rundowns stay. To use this translation again, add its file again.';
+      'Verses that are already in your rundowns stay. To use this translation again, add it again.';
 
   @override
   String get frLibSongs => 'Import songs from another program';
@@ -15747,7 +15792,7 @@ class SEn extends S {
 
   @override
   String get bibleFormats =>
-      'Files that end in .xml, .usfm, .sfm or .json work: OSIS, Zefania, OpenSong and USFM. If each book has its own file, choose the folder.';
+      'Files of ProPresenter, OpenLP, FreeShow, OpenSong, MyBible, MySword and e-Sword, Excel and CSV tables, and OSIS, Zefania, USFM, USX and JSON. A zip is fine too.';
 
   @override
   String bibleSomeBooks(int n) {

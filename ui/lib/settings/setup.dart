@@ -364,6 +364,21 @@ class SetupController {
     show.haveBibles(r.bibles.bibles);
   }
 
+  /// The free Bibles that are on their way now, by id. They come in also when the window is closed.
+  final gettingBibles = ValueNotifier<Set<String>>(const {});
+
+  /// Gets a free Bible from eBible.org, from the catalogue in the app.
+  Future<void> getBible(String id, BibleInfo info) async {
+    if (gettingBibles.value.contains(id)) return;
+    gettingBibles.value = {...gettingBibles.value, id};
+    try {
+      final r = await core.request(Request(importBible: ImportBible(download: id, info: info)), timeout: const Duration(minutes: 5));
+      show.haveBibles(r.bibles.bibles);
+    } finally {
+      gettingBibles.value = {...gettingBibles.value}..remove(id);
+    }
+  }
+
   Future<void> removeBible(String abbreviation) async {
     final r = await core.request(Request(importBible: ImportBible(remove: abbreviation)));
     show.haveBibles(r.bibles.bibles);

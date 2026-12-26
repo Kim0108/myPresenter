@@ -2232,7 +2232,7 @@ pub struct ImportSongs {
 /// 1.87. One change at a time.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ImportBible {
-    /// OSIS, Zefania, OpenSong, USFM (a file or a folder) or JSON
+    /// a file, a folder or a zip: USFM, USX, OSIS, Zefania, OpenSong, ProPresenter, OpenLP, MyBible, MySword, e-Sword, Excel, CSV or JSON
     #[prost(string, tag = "1")]
     pub path: ::prost::alloc::string::String,
     /// absent: only read the file and answer what it holds. Present: save it under these names; answers the new list
@@ -2241,6 +2241,9 @@ pub struct ImportBible {
     /// the abbreviation of a Bible that was added here
     #[prost(string, tag = "3")]
     pub remove: ::prost::alloc::string::String,
+    /// 1.92. Instead of path: the id of a free Bible in ui/assets/bibles/catalog.json. The core gets it from eBible.org and saves it under info
+    #[prost(string, tag = "4")]
+    pub download: ::prost::alloc::string::String,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetLooks {}
@@ -26772,6 +26775,9 @@ impl serde::Serialize for ImportBible {
         if !self.remove.is_empty() {
             len += 1;
         }
+        if !self.download.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("mypresenter.api.v1.ImportBible", len)?;
         if !self.path.is_empty() {
             struct_ser.serialize_field("path", &self.path)?;
@@ -26781,6 +26787,9 @@ impl serde::Serialize for ImportBible {
         }
         if !self.remove.is_empty() {
             struct_ser.serialize_field("remove", &self.remove)?;
+        }
+        if !self.download.is_empty() {
+            struct_ser.serialize_field("download", &self.download)?;
         }
         struct_ser.end()
     }
@@ -26795,6 +26804,7 @@ impl<'de> serde::Deserialize<'de> for ImportBible {
             "path",
             "info",
             "remove",
+            "download",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -26802,6 +26812,7 @@ impl<'de> serde::Deserialize<'de> for ImportBible {
             Path,
             Info,
             Remove,
+            Download,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -26826,6 +26837,7 @@ impl<'de> serde::Deserialize<'de> for ImportBible {
                             "path" => Ok(GeneratedField::Path),
                             "info" => Ok(GeneratedField::Info),
                             "remove" => Ok(GeneratedField::Remove),
+                            "download" => Ok(GeneratedField::Download),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -26848,6 +26860,7 @@ impl<'de> serde::Deserialize<'de> for ImportBible {
                 let mut path__ = None;
                 let mut info__ = None;
                 let mut remove__ = None;
+                let mut download__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Path => {
@@ -26868,12 +26881,19 @@ impl<'de> serde::Deserialize<'de> for ImportBible {
                             }
                             remove__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Download => {
+                            if download__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("download"));
+                            }
+                            download__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(ImportBible {
                     path: path__.unwrap_or_default(),
                     info: info__,
                     remove: remove__.unwrap_or_default(),
+                    download: download__.unwrap_or_default(),
                 })
             }
         }

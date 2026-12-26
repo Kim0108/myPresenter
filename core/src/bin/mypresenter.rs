@@ -1333,6 +1333,7 @@ fn run() {
         let api = api.clone();
         let dirs = bible_dirs(opt("--bibles"));
         api.set_bible_folder(core::settings::data_dir().join("bibles"));
+        api.set_bible_source(core::free_bibles::get);
         let lib_words = lib.clone();
         let spelling_at = spelling_base(opt("--bibles"));
         std::thread::spawn(move || {

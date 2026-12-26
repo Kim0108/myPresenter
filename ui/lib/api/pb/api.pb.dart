@@ -14350,11 +14350,13 @@ class ImportBible extends $pb.GeneratedMessage {
     $core.String? path,
     BibleInfo? info,
     $core.String? remove,
+    $core.String? download,
   }) {
     final result = ImportBible._();
     if (path != null) result.path = path;
     if (info != null) result.info = info;
     if (remove != null) result.remove = remove;
+    if (download != null) result.download = download;
     return result;
   }
 
@@ -14376,6 +14378,7 @@ class ImportBible extends $pb.GeneratedMessage {
     ..aOM<BibleInfo>(2, _omitFieldNames ? '' : 'info',
         subBuilder: BibleInfo.$_createMessage)
     ..aOS(3, _omitFieldNames ? '' : 'remove')
+    ..aOS(4, _omitFieldNames ? '' : 'download')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -14428,6 +14431,15 @@ class ImportBible extends $pb.GeneratedMessage {
   $core.bool hasRemove() => $_has(2);
   @$pb.TagNumber(3)
   void clearRemove() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get download => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set download($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasDownload() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearDownload() => $_clearField(4);
 }
 
 class GetLooks extends $pb.GeneratedMessage {

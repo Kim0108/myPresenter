@@ -154,7 +154,7 @@ final _alsoSent = {
   'Settings.cameras': {'Request.findCameras', 'CameraSettings.list', for (final f in ['id', 'name', 'source']) 'Camera.$f'},
   'Request.importSongs': {'ImportSongs.paths'},
   'Request.importBible': {
-    for (final f in ['path', 'info', 'remove']) 'ImportBible.$f',
+    for (final f in ['path', 'info', 'remove', 'download']) 'ImportBible.$f',
     for (final f in ['abbreviation', 'name', 'language', 'copyright']) 'BibleInfo.$f',
   },
   'Request.inspectMusicLink': {

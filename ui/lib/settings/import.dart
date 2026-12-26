@@ -15,6 +15,7 @@ import '../plan/import.dart' show DeckProgressBar;
 import '../platform/windows.dart' show pickAnyFiles;
 import '../state/show.dart' show Note, StatusNote;
 import 'fields.dart';
+import 'free_bibles.dart';
 import 'setup.dart';
 
 /// The file window of this computer. Tests choose without it.
@@ -227,6 +228,9 @@ class _BibleImportState extends State<_BibleImport> {
     }
   }
 
+  /// An older booth reads files only.
+  bool get _free => widget.setup.core.protocolMinor >= 92;
+
   bool get _named => _name.text.trim().isNotEmpty &&
       RegExp(r'^[\p{L}\p{N}]{1,12}$', unicode: true).hasMatch(_short.text.trim());
 
@@ -250,21 +254,32 @@ class _BibleImportState extends State<_BibleImport> {
   Widget build(BuildContext context) {
     final t = MpTheme.of(context), s = S.of(context);
     final read = _read, same = _same;
-    final pick = _Places(files: s.bibleFile, filesTip: s.bibleFileTip, folderTip: s.bibleFolderTip, primary: read == null,
+    final pick = _Places(files: s.bibleFile, filesTip: s.bibleFileTip, folderTip: s.bibleFolderTip, primary: read == null && !_free,
       onFiles: () => _open(s, chooseFiles(s.bibleAdd).then((paths) => paths.firstOrNull)),
       onFolder: () => _open(s, Future.value(backupPort?.folder(s.bibleAdd))));
     return _Window(title: s.bibleAdd, icon: MpIcons.book, actions: [
       if (read != null && _working == null) MpButton(tooltip: s.bibleOtherTip, label: s.bibleOther, kind: ButtonKind.quiet,
         onPressed: () => setState(() { _read = null; _error = null; })),
-      MpButton(tooltip: s.cancelTip, label: s.editCancel, onPressed: widget.close),
+      read == null && _free ? MpButton(tooltip: s.closeTip, label: s.close, onPressed: widget.close)
+        : MpButton(tooltip: s.cancelTip, label: s.editCancel, onPressed: widget.close),
       if (read != null) MpButton(tooltip: s.bibleSaveTip, label: s.bibleAdd, kind: ButtonKind.primary, strong: true,
         onPressed: _named && _working == null && same?.added != false ? () => _save(s) : null),
     ], child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       if (_error case final e?) ...[MpBanner(text: e), const SizedBox(height: MpSpace.s2)],
       if (_working case final w?) _Working(w)
       else if (read == null) ...[
+        if (_free) ...[
+          Semantics(header: true, child: Text(s.bibleFree, style: t.bodyStrong)),
+          const SizedBox(height: MpSpace.s0),
+          Text(s.bibleFreeFrom, style: t.body.copyWith(color: t.c.text2)),
+          const SizedBox(height: MpSpace.s2),
+          FreeBibleList(setup: widget.setup, height: (MediaQuery.sizeOf(context).height - 490).clamp(160, 420), onError: (e) => setState(() => _error = e)),
+          const SizedBox(height: MpSpace.s3),
+          Semantics(header: true, child: Text(s.bibleOwnFile, style: t.bodyStrong)),
+          const SizedBox(height: MpSpace.s0),
+        ],
         Text(s.bibleAddHint, style: t.body.copyWith(color: t.c.text2)),
-        const SizedBox(height: MpSpace.s3),
+        const SizedBox(height: MpSpace.s2),
         pick,
         const SizedBox(height: MpSpace.s2),
         Text(s.bibleFormats, style: t.caption),

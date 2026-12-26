@@ -30,7 +30,7 @@ use std::sync::Arc;
 /// not additive.
 pub const PROTOCOL_MAJOR: u32 = 1;
 /// Bumped for additive changes; clients and server may differ.
-pub const PROTOCOL_MINOR: u32 = 91;
+pub const PROTOCOL_MINOR: u32 = 92;
 
 /// Why the online lyric check gave no answer. A new song can still be saved: it keeps a "not checked" mark.
 pub const LYRICS_OFFLINE: &str = "Internet connection unavailable. Reconnect and try again.";
@@ -364,6 +364,11 @@ impl Api {
     /// The folder for Bibles that are added in the app.
     pub fn set_bible_folder(&self, folder: std::path::PathBuf) {
         self.bibles.set_folder(folder);
+    }
+
+    /// How to get the zip of a free Bible, from its id.
+    pub fn set_bible_source(&self, get: impl Fn(&str) -> Result<Vec<u8>, String> + Send + Sync + 'static) {
+        self.bibles.set_source(Box::new(get));
     }
 
     /// The same from their files: each text is read when it is asked for.

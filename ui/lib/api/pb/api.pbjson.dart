@@ -5210,13 +5210,15 @@ const ImportBible$json = {
       '10': 'info'
     },
     {'1': 'remove', '3': 3, '4': 1, '5': 9, '10': 'remove'},
+    {'1': 'download', '3': 4, '4': 1, '5': 9, '10': 'download'},
   ],
 };
 
 /// Descriptor for `ImportBible`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List importBibleDescriptor = $convert.base64Decode(
     'CgtJbXBvcnRCaWJsZRISCgRwYXRoGAEgASgJUgRwYXRoEjEKBGluZm8YAiABKAsyHS5teXByZX'
-    'NlbnRlci5hcGkudjEuQmlibGVJbmZvUgRpbmZvEhYKBnJlbW92ZRgDIAEoCVIGcmVtb3Zl');
+    'NlbnRlci5hcGkudjEuQmlibGVJbmZvUgRpbmZvEhYKBnJlbW92ZRgDIAEoCVIGcmVtb3ZlEhoK'
+    'CGRvd25sb2FkGAQgASgJUghkb3dubG9hZA==');
 
 @$core.Deprecated('Use getLooksDescriptor instead')
 const GetLooks$json = {

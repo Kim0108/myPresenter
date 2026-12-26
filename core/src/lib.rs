@@ -13,6 +13,7 @@ pub mod editors;
 pub mod draft_output;
 pub mod diagnostics;
 pub mod flight;
+pub mod free_bibles;
 pub mod gpu;
 pub mod help;
 pub mod hold;

@@ -15470,7 +15470,52 @@ class SId extends S {
 
   @override
   String get bibleAddTip =>
-      'Tambah terjemahan. Membuka jendela untuk menambahkan Alkitab dari berkas. Tidak ada yang berubah sampai Anda menyimpan.';
+      'Tambah terjemahan. Membuka jendela berisi Alkitab gratis untuk diunduh, dan tombol untuk menambahkan Alkitab dari berkas Anda sendiri.';
+
+  @override
+  String get bibleFree => 'Alkitab gratis';
+
+  @override
+  String get bibleFreeFrom => 'Dari eBible.org. Semuanya boleh dipakai gereja Anda tanpa biaya.';
+
+  @override
+  String get bibleFind => 'Cari bahasa atau nama Alkitab';
+
+  @override
+  String bibleFindNone(String words) {
+    return 'Tidak ada Alkitab gratis yang cocok dengan \"$words\". Coba nama bahasanya dalam bahasa Inggris.';
+  }
+
+  @override
+  String get bibleGet => 'Unduh';
+
+  @override
+  String bibleGetTip(String name, String size) {
+    return 'Unduh $name. Mengambil $size dari eBible.org dan menyimpan Alkitab ini di komputer booth. Layar tidak berubah.';
+  }
+
+  @override
+  String get bibleHere => 'Sudah ada';
+
+  @override
+  String get bibleNewTestament => 'Perjanjian Baru';
+
+  @override
+  String get biblePublicDomain => 'Bebas hak cipta';
+
+  @override
+  String get bibleOwnLicence => 'Lisensi sendiri';
+
+  @override
+  String get biblePsalmNumbers => 'Mazmur 23 di sini bernomor 22';
+
+  @override
+  String bibleNotDownloaded(String name) {
+    return '$name belum terunduh. Periksa internet komputer ini, lalu coba lagi.';
+  }
+
+  @override
+  String get bibleOwnFile => 'Berkas Anda sendiri';
 
   @override
   String get bibleAddHint => 'Pilih berkas Alkitab yang boleh dipakai gereja Anda.';
@@ -15532,7 +15577,7 @@ class SId extends S {
 
   @override
   String get bibleUnreadable =>
-      'myPresenter tidak menemukan Alkitab di sini. Pilih berkas OSIS, Zefania, OpenSong, USFM, atau JSON.';
+      'myPresenter tidak menemukan Alkitab di berkas ini. EasyWorship dan SWORD memakai format sendiri yang tidak bisa dibaca. Coba Alkitab yang sama dalam bentuk OSIS, USFM, Zefania, Excel, atau CSV.';
 
   @override
   String get bibleNotSaved => 'Alkitab belum tersimpan. Coba lagi.';
@@ -15552,7 +15597,7 @@ class SId extends S {
 
   @override
   String get bibleRemoveBody =>
-      'Ayat yang sudah ada di rundown tetap ada. Untuk memakai terjemahan ini lagi, tambahkan lagi berkasnya.';
+      'Ayat yang sudah ada di rundown tetap ada. Untuk memakai terjemahan ini lagi, tambahkan lagi.';
 
   @override
   String get frLibSongs => 'Impor lagu dari program lain';
@@ -15628,7 +15673,7 @@ class SId extends S {
 
   @override
   String get bibleFormats =>
-      'Bisa berkas .xml, .usfm, .sfm, atau .json: OSIS, Zefania, OpenSong, dan USFM. Kalau tiap kitab punya berkas sendiri, pilih foldernya.';
+      'Berkas ProPresenter, OpenLP, FreeShow, OpenSong, MyBible, MySword, dan e-Sword, tabel Excel dan CSV, serta OSIS, Zefania, USFM, USX, dan JSON. Berkas zip juga bisa.';
 
   @override
   String bibleSomeBooks(int n) {
