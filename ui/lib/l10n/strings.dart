@@ -26726,20 +26726,26 @@ abstract class S {
   /// No description provided for @bibleAddTip.
   ///
   /// In en, this message translates to:
-  /// **'Add translation. Opens a window with free Bibles to download, and a button to add a Bible from your own file.'**
+  /// **'Add translation. Opens a window with free Bibles to download. You can also use your own file there.'**
   String get bibleAddTip;
-
-  /// No description provided for @bibleFree.
-  ///
-  /// In en, this message translates to:
-  /// **'Free Bibles'**
-  String get bibleFree;
 
   /// No description provided for @bibleFreeFrom.
   ///
   /// In en, this message translates to:
-  /// **'From eBible.org. Your church may use all of them at no cost.'**
+  /// **'Free Bibles from eBible.org, downloaded directly to this computer.'**
   String get bibleFreeFrom;
+
+  /// No description provided for @bibleCanClose.
+  ///
+  /// In en, this message translates to:
+  /// **'The download continues. You can close this window.'**
+  String get bibleCanClose;
+
+  /// No description provided for @bibleOtherLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Other languages'**
+  String get bibleOtherLanguages;
 
   /// No description provided for @bibleFind.
   ///
@@ -26798,13 +26804,25 @@ abstract class S {
   /// No description provided for @bibleNotDownloaded.
   ///
   /// In en, this message translates to:
-  /// **'{name} is not downloaded. Check the internet connection of this computer, then try again.'**
-  String bibleNotDownloaded(String name);
+  /// **'Not downloaded. Check the internet connection of this computer, then try again.'**
+  String get bibleNotDownloaded;
+
+  /// No description provided for @bibleComing.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {name}…'**
+  String bibleComing(String name);
+
+  /// No description provided for @bibleReady.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is ready to use'**
+  String bibleReady(String name);
 
   /// No description provided for @bibleOwnFile.
   ///
   /// In en, this message translates to:
-  /// **'Your own file'**
+  /// **'Use your own file'**
   String get bibleOwnFile;
 
   /// No description provided for @bibleAddHint.

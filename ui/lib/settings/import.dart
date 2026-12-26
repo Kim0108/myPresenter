@@ -179,7 +179,8 @@ class _SongImportState extends State<_SongImport> {
 
 /// A Bible from a file: choose it, check its names, save. Settings and the search open this window.
 void openBibleImport(BuildContext context, SetupController setup) =>
-    openReview(context, S.of(context).bibleAdd, (close) => _BibleImport(setup: setup, close: close), width: 560);
+    openReview(context, S.of(context).bibleAdd, (close) => _BibleImport(setup: setup, close: close),
+      width: 560, onClose: setup.forgetFailedBibles);
 
 class _BibleImport extends StatefulWidget {
   const _BibleImport({required this.setup, required this.close});
@@ -195,6 +196,7 @@ class _BibleImportState extends State<_BibleImport> {
   String _path = '', _language = '';
   BibleInfo? _read;
   String? _working, _error;
+  bool _ownFile = false;
 
   @override
   void initState() {
@@ -269,20 +271,20 @@ class _BibleImportState extends State<_BibleImport> {
       if (_working case final w?) _Working(w)
       else if (read == null) ...[
         if (_free) ...[
-          Semantics(header: true, child: Text(s.bibleFree, style: t.bodyStrong)),
-          const SizedBox(height: MpSpace.s0),
-          Text(s.bibleFreeFrom, style: t.body.copyWith(color: t.c.text2)),
+          ValueListenableBuilder(valueListenable: widget.setup.bibleDownloads, builder: (context, all, _) => Semantics(liveRegion: true,
+            child: Text(all.values.any((d) => d.busy) ? s.bibleCanClose : s.bibleFreeFrom, style: t.body.copyWith(color: t.c.text2)))),
           const SizedBox(height: MpSpace.s2),
-          FreeBibleList(setup: widget.setup, height: (MediaQuery.sizeOf(context).height - 490).clamp(160, 420), onError: (e) => setState(() => _error = e)),
-          const SizedBox(height: MpSpace.s3),
-          Semantics(header: true, child: Text(s.bibleOwnFile, style: t.bodyStrong)),
-          const SizedBox(height: MpSpace.s0),
+          FreeBibleList(setup: widget.setup, height: (MediaQuery.sizeOf(context).height - 490).clamp(160, 320)),
+          const SizedBox(height: MpSpace.s2),
+          MpDisclosureRow(label: s.bibleOwnFile, flush: true, open: _ownFile, onPressed: () => setState(() => _ownFile = !_ownFile)),
         ],
-        Text(s.bibleAddHint, style: t.body.copyWith(color: t.c.text2)),
-        const SizedBox(height: MpSpace.s2),
-        pick,
-        const SizedBox(height: MpSpace.s2),
-        Text(s.bibleFormats, style: t.caption),
+        MpReveal(visible: _ownFile || !_free, keepInView: true, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(s.bibleAddHint, style: t.body.copyWith(color: t.c.text2)),
+          const SizedBox(height: MpSpace.s2),
+          pick,
+          const SizedBox(height: MpSpace.s2),
+          Text(s.bibleFormats, style: t.caption),
+        ])),
       ] else ...[
         MpTooltip(message: _path, child: Text(_path.split(RegExp(r'[/\\]')).last, style: t.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis)),
         const SizedBox(height: MpSpace.s0),
@@ -349,7 +351,7 @@ class _BibleShelfState extends State<BibleShelf> {
   @override
   Widget build(BuildContext context) {
     final t = MpTheme.of(context), s = S.of(context);
-    return ListenableBuilder(listenable: widget.setup.show.bibles, builder: (context, _) {
+    return ListenableBuilder(listenable: Listenable.merge([widget.setup.show.bibles, widget.setup.bibleDownloads]), builder: (context, _) {
       final all = widget.setup.show.bibles.value;
       final own = all.where((b) => !b.added);
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -369,6 +371,18 @@ class _BibleShelfState extends State<BibleShelf> {
             MpButton(icon: MpIcons.trash, tooltip: s.bibleRemoveTip(b.name), kind: ButtonKind.ghost,
               busy: _removing == b.abbreviation, onPressed: _removing != null ? null : () => _remove(b)),
           ]),
+        ),
+        for (final MapEntry(key: id, value: d) in widget.setup.bibleDownloads.value.entries) Padding(
+          padding: const EdgeInsets.symmetric(vertical: MpSpace.sMinus1),
+          child: Semantics(liveRegion: true, child: ConstrainedBox(constraints: BoxConstraints(minHeight: t.height(32)), child: Row(children: [
+            if (d.busy) ...[MpActivity(color: t.c.accent), const SizedBox(width: MpSpace.s1)],
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(d.busy ? s.bibleComing(d.info.name) : '${d.info.abbreviation} · ${d.info.name}', style: t.body, maxLines: 1, overflow: TextOverflow.ellipsis),
+              if (!d.busy) Text(bibleFailure(s, d.error!), style: t.caption.copyWith(color: t.c.err)),
+            ])),
+            if (!d.busy) ...[const SizedBox(width: MpSpace.s2), MpButton(tooltip: s.tryAgainTip, label: s.editReflowRetry, icon: MpIcons.reset, kind: ButtonKind.quiet,
+              onPressed: () => downloadBible(s, widget.setup, id, d.info, seen: () => mounted))],
+          ]))),
         ),
         Para(all.isEmpty ? s.biblesNone : own.isEmpty ? '' : s.biblesBuiltIn(own.map((b) => b.abbreviation).join(', ')), hint: true),
       ]);

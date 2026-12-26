@@ -31,15 +31,19 @@ Anda bisa mengunduh Alkitab gratis dalam 1.000 bahasa. Anda juga bisa menambahka
 2. Pilih **Impor dan cadangan**.
 3. Pilih **Tambah terjemahan**.
 4. Ketik bahasa atau nama Alkitabnya.
-5. Pilih **Unduh** di sebelah Alkitab itu.
+5. Kalau daftar Alkitabnya masih tertutup, pilih bahasanya.
+6. Pilih **Unduh** di sebelah Alkitab itu.
 
-Komputer hanya perlu internet saat mengunduh. Setelah itu Alkitabnya ada di komputer ini. Di beberapa Alkitab, Mazmur 23 bernomor 22. Daftar menuliskannya di bawah nama Alkitab itu.
+myPresenter mengunduhnya sendiri, jadi Anda tidak perlu membuka situs web. Anda boleh menutup jendela ini dan terus bekerja. Komputer hanya perlu internet saat mengunduh. Setelah itu Alkitabnya ada di komputer ini.
+
+Di beberapa Alkitab, Mazmur 23 bernomor 22. Daftar menuliskannya di bawah nama Alkitab itu.
 
 Untuk menambahkan berkas Anda sendiri, tetap di jendela yang sama:
 
-1. Pilih **Pilih berkas**.
-2. Periksa **Nama** dan **Singkatan**.
-3. Pilih **Tambah terjemahan**.
+1. Pilih **Pakai berkas Anda sendiri**.
+2. Pilih **Pilih berkas**.
+3. Periksa **Nama** dan **Singkatan**.
+4. Pilih **Tambah terjemahan**.
 
 myPresenter membaca Alkitab dari ProPresenter, OpenLP, FreeShow, OpenSong, MyBible, MySword, dan e-Sword. Berkas OSIS, Zefania, USFM, USX, Excel, CSV, dan JSON juga bisa, termasuk zip yang berisi salah satunya. Kalau setiap kitab punya berkas sendiri, pilih **Pilih folder**.
 

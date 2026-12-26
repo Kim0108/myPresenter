@@ -15534,13 +15534,16 @@ class SId extends S {
 
   @override
   String get bibleAddTip =>
-      'Tambah terjemahan. Membuka jendela berisi Alkitab gratis untuk diunduh, dan tombol untuk menambahkan Alkitab dari berkas Anda sendiri.';
+      'Tambah terjemahan. Membuka jendela berisi Alkitab gratis untuk diunduh. Anda juga bisa memakai berkas Anda sendiri di sana.';
 
   @override
-  String get bibleFree => 'Alkitab gratis';
+  String get bibleFreeFrom => 'Alkitab gratis dari eBible.org, langsung diunduh ke komputer ini.';
 
   @override
-  String get bibleFreeFrom => 'Dari eBible.org. Semuanya boleh dipakai gereja Anda tanpa biaya.';
+  String get bibleCanClose => 'Sedang mengunduh. Anda boleh menutup jendela ini.';
+
+  @override
+  String get bibleOtherLanguages => 'Bahasa lain';
 
   @override
   String get bibleFind => 'Cari bahasa atau nama Alkitab';
@@ -15574,12 +15577,20 @@ class SId extends S {
   String get biblePsalmNumbers => 'Mazmur 23 di sini bernomor 22';
 
   @override
-  String bibleNotDownloaded(String name) {
-    return '$name belum terunduh. Periksa internet komputer ini, lalu coba lagi.';
+  String get bibleNotDownloaded => 'Belum terunduh. Periksa internet komputer ini, lalu coba lagi.';
+
+  @override
+  String bibleComing(String name) {
+    return 'Mengunduh $name…';
   }
 
   @override
-  String get bibleOwnFile => 'Berkas Anda sendiri';
+  String bibleReady(String name) {
+    return '$name siap dipakai';
+  }
+
+  @override
+  String get bibleOwnFile => 'Pakai berkas Anda sendiri';
 
   @override
   String get bibleAddHint => 'Pilih berkas Alkitab yang boleh dipakai gereja Anda.';

@@ -1953,7 +1953,7 @@ myPresenter checks the wording against available references. It identifies secti
 
 The slide number follows the song order. These steps do not change the live output.
 
-A label such as Verse 1, Bait 2, Reff or Bridge starts a section. Labels in other languages, such as Coro, Strophe 2 or 副歌, also start a section. Verse numbers from a hymn book, 1, 2 and 3, do the same. An empty line can separate sections when the text has no labels. A repeated section can appear more than once in the song order.
+A label such as Verse 1, Bait 2, Reff or Bridge starts a section. Labels in other languages, such as Coro, Strophe 2 or 副歌, also start a section. The verse numbers of a hymn book do the same. An empty line can separate sections when the text has no labels. A repeated section can appear more than once in the song order.
 
 To set a line limit, open **Lyric settings**. The **Lines per slide** control sets the limit.
 
@@ -2625,15 +2625,19 @@ You can download free Bibles in 1,000 languages. You can also add a Bible from a
 2. Select **Import and backups**.
 3. Select **Add translation**.
 4. Type a language or the name of a Bible.
-5. Select **Download** next to the Bible.
+5. If the Bibles of the language do not show, select the language.
+6. Select **Download** next to the Bible.
 
-The computer needs the internet for the download only. After that, the Bible is on this computer. In some Bibles, Psalm 23 has the number 22. The list shows this next to the Bible.
+myPresenter downloads the Bible for you. You do not have to open a website. You can close this window and continue your work. The computer needs the internet for the download only. After that, the Bible is on this computer.
+
+In some Bibles, Psalm 23 has the number 22. The list shows this below the name of the Bible.
 
 To add your own file, stay in the same window:
 
-1. Select **Choose file**.
-2. Check the **Name** and the **Short name**.
-3. Select **Add translation**.
+1. Select **Use your own file**.
+2. Select **Choose file**.
+3. Check the **Name** and the **Short name**.
+4. Select **Add translation**.
 
 myPresenter reads the Bibles of ProPresenter, OpenLP, FreeShow, OpenSong, MyBible, MySword and e-Sword. It also reads OSIS, Zefania, USFM, USX, Excel, CSV and JSON files, and a zip that contains one of them. If each book has its own file, select **Choose folder**.
 
@@ -5388,15 +5392,19 @@ Anda bisa mengunduh Alkitab gratis dalam 1.000 bahasa. Anda juga bisa menambahka
 2. Pilih **Impor dan cadangan**.
 3. Pilih **Tambah terjemahan**.
 4. Ketik bahasa atau nama Alkitabnya.
-5. Pilih **Unduh** di sebelah Alkitab itu.
+5. Kalau daftar Alkitabnya masih tertutup, pilih bahasanya.
+6. Pilih **Unduh** di sebelah Alkitab itu.
 
-Komputer hanya perlu internet saat mengunduh. Setelah itu Alkitabnya ada di komputer ini. Di beberapa Alkitab, Mazmur 23 bernomor 22. Daftar menuliskannya di bawah nama Alkitab itu.
+myPresenter mengunduhnya sendiri, jadi Anda tidak perlu membuka situs web. Anda boleh menutup jendela ini dan terus bekerja. Komputer hanya perlu internet saat mengunduh. Setelah itu Alkitabnya ada di komputer ini.
+
+Di beberapa Alkitab, Mazmur 23 bernomor 22. Daftar menuliskannya di bawah nama Alkitab itu.
 
 Untuk menambahkan berkas Anda sendiri, tetap di jendela yang sama:
 
-1. Pilih **Pilih berkas**.
-2. Periksa **Nama** dan **Singkatan**.
-3. Pilih **Tambah terjemahan**.
+1. Pilih **Pakai berkas Anda sendiri**.
+2. Pilih **Pilih berkas**.
+3. Periksa **Nama** dan **Singkatan**.
+4. Pilih **Tambah terjemahan**.
 
 myPresenter membaca Alkitab dari ProPresenter, OpenLP, FreeShow, OpenSong, MyBible, MySword, dan e-Sword. Berkas OSIS, Zefania, USFM, USX, Excel, CSV, dan JSON juga bisa, termasuk zip yang berisi salah satunya. Kalau setiap kitab punya berkas sendiri, pilih **Pilih folder**.
 

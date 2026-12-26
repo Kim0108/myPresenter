@@ -7,12 +7,12 @@ import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/widgets.dart';
 
-import '../api/client.dart' show CoreError;
 import '../api/pb/api.pb.dart' show BibleInfo;
 import '../design/icons.dart';
 import '../design/theme.dart';
 import '../design/widgets.dart';
 import '../l10n/strings.dart';
+import '../state/show.dart' show Note, StatusNote;
 import 'setup.dart';
 
 /// A Bible that eBible.org gives away and that our reader opened: `tools/bibles/catalog.mjs` makes the list.
@@ -67,12 +67,24 @@ class FreeBibles {
   }
 }
 
-/// The free Bibles, with a search and a button to download each one.
+/// Gets a Bible while the operator goes on. [seen] says whether a list with the result is still open.
+Future<void> downloadBible(S s, SetupController setup, String id, BibleInfo info, {required bool Function() seen}) async {
+  final here = await setup.getBible(id, info);
+  if (seen()) return;
+  if (here) { setup.show.say(StatusNote(Note.editor, arg: s.bibleReady(info.name))); return; }
+  if (setup.bibleDownloads.value[id]?.error case final e?) {
+    setup.show.say(StatusNote(Note.refused, arg: '${info.name}: ${bibleFailure(s, e)}'));
+  }
+}
+
+String bibleFailure(S s, String error) => error == 'BIBLE_NOT_DOWNLOADED' ? s.bibleNotDownloaded : s.bibleNotSaved;
+
+/// The free Bibles: a row for each language, which opens to its Bibles. Before a search only the languages of this
+/// computer stand there, and the others wait behind one row.
 class FreeBibleList extends StatefulWidget {
-  const FreeBibleList({super.key, required this.setup, required this.height, required this.onError});
+  const FreeBibleList({super.key, required this.setup, required this.height});
   final SetupController setup;
   final double height;
-  final ValueChanged<String?> onError;
   @override
   State<FreeBibleList> createState() => _FreeBibleListState();
 }
@@ -80,7 +92,11 @@ class FreeBibleList extends StatefulWidget {
 class _FreeBibleListState extends State<FreeBibleList> {
   final _words = TextEditingController(), _focus = FocusNode(), _scroll = ScrollController();
   FreeBibles? _all;
-  List<(FreeLanguage, FreeBible?)> _rows = const [];
+  List<FreeLanguage> _found = const [];
+  final _open = <FreeLanguage>{};
+  /// How many of the found languages show above the row "Other languages". That row is there before a search only.
+  int _near = 0;
+  bool _others = false;
 
   @override
   void initState() {
@@ -101,23 +117,13 @@ class _FreeBibleListState extends State<FreeBibleList> {
 
   void _find() {
     final ui = Localizations.localeOf(context).languageCode;
-    final found = _all?.find(_words.text, ui: ui, near: {ui, PlatformDispatcher.instance.locale.languageCode, 'en'}.toList()) ?? const [];
-    _rows = [for (final l in found) ...[(l, null), for (final b in l.bibles) (l, b)]];
+    final near = {ui, PlatformDispatcher.instance.locale.languageCode, 'en'};
+    _found = _all?.find(_words.text, ui: ui, near: near.toList()) ?? const [];
+    _near = _words.text.trim().isEmpty ? _found.where((l) => near.contains(l.code)).length : _found.length;
+    // The likely answer is open. A search that leaves a handful shows all of them.
+    final few = _found.length <= 6 && _found.fold(0, (n, l) => n + l.bibles.length) <= 6;
+    _open..clear()..addAll(few ? _found : _found.take(1));
     if (_scroll.hasClients) _scroll.jumpTo(0);
-  }
-
-  Future<void> _get(S s, FreeLanguage l, FreeBible b) async {
-    widget.onError(null);
-    try {
-      await widget.setup.getBible(b.id, BibleInfo(name: b.name, abbreviation: b.short, language: l.code));
-    } on CoreError catch (e) {
-      if (mounted) widget.onError(e.message == 'BIBLE_NOT_DOWNLOADED' ? s.bibleNotDownloaded(b.name) : s.bibleNotSaved);
-    }
-  }
-
-  String _size(BuildContext context, FreeBible b) {
-    final mb = (b.kb / 1024).clamp(.1, 1000).toStringAsFixed(1);
-    return '${Localizations.localeOf(context).languageCode == 'id' ? mb.replaceAll('.', ',') : mb} MB';
   }
 
   @override
@@ -127,40 +133,53 @@ class _FreeBibleListState extends State<FreeBibleList> {
       MpTextField(controller: _words, focusNode: _focus, name: s.bibleFind, hint: s.bibleFind, selectAllOnFocus: true,
         onChanged: (_) => setState(_find)),
       const SizedBox(height: MpSpace.s1),
-      SizedBox(height: widget.height, child: _all != null && _rows.isEmpty
+      SizedBox(height: widget.height, child: _all != null && _found.isEmpty
         ? Align(alignment: Alignment.topLeft, child: Padding(padding: const EdgeInsets.only(top: MpSpace.s2),
             child: Semantics(liveRegion: true, child: Text(s.bibleFindNone(_words.text.trim()), style: t.body.copyWith(color: t.c.text2)))))
-        : ListenableBuilder(listenable: Listenable.merge([widget.setup.show.bibles, widget.setup.gettingBibles]), builder: (context, _) =>
+        : ListenableBuilder(listenable: Listenable.merge([widget.setup.show.bibles, widget.setup.bibleDownloads]), builder: (context, _) =>
             RawScrollbar(controller: _scroll, thumbVisibility: true, thumbColor: t.c.text3, radius: const Radius.circular(3), thickness: 4,
-              child: ListView.builder(controller: _scroll, itemCount: _rows.length,
-              itemBuilder: (context, i) => switch (_rows[i]) { (final l, null) => _heading(t, l, i == 0), (final l, final FreeBible b) => _row(t, s, l, b) })))),
+              child: ListView.builder(controller: _scroll, padding: const EdgeInsets.only(right: MpSpace.s2),
+                itemCount: _near == _found.length ? _near : _others ? _found.length + 1 : _near + 1,
+                itemBuilder: (context, i) => i == _near
+                  ? MpDisclosureRow(label: s.bibleOtherLanguages, summary: '${_found.length - _near}', open: _others,
+                      onPressed: () => setState(() => _others = !_others))
+                  : _language(t, s, _found[i < _near ? i : i - 1]))))),
     ]);
   }
 
-  Widget _heading(MpTheme t, FreeLanguage l, bool first) {
-    final called = l.called(Localizations.localeOf(context).languageCode);
-    final same = _plain(l.name).contains(_plain(called)) || l.name.isEmpty;
-    return Padding(padding: EdgeInsets.only(top: first ? MpSpace.s0 : MpSpace.s3, bottom: MpSpace.s0), child: Semantics(header: true,
-      child: Text.rich(TextSpan(text: called, children: [if (!same) TextSpan(text: '  ${l.name}', style: t.caption)]),
-        style: t.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis)));
+  Widget _language(MpTheme t, S s, FreeLanguage l) {
+    final called = l.called(Localizations.localeOf(context).languageCode), open = _open.contains(l);
+    return Column(key: ValueKey(l.code + l.english), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      MpDisclosureRow(label: called, summary: _plain(l.name).contains(_plain(called)) ? null : l.name, open: open,
+        onPressed: () => setState(() => open ? _open.remove(l) : _open.add(l))),
+      MpReveal(visible: open, child: Padding(padding: const EdgeInsets.only(left: MpSpace.s3, bottom: MpSpace.s1),
+        child: Column(children: [for (final b in l.bibles) _row(t, s, l, b)]))),
+    ]);
   }
 
   Widget _row(MpTheme t, S s, FreeLanguage l, FreeBible b) {
     final here = widget.setup.show.bibles.value.any((x) => x.abbreviation.toLowerCase() == b.short.toLowerCase());
-    final size = _size(context, b);
-    return Padding(padding: const EdgeInsets.symmetric(vertical: MpSpace.s0), child: Row(children: [
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        MpTooltip(message: b.name, onlyWhenClipped: true, child: Text(b.name, style: t.body, maxLines: 1, overflow: TextOverflow.ellipsis)),
-        Text([b.short, if (b.newTestament && b.books == 27) s.bibleNewTestament else s.bibleBooks(b.books), size,
-          switch (b.licence) { 'pd' => s.biblePublicDomain, 'other' => s.bibleOwnLicence, final l => 'CC ${l.toUpperCase()}' },
-          if (b.greekPsalms) s.biblePsalmNumbers].join(' · '), style: t.caption, maxLines: 2, overflow: TextOverflow.ellipsis),
+    final now = widget.setup.bibleDownloads.value[b.id], failed = now?.error;
+    final mb = (b.kb / 1024).clamp(.1, 1000).toStringAsFixed(1);
+    final size = '${Localizations.localeOf(context).languageCode == 'id' ? mb.replaceAll('.', ',') : mb} MB';
+    // In view: only what makes somebody choose another Bible. The rest shows when the pointer rests on the name.
+    final note = failed != null ? bibleFailure(s, failed) : [
+      if (b.newTestament && b.books == 27) s.bibleNewTestament else if (b.books < 66) s.bibleBooks(b.books),
+      if (b.greekPsalms) s.biblePsalmNumbers].join(' · ');
+    final about = [b.name, [b.short, s.bibleBooks(b.books), size,
+      switch (b.licence) { 'pd' => s.biblePublicDomain, 'other' => s.bibleOwnLicence, final l => 'CC ${l.toUpperCase()}' }].join(' · ')].join('\n');
+    return Container(constraints: BoxConstraints(minHeight: t.height(40)), padding: const EdgeInsets.symmetric(vertical: MpSpace.s0), child: Row(children: [
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        MpTooltip(message: about, excludeFromSemantics: true, child: Text(b.name, style: t.body, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        if (note.isNotEmpty) Semantics(liveRegion: failed != null, child: Text(note,
+          style: failed == null ? t.caption : t.caption.copyWith(color: t.c.err), maxLines: 2, overflow: TextOverflow.ellipsis)),
       ])),
       const SizedBox(width: MpSpace.s2),
       if (here) Padding(padding: const EdgeInsets.symmetric(horizontal: MpSpace.s1), child: Row(mainAxisSize: MainAxisSize.min, children: [
         MpIcon(MpIcons.check, color: t.c.text2), const SizedBox(width: MpSpace.s0), Text(s.bibleHere, style: t.body.copyWith(color: t.c.text2))]))
-      else MpButton(tooltip: s.bibleGetTip(b.name, size), label: s.bibleGet, icon: MpIcons.download, kind: ButtonKind.quiet,
-        busy: widget.setup.gettingBibles.value.contains(b.id), onPressed: () => _get(s, l, b)),
-      const SizedBox(width: MpSpace.s2),
+      else MpButton(tooltip: s.bibleGetTip(b.name, size), label: failed == null ? s.bibleGet : s.editReflowRetry,
+        icon: failed == null ? MpIcons.download : MpIcons.reset, kind: ButtonKind.quiet, busy: now?.busy == true,
+        onPressed: () => downloadBible(s, widget.setup, b.id, BibleInfo(name: b.name, abbreviation: b.short, language: l.code), seen: () => mounted)),
     ]));
   }
 }

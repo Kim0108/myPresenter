@@ -15651,13 +15651,16 @@ class SEn extends S {
 
   @override
   String get bibleAddTip =>
-      'Add translation. Opens a window with free Bibles to download, and a button to add a Bible from your own file.';
+      'Add translation. Opens a window with free Bibles to download. You can also use your own file there.';
 
   @override
-  String get bibleFree => 'Free Bibles';
+  String get bibleFreeFrom => 'Free Bibles from eBible.org, downloaded directly to this computer.';
 
   @override
-  String get bibleFreeFrom => 'From eBible.org. Your church may use all of them at no cost.';
+  String get bibleCanClose => 'The download continues. You can close this window.';
+
+  @override
+  String get bibleOtherLanguages => 'Other languages';
 
   @override
   String get bibleFind => 'Find a language or a Bible';
@@ -15691,12 +15694,20 @@ class SEn extends S {
   String get biblePsalmNumbers => 'Psalm 23 is number 22 here';
 
   @override
-  String bibleNotDownloaded(String name) {
-    return '$name is not downloaded. Check the internet connection of this computer, then try again.';
+  String get bibleNotDownloaded => 'Not downloaded. Check the internet connection of this computer, then try again.';
+
+  @override
+  String bibleComing(String name) {
+    return 'Downloading $name…';
   }
 
   @override
-  String get bibleOwnFile => 'Your own file';
+  String bibleReady(String name) {
+    return '$name is ready to use';
+  }
+
+  @override
+  String get bibleOwnFile => 'Use your own file';
 
   @override
   String get bibleAddHint => 'Choose the file of a Bible that your church may use.';

@@ -33,6 +33,14 @@ class SongImport {
   bool get busy => report == null && error == null;
 }
 
+/// A free Bible on its way, or the reason why it did not arrive.
+class BibleDownload {
+  const BibleDownload(this.info, {this.error});
+  final BibleInfo info;
+  final String? error;
+  bool get busy => error == null;
+}
+
 /// This computer as the core reports it (GetSetup) and the requests that change it: Settings, the
 /// first run and Screens share one copy. Only clients on the core's own computer may change it.
 class SetupController {
@@ -364,20 +372,26 @@ class SetupController {
     show.haveBibles(r.bibles.bibles);
   }
 
-  /// The free Bibles that are on their way now, by id. They come in also when the window is closed.
-  final gettingBibles = ValueNotifier<Set<String>>(const {});
+  /// The free Bibles that are on their way, and the ones that did not arrive, by id. A closed window does not stop them.
+  final bibleDownloads = ValueNotifier<Map<String, BibleDownload>>(const {});
 
-  /// Gets a free Bible from eBible.org, from the catalogue in the app.
-  Future<void> getBible(String id, BibleInfo info) async {
-    if (gettingBibles.value.contains(id)) return;
-    gettingBibles.value = {...gettingBibles.value, id};
+  /// Gets a free Bible from eBible.org, from the catalogue in the app. True when the church has it now.
+  Future<bool> getBible(String id, BibleInfo info) async {
+    if (bibleDownloads.value[id]?.busy == true) return false;
+    bibleDownloads.value = {...bibleDownloads.value, id: BibleDownload(info)};
     try {
       final r = await core.request(Request(importBible: ImportBible(download: id, info: info)), timeout: const Duration(minutes: 5));
       show.haveBibles(r.bibles.bibles);
-    } finally {
-      gettingBibles.value = {...gettingBibles.value}..remove(id);
+      bibleDownloads.value = {...bibleDownloads.value}..remove(id);
+      return true;
+    } on CoreError catch (e) {
+      bibleDownloads.value = {...bibleDownloads.value, id: BibleDownload(info, error: e.message)};
+      return false;
     }
   }
+
+  /// The operator saw what did not arrive.
+  void forgetFailedBibles() => bibleDownloads.value = {...bibleDownloads.value}..removeWhere((_, d) => !d.busy);
 
   Future<void> removeBible(String abbreviation) async {
     final r = await core.request(Request(importBible: ImportBible(remove: abbreviation)));

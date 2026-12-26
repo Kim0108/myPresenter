@@ -10,6 +10,7 @@ import 'package:mypresenter_ui/api/pb/api.pb.dart';
 import 'package:mypresenter_ui/design/widgets.dart';
 import 'package:mypresenter_ui/l10n/strings.dart';
 import 'package:mypresenter_ui/platform/backup.dart';
+import 'package:mypresenter_ui/settings/free_bibles.dart';
 import 'package:mypresenter_ui/settings/import.dart';
 import 'package:mypresenter_ui/state/show.dart';
 
@@ -172,39 +173,100 @@ Future<void> importSongs(WidgetTester tester, FakeCore core, {String language = 
 }
 
 /// Settings > Import and backups: add a Bible under a name of your own, find it in the list, remove it.
-/// A free Bible: found by its language, downloaded with one press, and in the list of the church at once.
+/// A free Bible: found by its language, downloaded with one press, also when the window is closed in the meantime.
 Future<void> freeBible(WidgetTester tester, ImportBooth booth, S s) async {
+  const name = 'Alkitab Yang Terbuka';
   booth.core.protocolMinor = 92;
   await press(tester, s.bibleAdd);
-  expect(find.text(s.bibleOwnFile), findsOneWidget);
+  expect(find.text(s.bibleAddHint).hitTestable(), findsNothing, reason: 'an own file waits behind its row');
   await shot?.call(tester, 'bible-free');
-  Finder get(String name) => find.byWidgetPredicate((w) => w is MpButton && w.label == s.bibleGet && w.tooltip!.contains(name));
+  Finder get(String name) => find.byWidgetPredicate((w) => w is MpButton && (w.tooltip?.startsWith(s.bibleGetTip(name, '').split('.').first) ?? false));
   final field = find.descendant(of: find.byWidgetPredicate((w) => w is MpTextField && w.name == s.bibleFind), matching: find.byType(EditableText));
-  await tester.enterText(field, 'espanol 1909');
-  await settle(tester);
+  Future<void> look(String words) async { await tester.enterText(field, words); await settle(tester); }
+  await look('espanol 1909');
   expect(find.text('Santa Biblia — Reina Valera 1909'), findsOneWidget, reason: 'accents do not matter');
-  await tester.enterText(field, 'xyzzy');
-  await settle(tester);
+  await look('xyzzy');
   expect(find.text(s.bibleFindNone('xyzzy')), findsOneWidget);
-  await tester.enterText(field, 'indonesia');
+
+  // A language is one row. A press opens it, and another press closes it.
+  await look('');
+  final english = find.byWidgetPredicate((w) => w is MpDisclosureRow && w.label == (s.localeName == 'id' ? 'Inggris' : 'English')).first;
+  final open = tester.widget<MpDisclosureRow>(english).open!;
+  expect(open, s.localeName == 'en', reason: 'only the language of the app is open');
+  await tester.tap(english);
   await settle(tester);
+  expect(tester.widget<MpDisclosureRow>(english).open, !open);
+  await shot?.call(tester, 'bible-free-language');
+  // The other languages wait behind one row.
+  await tester.tap(english);
+  await settle(tester);
+  final others = find.byWidgetPredicate((w) => w is MpDisclosureRow && w.label == s.bibleOtherLanguages);
+  final hidden = find.byWidgetPredicate((w) => w is MpDisclosureRow && w.label == 'Abau');
+  if (tester.widget<MpDisclosureRow>(english).open!) { await tester.tap(english); await settle(tester); }
+  expect(hidden, findsNothing);
+  await tester.tap(others);
+  await settle(tester);
+  expect(hidden, findsOneWidget);
+  await shot?.call(tester, 'bible-free-others');
+
+  await look('indonesia');
   await shot?.call(tester, 'bible-free-found');
   booth.unreadable = true;
-  await tester.tap(get('Alkitab Yang Terbuka'));
+  await tester.tap(get(name));
   await settle(tester);
-  expect(find.text(s.bibleNotDownloaded('Alkitab Yang Terbuka')), findsOneWidget);
+  expect(find.descendant(of: find.byType(FreeBibleList), matching: find.text(s.bibleNotDownloaded)), findsOneWidget, reason: 'the reason stands with the Bible');
   await shot?.call(tester, 'bible-free-offline');
   booth.unreadable = false;
-  await tester.tap(get('Alkitab Yang Terbuka'));
+
+  // The window closes while the Bible is on its way. Settings shows it, and the result comes by itself.
+  final slow = Completer<void>();
+  booth.core.later = (r) => r.hasImportBible() ? slow.future.then((_) => booth.core.answer!(r)!) : null;
+  await tester.tap(get(name));
   await settle(tester);
+  await shot?.call(tester, 'bible-free-busy');
+  expect(find.text(s.bibleCanClose), findsOneWidget);
+  await press(tester, s.close);
+  expect(find.text(s.bibleComing(name)), findsOneWidget);
+  await shot?.call(tester, 'bible-free-coming');
+  slow.complete();
+  await settle(tester);
+  booth.core.later = null;
   expect(booth.read.last.importBible.download, 'indayt');
   expect(booth.read.last.importBible.info.abbreviation, 'AYT');
-  expect(booth.show.bibles.value.last.name, 'Alkitab Yang Terbuka');
-  expect(get('Alkitab Yang Terbuka'), findsNothing);
-  expect(find.text(s.bibleHere), findsOneWidget);
-  await shot?.call(tester, 'bible-free-here');
+  expect(booth.show.bibles.value.last.name, name);
+  expect(find.text(s.bibleComing(name)), findsNothing);
+  expect(find.textContaining('AYT · $name'), findsOneWidget);
+  expect(booth.show.note.value?.arg, s.bibleReady(name));
+  await shot?.call(tester, 'bible-free-ready');
+
+  // A download that fails after the window closed says so in Settings, with a way to try again.
+  booth.unreadable = true;
+  final lost = Completer<void>();
+  booth.core.later = (r) => r.hasImportBible() ? lost.future.then((_) => booth.core.answer!(r)!) : null;
+  await press(tester, s.bibleAdd);
+  await look('1909');
+  await tester.tap(get('Santa Biblia — Reina Valera 1909'));
+  await settle(tester);
   await press(tester, s.close);
-  expect(find.textContaining('AYT · Alkitab Yang Terbuka'), findsOneWidget);
+  lost.complete();
+  await settle(tester);
+  booth.core.later = null;
+  expect(find.textContaining(s.bibleNotDownloaded), findsWidgets);
+  await shot?.call(tester, 'bible-free-failed');
+  booth.unreadable = false;
+  await press(tester, s.editReflowRetry);
+  expect(booth.show.bibles.value.last.name, 'Santa Biblia — Reina Valera 1909');
+  expect(button(s.editReflowRetry), findsNothing);
+
+  await press(tester, s.bibleAdd);
+  await look('indonesia');
+  expect(get(name), findsNothing);
+  expect(find.text(s.bibleHere), findsOneWidget);
+  await tester.tap(find.byWidgetPredicate((w) => w is MpDisclosureRow && w.label == s.bibleOwnFile));
+  await settle(tester);
+  expect(button(s.bibleFile), findsOneWidget);
+  await shot?.call(tester, 'bible-free-own');
+  await press(tester, s.close);
 }
 
 Future<void> importBible(WidgetTester tester, FakeCore core, {String language = 'en'}) async {
