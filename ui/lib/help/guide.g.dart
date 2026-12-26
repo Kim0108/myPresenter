@@ -2619,7 +2619,7 @@ An empty library shows the same import in **Songs**. The first start of the app 
 
 ## Add a Bible translation
 
-You can download free Bibles in more than 800 languages. You can also add a Bible from a file, if your church has permission to use it.
+You can download free Bibles in 1,000 languages. You can also add a Bible from a file, if your church has permission to use it.
 
 1. Open **Settings**.
 2. Select **Import and backups**.
@@ -5382,7 +5382,7 @@ Pustaka yang masih kosong menampilkan impor yang sama di **Lagu**. Impor ini jug
 
 ## Menambahkan terjemahan Alkitab
 
-Anda bisa mengunduh Alkitab gratis dalam lebih dari 800 bahasa. Anda juga bisa menambahkan Alkitab dari berkas, kalau gereja Anda boleh memakainya.
+Anda bisa mengunduh Alkitab gratis dalam 1.000 bahasa. Anda juga bisa menambahkan Alkitab dari berkas, kalau gereja Anda boleh memakainya.
 
 1. Buka **Pengaturan**.
 2. Pilih **Impor dan cadangan**.

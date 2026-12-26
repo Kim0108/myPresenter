@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../api/pb/api.pb.dart' show BackgroundChoice, ContentKind, LookInfo, MediaAsset, MediaPoster, PresentationItem,
@@ -28,6 +29,9 @@ class SlideBackgrounds {
   /// The grid, the next slide beside it and the pictures in Edit ask for the same songs. One answer serves them all.
   static final _shared = Expando<Map<(Doc, String, int), Future<List<SongCue>>>>();
   Map<(Doc, String, int), Future<List<SongCue>>> get _plans => _shared[posters.core] ??= {};
+
+  /// The answers that are here already. A tile that is made anew, as when its card moves up, shows its picture at once.
+  static final _answers = Expando<List<SongCue>>();
 
   /// The backgrounds the church made, by their saved recipe.
   List<BackgroundChoice> church = const [];
@@ -146,10 +150,12 @@ class SlideBackgrounds {
             if (posters.core.protocolMinor < 81 || !show.boothConnected) return compose(null);
             final plans = _plans, id = (doc, sequence, choice.profile);
             final plan = plans.putIfAbsent(id, () => _plan(p.name, order, choice.profile)
-              ..then((_) {}, onError: (_) { plans.remove(id); })); // a booth that did not answer can be asked again
+              // A booth that did not answer can be asked again.
+              ..then((_) {}, onError: (_) { plans.remove(id); }));
+            if (_answers[plan] == null) unawaited(plan.then<void>((cues) => _answers[plan] = cues, onError: (_) {}));
             if (plans.length > 60) plans.remove(plans.keys.first);
             return FutureBuilder<List<SongCue>>(
-              key: ValueKey(plan), future: plan,
+              key: ValueKey(plan), future: plan, initialData: _answers[plan],
               builder: (context, state) {
                 final cues = state.data ?? const <SongCue>[];
                 final cue = cues.take(index + 1).where((c) => c.energy > 0).lastOrNull ?? cues.where((c) => c.energy > 0).firstOrNull;

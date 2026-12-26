@@ -144,7 +144,12 @@ class SlidesPane extends StatefulWidget {
 }
 
 class _SlidesPaneState extends State<SlidesPane> {
-  final _scroll = ScrollController();
+  var _scroll = ScrollController();
+
+  /// The slides of a new card glide from where they stood in the list to their place. [_glideAt] is the last step:
+  /// when the list stands elsewhere, the operator scrolled and the glide ends.
+  ({double from, double to})? _glide;
+  double _glideAt = 0;
   ({String id, int? item, int? live, double? nextTop, int cols, double row, double view, int reveal})? _lastLiveKey;
   final _offscreen = ValueNotifier<AxisDirection?>(null);
   // Keep decoded poster bytes during a loop. A new library or connection
@@ -235,7 +240,26 @@ class _SlidesPaneState extends State<SlidesPane> {
 
   /// Keep LIVE and NEXT together if both fit, including when a tool changes
   /// the grid height. Leave manual scrolling alone between cue changes.
-  void _follow(String id, int? item, int? live, double? nextTop, TileGrid grid, double view, {required bool below}) {
+  static double _place(int? live, double? nextTop, TileGrid grid, double view, double at) {
+    const margin = 6.0;
+    final row = grid.row;
+    final at0 = live != null ? MpSpace.s3 + (live ~/ grid.cols) * row : nextTop ?? MpSpace.s3;
+    final start = at0 - margin;
+    final end = start + row - MpSpace.s3 + 2 * margin;
+    var top = start, bottom = end;
+    if (nextTop != null) {
+      final delta = nextTop - at0;
+      if (end - start + delta.abs() <= view) {
+        if (delta < 0) top += delta;
+        if (delta > 0) bottom += delta;
+      } else if (delta > 0) {
+        bottom = start + view;
+      }
+    }
+    return at > top || bottom - top > view ? top : at + view < bottom ? bottom - view : at;
+  }
+
+  void _follow(String id, int? item, int? live, double? nextTop, TileGrid grid, double view, {required bool below, required bool leaving}) {
     final cols = grid.cols, row = grid.row;
     final key = (id: id, item: item, live: live, nextTop: nextTop, cols: cols, row: row, view: view,
         reveal: widget.show.revealLive.value);
@@ -245,30 +269,19 @@ class _SlidesPaneState extends State<SlidesPane> {
     final followRow = !changed && id.startsWith('canva-') && previous != null && live != null &&
         (live - previous).abs() == 1 && !MpTheme.of(context).reducedMotion;
     _lastLiveKey = key;
+    // A slide of another card is on its way, or has just arrived: the slides stay where they are until that card is shown.
+    final stay = !changed && (leaving || live == null && nextTop == null);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scroll.hasClients || key != _lastLiveKey) return;
-      const margin = 6.0;
-      final at0 = live != null ? MpSpace.s3 + (live ~/ cols) * row : nextTop ?? MpSpace.s3;
-      final start = at0 - margin;
-      final end = start + row - MpSpace.s3 + 2 * margin;
-      var top = start, bottom = end;
-      if (nextTop != null) {
-        final delta = nextTop - at0;
-        if (end - start + delta.abs() <= view) {
-          if (delta < 0) top += delta;
-          if (delta > 0) bottom += delta;
-        } else if (delta > 0) {
-          bottom = start + view;
-        }
-      }
-      final at = changed ? 0.0 : _scroll.offset;
-      final offset = at > top || bottom - top > view ? top : at + view < bottom ? bottom - view : at;
-      final target = grid.fits && !below ? 0.0 : offset.clamp(0.0, _scroll.position.maxScrollExtent);
-      if (target != _scroll.offset) {
-        if (followRow && (target - _scroll.offset).abs() <= row + margin) {
-          _scroll.animateTo(target, duration: MpMotion.durMenu, curve: MpMotion.easeOut);
-        } else {
-          _scroll.jumpTo(target);
+      if (!stay) {
+        final at = grid.fits && !below ? 0.0 : _place(live, nextTop, grid, view, changed ? 0 : _scroll.offset);
+        final target = at.clamp(0.0, _scroll.position.maxScrollExtent);
+        if (target != _scroll.offset && !(changed && _glide != null)) {
+          if (followRow && (target - _scroll.offset).abs() <= row + 6) {
+            _scroll.animateTo(target, duration: MpMotion.durMenu, curve: MpMotion.easeOut);
+          } else {
+            _scroll.jumpTo(target);
+          }
         }
       }
       _trackLive();
@@ -625,26 +638,6 @@ class _SlidesPaneState extends State<SlidesPane> {
                   final joins = across != null && (!tiles.fits || tiles.hasPlace(order.length, box.maxHeight - 2 * pad));
                   final body = tiles.body;
                   final of = (item, id, widget.side != null);
-                  final came = _gridOf == null || (_gridOf!.$1, _gridOf!.$2) != (item, id);
-                  if (came) {
-                    // The slides of the next card were already in view: they rise from there and keep their identity.
-                    final top = _gridOf == null || t.reducedMotion || !_scroll.hasClients ? null : _tops[item];
-                    final rise = top == null ? 0.0 : top - _scroll.offset - pad;
-                    if (rise > 0 && rise < box.maxHeight) {
-                      _before = _grid;
-                      _rise = rise;
-                      _moves++;
-                    } else {
-                      _before = null;
-                      _rise = 0;
-                    }
-                  } else if (_grid != tiles && _gridOf != of && !t.reducedMotion) {
-                    _before = _grid;
-                    _rise = 0;
-                    _moves++;
-                  }
-                  _grid = tiles;
-                  _gridOf = of;
                   final below = [for (final at in cards) _Below.of(c, at)];
                   final rows = ((order.length + (joins ? 1 : 0)) / tiles.cols).ceil();
                   final tops = <int, double>{};
@@ -654,28 +647,62 @@ class _SlidesPaneState extends State<SlidesPane> {
                     tops[card.at] = end;
                     end += (card.count / tiles.cols).ceil() * tiles.row - gapY;
                   }
-                  _tops = tops;
+                  final leaving = pending != null && pending.item != item;
                   final double? nextTop;
                   if (across != null) {
                     nextTop = joins ? pad + order.length ~/ tiles.cols * tiles.row : null;
                   } else if (next?.item == item && next?.presentationId == id) {
                     nextTop = pad + next!.index ~/ tiles.cols * tiles.row;
                   } else {
-                    // A verse from the panel stands below too: the page it goes back to stays where it is. And nothing scrolls
-                    // while a slide below is on its way: its card comes to the top in one movement.
-                    nextTop = !onThis || pending != null && pending.item != item ? null : switch (tops[next?.item]) { null => null, final top => top + next!.index ~/ tiles.cols * tiles.row };
+                    // A verse from the panel stands below too: the page it goes back to stays where it is.
+                    nextTop = !onThis || leaving ? null : switch (tops[next?.item]) { null => null, final top => top + next!.index ~/ tiles.cols * tiles.row };
                   }
+                  if (_gridOf == null || (_gridOf!.$1, _gridOf!.$2) != (item, id)) {
+                    // The slides of the next card were already in view: they go to their place from there and keep their identity.
+                    final top = _gridOf == null || t.reducedMotion || !_scroll.hasClients ? null : _tops[item];
+                    final from = top == null ? null : _scroll.offset - top + pad;
+                    final near = from != null && from > -box.maxHeight;
+                    final target = tiles.fits && below.isEmpty ? 0.0 : math.max(0.0, _place(currentSlide, nextTop, tiles, box.maxHeight, 0));
+                    _before = near ? _grid : null;
+                    _glide = near && from >= 0 ? (from: from, to: target) : null;
+                    _glideAt = from ?? 0;
+                    _rise = near && from < 0 ? target - from : 0;
+                    if (near) _moves++;
+                    // The first picture of the card has the right place already. A jump after it would show one wrong frame.
+                    final old = _scroll;
+                    _scroll = ScrollController(initialScrollOffset: _glide?.from ?? target)..addListener(_trackLive);
+                    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+                  } else if (_grid != tiles && _gridOf != of && !t.reducedMotion) {
+                    _before = _grid;
+                    _rise = 0;
+                    _moves++;
+                  }
+                  _grid = tiles;
+                  _gridOf = of;
+                  _tops = tops;
                   // Telemetry can arrive before the document on a reconnect.
                   // An empty grid cannot scroll to the live slide yet.
                   if (order.isEmpty) {
                     _lastLiveKey = null;
                   } else {
-                    _follow(id, item, currentSlide, nextTop, tiles, box.maxHeight, below: below.isNotEmpty);
+                    _follow(id, item, currentSlide, nextTop, tiles, box.maxHeight, below: below.isNotEmpty, leaving: leaving);
                   }
                   return ColoredBox(color: t.c.bgBase, child: TweenAnimationBuilder<double>(
                     tween: Tween(end: _moves.toDouble()), duration: t.dur(MpMotion.durDialog), curve: MpMotion.easeOut,
+                    onEnd: () {
+                      _glide = null;
+                      _trackLive();
+                    },
                     builder: (context, at, _) {
                     final from = _before, moved = from == null ? 1.0 : (at - _moves + 1).clamp(0.0, 1.0);
+                    if (_glide case final glide? when moved > 0 && _scroll.hasClients) {
+                      // In the same frame as the size of the slides: one behind the other makes them wobble.
+                      if ((_scroll.offset - _glideAt).abs() > 1) {
+                        _glide = null;
+                      } else {
+                        _scroll.position.correctPixels(_glideAt = lerpDouble(glide.from, glide.to, moved)!);
+                      }
+                    }
                     final words = from == null ? tiles.words : lerpDouble(from.words, tiles.words, moved)!;
                     final view = CustomScrollView(
                     key: ValueKey((item, id)),

@@ -51,8 +51,8 @@ class _StampedCore extends FakeCore {
 Tally tallyOf(WidgetTester tester, int index) =>
     tester.widget<SlideTile>(gridSlides(index)).tally;
 
-Future<(ShowController, FakeCore)> showing(WidgetTester tester, {int? slide = 2, int item = 1, String id = 'a'}) async {
-  window(tester, const Size(1920, 1032));
+Future<(ShowController, FakeCore)> showing(WidgetTester tester, {int? slide = 2, int item = 1, String id = 'a', Size size = const Size(1920, 1032)}) async {
+  window(tester, size);
   final (show, core) = await loaded(tester);
   show.onTelemetry(telemetry(id: id, slide: slide, item: item));
   await tester.pumpWidget(app(show));
@@ -351,6 +351,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(tallyOf(tester, 1), Tally.live);
     expect(tester.getRect(gridSlides(1)).top, lessThan(place.top - 100));
+    await done(tester);
+  });
+
+  testWidgets('A slide pressed far down the list goes to its place in one movement', (tester) async {
+    window(tester, const Size(1280, 560));
+    final rundown = snapshot();
+    final items = rundown.playlists.first.items;
+    items.insert(2, items.removeAt(1)); // the long song stands below the short one
+    final show = ShowController(FakeCore())..onSnapshot(rundown);
+    show.onTelemetry(telemetry(id: 'b', slide: 0, item: 1));
+    await tester.pumpWidget(app(show));
+    await tester.pumpAndSettle();
+    final list = find.descendant(of: find.byType(SlidesPane), matching: find.byType(CustomScrollView));
+    // Scroll until the short song and the first slides of the long one have gone up out of view.
+    Finder long(int i) => find.descendant(of: find.byType(SliverMainAxisGroup).first,
+        matching: find.byWidgetPredicate((w) => w is SlideTile && w.slide.index == i));
+    for (var i = 0; i < 25 && !(gridSlides().hitTestable().evaluate().isEmpty && long(1).hitTestable().evaluate().isEmpty); i++) {
+      await tester.drag(list, const Offset(0, -60));
+      await tester.pumpAndSettle();
+    }
+    final index = [for (var i = 0; i < 9; i++) i].firstWhere((i) => long(i).hitTestable().evaluate().isNotEmpty);
+    expect(index, greaterThan(1));
+    final place = tester.getRect(long(index)).top;
+    await tester.tap(long(index));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(long(index)).top, place, reason: 'nothing moves before the booth answers');
+    show.onTelemetry(telemetry(slide: index, item: 2));
+    final tops = <double>[];
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(i == 0 ? Duration.zero : const Duration(milliseconds: 16));
+      tops.add(tester.getRect(gridSlides(index)).top);
+    }
+    expect(tops.first, moreOrLessEquals(place, epsilon: 24), reason: 'it starts where the operator pressed it');
+    final way = (tops.last - tops.first).sign;
+    for (var i = 1; i < tops.length; i++) {
+      expect((tops[i] - tops[i - 1]) * way, greaterThanOrEqualTo(-1), reason: 'frame $i goes back: $tops');
+    }
     await done(tester);
   });
 

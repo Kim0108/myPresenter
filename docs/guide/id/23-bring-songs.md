@@ -25,7 +25,7 @@ Pustaka yang masih kosong menampilkan impor yang sama di **Lagu**. Impor ini jug
 
 ## Menambahkan terjemahan Alkitab
 
-Anda bisa mengunduh Alkitab gratis dalam lebih dari 800 bahasa. Anda juga bisa menambahkan Alkitab dari berkas, kalau gereja Anda boleh memakainya.
+Anda bisa mengunduh Alkitab gratis dalam 1.000 bahasa. Anda juga bisa menambahkan Alkitab dari berkas, kalau gereja Anda boleh memakainya.
 
 1. Buka **Pengaturan**.
 2. Pilih **Impor dan cadangan**.

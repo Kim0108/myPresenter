@@ -94,7 +94,7 @@ The red frame is on air and the green frame comes next. F1 clears everything, fr
 - **Songs in 37 languages**, from Afrikaans to Zulu, with Chinese, Japanese, Korean, Thai, Hindi and Tamil among them. The app suggests the language when you paste the words, and starts a section at names such as Coro, Strophe, 副歌 or 후렴.
 - **A translation under each line.** Each language has its own font, size and colour on each screen, and the translation goes above or below.
 - **The Chinese Union Version (和合本, 1919)** is included in traditional and simplified characters, next to the King James Version.
-- **Free Bibles in more than 800 languages.** Search for your language in the app and download a Bible from eBible.org, 1 to 4 MB each. After that it works without the internet.
+- **Free Bibles in 1,000 languages.** Search for your language in the app and download a Bible from eBible.org, 1 to 4 MB each. After that it works without the internet.
 - **Your own Bible from a file.** ProPresenter, OpenLP, FreeShow, OpenSong, MyBible, MySword, e-Sword, OSIS, Zefania, USFM, USX, Excel and CSV files work, also as a zip, if your church may use the translation.
 - **Book names in 15 languages.** Type `約翰福音 3:16`, `Juan 3:16` or `Johannes 3:16`.
 - **Search without accents.** Plain letters find a Vietnamese or Portuguese song too.

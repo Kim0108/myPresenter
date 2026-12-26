@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart' show SynchronousFuture;
@@ -47,7 +48,8 @@ class FreeBibles {
   final List<FreeLanguage> languages;
   static FreeBibles? _now;
   static Future<FreeBibles> load() => _now == null
-      ? rootBundle.loadString('assets/bibles/catalog.json', cache: false).then((text) => _now ??= FreeBibles(text)) : SynchronousFuture(_now!);
+      // loadString would start an isolate for a file of this size, which takes longer than reading it.
+      ? rootBundle.load('assets/bibles/catalog.json').then((file) => _now ??= FreeBibles(utf8.decode(Uint8List.sublistView(file)))) : SynchronousFuture(_now!);
 
   /// The languages that fit [words], with the Bibles that fit. Without words: the languages of this computer first.
   List<FreeLanguage> find(String words, {required String ui, List<String> near = const []}) {

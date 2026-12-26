@@ -227,7 +227,7 @@
 - **Chinese Bible in both scripts.** The Union Version of 1919 (和合本) comes in traditional and simplified characters.
 - **Book names in 15 languages.** Type Juan 3:16, Johannes 3:16 or 約翰福音 3:16. The app finds the book in the translation you use.
 - **Bible translation from a file.** Add a translation that your church may use, from a file of ProPresenter, OpenLP, FreeShow, MyBible or e-Sword, or from OSIS, Zefania, USFM, Excel or CSV.
-- **Free Bibles to download.** Find your language and download a free Bible from eBible.org. There are more than 800 languages, and a downloaded Bible works without the internet.
+- **Free Bibles to download.** Find your language and download a free Bible from eBible.org. There are 1,000 languages, and a downloaded Bible works without the internet.
 - **Search the Bible by words.** Find a verse by a few of its words.
 - **Fits every screen.** The app counts the slides a passage needs on every screen, or you choose the word where a slide breaks.
 - **Verse width and font per screen.** Set the text width and font of one scripture card on one screen.

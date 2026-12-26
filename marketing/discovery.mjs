@@ -38,7 +38,7 @@ ${pages.map(({ path, sources }) => `  <url><loc>${origin}${path}</loc>${day(sour
 - Imports: ProPresenter 7 libraries, songs of OpenLP, EasyWorship, FreeShow, OpenSong, OpenLyrics and ChordPro, PowerPoint, PDF and Canva.${since('Single ProPresenter files', version, ' Single ProPresenter files (.pro and .pro6) add their songs to the library.', ' The next version adds single ProPresenter files (.pro and .pro6).')}
 - With it: myPlan to prepare the service on a phone or in a browser, and myPresenter Remote for each speaker, on Android, iPhone and in a browser. Speakers move only their own slides, on their turn, over any network.
 - Languages of songs: 37, from Afrikaans to Zulu, with Chinese (traditional and simplified), Japanese, Korean, Thai, Hindi and Tamil among them, and a translation under each line.
-- Bibles: the King James Version and the Chinese Union Version of 1919 (和合本) in both scripts are included. Free Bibles in more than 800 languages can be downloaded in the app from eBible.org. Others come from files of ProPresenter, OpenLP, FreeShow, OpenSong, MyBible, MySword and e-Sword, or from OSIS, Zefania, USFM, USX, Excel, CSV and JSON. Book names are found in 15 languages.
+- Bibles: the King James Version and the Chinese Union Version of 1919 (和合本) in both scripts are included. Free Bibles in 1,000 languages can be downloaded in the app from eBible.org. Others come from files of ProPresenter, OpenLP, FreeShow, OpenSong, MyBible, MySword and e-Sword, or from OSIS, Zefania, USFM, USX, Excel, CSV and JSON. Book names are found in 15 languages.
 - Languages of the buttons and the guide: English and Indonesian. Made by GKBJ Taman Kencana, a church in Jakarta.
 
 ## Pages
