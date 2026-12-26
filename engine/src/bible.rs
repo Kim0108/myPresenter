@@ -184,6 +184,14 @@ fn find_book_in(name: &str, language: &str) -> Result<u8, String> {
     Err(format!("no book \"{name}\""))
 }
 
+/// The language in which at least half of these books have these names.
+pub fn language_of<'a>(books: impl Iterator<Item = (u8, &'a str)>) -> Option<&'static str> {
+    let books: Vec<(u8, String)> = books.map(|(n, name)| (n, norm(name))).collect();
+    let fits = |l: &str| books.iter().filter(|(n, name)| !name.is_empty() && norm(book_name(*n, l)) == *name).count();
+    let (count, language) = ["en", "id"].into_iter().chain(NAMES.iter().map(|(l, _)| *l)).map(|l| (fits(l), l)).max_by_key(|(n, _)| *n)?;
+    (count > 0 && count * 2 >= books.len()).then(|| language.split('-').next().unwrap_or(language))
+}
+
 /// The name of book `n` (1 to 66) in `language`; English when we have none.
 pub fn book_name(n: u8, language: &str) -> &'static str {
     let i = (n as usize).clamp(1, 66) - 1;

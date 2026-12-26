@@ -11,7 +11,7 @@ prost = "0.14"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Bundled: the store gets SQLite 3.55.0 with FTS5 on every machine, whatever Windows ships.
-rusqlite = { version = "0.44", features = ["bundled", "backup"] }
+rusqlite = { version = "0.44", features = ["bundled", "backup", "serialize"] }
 # PPTX import: the package, its XML, and fonts the deck embeds (EOT with MicroType Express).
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 roxmltree = "0.21"
