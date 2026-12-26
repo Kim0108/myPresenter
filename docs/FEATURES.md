@@ -39,8 +39,8 @@
 - **The next line in view.** Read the first words of the coming lyric, or the title of the next card, beside Next.
 - **The next slide as a picture.** The slide that Space will show stands on the right with its background, in a green frame.
 - **Slides fill the centre.** The slides of a song use the whole centre, in the largest letters that fit.
-- **The next card below.** Below the slides of this card stand the name and the slides of the next one. Scroll to look further ahead, or click a slide to show it. *(In the next version.)*
-- **Colours for song sections.** Verses are blue, choruses yellow and bridges purple, so you find a section at once. *(In the next version.)*
+- **The next card below.** Below the slides of this card stand the name and the slides of the next one. Scroll to look further ahead, or click a slide to show it.
+- **Colours for song sections.** Verses are blue, choruses yellow and bridges purple, so you find a section at once.
 - **Change it beside the slides.** Open the lyrics, background, look or song order beside the slides. The slides stay in view, and a click still shows them.
 - **Jump by letter.** Press C for the next chorus, V for a verse, B for the bridge. The other parts have letters too.
 - **Go to a slide number.** Type the number and press Enter.
@@ -171,8 +171,8 @@
 - **Song order per service.** Drag, repeat or remove sections for this service. The order in the library stays the same.
 - **Saved arrangements.** Switch a card to another saved arrangement of the song.
 - **Two or more languages.** Put a translation under each line. The app suggests the language and finds the empty line.
-- **Songs in 101 languages.** Choose the language of a song from 101, with Urdu, Sinhala and Tamil among them. Section names such as Coro, Strophe, 副歌 or පද 1 start a section too. *(In the next version.)*
-- **Slide breaks in every script.** A long line in Chinese, Japanese, Thai, Khmer, Lao or Burmese goes on to the next slide between two words. *(In the next version.)*
+- **Songs in 101 languages.** Choose the language of a song from 101, with Urdu, Sinhala and Tamil among them. Section names such as Coro, Strophe, 副歌 or පද 1 start a section too.
+- **Slide breaks in every script.** A long line in Chinese, Japanese, Thai, Khmer, Lao or Burmese goes on to the next slide between two words.
 - **Saves by itself.** Lyrics save as you type. A draft stays on the device for up to three days.
 - **Suggested splits.** Get a proposed slide break where the lyrics do not fit a screen.
 - **Chorus suggestion.** The app proposes which unnamed section is the chorus, from how often it repeats.
@@ -228,7 +228,7 @@
 - **Chinese Bible in both scripts.** The Union Version of 1919 (和合本) comes in traditional and simplified characters.
 - **Book names in 15 languages.** Type Juan 3:16, Johannes 3:16 or 約翰福音 3:16. The app finds the book in the translation you use.
 - **Bible translation from a file.** Add a translation that your church may use, from a file of ProPresenter, OpenLP, FreeShow, MyBible or e-Sword, or from OSIS, Zefania, USFM, Excel or CSV.
-- **Free Bibles to download.** Find your language and download a free Bible from eBible.org. There are 1,000 languages, and a downloaded Bible works without the internet. *(In the next version.)*
+- **Free Bibles to download.** Find your language and download a free Bible from eBible.org. There are 1,000 languages, and a downloaded Bible works without the internet.
 - **Search the Bible by words.** Find a verse by a few of its words.
 - **Fits every screen.** The app counts the slides a passage needs on every screen, or you choose the word where a slide breaks.
 - **Verse width and font per screen.** Set the text width and font of one scripture card on one screen.
@@ -280,7 +280,7 @@
 - **Missing fonts are fetched.** A missing font is downloaded from a fixed catalogue, checked by its digest and kept for later imports.
 - **Canva link.** Import a public Canva design with its animations and clips, and update it later from the same link. Needs Chrome or Edge.
 - **Google Drive link.** Import a PDF, PPTX, picture or video from a public Drive link. The file is scanned first.
-- **Google Slides link.** Paste a public Google Slides link. Its animations, transitions, videos, sounds and GIFs play as in the original, also without the Internet. Needs Chrome or Edge. *(In the next version.)*
+- **Google Slides link.** Paste a public Google Slides link. Its animations, transitions, videos, sounds and GIFs play as in the original, also without the Internet. Needs Chrome or Edge.
 - **Pictures to slides.** Turn a set of pictures into one presentation.
 - **Reorder slides.** Change the slide order of a presentation for every card that uses it, with undo.
 - **Video between slides.** Drag a video between slide 5 and 6. The presentation goes on when the video ends.
