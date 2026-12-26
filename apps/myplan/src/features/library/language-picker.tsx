@@ -9,6 +9,7 @@ import { focusAction } from "@/platform/focus";
 import type { Language } from "@/services/api/routes";
 import { color } from "@/theme/tokens";
 import { languageNames, languages, songLanguages } from "./lyric-lines";
+import { languageAliases } from "./song-languages";
 
 export function LanguagePicker({
   title,
@@ -54,7 +55,9 @@ export function LanguageOptions({
     first: languages.indexOf(code) < 3,
   }));
   named.sort((a, b) => Number(b.first) - Number(a.first) || (a.first ? 0 : a.name.localeCompare(b.name)));
-  const found = named.filter(({ name }) => name.toLowerCase().includes(wanted));
+  const found = named.filter(({ code, name }) =>
+    `${name.toLowerCase()} ${languageAliases[code] ?? ""}`.includes(wanted),
+  );
   return (
     <View style={{ gap: 2 }}>
       {options.length > 12 && (

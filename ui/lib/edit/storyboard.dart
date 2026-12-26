@@ -12,7 +12,8 @@ import 'package:flutter/widgets.dart';
 import '../api/client.dart' show CoreError, DeckRequests, Link;
 import '../api/saved.dart' show sameSavedValue;
 import '../show/output_status.dart' show liveOutputName, screenLabel;
-import 'lyric_languages.dart' show songLanguageAliases, songLanguageChoices;
+import 'lyric_languages.dart' show songLanguageChoices;
+import 'song_languages.g.dart' show songLanguageAliases;
 import '../platform/recovery.dart';
 import '../api/pb/api.pb.dart' hide Align, Image;
 import '../api/pb/api.pb.dart' as media_pb show Image, Element;
@@ -3503,7 +3504,7 @@ class _PlanMaterialsState extends State<_PlanMaterials> {
                 icon: optional ? MpIcons.song : null,
                 kind: ButtonKind.quiet,
                 values: songLanguageChoices(s, materials.view.show.core.protocolMinor, current: sung),
-                aliases: songLanguageAliases,
+                aliases: (code) => songLanguageAliases[code],
                 onSelect: (code) {
                   if (sung != code) _chooseLanguage(s, code);
                 },

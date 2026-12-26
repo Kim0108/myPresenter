@@ -44,14 +44,6 @@ List<(String, String)> songLanguageChoices(S s, int protocol, {String? current})
   ];
 }
 
-/// Names that people use for a language beside the one in the list, in small letters.
-const _otherNames = {
-  'zh': 'mandarin cantonese kanton hokkien tionghoa cina china chinese 中文 华语 華語', 'fa': 'farsi parsi',
-  'fil': 'filipino pilipino tagalog', 'my': 'myanmar', 'ms': 'melayu', 'id': 'bahasa', 'km': 'khmer kamboja cambodia',
-  'he': 'ivrit', 'ko': 'hangul', 'jv': 'jawa', 'el': 'hellenic',
-};
-String? songLanguageAliases(String code) => _otherNames[code];
-
 bool hasLyricLanguages(Presentation p) => p.groups.expand((g) => g.slides).any((s) => s.hasLyricLanguages());
 
 final _signs = [

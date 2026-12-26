@@ -46,6 +46,11 @@ const songLanguageProtocols = {
 ${wrap(languages.map((l, i) => `'${l.code}': ${l.protocol ?? (i < 3 ? 0 : 91)}`), '  ', 118)}
 };
 
+/// Names that people use for a language beside the one in the list, in small letters.
+const songLanguageAliases = {
+${wrap(languages.filter((l) => l.also).map((l) => `'${l.code}': '${l.also}'`), '  ', 118)}
+};
+
 /// What shows a language: its script, letters that only this one has, and everyday words.
 const songLanguageSigns = [
 ${recognised.map((l) => `  (${[l.code, l.letters, l.own, l.words].map((v) => JSON.stringify(v ?? '')).join(', ')}),`).join('\n')}
@@ -63,6 +68,11 @@ ${wrap(languages.map((l) => `${l.code}: ${JSON.stringify(l.en)}`), '  ', 118)}
 // biome-ignore format: a table
 export const languageProtocols: Record<Language, number> = {
 ${wrap(languages.map((l, i) => `${l.code}: ${l.protocol ?? (i < 3 ? 0 : 91)}`), '  ', 118)}
+};
+/** Names that people use for a language beside the one in the list, in small letters. */
+// biome-ignore format: a table
+export const languageAliases: Partial<Record<Language, string>> = {
+${wrap(languages.filter((l) => l.also).map((l) => `${l.code}: ${JSON.stringify(l.also)}`), '  ', 118)}
 };
 /** What shows a language: its script, letters that only this one has, and everyday words. */
 // biome-ignore format: a table

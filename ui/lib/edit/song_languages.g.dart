@@ -15,6 +15,13 @@ const songLanguageProtocols = {
   'ur': 92, 'xh': 92,
 };
 
+/// Names that people use for a language beside the one in the list, in small letters.
+const songLanguageAliases = {
+  'id': 'bahasa', 'zh': 'mandarin cantonese kanton hokkien tionghoa cina china chinese 中文 华语 華語',
+  'fil': 'filipino pilipino tagalog', 'jv': 'jawa', 'ko': 'hangul', 'ms': 'melayu', 'el': 'hellenic',
+  'fa': 'farsi parsi', 'he': 'ivrit', 'km': 'khmer kamboja cambodia', 'my': 'myanmar',
+};
+
 /// What shows a language: its script, letters that only this one has, and everyday words.
 const songLanguageSigns = [
   ("id", "", "", "aku kau di kita kami tuhan yesus yang ku dan kasih nama dari bagi segala hati engkau dalam selalu baris doa puji bapa kuasa setiap ini satu untuk pada dengan akan tak telah ke hidup hanya raja datang bersama penuh bumi surga ada tidak oleh s’mua semua"),

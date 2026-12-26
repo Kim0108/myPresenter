@@ -30,6 +30,13 @@ export const languageProtocols: Record<Language, number> = {
   si: 92, sk: 92, sl: 92, sm: 92, sn: 92, sq: 92, sr: 92, st: 92, te: 92, tet: 92, tn: 92, to: 92, tpi: 92, tr: 92,
   tw: 92, ur: 92, xh: 92,
 };
+/** Names that people use for a language beside the one in the list, in small letters. */
+// biome-ignore format: a table
+export const languageAliases: Partial<Record<Language, string>> = {
+  id: "bahasa", zh: "mandarin cantonese kanton hokkien tionghoa cina china chinese 中文 华语 華語",
+  fil: "filipino pilipino tagalog", jv: "jawa", ko: "hangul", ms: "melayu", el: "hellenic", fa: "farsi parsi",
+  he: "ivrit", km: "khmer kamboja cambodia", my: "myanmar",
+};
 /** What shows a language: its script, letters that only this one has, and everyday words. */
 // biome-ignore format: a table
 export const languageSigns: [Language, string, string, string][] = [
