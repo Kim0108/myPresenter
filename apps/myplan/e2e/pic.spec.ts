@@ -148,7 +148,7 @@ test("PIC journey from SMS to saved card, print and two distinct booth receipts"
   await expect(help).toHaveAttribute("aria-expanded", "true");
   await help.press("Enter");
   await input.fill(scenario.canvaEditLink);
-  await press("Verify and prepare slides");
+  await press("Prepare slides");
   await expect(page.getByText(/Collaboration links/)).toBeVisible();
   await capture("canva-invalid");
   await button(page, "Clear link").press("Enter");

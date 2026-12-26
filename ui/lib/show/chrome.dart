@@ -620,6 +620,10 @@ class FooterStatus extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              if (n?.addTo case final segment? when mode.value == Mode.edit) MpButton(
+                label: s.editAddToSegment(segment), kind: ButtonKind.quiet, icon: MpIcons.plus,
+                tooltip: s.libraryAddToTip(segment), onPressed: () => unawaited(n!.onAdd!()),
+              ),
               if (undo && c.liveControlsAvailable) MpButton(
                 label: s.undo, kind: ButtonKind.quiet, tooltip: '$action (${keyName(Keys.undo)})',
                 semanticLabel: action, onPressed: () {
@@ -726,6 +730,8 @@ String noteText(S s, StatusNote n) => switch (n.note) {
   Note.corrected => s.noteCorrected(n.count, n.arg),
   Note.songSaved => s.editSongSaved(n.arg),
   Note.planAdded => s.planAdded(n.arg),
+  Note.deckReady => s.deckInLibrary(n.arg),
+  Note.deckStopped => s.deckStopped(n.arg),
   Note.planRemoved => s.planRemoved(n.arg, keyName(Keys.undo)),
   Note.planLiveItem => s.planLiveItem,
   Note.planChanged => s.planChanged,

@@ -6,7 +6,7 @@ import '../l10n/strings.dart';
 /// The colour of a song section: its own, or else one for its kind, the same on every screen. Null for other groups.
 /// Live, Next and warnings keep red, green and amber for themselves.
 Color? partColor(Group group) => group.color.length == 4 && group.color[3] > .4
-    ? Color.from(alpha: group.color[3], red: group.color[0], green: group.color[1], blue: group.color[2])
+    ? _seen(Color.from(alpha: group.color[3], red: group.color[0], green: group.color[1], blue: group.color[2]))
     : switch (group.name.toLowerCase().replaceAll(RegExp('[^a-z]'), '')) {
         'verse' || 'bait' => const Color(0xff90b7de),
         'chorus' || 'reff' || 'ref' || 'refrain' || 'koor' => const Color(0xffe2dc84),
@@ -14,6 +14,15 @@ Color? partColor(Group group) => group.color.length == 4 && group.color[3] > .4
         'prechorus' || 'prereff' => const Color(0xffd7a87f),
         _ => null,
       };
+
+/// A dark colour of an imported song, made light enough to see as a mark on a slide tile (3 to 1).
+Color _seen(Color color) {
+  var seen = color;
+  for (var white = .1; seen.computeLuminance() < .19; white += .1) {
+    seen = Color.lerp(color, const Color(0xffffffff), white)!.withValues(alpha: color.a);
+  }
+  return seen;
+}
 
 String deckFormat(DeckImport? source) => switch (source?.pictures) {
   DeckPictures.DECK_PICTURES_CANVA when source!.googleSlides => 'Google Slides',
@@ -34,6 +43,13 @@ bool isPowerPointStep(Slide slide) => isPowerPointPage(slide) && slide.label.con
 int deckPageCount(List<SlideRef> order) {
   if (order.isEmpty || order.first.sourcePages != null || order.first.deckPosition == null) return order.length;
   return order.map((ref) => ref.pageNumber).toSet().length;
+}
+
+/// How long a presentation is: its slides, and the steps when some of them are animated. The library alone knows
+/// only the steps, so [order] comes from the presentation itself.
+String deckSize(S s, List<SlideRef>? order, int steps) {
+  final pages = order == null ? steps : deckPageCount(order);
+  return pages == steps ? s.slides(steps) : s.deckSteps(pages, steps);
 }
 
 final _inWordHyphen = RegExp(r'(?<=[\p{L}\p{N}])-(?=[\p{L}\p{N}])', unicode: true);

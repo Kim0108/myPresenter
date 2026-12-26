@@ -1312,11 +1312,14 @@ class SectionLabel extends StatelessWidget {
 /// The one panel header of the grid (layout v2): 40 epx, a title, a quiet fact after it, and the
 /// panel's few controls at the end. Every rail, the centre and every strip tool start with it.
 class RegionHeader extends StatelessWidget {
-  const RegionHeader(this.title, {super.key, this.meta, this.icon, this.trailing = const [], this.optionalMeta = false, this.titleWidget});
+  const RegionHeader(this.title, {super.key, this.meta, this.icon, this.trailing = const [], this.optionalMeta = false, this.titleWidget, this.issue});
   final Widget? titleWidget;
   final bool optionalMeta;
   final String title;
   final String? meta;
+
+  /// What is wrong with the object of the title. It takes the place of [meta].
+  final String? issue;
   final MpIcons? icon;
   final List<Widget> trailing;
 
@@ -1329,12 +1332,16 @@ class RegionHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: MpSpace.s3),
       child: Row(
         children: [
-          if (icon != null) ...[MpIcon(icon!, color: t.c.text2), const SizedBox(width: MpSpace.s1)],
+          if (issue != null || icon != null) ...[
+            MpIcon(issue != null ? MpIcons.err : icon!, color: issue != null ? t.c.err : t.c.text2),
+            const SizedBox(width: MpSpace.s1),
+          ],
           Expanded(
             child: LayoutBuilder(
               builder: (context, box) {
-                final hideMeta = optionalMeta && box.maxWidth < 470 * t.textScale;
-                final showMeta = !hideMeta && meta != null && meta!.isNotEmpty;
+                final meta = issue ?? this.meta;
+                final hideMeta = issue == null && optionalMeta && box.maxWidth < 470 * t.textScale;
+                final showMeta = !hideMeta && meta != null && meta.isNotEmpty;
                 return Row(
                   children: [
                     ConstrainedBox(
@@ -1348,8 +1355,8 @@ class RegionHeader extends StatelessWidget {
                     if (showMeta) ...[
                       const SizedBox(width: MpSpace.s1),
                       Expanded(child: MpTooltip(
-                        message: meta!, onlyWhenClipped: true,
-                        child: Text(meta!, style: t.caption.copyWith(color: t.c.text3), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        message: meta, onlyWhenClipped: true,
+                        child: Text(meta, style: t.caption.copyWith(color: issue != null ? t.c.warn : t.c.text3), maxLines: 1, overflow: TextOverflow.ellipsis),
                       )),
                     ],
                   ],

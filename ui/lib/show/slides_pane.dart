@@ -17,7 +17,9 @@ import '../edit/rundown_details.dart';
 import '../edit/song_order.dart';
 import '../platform/browser_picture_stub.dart' if (dart.library.js_interop) '../platform/browser_picture.dart';
 import '../l10n/strings.dart';
+import '../plan/check.dart';
 import '../plan/materials.dart';
+import '../plan/plan.dart' show PlanController;
 import '../plan/file_sync.dart';
 import '../settings/setup.dart';
 import '../state/show.dart';
@@ -108,7 +110,7 @@ enum CardPanel { background, appearance, order, lyrics, verses }
 class SlidesPane extends StatefulWidget {
   const SlidesPane({super.key, required this.show, required this.tileSize, this.onMenu, this.drawer, this.toolOpen = false,
     this.preparedId, this.onEditRundown, this.materials, this.onReview, this.liveOrder, this.slideSelection, this.onEditSong, this.onAppearance,
-    this.onBoothAccess, this.previews, this.setup, this.side, this.sideWidth = 0, this.panel, this.onPanel, this.room});
+    this.onBoothAccess, this.previews, this.setup, this.side, this.sideWidth = 0, this.panel, this.onPanel, this.room, this.checks});
   final SetupController? setup;
 
   /// A panel beside the slides, such as the backgrounds of the card. The slides give up the room and stay in use.
@@ -122,6 +124,9 @@ class SlidesPane extends StatefulWidget {
   final CardPanel? panel;
   final ValueChanged<CardPanel>? onPanel;
   final ShowController show;
+
+  /// What Readiness found on the cards of this rundown.
+  final PlanController? checks;
   final ValueNotifier<int> tileSize;
   final ValueChanged<bool>? onMenu;
   final Widget? drawer;
@@ -173,6 +178,7 @@ class _SlidesPaneState extends State<SlidesPane> {
   static const _nearCards = 2;
   int _reach = _nearCards;
   bool _moreCards = false;
+  Map<int, String> _issues = const {};
   Map<int, double> _tops = const {};
   // How far the slides of the next card still rise to the top when it becomes the card of the centre.
   double _rise = 0;
@@ -324,9 +330,11 @@ class _SlidesPaneState extends State<SlidesPane> {
         children: [
           ResumeSession(show: c, onReview: widget.onReview),
           Expanded(
-            child: Watch([?widget.previews?.nextBeside, c.lib, c.laptopLink, c.songOrderVersion, c.playlistId, c.viewed, c.revealLive, c.air, c.cue, c.skipped, c.pending, c.sentShowing, c.docsVersion, c.temp, c.advance, c.liveSegment, c.standby, c.core.link, widget.tileSize, ?widget.materials, ?widget.setup?.looks], (
+            child: Watch([?widget.previews?.nextBeside, c.lib, c.laptopLink, c.songOrderVersion, c.playlistId, c.viewed, c.revealLive, c.air, c.cue, c.skipped, c.pending, c.sentShowing, c.docsVersion, c.temp, c.advance, c.liveSegment, c.standby, c.core.link, widget.tileSize, ?widget.materials, ?widget.setup?.looks, ?widget.checks?.check], (
               context,
             ) {
+              final checks = widget.checks;
+              _issues = checks == null ? const {} : cardIssueLabels(S.of(context), checks, checks.cardIssues);
               final reconnected = !_connected && c.boothConnected;
               _connected = c.boothConnected;
               if (reconnected || !identical(_library, c.lib.value)) {
@@ -489,6 +497,7 @@ class _SlidesPaneState extends State<SlidesPane> {
                   if (c.viewingTemp) s.notInPlaylist,
                   if (displayed != null) itemMeta(s, displayed, c, showKind: false, cardId: location?.itemId, slides: doc == null ? null : deckPageCount(order)) else if (doc != null) s.slides(deckPageCount(order)),
                 ].join(' · '),
+                issue: item == null || c.viewingTemp ? null : _issues[item],
                 optionalMeta: !inline && (resume != null || canArrange || lyric && liveOrder == null),
                 trailing: [
                   _MissingCamera(core: c.core, setup: widget.setup),
@@ -877,7 +886,7 @@ class _SlidesPaneState extends State<SlidesPane> {
                     children: [
                       Expanded(child: LayoutBuilder(builder: (context, space) {
                         if (space.maxHeight < t.height(160)) return grid;
-                        final inline = notLive && lyric && space.maxWidth >= 1040 * t.textScale && backToDeck == null;
+                        final inline = notLive && space.maxWidth >= 1040 * t.textScale && backToDeck == null;
                         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                           ConstrainedBox(
                             constraints: BoxConstraints(maxHeight: space.maxHeight - t.height(76)),
@@ -1163,7 +1172,7 @@ class _SlidesPaneState extends State<SlidesPane> {
       // In front: a border of the box itself would make the name one pixel higher than the scroll position counts.
       foregroundDecoration: BoxDecoration(border: Border(top: BorderSide(color: t.c.strokeRegion))),
       child: RegionHeader(itemLabel(it, c.lib.value.presentations), icon: itemIcon(it, c.lib.value),
-        meta: segment == null || segment.id == c.segmentOf(after)?.id ? null : segment.name),
+        issue: _issues[at], meta: segment == null || segment.id == c.segmentOf(after)?.id ? null : segment.name),
     );
   }
 

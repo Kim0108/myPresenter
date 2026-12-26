@@ -1010,7 +1010,7 @@ abstract class S {
   /// No description provided for @canvaAuto.
   ///
   /// In en, this message translates to:
-  /// **'Auto-update is on, including during Live.'**
+  /// **'Auto-update is on. In Live, the slide on air stays until you select a slide or press Space.'**
   String get canvaAuto;
 
   /// No description provided for @canvaChecking.
@@ -1298,8 +1298,26 @@ abstract class S {
   /// No description provided for @canvaResult.
   ///
   /// In en, this message translates to:
-  /// **'{pages} pages · {steps} steps · {clips} clips'**
+  /// **'{pages} slides · {steps} steps · {clips} clips'**
   String canvaResult(int pages, int steps, int clips);
+
+  /// No description provided for @deckSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'{pages, plural, =1{1 slide} other{{pages} slides}} · {steps} steps'**
+  String deckSteps(int pages, int steps);
+
+  /// No description provided for @deckInLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is ready in the library'**
+  String deckInLibrary(String name);
+
+  /// No description provided for @deckStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'The import from {source} stopped. Select {source} in Presentations to see why.'**
+  String deckStopped(String source);
 
   /// No description provided for @canvaReview.
   ///
@@ -17795,6 +17813,12 @@ abstract class S {
   /// **'Sung in. Saves the language on this card. The lyrics on the screens stay the same. Select a different language to change it.'**
   String get planSungTip;
 
+  /// No description provided for @planSungFor.
+  ///
+  /// In en, this message translates to:
+  /// **'A note on this card for the team. The words on the screens stay the same.'**
+  String get planSungFor;
+
   /// No description provided for @planLanguageCheck.
   ///
   /// In en, this message translates to:
@@ -24365,6 +24389,12 @@ abstract class S {
   /// **'Continue in background. Closes this panel while the booth prepares the slides. Select {source} again to see the progress.'**
   String canvaBackgroundTip(String source);
 
+  /// No description provided for @importKeepTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Close. Closes this panel. The presentation stays in the library.'**
+  String get importKeepTip;
+
   /// No description provided for @importDoneTip.
   ///
   /// In en, this message translates to:
@@ -26782,6 +26812,18 @@ abstract class S {
   /// In en, this message translates to:
   /// **'In your list'**
   String get bibleHere;
+
+  /// No description provided for @bibleGetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading…'**
+  String get bibleGetting;
+
+  /// No description provided for @bibleWhole.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole Bible'**
+  String get bibleWhole;
 
   /// No description provided for @bibleNewTestament.
   ///

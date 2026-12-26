@@ -69,7 +69,7 @@ name: PIC attaches a shared PDF and checks confirmed receipt
 - tapOn:
     id: import-url
 - inputText: "${CANVA_EDIT}"
-- tapOn: "Verify and prepare slides"
+- tapOn: "Prepare slides"
 - assertVisible: ".*Collaboration links.*"
 - takeScreenshot: canva-invalid
 - tapOn:

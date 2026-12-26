@@ -3113,14 +3113,6 @@ void main() {
     final add = find.descendant(of: find.byType(MpDisclosureRow), matching: find.text('Add content'));
     expect(tester.getTopLeft(add).dy, lessThan(560), reason: 'Add content stays in place while the settings scroll');
     final language = find.text('Sung in');
-    void checkLanguage(Finder field, String name) {
-      final button = find.ancestor(of: field, matching: find.byType(MpButton));
-      final node = tester.getSemantics(button);
-      expect(node.label, name);
-      expect(node.tooltip, contains('on this card'));
-      expect(node.tooltip, isNot(contains('Sung in')));
-      expect(tester.widget<MpButton>(button).tooltip, 'Sung in. ${node.tooltip}');
-    }
     // Without a language it is a quiet row beside Song order.
     final row = tester.getSemantics(find.ancestor(of: language, matching: find.byType(MpDisclosureRow)));
     expect(row.label, 'Sung in · Not chosen');
@@ -3134,12 +3126,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
-    final saved = find.text('Sung in · English');
-    await tester.ensureVisible(saved);
-    await tester.pumpAndSettle();
-    expect(saved.hitTestable(), findsOneWidget);
-    checkLanguage(saved, 'Sung in · English');
-    expect(tester.getTopLeft(saved).dy, lessThan(tester.getTopLeft(preview).dy));
+    // The operator's own choice keeps its place and asks nobody to review it.
+    expect(tester.getSemantics(find.ancestor(of: language, matching: find.byType(MpDisclosureRow))).label, 'Sung in · English');
+    expect(tester.getTopLeft(language).dx, tester.getTopLeft(order).dx);
+    expect(tester.getTopLeft(language).dy, greaterThan(tester.getBottomLeft(preview).dy));
+    expect(find.text('From myPlan'), findsNothing);
+    expect(find.text('Mark as reviewed'), findsNothing);
     expect(edits.single.replace.segments[2].items.first.sungLanguage, 'en');
     expect(show.lib.value.rundown('r1')!.segments[2].items.first.sungLanguage, 'en');
     expect(core.sent, isEmpty);

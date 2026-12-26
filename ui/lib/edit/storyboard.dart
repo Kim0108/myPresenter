@@ -2619,7 +2619,8 @@ class _SegmentRow extends StatelessWidget {
     return SizedBox(width: block, child: DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
-        border: Border.all(color: over || adding ? t.c.selectStroke : const Color(0x00000000)),
+        // Eight pixels outside the block, so the line does not run through the name.
+        border: Border.all(color: over || adding ? t.c.selectStroke : const Color(0x00000000), strokeAlign: 2 * MpSpace.s1 - 1),
         borderRadius: BorderRadius.circular(MpRadius.card)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
         // The actions of a segment come before its cards in the Tab order.
@@ -3390,7 +3391,7 @@ class _PlanMaterials extends StatefulWidget {
   /// A blank language or manuscript is an optional card setting. An actual
   /// handoff, including a file still in transit, takes priority over preview.
   bool get optional => card.hasPresentation() && card.operatorNote.trim().isEmpty &&
-      card.liturgyText.isEmpty && card.sungLanguage.isEmpty &&
+      card.liturgyText.isEmpty && view.materials.asked(document, card).isEmpty &&
       view.materials.files(document, card).isEmpty && view.materials.transfer(document, card) == null;
 
   @override
@@ -3400,6 +3401,18 @@ class _PlanMaterials extends StatefulWidget {
 class _PlanMaterialsState extends State<_PlanMaterials> {
   final _placed = <(String, String)>{};
   (String, String)? _working;
+  /// The language just chosen, until the booth has saved it.
+  String? _choosing;
+
+  Future<void> _chooseLanguage(S s, String code) async {
+    final materials = widget, inbox = materials.view.materials;
+    final before = inbox.asked(materials.document, materials.card).isEmpty ? materials.card.sungLanguage : null;
+    setState(() => _choosing = code);
+    inbox.choose(materials.document, materials.card, code);
+    final saved = await _saveInstruction(materials, s, materials.card, language: code);
+    if (!saved) inbox.choose(materials.document, materials.card, before);
+    if (mounted) setState(() => _choosing = null);
+  }
   DeckProgress? _preparing;
   String? _error;
 
@@ -3443,7 +3456,8 @@ class _PlanMaterialsState extends State<_PlanMaterials> {
       final pending = inbox.pending(widget.document, widget.card);
       final note = widget.card.operatorNote.trim();
       final reading = widget.card.liturgyText;
-      final sung = widget.card.sungLanguage;
+      final sung = _choosing ?? widget.card.sungLanguage;
+      final asked = inbox.asked(widget.document, widget.card);
       final materials = widget;
       final editable = materials.canPlace && materials.view.show.core.protocolMinor >= 42;
       final source = widget.view.show.lib.value.presentations[widget.card.presentation.presentationId];
@@ -3468,8 +3482,8 @@ class _PlanMaterialsState extends State<_PlanMaterials> {
         padding: optional ? EdgeInsets.zero : const EdgeInsets.all(MpSpace.s2),
         margin: EdgeInsets.only(bottom: optional ? 0 : MpSpace.s2),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (note.isNotEmpty || reading.isNotEmpty || sung.isNotEmpty || files.isNotEmpty || pending == true || transfer != null || retry != null)
-            Text(widget.card.id.startsWith('upload-') && note.isEmpty && reading.isEmpty && sung.isEmpty
+          if (note.isNotEmpty || reading.isNotEmpty || asked.isNotEmpty || files.isNotEmpty || pending == true || transfer != null || retry != null)
+            Text(widget.card.id.startsWith('upload-') && note.isEmpty && reading.isEmpty && asked.isEmpty
                 ? s.deckCardFiles : s.inspectorFromPlan, style: t.label.copyWith(color: pending == true ? t.c.accent : t.c.text2)),
           if (transfer != null) Padding(padding: const EdgeInsets.symmetric(vertical: MpSpace.s2),
             child: FilePreview(inbox: inbox, file: transfer)),
@@ -3478,7 +3492,7 @@ class _PlanMaterialsState extends State<_PlanMaterials> {
             Text(note, style: t.body.copyWith(color: t.c.text1)),
           ],
           if (editSung || sung.isNotEmpty) ...[
-            if (sung.isNotEmpty) const SizedBox(height: MpSpace.s0),
+            if (sung.isNotEmpty && !optional) const SizedBox(height: MpSpace.s0),
             if (editSung)
               ChoiceMenu<String>(
                 key: const ValueKey('sungLanguage'), label: s.planSung, selected: sung.isEmpty ? null : sung,
@@ -3489,8 +3503,10 @@ class _PlanMaterialsState extends State<_PlanMaterials> {
                 kind: ButtonKind.quiet,
                 values: songLanguageChoices(s, materials.view.show.core.protocolMinor, current: sung),
                 onSelect: (code) {
-                  if (sung != code) _saveInstruction(materials, s, materials.card, language: code);
+                  if (sung != code) _chooseLanguage(s, code);
                 },
+                footer: (_) => Padding(padding: const EdgeInsets.all(MpSpace.s1),
+                  child: Text(s.planSungFor, style: t.caption)),
               )
             else
               Text('${s.planSung} · ${s.songLanguage(sung)}', style: t.bodyStrong),
@@ -5241,7 +5257,7 @@ class _LibraryTabState extends State<_LibraryTab> {
         if (manage || songTarget != null) return child;
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (inspecting)
-            _InspectorHeader(key: const ValueKey('deck'), label: selected.name, subject: s.slides(selected.slides),
+            _InspectorHeader(key: const ValueKey('deck'), label: selected.name, subject: deckSize(s, widget.view.show.doc(selected.id)?.order, selected.slides),
               back: _backToDecks, backTip: s.deckBackListTip, focusNode: _deckBack)
           else if (background != null)
             _InspectorHeader(label: replace == null ? s.libraryMediaBackgrounds : s.clipReplace, subject: background.name,
@@ -5258,6 +5274,25 @@ class _LibraryTabState extends State<_LibraryTab> {
       if (compactPicker && background == null && destination != null && (_chooseSegment || paste == null)) {
         return panel(_Destinations(view: widget.view, focus: _focus));
       }
+      void added(String item) {
+        if (!mounted || widget.view.activePlan?.id != destination?.id || widget.view.selectingCards) return;
+        final segment = widget.view.selectedSegmentId;
+        if (destination != null && segment != null) {
+          widget.view._lastAdded = (plan: destination.id, segment: segment, category: category);
+        }
+        if (!_staysOpen) _resume = null;
+        if (_staysOpen) {
+          setState(() { _addedName = item; _picked = null; });
+          plan.selectedHit.value = 0;
+          _text.clear();
+          _focus.requestFocus();
+          return;
+        }
+        // insert selected the new card. Return to its inspector so a second click cannot add it again.
+        widget.view.library.value = false;
+        widget.view.target.value = null;
+        plan.show.say(StatusNote(Note.planAdded, arg: item));
+      }
       if (plan.importing.value != null && (!_flatCategories || category == 'PPT')) {
         return panel(CallbackShortcuts(
           bindings: {const SingleActivator(LogicalKeyboardKey.escape): plan.closeImport},
@@ -5266,6 +5301,23 @@ class _LibraryTabState extends State<_LibraryTab> {
             child: Padding(
               padding: const EdgeInsets.all(MpSpace.s3),
               child: ImportPanel(plan: plan, posters: _posters, standalone: manage, maxHeight: MediaQuery.sizeOf(context).height,
+                add: manage || songTarget != null || widget.onEdit != null || !widget.view.canChange || deckTarget == null ? null : (
+                  place: (planId: deckTarget.planId, segmentId: deckTarget.segmentId, name: deckTarget.name),
+                  run: (id) async {
+                    final (at, target, _) = _at('PPT');
+                    if (target == null) return;
+                    final name = widget.view.show.lib.value.presentations[id]?.name ?? plan.importing.value?.result?.deck.file ?? '';
+                    try {
+                      final card = PlaylistItem(presentation: PresentationItem(name: name, presentationId: id));
+                      await (widget.liveInsert?.call(card) ?? plan.insert(card, at: at));
+                      if (!mounted) return;
+                      plan.closeImport();
+                      added(name);
+                    } on CoreError {
+                      // PlanController reports why the rundown edit failed.
+                    }
+                  },
+                ),
                 onImported: (name, library) {
                   _text.text = library == 'PPT' ? '' : name;
                   _openDeck = null;
@@ -5312,25 +5364,6 @@ class _LibraryTabState extends State<_LibraryTab> {
         }
       }
       final addLabel = songTarget != null ? s.readyUseSong : name == null || name.isEmpty ? s.add : s.editAddToSegment(name);
-      void added(String item) {
-        if (!mounted || widget.view.activePlan?.id != destination?.id || widget.view.selectingCards) return;
-        final segment = widget.view.selectedSegmentId;
-        if (destination != null && segment != null) {
-          widget.view._lastAdded = (plan: destination.id, segment: segment, category: category);
-        }
-        if (!_staysOpen) _resume = null;
-        if (_staysOpen) {
-          setState(() { _addedName = item; _picked = null; });
-          plan.selectedHit.value = 0;
-          _text.clear();
-          _focus.requestFocus();
-          return;
-        }
-        // insert selected the new card. Return to its inspector so a second click cannot add it again.
-        widget.view.library.value = false;
-        widget.view.target.value = null;
-        plan.show.say(StatusNote(Note.planAdded, arg: item));
-      }
       Future<void> insert(PlaylistItem item, int index) =>
           widget.liveInsert?.call(item) ?? plan.insert(item, at: index);
       Future<void> add(LibraryHit chosen) async {

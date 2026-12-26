@@ -763,6 +763,8 @@ enum Note {
   corrected,
   songSaved,
   planAdded,
+  deckReady,
+  deckStopped,
   planRemoved,
   planLiveItem,
   planChanged,
@@ -790,8 +792,14 @@ class StatusNote {
     this.revision = 0,
     this.corrections = const [],
     this.onUndo,
+    this.addTo,
+    this.onAdd,
   });
   final Note note;
+
+  /// [Note.deckReady]: the segment that waits for the presentation, and what puts it there.
+  final String? addTo;
+  final Future<void> Function()? onAdd;
   final String arg;
   final bool undo;
 
@@ -2814,7 +2822,8 @@ class ShowController {
     _takeHint = untilTake ? n : null;
     note.value = n;
     _noteTimer?.cancel();
-    _noteTimer = Timer(const Duration(seconds: 8), () {
+    // A notice with something to do waits longer than a receipt.
+    _noteTimer = Timer(Duration(seconds: n.addTo == null ? 8 : 30), () {
       if (note.value == n) _dismissNote();
     });
   }

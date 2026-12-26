@@ -27,7 +27,15 @@ import { Progress } from "@/components/progress";
 import { Confirm, Sheet, useSheetExit } from "@/components/sheet";
 import { boothName, useBooth } from "@/features/booths/workspace";
 import { assign, usePlan } from "@/features/rundowns/edit";
-import { attachmentsFor, canChangeLink, categoryOf, locked, withItem } from "@/features/rundowns/model";
+import {
+  attachmentsFor,
+  canChangeLink,
+  categoryOf,
+  linkedSource,
+  locked,
+  titleOf,
+  withItem,
+} from "@/features/rundowns/model";
 import { useT } from "@/i18n";
 import { problem, retryNotice } from "@/i18n/problem";
 import { download, pick, type Source } from "@/platform/files";
@@ -267,7 +275,10 @@ export function CardFiles({ item }: { item: Item }) {
       });
     } else arrange(list);
   }
-  const hasContent = !!(files.length || jobs.length || remote.length);
+  // Slides from a link or from the booth library are the content of the card too.
+  const linked = deck && !files.some((file) => file.usedBy) ? item.presentation?.presentationId : undefined;
+  const shown = linked && data.presentations.find((p) => p.id === linked);
+  const hasContent = !!(files.length || jobs.length || remote.length || linked);
   const preparing = !hasContent && busy && drop?.item === item.id;
   const deckLink =
     allowed &&
@@ -346,7 +357,37 @@ export function CardFiles({ item }: { item: Item }) {
             : t("{{name}} will be used when the booth is ready.", { name: fileChoice.name })}
         </Notice>
       )}
-      {!fileChoice && !files.length && !jobs.length && !remote.length && (
+      {!!linked && (
+        <View style={[styles.row, { borderBottomWidth: 1, borderColor: color.line, paddingBottom: 14 }]}>
+          {linked.startsWith("canva-") ? (
+            <FormatMark kind={linkedSource(data, linked).mark} size={25} />
+          ) : (
+            <Books size={23} />
+          )}
+          <View style={styles.fill}>
+            <View style={[styles.row, { gap: 4 }]}>
+              <CheckCircle weight="fill" size={15} color={color.good} />
+              <Text variant="caption" tone={color.good} style={styles.shrink}>
+                {t("In use on this card")}
+              </Text>
+            </View>
+            <FileName
+              name={(shown && shown.name) || item.presentation?.name || titleOf(item, data.presentations)}
+            />
+            <Text muted variant="small">
+              {[
+                linked.startsWith("canva-") ? linkedSource(data, linked).name : t("Booth library"),
+                shown &&
+                  shown.slides &&
+                  t(shown.slides === 1 ? "1 slide" : "{{count}} slides", { count: shown.slides }),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
+          </View>
+        </View>
+      )}
+      {!fileChoice && !hasContent && (
         <Text variant="subheading" accessibilityLiveRegion="polite">
           {preparing ? transferLabel("preparing") : t("No files yet")}
         </Text>

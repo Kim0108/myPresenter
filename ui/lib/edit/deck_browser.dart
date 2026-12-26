@@ -80,7 +80,7 @@ extension _BrowseDecks on _LibraryTabState {
                   final missing = source?.missingFonts;
                   final meta = [
                     if (format.isNotEmpty) format,
-                    s.slides(h.slides),
+                    deckSize(s, doc?.order, h.slides),
                     if (h.line.trim().isNotEmpty && h.line.trim() != name) h.line,
                   ].join(' · ');
                   return Row(children: [
@@ -126,7 +126,7 @@ extension _BrowseDecks on _LibraryTabState {
           Expanded(child: MpTooltip(message: deck.name, onlyWhenClipped: true,
             child: Text(deck.name, style: split ? t.subtitle : t.bodyStrong, maxLines: 2, overflow: TextOverflow.ellipsis))),
           const SizedBox(width: MpSpace.s1),
-          if (split) action else Text(s.slides(deck.slides), style: t.caption),
+          if (split) action else Text(deckSize(s, plan.show.doc(deck.id)?.order, deck.slides), style: t.caption),
         ]),
       ),
       if (split && usage != null) Padding(padding: const EdgeInsets.only(left: MpSpace.s2, bottom: MpSpace.s1), child: usage),

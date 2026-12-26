@@ -164,6 +164,8 @@ enum LinkSource {
   }
 }
 
+typedef ImportPlace = ({String planId, String segmentId, String name});
+
 /// The import panel's state: open and empty, importing, imported, or failed.
 @immutable
 class ImportRun {
@@ -278,6 +280,9 @@ class PlanController {
   /// The import panel: null when closed.
   final importing = ValueNotifier<ImportRun?>(null);
   final backgroundCanva = ValueNotifier<ImportRun?>(null);
+
+  /// The segment that the running import is for. It names the button of the notice when the operator went on working.
+  ImportPlace? importPlace;
   String _canvaUrl = '';
   String get retryCanvaUrl => importing.value?.canva == true && importing.value?.error != null ? _canvaUrl : '';
   final editing = ValueNotifier<Editing>(Editing.none);
@@ -744,14 +749,38 @@ class PlanController {
           progress: progress, started: start, updated: DateTime.now())),
       )).deckImported;
       if (canva) _canvaUrl = '';
+      final away = canva && backgroundCanva.value == run;
       publish(ImportRun(path: run.path, library: library, result: r, source: source));
+      if (away) _sayReady(run);
       return r;
     } on CoreError catch (e) {
       final error = drive && e.code == ErrorCode.ERROR_CODE_CORE_UNAVAILABLE ? 'Drive: unavailable'
           : canva && e.code == ErrorCode.ERROR_CODE_CORE_UNAVAILABLE ? 'Canva: unavailable' : e.message;
+      final away = canva && backgroundCanva.value == run;
       publish(ImportRun(path: run.path, library: library, error: error, source: source));
+      if (away) show.say(StatusNote(Note.deckStopped, arg: source!.label));
       return null;
     }
+  }
+
+  /// The import ended while the operator worked on something else: say so, and offer the segment it was for.
+  void _sayReady(ImportRun run) {
+    final result = run.result!, place = importPlace;
+    final name = show.lib.value.presentations[result.presentationId]?.name ?? result.deck.file;
+    Segment? segment() => place == null || id != place.planId ? null
+        : document?.segments.where((g) => g.id == place.segmentId).firstOrNull;
+    show.say(StatusNote(Note.deckReady, arg: name, addTo: segment() == null ? null : place!.name, onAdd: () async {
+      final (g, doc) = (segment(), document);
+      if (g == null || doc == null) return;
+      try {
+        await insert(PlaylistItem(presentation: PresentationItem(name: name, presentationId: result.presentationId)),
+          at: flat(doc).ids.indexOf(g.id) + 1 + g.items.length);
+        if (backgroundCanva.value == run) backgroundCanva.value = null;
+        show.say(StatusNote(Note.planAdded, arg: name));
+      } on CoreError {
+        // _edit says why.
+      }
+    }));
   }
 
   // ------------------------------------------------------------------ the check

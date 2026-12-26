@@ -25,6 +25,9 @@ class FreeBible {
   final String? english;
   final int books, kb;
   final bool newTestament, greekPsalms;
+
+  /// eBible.org ends the id of an edition with its year when a language has several.
+  String? get year => RegExp(r'(?:1[5-9]|20)\d\d$').stringMatch(id);
 }
 
 class FreeLanguage {
@@ -167,7 +170,9 @@ class _FreeBibleListState extends State<FreeBibleList> {
     // In view: only what makes somebody choose another Bible. The rest shows when the pointer rests on the name.
     final note = failed != null ? bibleFailure(s, failed) : [
       ?b.english,
-      if (b.newTestament && b.books == 27) s.bibleNewTestament else if (b.books < 66) s.bibleBooks(b.books),
+      if (b.newTestament && b.books == 27) s.bibleNewTestament else if (b.books < 66) s.bibleBooks(b.books) else s.bibleWhole,
+      if (b.year case final year? when !b.name.contains(year)) year,
+      if (now?.busy == true) size,
       if (b.greekPsalms) s.biblePsalmNumbers].join(' · ');
     final about = [b.name, [b.short, s.bibleBooks(b.books), size,
       switch (b.licence) { 'pd' => s.biblePublicDomain, 'other' => s.bibleOwnLicence, final l => 'CC ${l.toUpperCase()}' }].join(' · ')].join('\n');
@@ -180,7 +185,7 @@ class _FreeBibleListState extends State<FreeBibleList> {
       const SizedBox(width: MpSpace.s2),
       if (here) Padding(padding: const EdgeInsets.symmetric(horizontal: MpSpace.s1), child: Row(mainAxisSize: MainAxisSize.min, children: [
         MpIcon(MpIcons.check, color: t.c.text2), const SizedBox(width: MpSpace.s0), Text(s.bibleHere, style: t.body.copyWith(color: t.c.text2))]))
-      else MpButton(tooltip: s.bibleGetTip(b.name, size), label: failed == null ? s.bibleGet : s.editReflowRetry,
+      else MpButton(tooltip: s.bibleGetTip(b.name, size), label: now?.busy == true ? s.bibleGetting : failed == null ? s.bibleGet : s.editReflowRetry,
         icon: failed == null ? MpIcons.download : MpIcons.reset, kind: ButtonKind.quiet, busy: now?.busy == true,
         onPressed: () => downloadBible(s, widget.setup, b.id, BibleInfo(name: b.name, abbreviation: b.short, language: l.code), seen: () => mounted)),
     ]));

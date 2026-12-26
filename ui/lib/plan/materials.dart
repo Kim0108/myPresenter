@@ -124,11 +124,29 @@ class PlanMaterials extends ChangeNotifier {
     notifyListeners();
   }
 
+  // The languages that an operator chose on this computer. Such a choice is not a wish of the planner.
+  late final _chosen = <String, String>{
+    for (final entry in show.recovery?.read('chosenLanguages')?.entries ?? const <MapEntry<String, dynamic>>[])
+      if (entry.value is String) entry.key: entry.value as String,
+  };
+
+  /// The language that the planner asks for. Empty when an operator chose it here.
+  String asked(Rundown doc, Item card) => _chosen['${doc.id}/${card.id}'] == card.sungLanguage ? '' : card.sungLanguage;
+
+  void choose(Rundown doc, Item card, String? language) {
+    final key = '${doc.id}/${card.id}';
+    _chosen.remove(key);
+    if (language != null) _chosen[key] = language;
+    if (_chosen.length > 200) _chosen.remove(_chosen.keys.first);
+    show.recovery?.set('chosenLanguages', _chosen);
+    notifyListeners();
+  }
+
   // A song replacement or lyric revision can change what the congregation
   // sees while the service's requested language remains unchanged.
-  _Handoff _content(Item card) {
-    final song = card.sungLanguage.isEmpty ? '' : card.presentation.presentationId;
-    return (note: card.operatorNote.trim(), reading: card.liturgyText.trim(), sung: card.sungLanguage,
+  _Handoff _content(Rundown doc, Item card) {
+    final sung = asked(doc, card), song = sung.isEmpty ? '' : card.presentation.presentationId;
+    return (note: card.operatorNote.trim(), reading: card.liturgyText.trim(), sung: sung,
         song: song, revision: song.isEmpty ? null : show.lib.value.presentations[song]?.revision.toString());
   }
 
@@ -143,7 +161,7 @@ class PlanMaterials extends ChangeNotifier {
     final received = files(doc, card);
     final note = card.operatorNote.trim();
     final reading = card.liturgyText.trim();
-    final instruction = reading.isNotEmpty || card.sungLanguage.isNotEmpty;
+    final instruction = reading.isNotEmpty || asked(doc, card).isNotEmpty;
     if (received.isEmpty && note.isEmpty && !instruction) return null;
     // An operator's own Web upload is already acknowledged when its exact
     // version fills the card. A new file or a PIC note still needs review.
@@ -165,13 +183,13 @@ class PlanMaterials extends ChangeNotifier {
       }
     }
     final seen = _reviewed[(doc.id, card.id)];
-    return seen == null || seen.$1 != _content(card) || !listEquals(seen.$2, received);
+    return seen == null || seen.$1 != _content(doc, card) || !listEquals(seen.$2, received);
   }
 
   void toggle(Rundown doc, Item card) {
     final key = (doc.id, card.id);
     if (pending(doc, card) == true) {
-      _reviewed[key] = (_content(card), files(doc, card));
+      _reviewed[key] = (_content(doc, card), files(doc, card));
     } else {
       _reviewed.remove(key);
     }

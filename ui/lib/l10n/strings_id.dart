@@ -490,7 +490,8 @@ class SId extends S {
   }
 
   @override
-  String get canvaAuto => 'Pembaruan otomatis aktif, termasuk saat tayang.';
+  String get canvaAuto =>
+      'Pembaruan otomatis aktif. Saat tayang, slide di layar tetap sampai Anda memilih slide atau menekan Spasi.';
 
   @override
   String canvaChecking(String source) {
@@ -665,7 +666,22 @@ class SId extends S {
 
   @override
   String canvaResult(int pages, int steps, int clips) {
-    return '$pages halaman · $steps langkah · $clips klip';
+    return '$pages slide · $steps langkah · $clips klip';
+  }
+
+  @override
+  String deckSteps(int pages, int steps) {
+    return '$pages slide · $steps langkah';
+  }
+
+  @override
+  String deckInLibrary(String name) {
+    return '$name sudah siap di pustaka';
+  }
+
+  @override
+  String deckStopped(String source) {
+    return 'Impor dari $source berhenti. Pilih $source di Presentasi untuk melihat sebabnya.';
   }
 
   @override
@@ -10293,6 +10309,9 @@ class SId extends S {
       'Bahasa yang dinyanyikan. Pilihan tersimpan di kartu ini. Bahasa lirik di layar tetap sama. Pilih lagi untuk mengganti bahasa.';
 
   @override
+  String get planSungFor => 'Catatan di kartu ini untuk tim. Lirik di layar tetap sama.';
+
+  @override
   String get planLanguageCheck => 'Bahasa utama di layar berbeda. Periksa lirik.';
 
   @override
@@ -14225,6 +14244,9 @@ class SId extends S {
   }
 
   @override
+  String get importKeepTip => 'Tutup. Menutup panel ini. Presentasi tetap ada di pustaka.';
+
+  @override
   String get importDoneTip => 'Selesai. Menutup panel ini. Slide yang diimpor tetap ada di pustaka.';
 
   @override
@@ -15593,6 +15615,12 @@ class SId extends S {
 
   @override
   String get bibleHere => 'Sudah ada';
+
+  @override
+  String get bibleGetting => 'Mengunduh…';
+
+  @override
+  String get bibleWhole => 'Alkitab lengkap';
 
   @override
   String get bibleNewTestament => 'Perjanjian Baru';

@@ -4,6 +4,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/painting.dart' show Color, HSLColor;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mypresenter_ui/design/tokens.g.dart';
 import 'package:mypresenter_ui/api/client.dart';
 import 'package:mypresenter_ui/api/pb/api.pb.dart';
 import 'package:mypresenter_ui/state/live_edit.dart';
@@ -31,6 +32,14 @@ class EditCore extends FakeCore {
 }
 
 void main() {
+  test('A dark colour of an imported song is light enough to see on a slide tile', () {
+    for (final dark in [[0.0, 0.0, .3, 1.0], [0.0, 0.0, 0.0, 1.0], [0.0, .25, .45, 1.0]]) {
+      final seen = partColor(Group(name: 'Verse 3', color: dark))!.computeLuminance();
+      expect((seen + .05) / (MpColor.bgRaised.computeLuminance() + .05), greaterThanOrEqualTo(3));
+    }
+    expect(partColor(Group(name: 'x', color: [.9, .8, .2, 1]))!.r, closeTo(.9, .01), reason: 'a light colour stays as it is');
+  });
+
   test('A song section without a colour gets the one of its kind, and never the red of Live or the green of Next', () {
     Color? of(String name, [List<double> color = const []]) => partColor(Group(name: name, color: color));
     expect(of('Verse 2'), of('Bait'));

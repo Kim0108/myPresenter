@@ -315,7 +315,7 @@ test("Validate source permissions and accept only a prepared presentation", asyn
   await source.click();
   const input = page.getByTestId("import-url");
   await input.fill("https://www.canva.com/design/a/b/edit");
-  await button(page, "Verify and prepare slides").click();
+  await button(page, "Prepare slides").click();
   await expect(page.getByText(/Collaboration links/)).toBeVisible();
   await input.fill("https://drive.google.com/file/d/private-file/view");
   await expect(page.getByText(/Open Share in Google Drive/)).toBeVisible();
@@ -324,7 +324,7 @@ test("Validate source permissions and accept only a prepared presentation", asyn
   await expect(page.getByText(scenario.receipt, { exact: true })).toBeVisible();
   await source.click();
   await input.fill("https://canva.link/verify");
-  await button(page, "Verify and prepare slides").click();
+  await button(page, "Prepare slides").click();
   await button(page, "Use presentation").click();
   await expect
     .poll(async () => (await (await page.request.get(origin + api)).json()).rundowns[0].segments[1].items[1])
@@ -332,11 +332,14 @@ test("Validate source permissions and accept only a prepared presentation", asyn
   await source.click();
   await input.fill(`https://docs.google.com/presentation/d/${"x".repeat(44)}/edit?usp=sharing`);
   await expect(page.getByText("Google Slides", { exact: false }).first()).toBeVisible();
-  await button(page, "Verify and prepare slides").click();
+  await button(page, "Prepare slides").click();
   await button(page, "Use presentation").click();
   await expect
     .poll(async () => (await (await page.request.get(origin + api)).json()).rundowns[0].segments[1].items[1])
     .toMatchObject({ presentation: { presentationId: "canva-google" } });
+  // The file panel names the slides that the card uses, beside the speaker's file.
+  await expect(page.getByText("In use on this card", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Google Slides( · \d+ slides?)?$/)).toBeVisible();
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("not-for-storage");
 });
 

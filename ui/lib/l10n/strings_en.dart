@@ -491,7 +491,7 @@ class SEn extends S {
   }
 
   @override
-  String get canvaAuto => 'Auto-update is on, including during Live.';
+  String get canvaAuto => 'Auto-update is on. In Live, the slide on air stays until you select a slide or press Space.';
 
   @override
   String canvaChecking(String source) {
@@ -666,7 +666,23 @@ class SEn extends S {
 
   @override
   String canvaResult(int pages, int steps, int clips) {
-    return '$pages pages · $steps steps · $clips clips';
+    return '$pages slides · $steps steps · $clips clips';
+  }
+
+  @override
+  String deckSteps(int pages, int steps) {
+    String _temp0 = intl.Intl.pluralLogic(pages, locale: localeName, other: '$pages slides', one: '1 slide');
+    return '$_temp0 · $steps steps';
+  }
+
+  @override
+  String deckInLibrary(String name) {
+    return '$name is ready in the library';
+  }
+
+  @override
+  String deckStopped(String source) {
+    return 'The import from $source stopped. Select $source in Presentations to see why.';
   }
 
   @override
@@ -10428,6 +10444,9 @@ class SEn extends S {
       'Sung in. Saves the language on this card. The lyrics on the screens stay the same. Select a different language to change it.';
 
   @override
+  String get planSungFor => 'A note on this card for the team. The words on the screens stay the same.';
+
+  @override
   String get planLanguageCheck => 'The display uses a different main language. Check the lyrics.';
 
   @override
@@ -14330,6 +14349,9 @@ class SEn extends S {
   }
 
   @override
+  String get importKeepTip => 'Close. Closes this panel. The presentation stays in the library.';
+
+  @override
   String get importDoneTip => 'Done. Closes this panel. The imported slides stay in the library.';
 
   @override
@@ -15712,6 +15734,12 @@ class SEn extends S {
 
   @override
   String get bibleHere => 'In your list';
+
+  @override
+  String get bibleGetting => 'Downloading…';
+
+  @override
+  String get bibleWhole => 'Whole Bible';
 
   @override
   String get bibleNewTestament => 'New Testament';

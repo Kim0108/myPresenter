@@ -319,13 +319,13 @@ export function ImportLink({
         ...(slides && { googleSlides: true }),
       });
   }
-  const checkLabel = !link
-    ? t("Check link")
-    : google
-      ? t("Check access")
-      : single
-        ? t("Check pages")
-        : t("Verify and prepare slides");
+  const checkLabel = google
+    ? t("Check access")
+    : single
+      ? t("Check pages")
+      : hasCanva
+        ? t("Prepare slides")
+        : t("Check link");
   const offline = creating && !data.confirmed && !result?.presentation;
   return (
     <Sheet
@@ -399,11 +399,14 @@ export function ImportLink({
           )}
           {canPaste && !busy && !error && !(google && !support.drive) && (
             <View style={{ gap: 4 }}>
+              <Text muted variant="small">
+                {t("Anyone who has the link must be able to open it.")}
+              </Text>
               <Row
                 label={t("Sharing settings")}
                 accessibilityState={{ expanded: help }}
                 onPress={() => explain(!help)}
-                style={{ paddingHorizontal: 2 }}
+                style={{ paddingHorizontal: 12 }}
               >
                 <Text variant="small" muted style={styles.fill}>
                   {t("Sharing settings")}

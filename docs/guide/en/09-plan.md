@@ -183,13 +183,16 @@ Then import the presentation:
 2. Select the Canva or Google Slides button.
 3. Enter the link.
 4. Select **Prepare slides**.
+5. When the slides are ready, select **Add to** and the name of the segment.
 
 The slides keep their animations, transitions, videos and sounds. They also play without the Internet.
 
 The percentage shows how many slides the booth saved. The booth checks the first slide before it saves the presentation.
 
 1. To work on the rundown, select **Continue in background**.
-2. Select the same button again to see the result.
+2. When the status bar shows that the slides are ready, select **Add to** and the name of the segment.
+
+The slides also stay in the library. Select the Canva or Google Slides button again to see the result.
 
 To check for changes, select **Update from Canva** or **Update from Google Slides**. The booth keeps the last complete presentation until the new one is ready.
 

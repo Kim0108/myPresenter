@@ -347,7 +347,11 @@ class _CanvaImportProgressState extends State<CanvaImportProgress> {
     final t = MpTheme.of(context);
     final p = widget.progress;
     final phase = p?.phase;
+    final total = p?.total ?? 0;
+    final done = (p?.completed ?? 0).clamp(0, total);
     final label = switch (phase) {
+      // Every slide is there, and the videos and sounds still come.
+      DeckProgress_Phase.CANVA_SLIDES when total > 0 && done == total => s.canvaSavingMedia,
       DeckProgress_Phase.CANVA_LINK => s.canvaValidating,
       DeckProgress_Phase.CANVA_OPENING => s.canvaOpening,
       DeckProgress_Phase.CANVA_SLIDES => s.canvaSavingSlides,
@@ -356,8 +360,6 @@ class _CanvaImportProgressState extends State<CanvaImportProgress> {
       DeckProgress_Phase.SAVING => s.canvaSaving,
       _ => widget.reports ? s.canvaQueued : s.pptxRendering,
     };
-    final total = p?.total ?? 0;
-    final done = (p?.completed ?? 0).clamp(0, total);
     final steps = p?.canvaSteps ?? 0;
     final elapsed = _offset + _clock.tick;
     String two(int n) => n.toString().padLeft(2, '0');
@@ -470,7 +472,7 @@ class DeckImportProgress extends StatelessWidget {
 /// it, checks its fonts and makes the slide pictures; this panel says what drew them and which fonts
 /// are missing on which slides. It opens from the library list, keeping the rundown in view.
 class ImportPanel extends StatefulWidget {
-  const ImportPanel({super.key, required this.plan, this.onImported, this.maxHeight, this.posters, this.standalone = false});
+  const ImportPanel({super.key, required this.plan, this.onImported, this.add, this.maxHeight, this.posters, this.standalone = false});
   final PlanController plan;
   final LibraryPosters? posters;
   final bool standalone;
@@ -481,6 +483,9 @@ class ImportPanel extends StatefulWidget {
   /// After a successful import: the presentation's name and its library, to show it in the results.
   final void Function(String name, String library)? onImported;
 
+  /// Puts the imported presentation where the operator came from. Without it, the result only closes.
+  final ({ImportPlace place, Future<void> Function(String id) run})? add;
+
   @override
   State<ImportPanel> createState() => _ImportPanelState();
 }
@@ -489,6 +494,7 @@ class _ImportPanelState extends State<ImportPanel> {
   final _path = TextEditingController();
   final _pathFocus = FocusNode(debugLabel: 'deck file');
   String? _library;
+  bool _adding = false;
 
   PlanController get plan => widget.plan;
 
@@ -529,6 +535,7 @@ class _ImportPanelState extends State<ImportPanel> {
 
   Future<void> _import(String path, String library) async {
     var run = plan.importing.value;
+    plan.importPlace = widget.add?.place;
     final r = await plan.importDeck(path, library, source: run?.source);
     run = plan.importing.value;
     if (r == null || !mounted || plan.importing.value?.result != r) return;
@@ -605,7 +612,7 @@ class _ImportPanelState extends State<ImportPanel> {
                   child: MpButton(
                     icon: MpIcons.x,
                     kind: ButtonKind.ghost,
-                    tooltip: s.closeTip,
+                    tooltip: run.result == null ? s.closeTip : s.importKeepTip,
                     onPressed: plan.closeImport,
                   ),
                 ),
@@ -660,8 +667,16 @@ class _ImportPanelState extends State<ImportPanel> {
                     if (modern && run.result != null)
                       Focus(
                         onKeyEvent: dismiss,
-                        child: MpButton(tooltip: s.importDoneTip, label: s.segmentDone, large: spacious, icon: MpIcons.check, kind: ButtonKind.primary,
-                          autofocus: pptx || link, expand: true, onPressed: plan.closeImport),
+                        child: widget.add == null
+                            ? MpButton(tooltip: s.importDoneTip, label: s.segmentDone, large: spacious, icon: MpIcons.check, kind: ButtonKind.primary,
+                                autofocus: pptx || link, expand: true, onPressed: plan.closeImport)
+                            : MpButton(tooltip: s.libraryAddToTip(widget.add!.place.name), label: s.editAddToSegment(widget.add!.place.name), wrapLabel: true, large: true, icon: MpIcons.plus, kind: ButtonKind.primary,
+                                autofocus: pptx || link, expand: true, busy: _adding, onPressed: _adding ? null : () async {
+                                  final id = run.result!.presentationId;
+                                  setState(() => _adding = true);
+                                  await widget.add!.run(id);
+                                  if (mounted) setState(() => _adding = false);
+                                }),
                       )
                     else if (!preparingCanva && !(run.drive && run.running) && run.progress == null) ...[
                       if (modern && !run.running) ...[

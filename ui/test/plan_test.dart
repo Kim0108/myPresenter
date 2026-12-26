@@ -1533,7 +1533,9 @@ void main() {
       await tester.tap(submit);
       await tester.pumpAndSettle();
       expect(requests.last, ImportDeck(driveUrl: link, library: 'PPT'));
-      await tester.tap(find.text(id ? 'Selesai' : 'Done').hitTestable());
+      // The result adds at once. Closing it leaves the presentation in the library.
+      expect(find.widgetWithText(MpButton, id ? 'Tambah ke Firman' : 'Add to Firman'), findsOneWidget);
+      await key(tester, LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(url, findsNothing);
       expect(core.sent, isEmpty);
@@ -1546,8 +1548,15 @@ void main() {
       window(tester, const Size(1366, 768));
       final (show, core) = await loadedRundown(tester, fake: FakeCore()..protocolMinor = slides ? 92 : 52);
       final requests = <ImportDeck>[];
+      final edits = <Rundown>[];
       core.answer = (r) {
         if (r.hasSearchLibrary()) return Response(libraryHits: LibraryHits());
+        if (r.hasEditRundown()) {
+          final next = r.editRundown.replace.deepCopy()..revision += Int64.ONE;
+          edits.add(next);
+          show.onEvent(Event(rundownChanged: RundownChanged(id: next.id, revision: next.revision, rundown: next)));
+          return Response(done: Done(id: next.id, revision: next.revision));
+        }
         if (!r.hasImportDeck()) return null;
         requests.add(r.importDeck);
         if (requests.length == 1) throw CoreError(ErrorCode.ERROR_CODE_REJECTED, slides ? 'Canva: private' : 'Canva: link');
@@ -1590,14 +1599,62 @@ void main() {
       await tester.tap(find.text('Prepare slides'));
       await tester.pumpAndSettle();
       expect(requests.last, ImportDeck(canvaUrl: link, library: 'PPT'));
-      expect(find.text('3 pages · 4 steps · 2 clips'), findsOneWidget);
-      await tester.tap(find.text('Done'));
+      expect(find.text('3 slides · 4 steps · 2 clips'), findsOneWidget);
+      expect(edits, isEmpty);
+      await tester.tap(find.widgetWithText(MpButton, 'Add to Firman'));
       await tester.pumpAndSettle();
+      expect(edits.single.segments.firstWhere((g) => g.id == 'g4').items.single.presentation.presentationId, 'canva-x');
       expect(url, findsNothing);
       expect(core.sent, isEmpty);
       await done(tester);
     });
   }
+
+  testWidgets('An import that ends in the background says so and adds to the segment it was for', (tester) async {
+    window(tester, const Size(1366, 768));
+    final (show, core) = await loadedRundown(tester, fake: FakeCore()..protocolMinor = 92);
+    final edits = <Rundown>[];
+    final arrived = Completer<Response>();
+    core.later = (r) => r.hasImportDeck() ? arrived.future : null;
+    core.answer = (r) {
+      if (r.hasSearchLibrary()) return Response(libraryHits: LibraryHits());
+      if (!r.hasEditRundown()) return null;
+      final next = r.editRundown.replace.deepCopy()..revision += Int64.ONE;
+      edits.add(next);
+      show.onEvent(Event(rundownChanged: RundownChanged(id: next.id, revision: next.revision, rundown: next)));
+      return Response(done: Done(id: next.id, revision: next.revision));
+    };
+    show.onTelemetry(rundownTelemetry(slide: 0));
+    await tester.pumpWidget(app(show));
+    await tester.pumpAndSettle();
+    await key(tester, LogicalKeyboardKey.f12);
+    await tester.pumpAndSettle();
+    final deck = plan(find.text('Add presentation'));
+    await tester.ensureVisible(deck);
+    await tester.tap(deck);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Canva'));
+    await tester.pumpAndSettle();
+    await tester.enterText(field('Public view link'), 'https://canva.link/example');
+    await tester.pump();
+    await tester.tap(find.text('Prepare slides'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Continue in background'));
+    await tester.pump(const Duration(milliseconds: 400));
+    arrived.complete(Response(deckImported: DeckImported(presentationId: 'canva-x', slides: 4, canvaPages: 3, canvaClips: 2,
+      deck: DeckImport(file: 'Message', pictures: DeckPictures.DECK_PICTURES_CANVA))));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Message is ready in the library'), findsOneWidget);
+    expect(edits, isEmpty);
+    await tester.pump(const Duration(seconds: 12)); // It waits longer than a receipt.
+    await tester.tap(find.widgetWithText(MpButton, 'Add to Firman').hitTestable());
+    await tester.pumpAndSettle();
+    expect(edits.single.segments.firstWhere((g) => g.id == 'g4').items.single.presentation.presentationId, 'canva-x');
+    expect(find.text('Message is ready in the library'), findsNothing);
+    expect(core.sent, isEmpty);
+    await done(tester);
+  });
 
   testWidgets('A first deck stays in Decks and its chosen segment after a reorder', (tester) async {
     window(tester, const Size(1366, 768));
@@ -1648,7 +1705,7 @@ void main() {
     await tester.tap(find.text('Import'));
     await tester.pumpAndSettle();
     expect(edits, isEmpty);
-    await tester.tap(find.text('Done'));
+    await key(tester, LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     final changed = show.lib.value.rundown('r1')!.deepCopy();
     changed.segments.insert(2, changed.segments.removeAt(3));

@@ -1938,7 +1938,7 @@ class _ShowScreenState extends State<ShowScreen> {
                   _outputControls(Watch([_liveOrder, c.viewed, c.temp, c.air, c.lib, c.playlistId], (context) => SlidesPane(
                     side: _keepsKeys(_sidePanel(quick, beside)), sideWidth: sideWidth, room: width - left - right,
                     panel: _panel, onPanel: !quickActions || _hasDraft || _songEditor ? null : _cardPanel,
-                    show: c, setup: widget.setup, tileSize: _tileSize, toolOpen: toolOpen, onMenu: (open) => _liveMenuOpen = open,
+                    show: c, setup: widget.setup, checks: _ev.plan.liveChecks, tileSize: _tileSize, toolOpen: toolOpen, onMenu: (open) => _liveMenuOpen = open,
                     liveOrder: quick is LiveAddPane ? null : _liveOrder,
                     slideSelection: _liveSlides,
                     onEditSong: !quickActions || _hasDraft ? null : (card, line, insert) {
