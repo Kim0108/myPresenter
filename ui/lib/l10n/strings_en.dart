@@ -677,7 +677,7 @@ class SEn extends S {
 
   @override
   String deckInLibrary(String name) {
-    return '$name is ready in the library';
+    return 'Slides ready: $name';
   }
 
   @override

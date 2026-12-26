@@ -26,8 +26,9 @@ class FreeBible {
   final int books, kb;
   final bool newTestament, greekPsalms;
 
-  /// eBible.org ends the id of an edition with its year when a language has several.
-  String? get year => RegExp(r'(?:1[5-9]|20)\d\d$').stringMatch(id);
+  /// eBible.org ends the id of an edition with its year when a language has several. The 2006 of the King James
+  /// is the year of its file, which would look like a new translation.
+  String? get year => id == 'eng-kjv2006' ? null : RegExp(r'(?:1[5-9]|20)\d\d$').stringMatch(id);
 }
 
 class FreeLanguage {

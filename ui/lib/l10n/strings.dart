@@ -1310,7 +1310,7 @@ abstract class S {
   /// No description provided for @deckInLibrary.
   ///
   /// In en, this message translates to:
-  /// **'{name} is ready in the library'**
+  /// **'Slides ready: {name}'**
   String deckInLibrary(String name);
 
   /// No description provided for @deckStopped.

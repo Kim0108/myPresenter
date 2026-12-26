@@ -1645,13 +1645,13 @@ void main() {
       deck: DeckImport(file: 'Message', pictures: DeckPictures.DECK_PICTURES_CANVA))));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Message is ready in the library'), findsOneWidget);
+    expect(find.text('Slides ready: Message'), findsOneWidget);
     expect(edits, isEmpty);
     await tester.pump(const Duration(seconds: 12)); // It waits longer than a receipt.
     await tester.tap(find.widgetWithText(MpButton, 'Add to Firman').hitTestable());
     await tester.pumpAndSettle();
     expect(edits.single.segments.firstWhere((g) => g.id == 'g4').items.single.presentation.presentationId, 'canva-x');
-    expect(find.text('Message is ready in the library'), findsNothing);
+    expect(find.text('Slides ready: Message'), findsNothing);
     expect(core.sent, isEmpty);
     await done(tester);
   });

@@ -676,7 +676,7 @@ class SId extends S {
 
   @override
   String deckInLibrary(String name) {
-    return '$name sudah siap di pustaka';
+    return 'Slide siap: $name';
   }
 
   @override

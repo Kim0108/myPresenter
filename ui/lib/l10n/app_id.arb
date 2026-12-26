@@ -204,7 +204,7 @@
   "canvaSummary": "{pages} slide · {clips} klip",
   "canvaResult": "{pages} slide · {steps} langkah · {clips} klip",
   "deckSteps": "{pages} slide · {steps} langkah",
-  "deckInLibrary": "{name} sudah siap di pustaka",
+  "deckInLibrary": "Slide siap: {name}",
   "deckStopped": "Impor dari {source} berhenti. Pilih {source} di Presentasi untuk melihat sebabnya.",
   "canvaReview": "Langkah {steps} memakai gambar tersimpan. Periksa gerakan dan suaranya sebelum ibadah.",
   "canvaStatic": "Tidak ada gerakan yang terdeteksi di tampilan publik. Slide memakai transisi booth.",

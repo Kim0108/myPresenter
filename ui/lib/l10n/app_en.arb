@@ -222,7 +222,7 @@
   "@canvaResult": {"placeholders": {"pages": {"type": "int"}, "steps": {"type": "int"}, "clips": {"type": "int"}}},
   "deckSteps": "{pages, plural, =1{1 slide} other{{pages} slides}} · {steps} steps",
   "@deckSteps": {"placeholders": {"pages": {"type": "int"}, "steps": {"type": "int"}}},
-  "deckInLibrary": "{name} is ready in the library",
+  "deckInLibrary": "Slides ready: {name}",
   "@deckInLibrary": {"placeholders": {"name": {"type": "String"}}},
   "deckStopped": "The import from {source} stopped. Select {source} in Presentations to see why.",
   "@deckStopped": {"placeholders": {"source": {"type": "String"}}},
