@@ -419,6 +419,13 @@ const LEADS: &[&str] = &[
     "که", "به", "از", "في", "من", "على", "और", "کا", "ו",
 ];
 
+/// The same in Thai, Lao, Khmer and Chinese, where no space shows the last word of a cue.
+const LEADS_UNSPACED: &[&str] = &[
+    "และ", "เพื่อ", "ที่", "ใน", "จาก", "กับ", "ของ", "โดย", "แก่", "แด่", "จะ", "ไม่", "ให้", "ซึ่ง", "หรือ", "แต่", "เมื่อ",
+    "ແລະ", "ເພື່ອ", "ທີ່", "ໃນ", "ຈາກ", "ກັບ", "ຂອງ", "ຈະ", "ບໍ່", "និង", "ដើម្បី", "ដែល", "ក្នុង", "ពី", "របស់", "នៃ", "មិន", "នឹង",
+    "和", "與", "与", "在", "為", "为", "從", "从", "向", "因", "使", "被", "把", "將", "将",
+];
+
 /// Letters of the languages that write no spaces between words: Chinese, Japanese, Thai, Lao, Burmese and Khmer.
 fn unspaced(c: char) -> bool {
     matches!(c as u32, 0x0E01..=0x0EFF | 0x1000..=0x109F | 0x1780..=0x17FF | 0x3041..=0x30FF | 0x3400..=0x4DBF | 0x4E00..=0x9FFF)
@@ -446,6 +453,7 @@ fn break_penalty(left: &str, right: &str) -> i32 {
     let pause = last.trim_end_matches(['"', '”', '’', '»', ')', '」', '』', '”']).ends_with([',', ';', ':', '—', '.', '!', '?', '…', '，', '。', '！', '？', '、', '；', '：',
         '،', '؛', '؟', '۔', '।', '॥', '၊', '။', '។', '៕', '፣', '።', '፤', '·']);
     let lead = !pause && LEADS.contains(&last.to_lowercase().as_str())
+        || LEADS_UNSPACED.iter().any(|w| last.ends_with(w))
         || !pause && matches!(last.to_ascii_lowercase().as_str(),
         "yang" | "dan" | "atau" | "dari" | "ke" | "di" | "dengan" | "bagi" | "untuk" | "pada" |
         "kepada" | "dalam" | "karena" | "agar" | "sebab" | "serta" | "’tuk" | "'tuk" | "tuk" |
@@ -1012,6 +1020,8 @@ mod tests {
             // the comma first, then whole words
             ("奇異恩典何等甘甜，我罪已得赦免", &["奇異恩典何等甘甜，", "我罪已得赦免"][..]),
             ("พระเจ้าทรงรักโลกจนได้ประทานพระบุตร", &["พระเจ้าทรงรักโลก", "จนได้ประทานพระบุตร"]),
+            // "for" goes with what follows it
+            ("พระบุตรองค์เดียวของพระองค์เพื่อทุกคนที่วางใจ", &["พระบุตรองค์เดียวของพระองค์", "เพื่อทุกคนที่วางใจ"]),
             ("いつくしみ深き友なるイエスは罪とが憂いを", &["いつくしみ深き友なる", "イエスは罪とが憂いを"]),
         ] {
             let parts = (60..900).rev().step_by(10).map(|w| cue_parts(text, &field(w as f32), &[], &mut measure).expect("a cut between two words"))
