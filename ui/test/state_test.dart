@@ -2,6 +2,7 @@
 // slide on air updates per finished word or after a 1 s pause, never mid-word).
 import 'package:fake_async/fake_async.dart';
 import 'package:fixnum/fixnum.dart';
+import 'package:flutter/painting.dart' show Color, HSLColor;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mypresenter_ui/api/client.dart';
 import 'package:mypresenter_ui/api/pb/api.pb.dart';
@@ -30,6 +31,22 @@ class EditCore extends FakeCore {
 }
 
 void main() {
+  test('A song section without a colour gets the one of its kind, and never the red of Live or the green of Next', () {
+    Color? of(String name, [List<double> color = const []]) => partColor(Group(name: name, color: color));
+    expect(of('Verse 2'), of('Bait'));
+    expect(of('Chorus'), of('Reff 1'));
+    expect(of('Pre-Chorus'), of('PreChorus'));
+    expect({of('Verse'), of('Chorus'), of('Bridge'), of('PreChorus')}.length, 4);
+    expect(of('Slides'), isNull);
+    expect(of('Verse', [1, 0, 0, 1]), const Color(0xffff0000), reason: 'the colour of the song itself stays');
+    expect(of('Verse', [1, 0, 0, 0]), of('Verse'), reason: 'a colour that nobody can see is none');
+    for (final name in ['Verse', 'Chorus', 'Bridge', 'PreChorus']) {
+      final hue = HSLColor.fromColor(of(name)!).hue;
+      expect(hue, allOf(greaterThan(15), lessThan(340)), reason: '$name is too close to Live');
+      expect(hue, isNot(inInclusiveRange(100, 190)), reason: '$name is too close to Next');
+    }
+  });
+
   test('Live video progress accepts booth updates in JavaScript and on the desktop', () {
     final core = FakeCore();
     final show = ShowController(core)..onSnapshot(snapshot());

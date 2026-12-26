@@ -3,6 +3,18 @@ import 'dart:ui' show Color;
 import '../api/pb/api.pb.dart';
 import '../l10n/strings.dart';
 
+/// The colour of a song section: its own, or else one for its kind, the same on every screen. Null for other groups.
+/// Live, Next and warnings keep red, green and amber for themselves.
+Color? partColor(Group group) => group.color.length == 4 && group.color[3] > .4
+    ? Color.from(alpha: group.color[3], red: group.color[0], green: group.color[1], blue: group.color[2])
+    : switch (group.name.toLowerCase().replaceAll(RegExp('[^a-z]'), '')) {
+        'verse' || 'bait' => const Color(0xff90b7de),
+        'chorus' || 'reff' || 'ref' || 'refrain' || 'koor' => const Color(0xffe2dc84),
+        'bridge' => const Color(0xffbe9eda),
+        'prechorus' || 'prereff' => const Color(0xffd7a87f),
+        _ => null,
+      };
+
 String deckFormat(DeckImport? source) => switch (source?.pictures) {
   DeckPictures.DECK_PICTURES_PDF => 'PDF',
   DeckPictures.DECK_PICTURES_CANVA => 'Canva',
@@ -122,10 +134,7 @@ class SlideRef {
     ...slide.sourceText.paragraphs.map((p) => p.trim()),
   ].where((t) => t.isNotEmpty).join('\n').replaceAll(_inWordHyphen, '-\u2060');
 
-  /// The group colour, or null when the group has none.
-  Color? get color => group.color.length == 4
-      ? Color.from(alpha: group.color[3], red: group.color[0], green: group.color[1], blue: group.color[2])
-      : null;
+  Color? get color => partColor(group);
 
   // Imported PowerPoint and PDF pages keep searchable text beside a
   // full-slide image. The operator identifies the actual page by its artwork.

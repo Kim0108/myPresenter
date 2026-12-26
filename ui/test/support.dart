@@ -236,7 +236,14 @@ Future<void> editBoard(WidgetTester tester, {required bool pictures}) async {
 }
 
 /// The slides of the open card in Live, without the picture of the next slide beside them.
-Finder gridSlides([int? index]) => find.descendant(of: find.byType(GridView),
+Finder gridSlides([int? index]) => find.byElementPredicate((e) => switch (e.widget) {
+  SlideTile(:final slide) => (index == null || slide.index == index) &&
+      e.findAncestorWidgetOfExactType<CustomScrollView>() != null && e.findAncestorWidgetOfExactType<SliverMainAxisGroup>() == null,
+  _ => false,
+});
+
+/// The slides of the cards that stand below the open card in Live.
+Finder belowSlides([int? index]) => find.descendant(of: find.byType(SliverMainAxisGroup),
     matching: find.byWidgetPredicate((w) => w is SlideTile && (index == null || w.slide.index == index)));
 
 void window(WidgetTester tester, Size size, {double text = 1}) {

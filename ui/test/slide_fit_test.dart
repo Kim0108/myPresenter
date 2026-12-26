@@ -22,19 +22,25 @@ void main() {
     expect(fit(24, song(24)).words, greaterThan(17));
   });
 
-  test('The next card gets a place in a small window while the slides stay large', () {
-    const width = 718.0, height = 519.0;
-    for (final words in [null, 13.0]) {
-      for (var count = 1; count <= 16; count++) {
-        final own = fit(count, words == null ? null : song(count, width: words), width: width, height: height);
-        final grid = fitWithNext(count, width, height, words: words == null ? null : song(count, width: words), caption: 30, gap: 12);
-        expect(grid == own || grid.hasPlace(count, height), isTrue, reason: '$count slides got smaller for nothing');
-        expect(grid.width * grid.body, greaterThanOrEqualTo(own.width * own.body * .6), reason: '$count slides');
+  test('The name of the next card always has its place, and its first slides too while these slides stay large', () {
+    const heading = 56.0, caption = 30.0, gap = 12.0;
+    for (final (width, height) in [(718.0, 519.0), (1090.0, 720.0), (1300.0, 860.0)]) {
+      for (final long in [null, 13.0]) {
+        for (var count = 1; count <= 16; count++) {
+          final words = long == null ? null : song(count, width: long);
+          final own = fitTiles(count, width, height - heading, words: words, caption: caption, gap: gap);
+          final grid = fitAbove(count, width, height, words: words, heading: heading, caption: caption, gap: gap);
+          if (!own.fits) continue;
+          final rows = (count / grid.cols).ceil(), end = rows * grid.row - gap;
+          expect(end + heading, lessThanOrEqualTo(height + .01), reason: '$count slides leave no place for the name');
+          expect(grid.width * grid.body, greaterThanOrEqualTo(own.width * own.body * .6), reason: '$count slides');
+          expect(grid == own || end + heading + grid.height <= height + .01, isTrue, reason: '$count slides got smaller for nothing');
+        }
       }
     }
-    expect(fitWithNext(4, width, height, caption: 30, gap: 12), fit(4, null, width: width, height: height));
-    expect(fitWithNext(9, width, height, words: song(9), caption: 30, gap: 12).hasPlace(9, height), isTrue);
-    expect(fit(4, song(4)).hasPlace(4, 720), isFalse);
+    // Two slides leave room for the start of the next song.
+    final short = fitAbove(2, 1300, 860, words: song(2), heading: heading, caption: caption, gap: gap);
+    expect(short.row + heading + short.height, lessThanOrEqualTo(860));
   });
 
   test('A short song fills the width: nearly the largest words with larger pictures', () {

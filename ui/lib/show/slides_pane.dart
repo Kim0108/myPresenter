@@ -145,7 +145,7 @@ class SlidesPane extends StatefulWidget {
 
 class _SlidesPaneState extends State<SlidesPane> {
   final _scroll = ScrollController();
-  ({String id, int? item, int? live, int? next, int cols, double row, double view, int reveal})? _lastLiveKey;
+  ({String id, int? item, int? live, double? nextTop, int cols, double row, double view, int reveal})? _lastLiveKey;
   final _offscreen = ValueNotifier<AxisDirection?>(null);
   // Keep decoded poster bytes during a loop. A new library or connection
   // invalidates them, including a file that was replaced at the same path.
@@ -162,7 +162,15 @@ class _SlidesPaneState extends State<SlidesPane> {
   TileGrid? _grid, _before;
   int _moves = 0;
   (int?, String, bool)? _gridOf;
-  ({String of, TileWords words})? _words;
+  final _words = <String, TileWords>{};
+
+  // The cards below this one: how many the centre holds, whether more follow, and where each begins.
+  static const _nearCards = 2;
+  int _reach = _nearCards;
+  bool _moreCards = false;
+  Map<int, double> _tops = const {};
+  // How far the slides of the next card still rise to the top when it becomes the card of the centre.
+  double _rise = 0;
 
   @override
   void initState() {
@@ -171,6 +179,10 @@ class _SlidesPaneState extends State<SlidesPane> {
   }
 
   void _trackLive() {
+    if (_moreCards && _scroll.hasClients && _scroll.position.extentAfter < _scroll.position.viewportDimension) {
+      _moreCards = false;
+      setState(() => _reach += _nearCards);
+    }
     final grid = _lastLiveKey;
     final live = grid?.live;
     if (grid == null || live == null || !_scroll.hasClients) {
@@ -200,7 +212,7 @@ class _SlidesPaneState extends State<SlidesPane> {
   TileWords _measure(MpTheme t, List<SlideRef> order, {required bool reading}) {
     final texts = [for (final ref in order) tileText(ref, ref.partName)];
     final of = '$reading\u0000${texts.join('\u0000')}';
-    if (_words case final known? when known.of == of) return known.words;
+    if (_words[of] case final known?) return known;
     const size = 100.0;
     final painter = TextPainter(textDirection: TextDirection.ltr, maxLines: 1);
     final widths = <String, double>{};
@@ -216,15 +228,16 @@ class _SlidesPaneState extends State<SlidesPane> {
       ],
     ], lineHeight: style.height!, reading: reading);
     painter.dispose();
-    _words = (of: of, words: words);
+    if (_words.length >= 24) _words.clear();
+    _words[of] = words;
     return words;
   }
 
   /// Keep LIVE and NEXT together if both fit, including when a tool changes
   /// the grid height. Leave manual scrolling alone between cue changes.
-  void _follow(String id, int? item, int? live, int? next, TileGrid grid, double view) {
+  void _follow(String id, int? item, int? live, double? nextTop, TileGrid grid, double view, {required bool below}) {
     final cols = grid.cols, row = grid.row;
-    final key = (id: id, item: item, live: live, next: next, cols: cols, row: row, view: view,
+    final key = (id: id, item: item, live: live, nextTop: nextTop, cols: cols, row: row, view: view,
         reveal: widget.show.revealLive.value);
     if (key == _lastLiveKey) return;
     final changed = _lastLiveKey?.id != id || _lastLiveKey?.item != item;
@@ -235,12 +248,12 @@ class _SlidesPaneState extends State<SlidesPane> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scroll.hasClients || key != _lastLiveKey) return;
       const margin = 6.0;
-      final index = live ?? next ?? 0;
-      final start = MpSpace.s3 + (index ~/ cols) * row - margin;
+      final at0 = live != null ? MpSpace.s3 + (live ~/ cols) * row : nextTop ?? MpSpace.s3;
+      final start = at0 - margin;
       final end = start + row - MpSpace.s3 + 2 * margin;
       var top = start, bottom = end;
-      if (next != null) {
-        final delta = (next ~/ cols - index ~/ cols) * row;
+      if (nextTop != null) {
+        final delta = nextTop - at0;
         if (end - start + delta.abs() <= view) {
           if (delta < 0) top += delta;
           if (delta > 0) bottom += delta;
@@ -250,7 +263,7 @@ class _SlidesPaneState extends State<SlidesPane> {
       }
       final at = changed ? 0.0 : _scroll.offset;
       final offset = at > top || bottom - top > view ? top : at + view < bottom ? bottom - view : at;
-      final target = grid.fits ? 0.0 : offset.clamp(0.0, _scroll.position.maxScrollExtent);
+      final target = grid.fits && !below ? 0.0 : offset.clamp(0.0, _scroll.position.maxScrollExtent);
       if (target != _scroll.offset) {
         if (followRow && (target - _scroll.offset).abs() <= row + margin) {
           _scroll.animateTo(target, duration: MpMotion.durMenu, curve: MpMotion.easeOut);
@@ -593,50 +606,83 @@ class _SlidesPaneState extends State<SlidesPane> {
                 builder: (context, box) {
                   const gapY = MpSpace.s3, pad = MpSpace.s3;
                   // Space crosses into the next item: its first slide joins the grid as the NEXT card.
-                  final across = next != null && next.item != item && !notLive && onThis && (a.slide != null || c.onAirItem != null) &&
+                  // A card further away than the ones below, such as one that the operator cued, does so too.
+                  final cards = _cardsAfter(item);
+                  final across = next != null && next.item != item && !cards.contains(next.item) && !notLive && onThis && (a.slide != null || c.onAirItem != null) &&
                       (next.presentationId.isNotEmpty || c.core.protocolMinor >= 21 && next.item != null) ? next : null;
-                  final follows = item != null && item + 1 < (c.playlist?.items.length ?? 0);
+                  final headed = t.height(MpHeight.header) + gapY;
                   final caption = t.height(28) + 2;
                   final size = widget.tileSize.value;
                   final pictures = order.any((ref) => ref.pageImage != null || ref.text.isEmpty && ref.slide.elements.isNotEmpty);
                   final words = size != tileFit || reading || media || pictures && !lyric ? null : _measure(t, order, reading: !lyric);
                   final tiles = size != tileFit || reading || media ? _fixed(t, box, order, lyric: lyric, media: mediaHere, reading: reading, across: across != null)
-                      : follows && widget.previews?.nextBeside.value != true
-                          // It has its place from the start, so the other slides do not move when it comes.
-                          ? fitWithNext(order.length, box.maxWidth - 2 * pad, box.maxHeight - 2 * pad, caption: caption, gap: gapY,
+                      : cards.isNotEmpty
+                          // It has its place from the start, so the slides of this card do not move when it comes.
+                          ? fitAbove(order.length, box.maxWidth - 2 * pad, box.maxHeight - 2 * pad, heading: headed, caption: caption, gap: gapY,
                               scale: t.textScale, words: words)
                           : fitTiles(order.length, box.maxWidth - 2 * pad, box.maxHeight - 2 * pad, caption: caption, gap: gapY,
                               scale: t.textScale, words: words);
                   final joins = across != null && (!tiles.fits || tiles.hasPlace(order.length, box.maxHeight - 2 * pad));
                   final body = tiles.body;
                   final of = (item, id, widget.side != null);
-                  if (_grid != tiles) {
-                    if (_gridOf != null && _gridOf != of && (_gridOf!.$1, _gridOf!.$2) == (item, id) && !t.reducedMotion) {
+                  final came = _gridOf == null || (_gridOf!.$1, _gridOf!.$2) != (item, id);
+                  if (came) {
+                    // The slides of the next card were already in view: they rise from there and keep their identity.
+                    final top = _gridOf == null || t.reducedMotion || !_scroll.hasClients ? null : _tops[item];
+                    final rise = top == null ? 0.0 : top - _scroll.offset - pad;
+                    if (rise > 0 && rise < box.maxHeight) {
                       _before = _grid;
+                      _rise = rise;
                       _moves++;
-                    } else if (_gridOf == null || (_gridOf!.$1, _gridOf!.$2) != (item, id)) {
+                    } else {
                       _before = null;
+                      _rise = 0;
                     }
-                    _grid = tiles;
+                  } else if (_grid != tiles && _gridOf != of && !t.reducedMotion) {
+                    _before = _grid;
+                    _rise = 0;
+                    _moves++;
                   }
+                  _grid = tiles;
                   _gridOf = of;
-                  final nextIndex = across != null ? joins ? order.length : null :
-                      next?.item == item && next?.presentationId == id ? next?.index : null;
+                  final below = [for (final at in cards) _Below.of(c, at)];
+                  final rows = ((order.length + (joins ? 1 : 0)) / tiles.cols).ceil();
+                  final tops = <int, double>{};
+                  var end = pad + rows * tiles.row - gapY;
+                  for (final card in below) {
+                    end += headed;
+                    tops[card.at] = end;
+                    end += (card.count / tiles.cols).ceil() * tiles.row - gapY;
+                  }
+                  _tops = tops;
+                  final double? nextTop;
+                  if (across != null) {
+                    nextTop = joins ? pad + order.length ~/ tiles.cols * tiles.row : null;
+                  } else if (next?.item == item && next?.presentationId == id) {
+                    nextTop = pad + next!.index ~/ tiles.cols * tiles.row;
+                  } else {
+                    // A verse from the panel stands below too: the page it goes back to stays where it is. And nothing scrolls
+                    // while a slide below is on its way: its card comes to the top in one movement.
+                    nextTop = !onThis || pending != null && pending.item != item ? null : switch (tops[next?.item]) { null => null, final top => top + next!.index ~/ tiles.cols * tiles.row };
+                  }
                   // Telemetry can arrive before the document on a reconnect.
                   // An empty grid cannot scroll to the live slide yet.
                   if (order.isEmpty) {
                     _lastLiveKey = null;
                   } else {
-                    _follow(id, item, currentSlide, nextIndex, tiles, box.maxHeight);
+                    _follow(id, item, currentSlide, nextTop, tiles, box.maxHeight, below: below.isNotEmpty);
                   }
                   return ColoredBox(color: t.c.bgBase, child: TweenAnimationBuilder<double>(
                     tween: Tween(end: _moves.toDouble()), duration: t.dur(MpMotion.durDialog), curve: MpMotion.easeOut,
                     builder: (context, at, _) {
                     final from = _before, moved = from == null ? 1.0 : (at - _moves + 1).clamp(0.0, 1.0);
                     final words = from == null ? tiles.words : lerpDouble(from.words, tiles.words, moved)!;
-                    return GridView.builder(
+                    final view = CustomScrollView(
+                    key: ValueKey((item, id)),
                     controller: _scroll,
-                    padding: const EdgeInsets.all(pad),
+                    slivers: [SliverPadding(
+                    padding: const EdgeInsets.all(pad).copyWith(bottom: below.isEmpty ? pad : 0),
+                    sliver: SliverGrid.builder(
                     gridDelegate: TileGridDelegate(tiles, from: from, t: moved),
                     itemCount: order.length + (joins ? 1 : 0),
                     itemBuilder: (context, i) {
@@ -708,7 +754,12 @@ class _SlidesPaneState extends State<SlidesPane> {
                             () => widget.onAppearance!(location.planId, location.itemId!), tip: s.liveCardAppearanceTip),
                       ]);
                     },
-                  );
+                    )),
+                    for (final (n, card) in below.indexed)
+                      _below(context, card, after: n == 0 ? item! : below[n - 1].at, tiles: tiles, from: from, moved: moved,
+                        last: n == below.length - 1, dimmed: selection.active),
+                    ]);
+                    return ClipRect(child: Transform.translate(offset: Offset(0, _rise * (1 - moved)), child: view));
                   }));
                 },
               ));
@@ -966,6 +1017,88 @@ class _SlidesPaneState extends State<SlidesPane> {
     });
   }
 
+  /// The cards that follow [item] and that Space goes to, as many as the centre holds now.
+  List<int> _cardsAfter(int? item) {
+    final c = widget.show;
+    final items = c.playlist?.items;
+    _moreCards = false;
+    if (item == null || items == null) return const [];
+    if (_gridOf?.$1 != item) _reach = _nearCards;
+    final cards = <int>[];
+    for (var i = item + 1; i < items.length; i++) {
+      if (c.isSkipped(i) || !c.playable(i)) continue;
+      if (cards.length == _reach) {
+        _moreCards = cards.every((at) => _Below.of(c, at).loaded);
+        break;
+      }
+      cards.add(i);
+    }
+    return cards;
+  }
+
+  /// A card below the one in the centre: its name, then its slides at the same size. The name stays in view while its
+  /// slides scroll by.
+  Widget _below(BuildContext context, _Below card, {required int after, required TileGrid tiles, required TileGrid? from,
+      required double moved, required bool last, required bool dimmed}) {
+    final t = MpTheme.of(context), s = S.of(context), c = widget.show;
+    final it = card.item, order = card.order, id = card.id;
+    final segment = c.segmentOf(card.at);
+    final doc = id.isEmpty ? null : c.doc(id);
+    final background = doc == null || _loadingLooks ? null : _backgrounds.cards(c, widget.setup, card.at, doc, order);
+    // Its lines may be longer than those of the card above: the letters get as large as they fit in the same tile.
+    double? words;
+    if (widget.tileSize.value == tileFit && order.isNotEmpty && order.any((ref) => ref.text.isNotEmpty && ref.pageImage == null)) {
+      final measured = _measure(t, order, reading: order.first.reading != null);
+      final low = TileGrid.minWords * t.textScale;
+      for (var size = math.max(tiles.words, TileGrid.goodWords * t.textScale); size >= low && words == null; size -= t.textScale) {
+        if (measured.fit(size, tiles.width - 34 * t.textScale, tiles.body - 18 * t.textScale)) words = size;
+      }
+    }
+    final next = c.boothConnected ? c.nextShown : null;
+    final pending = c.boothConnected && c.sentShowing.value ? c.pending.value : null;
+    final onAir = c.boothConnected && c.onAirItem == card.at;
+    final live = onAir && c.air.value.presentationId == id ? c.gridLiveSlide : null;
+    Widget tile(BuildContext context, int i) {
+      if (id.isEmpty) {
+        final target = c.itemTarget(card.at)!;
+        final tally = pending?.item == card.at ? Tally.sent : onAir ? Tally.live : next?.item == card.at ? Tally.next : Tally.none;
+        return it.hasLaptop() ? _laptopTile(context, it, target, tally, tiles.body) : _mediaTile(context, it, target, tally, tiles.body);
+      }
+      final ref = order[i], target = c.slideTarget(card.at, id, i);
+      final tally = pending?.isSlide(id, i, item: card.at) == true ? Tally.sent : live == i ? Tally.live
+          : next?.isSlide(id, i, item: card.at) == true ? Tally.next : Tally.none;
+      return ObjectMenu(
+        actions: [if (ref.enabled) ?cueAction(s, c, target)],
+        child: LiveShade(active: widget.toolOpen && tally == Tally.none, card: true, child: SlideTile(
+          key: ValueKey((c.playlistId.value, target, ref.slide.id, c.clickCues && c.cue.value != target)),
+          slide: ref, count: order.length, posters: _deckPosters, background: background?.call(i), tally: tally,
+          pictureHeight: from == null ? tiles.body : lerpDouble(from.body, tiles.body, moved),
+          words: words == null || words <= MpFont.fsTile ? null : words,
+          onPressed: c.liveControlsAvailable ? () => c.clickSlide(card.at, id, i) : null,
+        )),
+      );
+    }
+
+    return SliverMainAxisGroup(slivers: [
+      PinnedHeaderSliver(child: Container(
+        key: ValueKey(('below', card.at)),
+        margin: const EdgeInsets.only(top: MpSpace.s3),
+        decoration: BoxDecoration(color: t.c.bgBase, border: Border(top: BorderSide(color: t.c.strokeRegion))),
+        child: RegionHeader(itemLabel(it, c.lib.value.presentations), icon: itemIcon(it, c.lib.value),
+          meta: segment == null || segment.id == c.segmentOf(after)?.id ? null : segment.name),
+      )),
+      SliverPadding(
+        padding: EdgeInsets.fromLTRB(MpSpace.s3, 0, MpSpace.s3, last ? MpSpace.s3 : 0),
+        sliver: SliverGrid.builder(
+          gridDelegate: TileGridDelegate(tiles, from: from, t: moved),
+          itemCount: card.loaded ? card.count : 0,
+          // A choice of slides belongs to one card.
+          itemBuilder: (context, i) => dimmed ? IgnorePointer(child: Opacity(opacity: .5, child: tile(context, i))) : tile(context, i),
+        ),
+      ),
+    ]);
+  }
+
   /// The next card keeps the usual number column. Its title replaces the group.
   Widget _acrossCard(BuildContext context, Target next, double? pictureHeight, double words) {
     final c = widget.show;
@@ -991,6 +1124,24 @@ class _SlidesPaneState extends State<SlidesPane> {
       onPressed: c.liveControlsAvailable ? () => c.clickTarget(next) : null,
     );
   }
+}
+
+/// A card that stands below the card in the centre. A picture, a video or a laptop is one tile, without an [id].
+class _Below {
+  const _Below(this.at, this.item, this.id, this.order);
+  final int at;
+  final PlaylistItem item;
+  final String id;
+  final List<SlideRef> order;
+
+  factory _Below.of(ShowController show, int at) {
+    final item = show.playlist!.items[at];
+    final id = item.hasPresentation() ? item.presentation.presentationId : '';
+    return _Below(at, item, id, id.isEmpty ? const [] : show.gridOrder(at, id));
+  }
+
+  bool get loaded => id.isEmpty || order.isNotEmpty;
+  int get count => id.isEmpty ? 1 : math.max(1, order.length);
 }
 
 /// Beside the song title: the slides show the automatic background because this camera sends nothing.

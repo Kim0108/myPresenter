@@ -49,8 +49,7 @@ class _StampedCore extends FakeCore {
 }
 
 Tally tallyOf(WidgetTester tester, int index) =>
-    tester.widget<SlideTile>(find.descendant(of: find.byType(SlidesPane),
-        matching: find.byWidgetPredicate((w) => w is SlideTile && w.slide.index == index))).tally;
+    tester.widget<SlideTile>(gridSlides(index)).tally;
 
 Future<(ShowController, FakeCore)> showing(WidgetTester tester, {int? slide = 2, int item = 1, String id = 'a'}) async {
   window(tester, const Size(1920, 1032));
@@ -319,7 +318,7 @@ void main() {
 
   testWidgets('Browsing can prepare and cancel the next cue without changing the live slide', (tester) async {
     final (show, core) = await showing(tester);
-    await tester.tap(find.text('Lagu Kedua'));
+    await tester.tap(find.text('Lagu Kedua').first);
     await tester.pump();
     await tester.tap(find.text('Cue from slide 1'));
     await tester.pump();
@@ -331,6 +330,42 @@ void main() {
     expect(core.sent, isEmpty);
     await press(tester, LogicalKeyboardKey.space);
     expect(core.sent, [goSlide('a', 3)]);
+    await done(tester);
+  });
+
+  testWidgets('The centre goes on into the next card: its slides are in view, one press takes one, and it rises in place', (tester) async {
+    final (show, core) = await showing(tester, slide: 8);
+    await tester.pumpAndSettle();
+    expect(belowSlides(0), findsWidgets);
+    expect(tester.widget<SlideTile>(belowSlides(0).first).tally, Tally.next, reason: 'Space crosses into the next card');
+    expect(belowSlides(0).first.hitTestable(), findsOneWidget);
+    final second = belowSlides(1).first, place = tester.getRect(second);
+    await tester.tap(second);
+    await tester.pumpAndSettle();
+    expect(core.sent.last.goSlide, GoSlide(item: 2, presentationId: 'b', index: 1));
+    expect(tester.getRect(second), place, reason: 'nothing moves under the pointer before the booth answers');
+
+    show.onTelemetry(telemetry(id: 'b', slide: 1, item: 2));
+    await tester.pump();
+    expect(tester.getRect(gridSlides(1)).top, moreOrLessEquals(place.top, epsilon: 24), reason: 'it starts where the operator saw it');
+    await tester.pumpAndSettle();
+    expect(tallyOf(tester, 1), Tally.live);
+    expect(tester.getRect(gridSlides(1)).top, lessThan(place.top - 100));
+    await done(tester);
+  });
+
+  testWidgets('Cards further down come while the operator scrolls, without the skipped ones', (tester) async {
+    final (show, _) = await showing(tester, slide: 0);
+    final names = <String>{};
+    for (var i = 0; i < 12; i++) {
+      names.addAll([for (final e in find.descendant(of: find.byType(SliverMainAxisGroup), matching: find.byType(RegionHeader)).evaluate())
+        (e.widget as RegionHeader).title]);
+      await tester.drag(find.descendant(of: find.byType(SlidesPane), matching: find.byType(CustomScrollView)), const Offset(0, -500));
+      await tester.pumpAndSettle();
+    }
+    final all = show.playlist!.items;
+    expect(names, {for (var i = 2; i < all.length; i++) if (show.playable(i) && !show.isSkipped(i)) itemLabel(all[i], show.lib.value.presentations)});
+    expect(show.air.value.slide, 0, reason: 'scrolling sends nothing');
     await done(tester);
   });
 
@@ -346,9 +381,9 @@ void main() {
     expect(next.hitTestable(), findsOneWidget);
     expect(show.done.value, contains(2), reason: 'history is kept when a song is used again');
     expect(find.bySemanticsLabel(RegExp('Lagu Kedua.*Next, done')), findsNothing);
-    expect(find.bySemanticsLabel(RegExp('Lagu Kedua, Slide 1 of 3, Verse, Next')), findsOneWidget);
-    final card = tester.widget<MpCard>(find.descendant(of: next, matching: find.byType(MpCard)));
-    expect((card.title, card.subtitle), ('1', 'Lagu Kedua'));
+    expect(tester.widget<SlideTile>(belowSlides(0).first).tally, Tally.next);
+    expect(find.descendant(of: find.byType(SliverMainAxisGroup), matching: find.text('Lagu Kedua')), findsWidgets,
+        reason: 'the name of the next card stands above its slides');
     await tester.tap(next);
     await tester.pump();
     expect(core.sent, isEmpty);
@@ -377,12 +412,12 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     core.ready.complete();
     await tester.pumpAndSettle();
-    final grid = find.descendant(of: find.byType(SlidesPane), matching: find.byType(GridView));
+    final grid = find.descendant(of: find.byType(SlidesPane), matching: find.byType(CustomScrollView));
     final current = find.byWidgetPredicate((w) => w is SlideTile && w.tally == Tally.live);
     expect(tester.getRect(current).bottom, lessThanOrEqualTo(tester.getRect(grid).bottom));
     await tester.drag(grid, const Offset(0, 440));
     await tester.pumpAndSettle();
-    final scroll = tester.widget<GridView>(grid).controller!;
+    final scroll = tester.widget<CustomScrollView>(grid).controller!;
     expect(scroll.offset, 0);
     show.onTelemetry(last());
     await tester.pumpAndSettle();
@@ -1282,7 +1317,7 @@ void main() {
     await press(tester, LogicalKeyboardKey.arrowLeft);
     expect(core.sent.last, goSlide('a', 1));
 
-    await tester.tap(find.text('Lagu Kedua'));
+    await tester.tap(find.text('Lagu Kedua').first);
     await tester.pump();
     expect(show.viewed.value, 2);
     expect(core.sent.length, 1, reason: 'a click in the playlist only shows the item');
@@ -1291,6 +1326,7 @@ void main() {
     expect(find.byWidgetPredicate((w) => w is MpTooltip && w.message.startsWith('Show this section from slide 3')), findsOneWidget);
 
     final chorus = find.widgetWithText(SlideTile, 'Lagu kedua chorus');
+    await tester.pumpAndSettle();
     final previewPosition = tester.getCenter(chorus);
     await tester.tap(chorus);
     await tester.pump();

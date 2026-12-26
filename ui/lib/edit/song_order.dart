@@ -701,17 +701,7 @@ class _PartMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = MpTheme.of(context);
-    // Keep the authored colour when one exists. Give uncoloured imports a consistent section cue.
-    final color = group.color.length == 4 && group.color[3] > .4
-        ? Color.from(alpha: 1, red: group.color[0], green: group.color[1], blue: group.color[2])
-        : switch (group.name.toLowerCase().replaceAll(RegExp('[^a-z]'), '')) {
-            'verse' || 'bait' => const Color(0xff90b7de),
-            'chorus' || 'reff' || 'ref' || 'refrain' => const Color(0xff74c6ae),
-            'bridge' => const Color(0xffd7a87f),
-            'prechorus' || 'prereff' => const Color(0xffbe9eda),
-            _ => t.c.text3,
-          };
-    return MpPartMark(color, height: t.height(30));
+    return MpPartMark(partColor(group) ?? t.c.text3, height: t.height(30));
   }
 }
 

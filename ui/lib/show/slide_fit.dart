@@ -82,14 +82,14 @@ const _maxTile = 712.0; // the picture of one slide alone does not have to fill 
 /// The grid that shows every slide with the largest words, or with the largest pictures when [words] is null (the
 /// pages of a presentation). When the slides do not fit at the smallest size, the grid scrolls.
 TileGrid fitTiles(int count, double width, double height, {TileWords? words, required double caption, required double gap,
-    double ratio = 16 / 9, double scale = 1, double minPicture = 176}) {
+    double ratio = 16 / 9, double scale = 1, double minPicture = 176, int rowsAfter = 0}) {
   // The letters stay clear of the edges of the tile.
   final padX = 34.0 * scale, padY = 18.0 * scale;
   final low = TileGrid.minWords * scale, high = (words?.reading == true ? TileGrid.maxReading : TileGrid.maxWords) * scale;
   count = math.max(1, count);
 
   (double, double) tile(int cols) {
-    final rows = (count / cols).ceil();
+    final rows = (count / cols).ceil() + rowsAfter;
     final w = math.min(_maxTile, (width - (cols - 1) * gap) / cols);
     return (w, math.min(w / ratio, (height - (rows - 1) * gap) / rows - caption));
   }
@@ -148,13 +148,15 @@ TileGrid fitTiles(int count, double width, double height, {TileWords? words, req
     words: low, fits: false);
 }
 
-/// [fitTiles] with a place after the last slide for the first slide of the next card, while the slides stay large.
-TileGrid fitWithNext(int count, double width, double height, {TileWords? words, required double caption, required double gap,
-    double scale = 1}) {
-  TileGrid fit(int n) => fitTiles(n, width, height, words: words, caption: caption, gap: gap, scale: scale);
-  final own = fit(count);
-  if (!own.fits || own.hasPlace(count, height)) return own;
-  final more = fit(count + 1);
+/// [fitTiles] when another card follows below: its [heading] always has its place, and its first row too while the
+/// slides of this card stay large.
+TileGrid fitAbove(int count, double width, double height, {TileWords? words, required double heading, required double caption,
+    required double gap, double scale = 1}) {
+  TileGrid fit(double height, [int rowsAfter = 0]) =>
+      fitTiles(count, width, height, words: words, caption: caption, gap: gap, scale: scale, rowsAfter: rowsAfter);
+  final own = fit(height - heading);
+  if (!own.fits) return fit(height);
+  final more = fit(height - heading, 1);
   return more.fits && more.width * more.body >= own.width * own.body * .6 && more.words >= own.words * .85 ? more : own;
 }
 
