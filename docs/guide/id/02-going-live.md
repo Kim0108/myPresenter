@@ -243,6 +243,14 @@ Untuk memeriksa kartu di rundown, pilih **Buka di Edit** di hasil pencarian. Ctr
 
 Lagu itu muncul di rundown dengan keterangan **Di luar rundown**. Slide pertamanya mendapat label **Berikut**. Layar tidak berubah sampai Anda menekan Spasi. Sesudah slide terakhir lagu itu, Spasi melanjutkan rundown.
 
+## Melihat kartu berikutnya
+
+1. Gulir ke bawah di bagian slide.
+
+Kartu berikutnya dalam ibadah ada di bawah kartu yang sedang terbuka. Nama kartu ada di atas slidenya. Untuk menayangkan slide dari kartu lain, pilih slide itu.
+
+Tampilan kembali ke kartu yang tayang saat Anda menayangkan slide berikutnya.
+
 ## Kembali ke kartu yang tayang
 
 1. Tekan Ctrl+L.

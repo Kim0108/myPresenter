@@ -139,7 +139,7 @@ Rules that keep colour from being the only signal (WCAG 1.4.1 [S17]):
 | `meter-track` | `#34373b` | the empty part of the bar |
 | clip | `err` icon and the word "Clip" | latched until clicked |
 
-**Group colours are user data.** The library's ProPresenter group colours (Verse `#0077cc`, Chorus `#cc0050`, Bridge `#7600cc`, Tag `#cc2929` …) appear as a small swatch beside the slide number and the part name. They never frame a tile, so the crimson of a chorus is never confused with a live frame.
+**Group colours are user data.** The library's ProPresenter group colours (Verse `#0077cc`, Chorus `#cc0050`, Bridge `#7600cc`, Tag `#cc2929` …) appear as a small swatch beside the slide number and the part name. They never frame a tile, so the crimson of a chorus is never confused with a live frame. A song without colours of its own gets ours by the kind of section (`partColor` in `ui/lib/state/slides.dart`), which keep clear of Live red, Next green and the amber of a warning.
 
 ### Measured contrast
 

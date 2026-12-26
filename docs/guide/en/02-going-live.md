@@ -243,6 +243,14 @@ To check the card in the rundown, select **Open in Edit** in the search results.
 
 The song shows in the rundown with **Not in rundown**. Its first slide gets the **Next** tag. Nothing changes on the screens until you press Space. After the last slide of the song, Space goes on with the rundown.
 
+## See the next cards
+
+1. Scroll down in the slides.
+
+The next cards of the service stand below the current card. Each card has its name above its slides. To show a slide of another card, select that slide.
+
+The cards return to the current card when you show the next slide.
+
 ## Return to the live card
 
 1. Press Ctrl+L.
