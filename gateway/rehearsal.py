@@ -11,8 +11,9 @@ import subprocess
 import tempfile
 import time
 from contextlib import suppress
+from dataclasses import replace
 
-from plan_canva_media import manifest
+from plan_canva_media import Step, compose, demuxer, frame_rate, layer, manifest, of_page, probe, unpack
 from plan_assets import MIB
 
 MAX_PAGES = 250
@@ -77,12 +78,18 @@ def inspect(path, kind, digest, work, output, pptx, progress):
     playback = {}
     if kind == "canva":
         with path.open("rb") as f:
-            source, groups = manifest(f)
+            source, groups, media = manifest(f)
             pages, steps = len(groups), len(source["slides"])
             extra["builds"] = []
             budget = 64 * MIB
             for number, group in enumerate(groups, 1):
                 builds = []
+                own = [layer(unpack(f, m.offset, m.bytes, work / m.file), m, group) for m in of_page(media, group)]
+                for one in own:
+                    # The beginning proves the format. A long video would hold up every other check.
+                    run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-threads", "2", "-protocol_whitelist", "file",
+                         "-f", demuxer(one.path), "-i", one.path, "-t", "60", "-f", "null", "-"], work, 180)
+                    clips += not one.path.name.startswith("loop-")
                 playback[number] = []
                 for i, offset, image, thumb, movie in group:
                     f.seek(offset)
@@ -92,6 +99,8 @@ def inspect(path, kind, digest, work, output, pptx, progress):
                     builds.append(False)
                     decode(still, work, dest)
                     playback[number].append([image, None])
+                    here = [replace(one, first=0, last=0) for one in own if one.first == len(builds) - 1]
+                    clip = None
                     if movie:
                         movie_hash = hashlib.sha256()
                         f.seek(thumb, 1)
@@ -107,19 +116,28 @@ def inspect(path, kind, digest, work, output, pptx, progress):
                         playback[number][-1][1] = movie_hash.hexdigest()
                         decode(clip, work)
                         clips += 1
+                    if (clip or here) and budget > 0:
                         # The booth uses MJPEG/PCM. A bounded browser copy is optional.
-                        if budget > 0:
-                            target = dest.with_suffix(".mp4")
-                            with suppress(OSError, subprocess.SubprocessError):
-                                run(["ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist", "file",
-                                     "-threads", "2", "-filter_threads", "1", "-f", "mov", "-i", clip,
-                                     "-vf", "scale=800:-2:flags=fast_bilinear,format=yuv420p", "-threads", "2",
-                                     "-c:v", "libx264", "-preset", "veryfast", "-c:a", "aac",
-                                     "-movflags", "+faststart", target], work, 25)
-                                budget -= target.stat().st_size
-                                builds[-1] = budget >= 0
-                            if not builds[-1]:
-                                target.unlink(missing_ok=True)
+                        target = dest.with_suffix(".mp4")
+                        command = ["ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist", "file",
+                                   "-threads", "2", "-filter_threads", "1", "-f", "mov", "-i", clip,
+                                   "-vf", "scale=800:-2:flags=fast_bilinear,format=yuv420p", "-threads", "2",
+                                   "-c:v", "libx264", "-preset", "veryfast", "-c:a", "aac",
+                                   "-movflags", "+faststart", target]
+                        with suppress(OSError, ValueError, subprocess.SubprocessError):
+                            if here:
+                                step = Step(clip, *probe(clip)) if clip else Step(still, 1000, False)
+                                command = compose([step], here, target, frame_rate(source), 800, 60)[0]
+                            run(command, work, 90 if here else 25)
+                            budget -= target.stat().st_size
+                            builds[-1] = budget >= 0
+                        if not builds[-1]:
+                            target.unlink(missing_ok=True)
+                for one, m in zip(own, of_page(media, group)):
+                    with one.path.open("rb") as movie:
+                        playback[number].append([one.path.suffix, m.place, m.volume, m.looping, one.first, one.last,
+                                                 hashlib.file_digest(movie, "sha256").hexdigest()])
+                    one.path.unlink()
                 os.link(dest, output / f"{number}.jpg")
                 extra["builds"].append(builds)
                 progress(number, pages)

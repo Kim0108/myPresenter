@@ -12,7 +12,8 @@ from access import object_body
 from speaker_push import ReadyPush
 from plan_assets import MAX_IMAGE_SLIDES, NO_STORE, card_category, upload_name
 from slide_order import deck_id, match_pages
-from plan_preparation import public_canva_link
+from plan_canva import GOOGLE_FAILED, google_slides
+from plan_preparation import public_link
 
 
 def reply(value, status=200):
@@ -1062,7 +1063,7 @@ class Speakers:
                                 "checked":states.count("ok"),
                                 "failed":"error" in states}
         if package:
-            result["canva"] = dict(package) | {"check":self.plan.rehearsal.report(package["id"])}
+            result["canva"] = dict(package) | self.plan.canva.mark(package["id"]) | {"check":self.plan.rehearsal.report(package["id"])}
         self.sequence(row, result)
         for f in files:
             f.pop("placedId", None)
@@ -1139,10 +1140,11 @@ class Speakers:
 
     async def prepare(self, row, link, progress):
         code = row["code"]
+        failed = GOOGLE_FAILED if google_slides(link) else "Check the Canva link."
         try:
             result = await self.plan.canva.prepare(row["booth"], link, progress)
             if "presentation" not in result:
-                return result.get("error") or "Check the Canva link."
+                return result.get("error") or failed
             if self.locked(row):
                 return ""
             target = result["presentation"]["id"]
@@ -1151,14 +1153,14 @@ class Speakers:
             if self.locked(row) or not self.waiting(code):
                 return ""
             if self.plan.rehearsal.report(target)["state"] == "error":
-                return "Check the public view link."
+                return failed
             with self.db:
                 self.discard(code)
             self.promote(row, [], target)
             self.gateway.plans_changed(row["booth"])
             return ""
         except (web.HTTPException, OSError, ValueError):
-            return "Check the public view link."
+            return failed
 
     async def receive(self, request):
         if self.demo and request.match_info["code"] in self.demo.codes:
@@ -1196,8 +1198,11 @@ class Speakers:
             link = (await object_body(request)).get("link")
             if not isinstance(link, str):
                 raise web.HTTPBadRequest()
-            if re.match(r"https://(?:www\.canva\.com|canva\.link)/", link):
-                public_canva_link(link)
+            # Google Slides also opens as a PDF without its motion, for a PC that cannot play it yet.
+            moving = google_slides(link) and self.plan.canva.available(keys[0], keys[0] in self.gateway.controls) \
+                and self.plan.canva.google(keys[0], keys[0] in self.gateway.controls)
+            if moving or re.match(r"https://(?:www\.canva\.com|canva\.link)/", link):
+                public_link(link)
                 if not self.plan.canva.available(keys[0], keys[0] in self.gateway.controls):
                     raise web.HTTPServiceUnavailable(text="Canva is unavailable. Send a PDF instead.")
                 self.gateway.spend("speaker-canva:"+keys[0], 12, 600)

@@ -1591,6 +1591,92 @@ class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
         self.assertAlmostEqual(duration, 2000, delta=110)
         self.assertFalse(list(self.plan.assets.root.glob("*.part")))
 
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "FFmpeg is required for the videos of a page")
+    async def test_a_page_of_google_slides_keeps_its_own_videos_and_sounds(self):
+        from plan_canva_media import manifest, probe, select
+        from rehearsal import inspect
+        ident = "canva-p" + "d" * 32
+        packages = self.plan.canva
+        work = Path(self.directory.name) / "google"
+        work.mkdir()
+
+        def make(name, *args):
+            subprocess.run(["ffmpeg", "-loglevel", "error", *args, str(work / name)], check=True)
+            return (work / name).read_bytes()
+        still = make("still.jpg", "-f", "lavfi", "-i", "color=black:s=1920x1080", "-frames:v", "1")
+        # A click with a motion of half a second, then a video of three seconds on the right half.
+        click = make("click.mov", "-f", "lavfi", "-i", "color=blue:s=1920x1080:r=30:d=0.5", "-c:v", "mjpeg")
+        video = make("video.mp4", "-f", "lavfi", "-i", "color=red:s=320x180:r=25:d=3", "-f", "lavfi", "-i",
+                     "sine=duration=3:sample_rate=44100", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac")
+        sound = make("sound.mka", "-f", "lavfi", "-i", "sine=duration=1:sample_rate=48000", "-c:a", "aac")
+        slides = [["1", len(still), len(still), 0], ["2", len(still), len(still), 0],
+                  ["2.1", len(still), len(still), len(click)], ["3", len(still), len(still), 0]]
+        media = [{"file": "2-1.mp4", "bytes": len(video), "place": [960, 270, 960, 540], "volume": 100, "looping": False, "slides": [3]},
+                 {"file": "3-1.mka", "bytes": len(sound), "place": None, "volume": 40, "looping": False, "slides": [4]}]
+        header = {"slides": slides, "review": [], "id": ident, "version": None, "frame_rate": "30", "google_slides": True,
+                  "url": "https://docs.google.com/presentation/d/" + "x"*44 + "/embed", "media": media}
+        payload = (json.dumps(header).encode() + b"\n" + still * 6 + click + still * 2 + video + sound)
+        package = packages.root / ident
+        package.write_bytes(payload)
+        digest = hashlib.sha256(payload).hexdigest()
+        with self.plan.db:
+            self.plan.db.execute("INSERT INTO plan_canva VALUES (?,?,?,?,?,?,?,?)",
+                                 (ident, self.booth, "Khotbah", "d"*64, None, len(payload), digest, int(time.time())))
+            self.plan.db.execute("INSERT INTO plan_google_slides VALUES (?)", (ident,))
+        listed = packages.include(self.booth, {"presentations": []})["presentations"]
+        self.assertEqual(listed, [{"id": ident, "name": "Khotbah", "library": "PPT", "googleSlides": True}])
+
+        output = work / "page.mp4"
+        select(packages, self.booth, {"package": ident, "page": 2, "video": True}).write(output, 1 << 30)
+        # One second still, the click, and the whole video after it.
+        self.assertAlmostEqual(probe(output)[0], 4500, delta=110)
+        self.assertTrue(probe(output)[1])
+
+        def color(at, x):
+            raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(at), "-i", str(output), "-frames:v", "1", "-vf",
+                                  f"crop=2:2:{x}:540,format=rgb24", "-f", "rawvideo", "-"], check=True, capture_output=True).stdout
+            return "red" if raw[0] > 150 else "blue" if raw[2] > 150 else "black"
+        self.assertEqual([color(0.5, 1440), color(1.2, 1440), color(2.5, 1440), color(2.5, 480), color(4.3, 1440)],
+                         ["black", "blue", "red", "blue", "red"])
+        with self.assertRaises(ValueError):
+            select(packages, self.booth, {"package": ident, "page": 1, "video": True}).write(work / "none.mp4", 1 << 30)
+
+        pictures = work / "pictures"
+        pictures.mkdir()
+        room = work / "room"
+        room.mkdir()
+        report = await asyncio.to_thread(inspect, package, "canva", digest, room, pictures, None, lambda *_: None)
+        self.assertEqual((report["pages"], report["clips"], report["builds"]), (3, 3, [[False], [False, True], [True]]))
+        self.assertAlmostEqual(probe(pictures / "2-2.mp4")[0], 3500, delta=110)
+        self.assertTrue(probe(pictures / "3-1.mp4")[1])
+
+        broken = json.dumps(header | {"media": [media[0] | {"file": "../2-1.mp4"}, media[1]]}).encode()
+        package.write_bytes(broken + payload[payload.index(b"\n"):])
+        with package.open("rb") as stream, self.assertRaises(ValueError):
+            manifest(stream)
+
+    async def test_a_google_slides_link_waits_for_a_booth_that_can_play_it(self):
+        from plan_preparation import public_link
+        path = f"/plan/api/booths/{self.booth}/canva"
+        link = "https://docs.google.com/presentation/d/" + "x"*44 + "/edit?usp=sharing#slide=id.p"
+        for good in [link, "https://docs.google.com/a/example.org/presentation/u/1/d/" + "x"*44,
+                     "https://docs.google.com/presentation/d/e/2PACX-abc/pub?start=false"]:
+            public_link(good)
+        for bad in ["https://docs.google.com/document/d/" + "x"*44, "https://docs.google.com.example.org/presentation/d/" + "x"*44]:
+            with self.assertRaises(web.HTTPBadRequest):
+                public_link(bad)
+        packages = self.plan.canva
+        ready = {"presentation": {"id": "canva-p" + "a"*32, "googleSlides": True}}
+        with patch.object(packages, "worker", "/example"), patch.object(packages, "prepare", AsyncMock(return_value=ready)) as prepare, \
+                patch.object(self.plan, "paired", return_value={"online": True}):
+            self.gateway.plan_features[self.booth] = {"canvaPackages"}
+            self.assertEqual((await self.client.post(path, json={"url": link}, headers=self.pic())).status, 409)
+            prepare.assert_not_called()
+            self.gateway.plan_features[self.booth] = {"canvaPackages", "googleSlides"}
+            reply = await self.client.post(path, json={"url": link}, headers=self.pic())
+            self.assertEqual(reply.status, 200, await reply.text())
+            prepare.assert_called_once()
+
     async def test_offline_pic_can_attach_before_booth_knows_the_card_or_canva(self):
         db = self.plan.db
         path = f"/plan/api/booths/{self.booth}/plans"

@@ -1,4 +1,4 @@
-"""Prepare public Canva links without an online booth. Only the paired agent downloads media."""
+"""Prepare public links of Canva and Google Slides without an online booth. Only the paired agent downloads media."""
 
 import asyncio
 import hashlib
@@ -16,6 +16,18 @@ from aiohttp import web
 
 from plan_assets import MIB, NO_STORE
 
+CANVA_LINK = "In Canva, select Share → Public view link → Copy link."
+CANVA_CLOSED = "Cannot open every slide without signing in. Check the public view link."
+CANVA_FAILED = "myPlan could not prepare all slides. Check the public view link and try again."
+GOOGLE_LINK = "In Google Slides, select Share → Anyone with the link → Copy link."
+GOOGLE_FAILED = "myPlan could not prepare all slides of this Google Slides link. Try again."
+GOOGLE = re.compile(r"https://docs\.google\.com/(?:a/[A-Za-z0-9._-]{1,253}/)?presentation/(?:u/[0-9]{1,3}/)?"
+                    r"d/(?:e/[A-Za-z0-9_-]{1,128}|[A-Za-z0-9_-]{20,128})(?:[/?#][^\\\s]*)?")
+
+
+def google_slides(link):
+    return isinstance(link, str) and len(link) <= 2048 and bool(GOOGLE.fullmatch(link))
+
 
 class CanvaPackages:
     def __init__(self, plan):
@@ -32,6 +44,9 @@ class CanvaPackages:
             id TEXT PRIMARY KEY, booth TEXT NOT NULL REFERENCES booths(id), name TEXT NOT NULL,
             source TEXT NOT NULL, version TEXT, bytes INTEGER NOT NULL, digest TEXT NOT NULL, prepared INTEGER NOT NULL
         )""")
+        # A table of its own: the version of the server before this one can still write plan_canva.
+        self.db.execute("""CREATE TABLE IF NOT EXISTS plan_google_slides (
+            id TEXT PRIMARY KEY REFERENCES plan_canva(id) ON DELETE CASCADE)""")
         self.db.execute("CREATE INDEX IF NOT EXISTS plan_canva_booth ON plan_canva(booth, source, version)")
 
     def available(self, booth, online):
@@ -44,6 +59,13 @@ class CanvaPackages:
         # A previous version of the PC may never have advertised package support.
         snapshot = json.loads(cached["payload"]) if cached else {}
         return bool(snapshot.get("planCategories") or "canvaPackages" in snapshot.get("features", ()))
+
+    def google(self, booth, online):
+        """The PC can play Google Slides. An older one would keep only the still pictures."""
+        if online:
+            return "googleSlides" in self.plan.gateway.plan_features.get(booth, ())
+        cached = self.db.execute("SELECT payload FROM plan_snapshots WHERE booth=?", (booth,)).fetchone()
+        return bool(cached) and "googleSlides" in json.loads(cached["payload"]).get("features", ())
 
     def check_delivery(self, booth, snapshot, edit):
         """Use the connected receiver's capabilities, never the saved snapshot's."""
@@ -66,12 +88,17 @@ class CanvaPackages:
         # Only preparation of an edit may resolve a staged link. Keep the real
         # booth library separate so the PIC sees when the transfer is complete.
         existing = {p["id"] for p in snapshot.get("presentations", [])}
-        saved = [{"id": row["id"], "name": row["name"], "library": "PPT"}
+        saved = [{"id": row["id"], "name": row["name"], "library": "PPT"} | self.mark(row["id"])
                  for row in self.db.execute("SELECT id,name FROM plan_canva WHERE booth=?", (booth,))
                  if row["id"] not in existing]
         if not saved:
             return snapshot
         return snapshot | {"presentations": [*snapshot.get("presentations", []), *saved]}
+
+    def mark(self, ident):
+        """Names the program of a deck, for the apps that show its logo."""
+        google = self.db.execute("SELECT 1 FROM plan_google_slides WHERE id=?", (ident,)).fetchone()
+        return {"googleSlides": True} if google else {}
 
     def cleanup(self):
         now = int(time.time())
@@ -98,6 +125,7 @@ class CanvaPackages:
         return row["rate"] if row else "60"
 
     async def prepare(self, booth, link, progress, *, media=False):
+        google = google_slides(link)
         async with self.slot:
             try:
                 self.cleanup()
@@ -112,7 +140,8 @@ class CanvaPackages:
                         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
                     result = {}
                     try:
-                        async with asyncio.timeout(310):
+                        # A deck of Google Slides may hold hundreds of clicks and hours of video.
+                        async with asyncio.timeout(960 if google else 310):
                             process.stdin.write(link.encode())
                             process.stdin.close()
                             async for line in process.stdout:
@@ -127,13 +156,13 @@ class CanvaPackages:
                             except ProcessLookupError:
                                 pass
                             await process.wait()
-                    if result.get("error") == "Canva: link":
-                        return {"error": "In Canva, select Share → Public view link → Copy link."}
+                    if result.get("error") in ("Canva: link", "Canva: private"):
+                        return {"error": GOOGLE_LINK if google else CANVA_LINK}
                     if code or not result.get("pages"):
-                        return {"error": "Cannot open every slide without signing in. Check the public view link."}
+                        return {"error": GOOGLE_FAILED if google else CANVA_CLOSED}
                     file = job / "ready"
                     size = file.stat().st_size
-                    if not 0 < size <= 1536*MIB:
+                    if not 0 < size <= 3072*MIB:
                         return {"error": "The prepared slides exceed the size limit."}
                     await self.plan.assets.scan(file)
 
@@ -152,13 +181,16 @@ class CanvaPackages:
                     with self.db:
                         self.db.execute("INSERT INTO plan_canva VALUES (?,?,?,?,?,?,?,?)",
                                         (ident, booth, name, result["source"], version, size, digest, int(time.time())))
+                        if google:
+                            self.db.execute("INSERT INTO plan_google_slides VALUES (?)", (ident,))
                     if media:
                         return choices
                     self.plan.rehearsal.queue(booth, ident, digest, "canva")
-                    return {"presentation": {"id": ident, "library": "PPT", "name": name, "syncing": True},
+                    return {"presentation": {"id": ident, "library": "PPT", "name": name, "syncing": True}
+                                            | ({"googleSlides": True} if google else {}),
                             "pages": result["pages"], "clips": result["clips"], "review": result["review"]}
             except (TimeoutError, OSError, ValueError, KeyError, web.HTTPException):
-                return {"error": "myPlan could not prepare all slides. Check the public view link and try again."}
+                return {"error": GOOGLE_FAILED if google else CANVA_FAILED}
 
     async def download(self, request):
         booth = self.plan.gateway.booth(request.match_info["id"])

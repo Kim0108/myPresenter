@@ -1,4 +1,4 @@
-"""Turn one verified Canva page into a media attachment, independently of the deck library."""
+"""Turn one verified page of Canva or Google Slides into a media attachment, independently of the deck library."""
 import asyncio
 import base64
 from dataclasses import dataclass
@@ -13,20 +13,27 @@ import tempfile
 from aiohttp import web
 from plan_assets import MIB, checked_name, matches_file
 
-INVALID = "Check the public Canva link again. The saved page is unavailable."
-EXPORT = "Cannot verify this animation. Choose Poster or attach an MP4 exported from Canva."
+INVALID = "Check the link again. The saved page is unavailable."
+EXPORT = "Cannot verify this animation. Choose Poster or attach an MP4."
+LONGEST = 600000
+# A video or sound of Google Slides that plays from its own file, and a round of its animated pictures.
+MEDIA_NAME = re.compile(r"[0-9]{1,3}-[0-9]{1,3}\.(?:mp4|mkv|mka)|loop-[0-9]{1,3}-[0-9]{1,3}\.mov")
 ENV = {k: os.environ[k] for k in ("PATH", "LD_LIBRARY_PATH", "LANG") if k in os.environ}
 
 
-def probe(path):
-    response = subprocess.run(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-f", "mov",
+def demuxer(path):
+    return "matroska" if path.suffix in (".mkv", ".mka") else "mov"
+
+
+def probe(path, kind="video"):
+    response = subprocess.run(["ffprobe", "-v", "error", "-protocol_whitelist", "file", "-f", demuxer(path),
         "-show_entries", "format=duration:stream=codec_type", "-of", "json", str(path)],
         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
         env=ENV, timeout=12, check=True)
     meta = json.loads(response.stdout)
     kinds = {s["codec_type"] for s in meta["streams"]}
     ms = round(float(meta["format"]["duration"]) * 1000)
-    if "video" not in kinds or not 0 < ms <= 600000:
+    if kind not in kinds or not 0 < ms <= LONGEST:
         raise ValueError(EXPORT)
     return ms, "audio" in kinds
 
@@ -42,21 +49,105 @@ def manifest(stream):
         page = int(label.split(".")[0])
         if page == len(pages) + 1:
             pages.append([])
-        if page != len(pages) or not 1 <= page <= 150 or len(pages[-1]) >= 33:
+        if page != len(pages) or not 1 <= page <= 150 or len(pages[-1]) > 100:
             raise ValueError(INVALID)
         if not (0 < size <= 32 * MIB and 0 < thumb <= 2 * MIB and 0 <= mov <= 1536 * MIB):
             raise ValueError(INVALID)
         pages[-1].append((index, offset, size, thumb, mov))
         offset += size + thumb + mov
+    media = []
+    for one in source.get("media", []):
+        steps = one["slides"]
+        place = one["place"]
+        if not (MEDIA_NAME.fullmatch(one["file"]) and 0 < one["bytes"] <= 2048 * MIB and steps
+                and all(type(n) is int and 1 <= n <= len(source["slides"]) for n in steps)
+                and (place is None or len(place) == 4 and all(-8000 < float(n) < 8000 for n in place))):
+            raise ValueError(INVALID)
+        media.append(Media(one["file"], offset, one["bytes"], place, min(int(one["volume"]), 100),
+                           bool(one["looping"]), min(steps), max(steps)))
+        offset += one["bytes"]
     if not pages or offset != os.fstat(stream.fileno()).st_size:
         raise ValueError(INVALID)
-    return source, pages
+    return source, pages, media
+
+
+@dataclass(frozen=True)
+class Media:
+    file: str
+    offset: int
+    bytes: int
+    # Left, top, width and height on a slide of 1920 by 1080. A sound has none.
+    place: list | None
+    volume: int
+    looping: bool
+    # The first and last step of the deck that show it, from 1.
+    first: int
+    last: int
+
+
+def of_page(media, parts):
+    """The videos and sounds that begin on this page. One that plays on from an earlier page belongs there."""
+    return [m for m in media if parts[0][0] <= m.first <= parts[-1][0]]
+
+
+@dataclass(frozen=True)
+class Step:
+    path: Path
+    millis: int
+    sound: bool
+
+    @property
+    def motion(self):
+        return 0 if self.path.suffix == ".jpg" else self.millis
+
+
+@dataclass(frozen=True, eq=False)
+class Layer:
+    path: Path
+    millis: int
+    sound: bool
+    place: list | None
+    volume: int
+    looping: bool
+    # Steps of the page, from 0.
+    first: int
+    last: int
+
+
+def layer(path, media, parts):
+    millis, sound = probe(path, "video" if media.place else "audio")
+    return Layer(path, millis, sound, media.place, media.volume, media.looping,
+                 media.first - parts[0][0], min(media.last, parts[-1][0]) - parts[0][0])
+
+
+def timeline(steps, layers):
+    """A step that shows a video lasts until the video ends. As at the booth, it begins after the motion of its step."""
+    lengths = [s.millis for s in steps]
+    starts = {}
+    for one in sorted(layers, key=lambda item: item.last):
+        begin = starts[one] = sum(lengths[:one.first]) + steps[one.first].motion
+        lengths[one.last] += max(0, begin + one.millis - sum(lengths[:one.last + 1]))
+    if sum(lengths) > LONGEST:
+        raise ValueError(EXPORT)
+    return lengths, starts
+
+
+def unpack(stream, offset, size, target):
+    stream.seek(offset)
+    with target.open("xb") as out:
+        while size:
+            chunk = stream.read(min(size, MIB))
+            if not chunk:
+                raise ValueError(INVALID)
+            out.write(chunk)
+            size -= len(chunk)
+    return target
 
 
 def preview(job, ident, name):
     result = []
     with (job / "ready").open("rb") as stream:
-        source, pages = manifest(stream)
+        source, pages, media = manifest(stream)
         remaining = 2500 * 1024
         for number, parts in enumerate(pages, 1):
             _, offset, size, thumb, _ = parts[-1]
@@ -64,46 +155,89 @@ def preview(job, ident, name):
             image = stream.read(thumb) if thumb <= min(remaining, 96 * 1024) else b""
             remaining -= len(image)
             info = {"thumbnail": base64.b64encode(image).decode(), "motion": False, "audio": False, "millis": 0}
-            if number not in source.get("review", []) and any(p[-1] for p in parts):
+            own = of_page(media, parts)
+            if number not in source.get("review", []) and (own or any(p[-1] for p in parts)):
                 try:
-                    details = [probe(job / f"{index:03}.mov") if mov else (1000, False)
-                               for index, _, _, _, mov in parts]
-                    info.update(motion=True, audio=any(d[1] for d in details), millis=sum(d[0] for d in details))
+                    details = [Step(clip, *probe(clip)) if mov else Step(job / f"{index:03}.jpg", 1000, False)
+                               for index, _, _, _, mov in parts for clip in [job / f"{index:03}.mov"]]
+                    layers = [layer(job / "media" / m.file, m, parts) for m in own]
+                    info.update(motion=True, audio=any(d.sound for d in details + layers),
+                                millis=sum(timeline(details, layers)[0]))
                 except (OSError, ValueError, KeyError, subprocess.SubprocessError):
                     pass  # A still is safe even when motion cannot be confirmed.
             result.append(info)
     return {"id": ident, "name": name, "pages": result}
 
 
-def encode(steps, output):
-    """Preserve clip order and pad only silent sections of a page that has audio."""
-    audio = any(s[2] for s in steps)
+def compose(steps, layers, output, rate="30", width=None, limit=None):
+    """The command that makes one video of a page. Clips keep their order, a video plays at its own place."""
+    lengths, starts = timeline(steps, layers)
+    total = sum(lengths)
+    audio = any(s.sound for s in steps + layers)
     command = ["ffmpeg", "-nostdin", "-loglevel", "error", "-filter_complex_threads", "2"]
     filters, streams = [], []
-    for i, (path, millis, sound) in enumerate(steps):
+    for i, (step, millis) in enumerate(zip(steps, lengths)):
         seconds = millis / 1000
         command += ["-threads", "1", "-protocol_whitelist", "file"]
-        if path.suffix == ".jpg":
-            command += ["-f", "image2", "-loop", "1", "-t", "1"]
-        else:
+        if step.motion:
             command += ["-f", "mov"]
-        command += ["-i", str(path)]
-        filters.append(f"[{i}:v]setpts=PTS-STARTPTS,format=yuv420p,setsar=1[v{i}]")
+        else:
+            command += ["-f", "image2", "-framerate", rate if layers else "25", "-loop", "1", "-t", str(seconds)]
+        command += ["-i", str(step.path)]
+        # The last picture stays while a video plays on.
+        hold = f",tpad=stop_mode=clone:stop_duration={(millis - step.millis) / 1000}" if step.motion and millis > step.millis else ""
+        filters.append(f"[{i}:v]setpts=PTS-STARTPTS{hold},scale=1920:1080,format=yuv420p,setsar=1[v{i}]")
         streams.append(f"[v{i}]")
         if audio:
-            start = f"[{i}:a]aresample=48000,apad" if sound else "anullsrc=r=48000:cl=stereo"
+            start = f"[{i}:a]aresample=48000,apad" if step.sound else "anullsrc=r=48000:cl=stereo"
             filters.append(f"{start},atrim=duration={seconds},asetpts=PTS-STARTPTS[a{i}]")
             streams.append(f"[a{i}]")
-    filters.append("".join(streams) + f"concat=n={len(steps)}:v=1:a={int(audio)}[out]" + ("[sound]" if audio else ""))
-    command += ["-filter_complex", ";".join(filters), "-map", "[out]"]
+    if not layers:
+        # Pages without a video of their own keep the size of their pictures.
+        filters = [f.replace(",scale=1920:1080", "") for f in filters]
+    filters.append("".join(streams) + f"concat=n={len(steps)}:v=1:a={int(audio)}[scene]" + ("[sound]" if audio else ""))
+    scene, sounds = "[scene]", ["[sound]"]
+    for i, one in enumerate(layers, len(steps)):
+        begin, end = starts[one] / 1000, sum(lengths[:one.last + 1]) / 1000
+        command += ["-threads", "2", "-protocol_whitelist", "file", *(["-stream_loop", "-1"] if one.looping else []),
+                    "-f", demuxer(one.path), "-i", str(one.path)]
+        if one.place:
+            x, y, w, h = (round(float(n)) for n in one.place)
+            filters.append(f"[{i}:v]scale={max(2, w)}:{max(2, h)}:force_original_aspect_ratio=decrease,setsar=1,"
+                           f"trim=duration={end - begin},setpts=PTS-STARTPTS+{begin}/TB[m{i}]")
+            filters.append(f"{scene}[m{i}]overlay=x={x}+({w}-w)/2:y={y}+({h}-h)/2:eof_action=repeat:"
+                           f"enable='between(t,{begin},{end})'[s{i}]")
+            scene = f"[s{i}]"
+        if one.sound:
+            filters.append(f"[{i}:a]aresample=48000,aformat=channel_layouts=stereo,volume={one.volume / 100},"
+                           f"atrim=duration={end - begin},asetpts=PTS-STARTPTS,adelay={round(begin * 1000)}:all=1[n{i}]")
+            sounds.append(f"[n{i}]")
+    if len(sounds) > 1:
+        filters.append("".join(sounds) + f"amix=inputs={len(sounds)}:duration=first:normalize=0,alimiter=limit=0.97:level=0[mix]")
+    if width:
+        filters.append(f"{scene}scale={width}:-2:flags=fast_bilinear,format=yuv420p[out]")
+    command += ["-filter_complex", ";".join(filters), "-map", "[out]" if width else scene]
     if audio:
-        command += ["-map", "[sound]", "-c:a", "aac", "-b:a", "192k"]
-    command += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-threads", "3",
+        command += ["-map", "[mix]" if len(sounds) > 1 else "[sound]", "-c:a", "aac", "-b:a", "192k"]
+    if limit:
+        command += ["-t", str(limit)]
+    command += ["-c:v", "libx264", "-preset", "veryfast", *([] if width else ["-crf", "18"]), "-threads", "3",
                 "-fps_mode", "vfr", "-movflags", "+faststart", "-f", "mp4", str(output)]
-    subprocess.run(command, env=ENV, timeout=145, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+    return command, total, audio
+
+
+def frame_rate(source):
+    rate = source.get("frame_rate") or "30"
+    return rate if re.fullmatch(r"[0-9]{2}(?:\.[0-9]{1,3})?", rate) else "30"
+
+
+def encode(steps, output, layers=(), rate="30"):
+    """Preserve clip order and pad only silent sections of a page that has audio."""
+    command, total, audio = compose(steps, list(layers), output, rate)
+    subprocess.run(command, env=ENV, timeout=145 + total / 1000, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                    stderr=subprocess.DEVNULL, check=True)
     duration, sound = probe(output)
-    if sound != audio or abs(duration - sum(s[1] for s in steps)) > 250:
+    if sound != audio or abs(duration - total) > 250:
         raise ValueError(EXPORT)
 
 
@@ -118,7 +252,7 @@ class Selection:
     def origin(self, stage):
         # Only the paired booth sees the public source, never the file list or a log.
         with self.path.open('rb') as stream:
-            source, _ = manifest(stream)
+            source, _, _ = manifest(stream)
         version = source.get('version')
         if not version:
             return ''
@@ -131,34 +265,28 @@ class Selection:
             if hashlib.file_digest(stream, "sha256").hexdigest() != self.checksum:
                 raise ValueError(INVALID)
             stream.seek(0)
-            source, pages = manifest(stream)
+            source, pages, media = manifest(stream)
             parts = pages[self.page - 1]
+            own = of_page(media, parts)
             if self.ext == ".jpg":
                 _, offset, size, _, _ = parts[-1]
                 stream.seek(offset)
                 with stage.open("xb") as out:
                     out.write(stream.read(size))
             else:
-                if not any(p[-1] for p in parts) or self.page in source.get("review", []):
+                if not (own or any(p[-1] for p in parts)) or self.page in source.get("review", []):
                     raise ValueError(EXPORT)
                 with tempfile.TemporaryDirectory(dir=stage.parent) as work:
                     steps = []
                     for index, offset, size, thumb, mov in parts:
-                        stream.seek(offset + (size + thumb if mov else 0))
-                        target = Path(work) / (str(index) + (".mov" if mov else ".jpg"))
-                        with target.open("xb") as out:
-                            left = mov or size
-                            while left:
-                                chunk = stream.read(min(left, MIB))
-                                if not chunk:
-                                    raise ValueError(INVALID)
-                                out.write(chunk)
-                                left -= len(chunk)
-                        steps.append((target, *(probe(target) if mov else (1000, False))))
-                    encode(steps, stage)
+                        target = unpack(stream, offset + (size + thumb if mov else 0), mov or size,
+                                        Path(work) / (str(index) + (".mov" if mov else ".jpg")))
+                        steps.append(Step(target, *(probe(target) if mov else (1000, False))))
+                    layers = [layer(unpack(stream, m.offset, m.bytes, Path(work) / m.file), m, parts) for m in own]
+                    encode(steps, stage, layers, frame_rate(source))
         size = stage.stat().st_size
         if size > maximum:
-            raise web.HTTPUnprocessableEntity(text="The Canva file is too large. Export a smaller copy.")
+            raise web.HTTPUnprocessableEntity(text="This page is too large for a card. Use a shorter video.")
         with stage.open("rb") as out:
             if not matches_file(out.read(16), self.ext):
                 raise ValueError(INVALID)
@@ -181,5 +309,5 @@ def select(packages, booth, body):
     if not row:
         raise web.HTTPNotFound(text=INVALID)
     title = re.sub(r'[/\\:*?<>|"\x00-\x1f]', "-", row["name"]).strip().encode()[:150].decode(errors="ignore")
-    name, ext = checked_name(f"{title or 'Canva'} · {page}" + (".mp4" if video else ".jpg"))
+    name, ext = checked_name(f"{title or 'Slides'} · {page}" + (".mp4" if video else ".jpg"))
     return Selection(packages.root / ident, page, name, ext, row["digest"])

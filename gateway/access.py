@@ -612,7 +612,7 @@ class Gateway:
             self.plan_file_booths.discard(access_id)
         features = data.get("planFeatures")
         self.plan_features[access_id] = frozenset(
-            name for name in ("scripture", "librarySearch", "rundownFiles", "fileRemoval", "pptx", "slidePreview", "cardPreview", "canva", "canvaPackages", "planMaterials", "planSync", "lyricEdits", "lyricPreview", "lyricStructure", "lyricMerge", "lyricDelete", "laptop")
+            name for name in ("scripture", "librarySearch", "rundownFiles", "fileRemoval", "pptx", "slidePreview", "cardPreview", "canva", "canvaPackages", "googleSlides", "planMaterials", "planSync", "lyricEdits", "lyricPreview", "lyricStructure", "lyricMerge", "lyricDelete", "laptop")
             if isinstance(features, list) and name in features
         )
 

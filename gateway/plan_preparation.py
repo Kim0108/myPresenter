@@ -10,6 +10,7 @@ import time
 from aiohttp import web
 
 from access import object_body
+from plan_canva import GOOGLE_FAILED, GOOGLE_LINK, google_slides
 from plan_languages import song_language
 from plan_materials import materials, page_number
 
@@ -111,7 +112,12 @@ def passage_args(data):
             "fitOutputs": True, "translationInReference": True, "verseNumbers": numbers, "slideParts": parts}
 
 
-def public_canva_link(link):
+def public_link(link):
+    """A link to a whole presentation of Canva or Google Slides that opens without signing in."""
+    if google_slides(link):
+        return
+    if isinstance(link, str) and link.startswith("https://docs.google.com/"):
+        raise web.HTTPBadRequest(text=GOOGLE_LINK)
     if not isinstance(link, str) or len(link) > 2048 or not re.fullmatch(r"https://(?:canva\.link/[A-Za-z0-9_-]{1,128}|www\.canva\.com/design/"
                         r"[A-Za-z0-9_-]{1,128}/[A-Za-z0-9_-]{1,128}/view)/?(?:[?#][^\\\s]*)?", link):
         raise web.HTTPBadRequest(text="In Canva, select Share → Public view link → Copy link. "
@@ -168,16 +174,19 @@ class Preparation:
         media = agent or payload.get("media") is True
         if media:
             if not self.plan.canva or not self.plan.canva.media_enabled:
-                raise web.HTTPServiceUnavailable(text="Canva media preparation is unavailable.")
+                raise web.HTTPServiceUnavailable(text="This server cannot prepare slides from a link.")
             server = True
         if not server:
             self.context(request, "canva")
         link = field(payload, "url", 2048)
         # The same Rust worker validates the redirect and every public slide
         # whether it runs on the server or the paired booth.
-        public_canva_link(link)
+        public_link(link)
+        google = google_slides(link)
+        if google and not self.plan.canva.google(booth, online):
+            raise web.HTTPConflict(text="Update myPresenter at the booth to use this option.")
         if any(b == booth and not t.done() for (b, _), (_, t) in self.canva_jobs.items()):
-            raise web.HTTPConflict(text="Another Canva presentation is being prepared. Try again shortly.")
+            raise web.HTTPConflict(text="Another presentation is being prepared. Try again shortly.")
         self.gateway.spend(f"canva-import:{account}", 12, 600)
         ticket = secrets.token_urlsafe(24)
         if server:
@@ -192,24 +201,29 @@ class Preparation:
             if self.canva_jobs.get(key) == (ticket, task):
                 self.canva_jobs.pop(key)
 
-        asyncio.get_running_loop().call_later(900, forget)
+        asyncio.get_running_loop().call_later(1200, forget)
         return reply({"pending": ticket})
 
     async def prepare_canva(self, booth, client, link):
         try:
             response, _ = await self.gateway.plan_call(
-                booth, client, {"importDeck": {"library": "PPT", "canvaUrl": link}}, expected_epoch=None, limit=310)
+                booth, client, {"importDeck": {"library": "PPT", "canvaUrl": link}}, expected_epoch=None,
+                limit=960 if google_slides(link) else 310)
         except (web.HTTPException, ConnectionError, TimeoutError):
             return {"error": "The booth did not confirm the import. Check the library before trying again."}
         result = response.get("deckImported", {})
         pages, ident = result.get("canvaPages", 0), result.get("presentationId", "")
         if not pages or not ident.startswith("canva-"):
-            if response.get("error", {}).get("message") == "Canva: link":
+            reason = response.get("error", {}).get("message")
+            if google_slides(link):
+                return {"error": GOOGLE_LINK if reason in ("Canva: link", "Canva: private") else GOOGLE_FAILED}
+            if reason == "Canva: link":
                 return {"error": "This link is not a public view link. In Canva, select Share → Public view link → Copy link."}
             return {"error": "The booth could not verify every slide. Check the public view link and media in Canva."}
         deck = result.get("deck", {})
         return {"presentation": {"id": ident, "library": "PPT", "name": deck.get("file", "Canva")[:160],
-                                 "revision": str(result.get("revision", 0))},
+                                 "revision": str(result.get("revision", 0))}
+                                | ({"googleSlides": True} if deck.get("googleSlides") else {}),
                 "pages": pages, "clips": result.get("canvaClips", 0), "review": deck.get("reviewPages", [])}
 
     async def close(self, _):

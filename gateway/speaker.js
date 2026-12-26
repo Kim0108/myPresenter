@@ -601,6 +601,7 @@ function speakerPortal(code, english) {
     if (status===404 || status===401 || status===403) return label.unavailable;
     if (status===413) return t('File terlalu besar. Maksimum 64 MB untuk slide, 24 MB untuk gambar dan 512 MB untuk video.','File too large. Slides up to 64 MB, images 24 MB, video 512 MB.');
     if (status===429) return t('Tunggu sebentar, lalu coba lagi.','Please wait a moment and retry.');
+    if (/Google Slides/i.test(reason)) return t('Di Google Slides, pilih Bagikan, lalu Siapa saja yang memiliki link. Salin tautan itu atau kirim PDF.','In Google Slides, select Share, then Anyone with the link. Copy that link or send a PDF.');
     if (/Canva/i.test(reason)) return t('Di Canva, pilih Bagikan lalu Tautan tampilan publik. Salin tautan itu atau kirim PDF.','In Canva, select Share, then Public view link. Copy that link or send a PDF.');
     if (/drive|anyone/i.test(reason)) return t('Di Drive, pilih Siapa saja yang memiliki link dan Pelihat. Izinkan download.','In Drive, share with anyone with the link as a viewer. Allow downloads.');
     if (status===415) return t('Gunakan PDF, PPTX, JPG, PNG atau MP4.','Use PDF, PPTX, JPG, PNG or MP4.');
@@ -649,7 +650,7 @@ function speakerPortal(code, english) {
       info.driveAvailable ? 'Google Drive' : 'Canva');
     el('link').insertAdjacentHTML('afterbegin',svg('link'));
     text('public',[info.canvaAvailable?t('Canva · Bagikan → Tautan tampilan publik.','Canva · Share → Public view link.'):null,
-      info.driveAvailable?t('Drive · Siapa saja yang memiliki link → Pelihat.','Drive · Anyone with the link → Viewer.'):null].filter(Boolean).join(' '));
+      info.driveAvailable?t('Google Drive dan Google Slides · Siapa saja yang memiliki link → Pelihat.','Google Drive and Google Slides · Anyone with the link → Viewer.'):null].filter(Boolean).join(' '));
     if (info.preparing) {
       progress(label.prepare,info.preparing.completed||0,info.preparing.total,t('Anda boleh menutup halaman ini.','You can close this page.'));
       return;
@@ -741,7 +742,7 @@ function speakerPortal(code, english) {
         }catch{await cache.clear(code)}
         if(point!==epoch || root.hidden)return;
       }
-      if(info.problem) { fail(fault(400,'Canva'));return; }
+      if(info.problem) { fail(fault(400,/Google Slides/.test(info.problem)?info.problem:'Canva'));return; }
       if (!view || ['work','done'].includes(view) || view==='start'&&!replacing) render();
     } catch (e) {
       if(point!==epoch || root.hidden)return;
