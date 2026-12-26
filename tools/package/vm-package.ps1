@@ -1,7 +1,8 @@
 # Builds, packs and tests the Windows installer on the Windows VM on the Proxmox host, without GitHub.
 # tools/package/vm-build.sh on the production server copies one commit here and runs this script:
 #   -Mode test     a test build with a throwaway key; nothing is released
-#   -Mode stage    a stable release for the signing host (staged.py): Web beside Rust, the lower-version
+#   -Mode stage    a stable release for the signing host (staged.py): the operator app beside Rust, the Web app
+#                  from the server (web.sh), the lower-version
 #                  bootstrap and windows.tar, as package.yml with stage_only did on the booth PC
 #   -Mode install  the installer test of a sealed stable release (install-stable.ps1): the public version
 #                  -InstallOver is installed first, updated with the signed package and removed at the end
@@ -47,6 +48,7 @@ if ($Mode -eq 'stage') {
   $env:MYPRESENTER_UPDATE_FEED = 'https://mypresenter.gkbj.org/download/'
 }
 "version $Version, mode $Mode, channel $Channel, run $RunNumber, commit $commit"
+function Step([string]$Name) { Write-Host "step $(Get-Date -Format HH:mm:ss) $Name" }
 
 if ($Mode -eq 'install') {
   . .\tools\package\pc-test.ps1
@@ -84,16 +86,14 @@ cargo test --locked --release --manifest-path audio/Cargo.toml --lib
 if ($LASTEXITCODE) { throw 'Windows audio tests failed' }
 $env:Path = $path
 
-if ($env:WEB_HERE -eq 'true') { $web = Start-PresenterWeb }
+Step 'Rust and the operator app start'
+$ui = Start-PresenterApp
 Initialize-PresenterSigning
 Build-PresenterExecutables
-if ($web) { Complete-PresenterWeb $web }
-Push-Location ui
-flutter pub get --enforce-lockfile
-if ($LASTEXITCODE) { throw "pub get exited with $LASTEXITCODE" }
-flutter build windows --release --no-pub --build-name ($Version -replace '-.*$', '') --build-number $RunNumber
-if ($LASTEXITCODE) { throw "flutter build exited with $LASTEXITCODE" }
-Pop-Location
+Step 'Rust is ready'
+Complete-PresenterApp $ui
+Step 'the operator app is ready'
+if ($env:WEB_HERE -eq 'true') { Receive-PresenterWeb $Work; Step 'the Web app is here' }
 
 if ($env:RELEASE -eq 'true') {
   # Check the version, source and API of the paired Web build
@@ -107,6 +107,7 @@ if ($env:RELEASE -eq 'true') {
 New-PresenterAppFolder
 Assert-PresenterAppImports
 Save-PresenterPackage
+Step 'the packages are ready'
 
 if ($Mode -eq 'stage') {
   Complete-PresenterRelease

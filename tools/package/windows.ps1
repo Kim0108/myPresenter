@@ -206,27 +206,38 @@ function Assert-OperatorAway {
   }
 }
 
-# Web and Rust share no files, so they compile side by side in one job.
-function Start-PresenterWeb {
+# The operator app and Rust share no files, so they compile side by side in one job.
+function Start-PresenterApp {
   $ErrorActionPreference = 'Stop'
   Assert-OperatorAway # at once, not after minutes of compiling Rust
-  $env:MP_PRODUCT_VERSION = $env:VERSION
-  $log = "$env:RUNNER_TEMP\web-build.log"
+  $log = "$env:RUNNER_TEMP\app-build.log"
   $process = Start-Process powershell.exe -NoNewWindow -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err" `
-    -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tools\package\web-windows.ps1'
+    -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tools\package\app-windows.ps1'
   $null = $process.Handle # without it Windows PowerShell loses the exit code
   return $process
 }
 
-function Complete-PresenterWeb($Process) {
+function Complete-PresenterApp($Process) {
   $ErrorActionPreference = 'Stop'
   $Process.WaitForExit()
-  Get-Content "$env:RUNNER_TEMP\web-build.log", "$env:RUNNER_TEMP\web-build.log.err" | Out-Host
-  if ($Process.ExitCode -ne 0) { throw "The Web build exited with $($Process.ExitCode)" }
+  Get-Content "$env:RUNNER_TEMP\app-build.log", "$env:RUNNER_TEMP\app-build.log.err" | Out-Host
+  if ($Process.ExitCode -ne 0) { throw "The operator app build exited with $($Process.ExitCode)" }
+}
+
+# The production server builds the Web app (web.sh) and sends web.zip. web.sha256 comes last: the sum, or 'failed'.
+function Receive-PresenterWeb([string]$Folder) {
+  $ErrorActionPreference = 'Stop'
+  $until = (Get-Date).AddMinutes(20)
+  while (!(Test-Path -LiteralPath "$Folder\web.sha256")) {
+    if ((Get-Date) -gt $until) { throw 'The server did not send the Web app' }
+    Start-Sleep -Seconds 2
+  }
+  $sum = (Get-Content -LiteralPath "$Folder\web.sha256" -Raw).Trim()
+  if ($sum -notmatch '^[0-9a-f]{64}$') { throw 'The Web build on the server failed' }
+  if ((Get-FileHash -LiteralPath "$Folder\web.zip" -Algorithm SHA256).Hash -ne $sum) { throw 'web.zip changed on the way here' }
   New-Item -ItemType Directory -Path $env:BOOTH_PAIR | Out-Null
-  tar.exe -a -cf "$env:BOOTH_PAIR\web.zip" -C ui\build\web .
-  if ($LASTEXITCODE) { throw 'Could not stage the Web app' }
-  Set-PresenterEnv BOOTH_WEB_SHA256 (Get-FileHash "$env:BOOTH_PAIR\web.zip" -Algorithm SHA256).Hash
+  Copy-Item -LiteralPath "$Folder\web.zip" -Destination $env:BOOTH_PAIR
+  Set-PresenterEnv BOOTH_WEB_SHA256 $sum
 }
 
 function Get-PresenterWebBuild {

@@ -66,7 +66,7 @@ ui() {
   cd ui || return 1
   flutter pub get --enforce-lockfile || return 1
   flutter analyze --no-pub || return 1
-  # The test the Windows release runs in Chrome (tools/package/test-web-windows.ps1), so it cannot fail there first.
+  # The one test in a real browser. A release needs this part for its commit: web.sh only builds.
   local chrome web; chrome=$(command -v google-chrome || command -v chromium) || { echo 'Chrome is missing'; return 1; }
   printf '#!/bin/sh\nexec %s --no-sandbox "$@"\n' "$chrome" >"$logs/chrome" && chmod +x "$logs/chrome"
   CHROME_EXECUTABLE=$logs/chrome ../tools/own-network.sh flutter test --no-pub --platform chrome --reporter expanded \

@@ -5,7 +5,8 @@
 #   vm-build.sh --install <stage> <public version>  staged.py install: the sealed stable's installer test, updating
 #                                                   from the public version; the ticket arrives on standard input
 # myPresenter has stable releases only (owner, 18 Dec 2026). The commit defaults to HEAD of this checkout;
-# releases must be on origin/main. Needs the ssh host "winvm" (user
+# a stage may run beside the checks of a commit that is not on main yet; staged.py seals only what is on main.
+# A stage builds the Web app here (web.sh) with the pinned Flutter on the PATH. Needs the ssh host "winvm" (user
 # mpbuild, key only; the VM's firewall lets only this server in). The VM runs tools/package/vm-package.ps1.
 # Each run has a number from 1000 up, apart from the GitHub run numbers of the PC builds. Its log and result.json
 # stay in /var/lib/mypresenter-build/runs/<n>/ (root only): the evidence staged.py and publish.sh check.
@@ -31,7 +32,11 @@ fi
 channel=stable
 if [ "$mode" != test ]; then
   git -C "$repo" fetch -q origin main
-  git -C "$repo" merge-base --is-ancestor "$commit" origin/main || { echo "$commit is not on origin/main" >&2; exit 1; }
+  if [ "$mode" = install ]; then
+    git -C "$repo" merge-base --is-ancestor "$commit" origin/main || { echo "$commit is not on origin/main" >&2; exit 1; }
+  else
+    git -C "$repo" merge-base --is-ancestor origin/main "$commit" || { echo "$commit does not follow origin/main: merge main first" >&2; exit 1; }
+  fi
 fi
 if [ "$mode" = stage ]; then
   # every release carries yt-dlp's newest release (owner, 18 Dec 2026)
@@ -63,7 +68,8 @@ result() { # status and the facts the release steps check, in one file written l
     > "$record/result.json.tmp"
   mv "$record/result.json.tmp" "$record/result.json"
 }
-trap 'status=$?; [ -e "$record/result.json" ] || result failure; exit $status' EXIT
+web=
+trap 'status=$?; [ -z "$web" ] || kill "$web" 2>/dev/null || :; [ -e "$record/result.json" ] || result failure; exit $status' EXIT
 exec > >(tee -a "$record/log" "$out/build.log") 2>&1
 echo "run $build: $mode $version ($channel) from $commit"
 package() { # vm-package.ps1 with these arguments; standard input goes along
@@ -79,6 +85,17 @@ local_files=${MYPRESENTER_LOCAL:-$(. "$repo/tools/own-server.sh" && echo "$MYPRE
 tar -C "$local_files" -cf - data/bibles | "${ssh[@]}" "tar -xf - -C $vm/src"
 printf '%s\n' "$commit" | "${ssh[@]}" "powershell -NoProfile -Command \"[IO.File]::WriteAllText('$work\\src\\COMMIT', [Console]::In.ReadLine())\""
 
+if [ "$mode" = stage ]; then
+  # The VM waits for web.sha256 when Rust is ready
+  (
+    sum=failed
+    TMPDIR=$out "$here/web.sh" "$commit" "$version" "$build" "$record/web.zip" > "$record/web.log" 2>&1 < /dev/null &&
+      tar -cf - -C "$record" web.zip | "${ssh[@]}" "tar -xf - -C $vm" && sum=$(sha256sum "$record/web.zip" | cut -d' ' -f1)
+    tail -n 3 "$record/web.log"
+    "${ssh[@]}" "(echo $sum)>$work\\web.tmp&& move $work\\web.tmp $work\\web.sha256" < /dev/null > /dev/null
+    [ "$sum" != failed ]
+  ) & web=$!
+fi
 if [ "$mode" != install ]; then
   # The installer's FFmpeg is built on this server once (ffmpeg-windows.sh); windows.ps1 checks its pinned SHA-256.
   ffmpeg=$("$here/ffmpeg-windows.sh")
@@ -93,6 +110,7 @@ test)
   ;;
 stage)
   package -Mode stage < /dev/null
+  wait "$web"; web=
   "${ssh[@]}" "tar -cf - -C $vm windows.tar" | tar -xf - -C "$record" --no-same-permissions
   digest=$(sha256sum "$record/windows.tar" | cut -d' ' -f1)
   tr -d '\r' < "$record/log" | grep -qix "Windows archive SHA256 $digest" || { echo 'windows.tar changed on the way here' >&2; exit 1; }

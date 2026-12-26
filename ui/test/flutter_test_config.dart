@@ -9,7 +9,7 @@ import 'package:mypresenter_ui/editors/draw.dart' show drawFamily;
 // a test leaves a frame behind, so the tests draw every family by name, as on a computer without them.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   drawFamily = (f) => f;
-  // A browser has no files. The Windows release runs one test there (tools/package/test-web-windows.ps1).
+  // A browser has no files. tools/check.sh runs one test there.
   if (!kIsWeb) BackgroundCatalog.read(File('assets/backgrounds/catalog.json').readAsStringSync());
   await testMain();
 }
