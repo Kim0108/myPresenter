@@ -475,7 +475,9 @@ class SEn extends S {
   String get deckStepName => 'Step';
 
   @override
-  String get canvaImport => 'Import from Canva';
+  String importFrom(String source) {
+    return 'Import from $source';
+  }
 
   @override
   String get canvaSyncing => 'Syncing';
@@ -484,13 +486,17 @@ class SEn extends S {
   String get canvaWaiting => 'Waiting for the connection. myPresenter will retry automatically.';
 
   @override
-  String get canvaSyncNow => 'Update from Canva';
+  String canvaSyncNow(String source) {
+    return 'Update from $source';
+  }
 
   @override
   String get canvaAuto => 'Auto-update is on, including during Live.';
 
   @override
-  String get canvaChecking => 'Checking Canva for changes…';
+  String canvaChecking(String source) {
+    return 'Checking $source for changes…';
+  }
 
   @override
   String canvaChecked(String time) {
@@ -503,10 +509,14 @@ class SEn extends S {
   }
 
   @override
-  String get canvaRetry => 'Could not check Canva. The last copy is still available.';
+  String canvaRetry(String source) {
+    return 'Could not check $source. The last copy is still available.';
+  }
 
   @override
-  String get canvaNoLink => 'This copy has no saved link. Import it from Canva again.';
+  String canvaNoLink(String source) {
+    return 'This copy has no saved link. Import it from $source again.';
+  }
 
   @override
   String get presentationActions => 'Presentation actions';
@@ -555,8 +565,18 @@ class SEn extends S {
   String get canvaLink => 'Public view link';
 
   @override
-  String get canvaHint =>
-      'In Canva, select Share → Public view link → Copy link. You cannot use an “Anyone with the link” collaboration link.';
+  String get slidesLink => 'Google Slides link';
+
+  @override
+  String get slidesHelp =>
+      'In Google Slides, open Share. Set General access to “Anyone with the link”. Then copy the link.';
+
+  @override
+  String get slidesLinkError => 'Use the link of a Google Slides presentation. Select Share → Copy link.';
+
+  @override
+  String get slidesPrivate =>
+      'Google asks for a sign-in to open this presentation. Select Share, and set General access to “Anyone with the link”. Then try again.';
 
   @override
   String get canvaPrepare => 'Prepare slides';
@@ -601,13 +621,19 @@ class SEn extends S {
   String get canvaBackground => 'Continue in background';
 
   @override
-  String get canvaReopen => 'Select Canva again to see progress or the result.';
+  String canvaReopen(String source) {
+    return 'Select $source again to see progress or the result.';
+  }
 
   @override
-  String get canvaComplete => 'Canva ready';
+  String canvaComplete(String source) {
+    return '$source ready';
+  }
 
   @override
-  String get canvaFailed => 'Check Canva';
+  String canvaFailed(String source) {
+    return 'Check $source';
+  }
 
   @override
   String get canvaUnavailable =>
@@ -3808,9 +3834,6 @@ class SEn extends S {
   String get posterFade => 'Dissolve · 0.3 s';
 
   @override
-  String get driveImport => 'Import from Google Drive';
-
-  @override
   String get driveMedia => 'Use a public link to a PNG, JPG, WebP or MP4 file. Allow downloads.';
 
   @override
@@ -3860,13 +3883,17 @@ class SEn extends S {
   String get mediaShelfEmpty => 'No posters or videos yet';
 
   @override
-  String get canvaMedia => 'Media from Canva';
+  String canvaMedia(String source) {
+    return 'Media from $source';
+  }
 
   @override
   String get canvaPagesCheck => 'Check pages';
 
   @override
-  String get canvaMediaSetup => 'Ask your administrator to enable Canva media on the myPlan server.';
+  String canvaMediaSetup(String source) {
+    return 'Ask your administrator to enable $source media on the myPlan server.';
+  }
 
   @override
   String get canvaPoster => 'Poster';
@@ -3899,7 +3926,7 @@ class SEn extends S {
   String get driveLink => 'Google Drive file link';
 
   @override
-  String get driveHint => 'Use a publicly downloadable PDF or PPTX. Google Slides imports as a PDF.';
+  String get driveHint => 'Use a PDF or PPTX file that anyone with the link can download.';
 
   @override
   String get driveCheck => 'Checking access and preparing the file…';
@@ -12956,11 +12983,14 @@ class SEn extends S {
       'Slides from images. Opens a panel to pick pictures and make a new presentation. Nothing is created until you confirm.';
 
   @override
-  String get canvaImportTip =>
-      'Import from Canva. Opens Canva to pick a design to import as a presentation. Your Canva design does not change.';
+  String canvaImportTip(String source) {
+    return 'Import from $source. Opens a box for the link of a presentation. The original does not change.';
+  }
 
   @override
-  String get canvaRunTip => 'Canva. Opens the Canva import to show its progress or result. Nothing changes.';
+  String canvaRunTip(String source) {
+    return '$source. Opens the import to show its progress or result. Nothing changes.';
+  }
 
   @override
   String get laptopCardTip =>
@@ -12983,8 +13013,9 @@ class SEn extends S {
       'Import background. Opens a file picker and copies the files into the media library. The originals stay where they are.';
 
   @override
-  String get canvaMediaTip =>
-      'Media from Canva. Opens Canva to pick pictures or videos. They are copied into the media library.';
+  String canvaMediaTip(String source) {
+    return 'Media from $source. Opens a box for a link and shows its pages. The page that you choose is copied into the media library.';
+  }
 
   @override
   String get driveMediaTip =>
@@ -13188,12 +13219,14 @@ class SEn extends S {
       'Import video… Copies a video from this computer into the media library. The card does not change until you place the video.';
 
   @override
-  String get deckVideoCanvaTip =>
-      'Import from Canva. Copies a video from Canva into the media library. The card does not change until you place the video.';
+  String deckVideoCanvaTip(String source) {
+    return 'Import from $source. Copies a video from $source into the media library. The card does not change until you place the video.';
+  }
 
   @override
-  String get deckVideoCanvaMediaTip =>
-      'Media from Canva. Copies a video from Canva into the media library. The card does not change until you place the video.';
+  String deckVideoCanvaMediaTip(String source) {
+    return 'Media from $source. Copies a video from $source into the media library. The card does not change until you place the video.';
+  }
 
   @override
   String get deckVideoDriveTip =>
@@ -14249,10 +14282,10 @@ class SEn extends S {
       'Ask the assistant. Sends this problem to the assistant. The assistant only proposes a fix. You decide whether to run it.';
 
   @override
-  String get canvaEarlierTip => 'Previous page. Shows the previous page of this Canva design. Nothing is imported yet.';
+  String get canvaEarlierTip => 'Previous page. Shows the previous page of this presentation. Nothing is imported yet.';
 
   @override
-  String get canvaLaterTip => 'Next page. Shows the next page of this Canva design. Nothing is imported yet.';
+  String get canvaLaterTip => 'Next page. Shows the next page of this presentation. Nothing is imported yet.';
 
   @override
   String get checkReplaceBackgroundTip =>
@@ -14277,7 +14310,7 @@ class SEn extends S {
       'Continue in background. Closes this window while the import goes on. Find the file in the library when it finishes.';
 
   @override
-  String get canvaPagesCheckTip => 'Check pages. Reads the Canva link and shows its pages. Nothing is imported yet.';
+  String get canvaPagesCheckTip => 'Check pages. Reads the link and shows its pages. Nothing is imported yet.';
 
   @override
   String get driveImportGoTip =>
@@ -14285,15 +14318,16 @@ class SEn extends S {
 
   @override
   String get canvaImportVideoTip =>
-      'Import video. Gets this page as a video and puts it in the library. Your Canva design does not change.';
+      'Import video. Gets this page as a video and puts it in the library. The original does not change.';
 
   @override
   String get canvaImportPosterTip =>
-      'Import poster. Gets this page as a picture and puts it in the library. Your Canva design does not change.';
+      'Import poster. Gets this page as a picture and puts it in the library. The original does not change.';
 
   @override
-  String get canvaBackgroundTip =>
-      'Continue in background. Closes this panel while Canva keeps preparing the slides. Select Canva again to see the progress.';
+  String canvaBackgroundTip(String source) {
+    return 'Continue in background. Closes this panel while the booth prepares the slides. Select $source again to see the progress.';
+  }
 
   @override
   String get importDoneTip => 'Done. Closes this panel. The imported slides stay in the library.';
@@ -14303,11 +14337,9 @@ class SEn extends S {
       'Choose… Opens a file chooser for a PDF or PowerPoint file. Nothing is imported until you select Import.';
 
   @override
-  String get importDriveTip =>
-      'Google Drive. Switches to a link box for a file on Google Drive. Nothing is imported yet.';
-
-  @override
-  String get importCanvaTip => 'Canva. Switches to a link box for a Canva design. Nothing is imported yet.';
+  String importLinkTip(String source) {
+    return '$source. Switches to a box for a link from $source. Nothing is imported yet.';
+  }
 
   @override
   String importLibraryTip(String name) {
@@ -14316,7 +14348,7 @@ class SEn extends S {
 
   @override
   String get importPrepareTip =>
-      'Prepare slides. Reads the Canva link and builds slides in the library. Your Canva design does not change.';
+      'Prepare slides. Reads the link and builds slides in the library. The original does not change.';
 
   @override
   String get importGoTip =>

@@ -39,6 +39,7 @@ import {
   details,
   duration,
   itemLabels,
+  linkedSource,
   locked,
   titleOf,
 } from "./model";
@@ -256,7 +257,7 @@ export function Timeline({ recovery, readiness }: { recovery: ReactNode; readine
     const info = queued
       ? transferName(queued.name, compact ? 22 : 46)
       : sync && !issue
-        ? `Canva · ${sync}`
+        ? `${linkedSource(data, card.presentation?.presentationId).name} · ${sync}`
         : cue || talk || fileName || t(group?.label ?? itemLabels[type]);
     const tone = cue && cue === info ? color.danger : color.muted;
     const when = cardTime(slot);

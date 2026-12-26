@@ -184,14 +184,14 @@ export function SpeakerLink() {
       {canva && active.presentation?.presentationId !== canva.id && (
         <View style={styles.tight}>
           <View style={styles.row}>
-            <FormatMark kind="canva" />
+            <FormatMark kind={canva.googleSlides ? "slides" : "canva"} />
             <Text variant="label" style={styles.fill}>
               {canva.name}
             </Text>
           </View>
           {active.placeholder !== undefined && canChangeLink(active) ? (
             <Button
-              label={t("Use Canva on this card")}
+              label={t(canva.googleSlides ? "Use Google Slides on this card" : "Use Canva on this card")}
               disabled={disabled || canva.check.state === "error"}
               onPress={() => {
                 edit(
@@ -201,6 +201,7 @@ export function SpeakerLink() {
                       name: canva.name,
                       library: "PPT",
                       syncing: true,
+                      ...(canva.googleSlides && { googleSlides: true }),
                     }),
                   ),
                 );

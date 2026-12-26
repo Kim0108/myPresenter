@@ -50,6 +50,7 @@ import {
   insertionLabel,
   itemLabels,
   itemType,
+  linkedSource,
   locked,
   speakerFields,
 } from "./model";
@@ -181,6 +182,7 @@ function InspectorFields({ item }: { item: Item }) {
   const entry = linked ? data.presentations.find((p) => p.id === linked) : undefined;
   const songId = type === "song" ? linked : undefined;
   const sync = canvaStatus(data, linked);
+  const program = linkedSource(data, linked);
   const preview = reachable && canReadSlides(data, linked);
   const supportsText = (data.planProtocol ?? 0) >= 42;
   const titleHint = item.placeholder == null ? item.presentation?.name : undefined;
@@ -281,9 +283,9 @@ function InspectorFields({ item }: { item: Item }) {
       <OptionalRows>
         {sync && (
           <View style={styles.row}>
-            <FormatMark kind="canva" />
+            <FormatMark kind={program.mark} />
             <Text variant="small" muted style={styles.fill}>
-              Canva · {sync}
+              {program.name} · {sync}
             </Text>
           </View>
         )}

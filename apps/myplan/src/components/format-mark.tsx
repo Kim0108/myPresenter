@@ -5,6 +5,7 @@ const marks = {
   drive: require("../../assets/formats/drive.png"),
   pdf: require("../../assets/formats/pdf.png"),
   pptx: require("../../assets/formats/pptx.png"),
+  slides: require("../../assets/formats/slides.png"),
 };
 
 // Decorative only. The neighbouring label always names the source or file.
@@ -20,11 +21,20 @@ export function FormatMark({ kind, size = 22 }: { kind: keyof typeof marks; size
     />
   );
 }
-export function SourceMarks({ drive, canva }: { drive: boolean; canva: boolean }) {
+export function SourceMarks({
+  drive,
+  canva,
+  slides = false,
+}: {
+  drive: boolean;
+  canva: boolean;
+  slides?: boolean;
+}) {
   return (
     <View aria-hidden style={{ flexDirection: "row", gap: 6, alignItems: "center", flexShrink: 0 }}>
       {drive && <FormatMark kind="drive" />}
       {canva && <FormatMark kind="canva" />}
+      {slides && <FormatMark kind="slides" />}
     </View>
   );
 }

@@ -1541,52 +1541,63 @@ void main() {
     });
   }
 
-  testWidgets('Canva prepares the public view, with no file path and no change to Live', (tester) async {
-    window(tester, const Size(1366, 768));
-    final (show, core) = await loadedRundown(tester, fake: FakeCore()..protocolMinor = 52);
-    final requests = <ImportDeck>[];
-    core.answer = (r) {
-      if (r.hasSearchLibrary()) return Response(libraryHits: LibraryHits());
-      if (!r.hasImportDeck()) return null;
-      requests.add(r.importDeck);
-      if (requests.length == 1) throw CoreError(ErrorCode.ERROR_CODE_REJECTED, 'Canva: link');
-      return Response(deckImported: DeckImported(presentationId: 'canva-x', slides: 4, canvaPages: 3, canvaClips: 2,
-        deck: DeckImport(file: 'Message', pictures: DeckPictures.DECK_PICTURES_CANVA)));
-    };
-    show.onTelemetry(rundownTelemetry(slide: 0));
-    await tester.pumpWidget(app(show));
-    await tester.pumpAndSettle();
-    await key(tester, LogicalKeyboardKey.f12);
-    await tester.pumpAndSettle();
-    await editBoard(tester, pictures: false);
-    final deck = plan(find.text('Add presentation'));
-    await tester.ensureVisible(deck);
-    final menu = plan(find.byWidgetPredicate((w) => w is MpButton && w.semanticLabel == 'Actions for Firman'));
-    expect(tester.getCenter(deck).dy, closeTo(tester.getCenter(menu).dy, 2),
-      reason: 'Add presentation stays on the Firman heading.');
-    await tester.tap(deck);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Canva'));
-    await tester.pumpAndSettle();
-    final url = field('Public view link');
-    expect(tester.widget<EditableText>(url).focusNode.hasFocus, isTrue);
-    await tester.enterText(url, 'https://www.canva.com/design/x/y/edit');
-    await tester.pump();
-    await tester.tap(find.text('Prepare slides'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Use a Canva public view link'), findsOneWidget);
-    await tester.enterText(url, ' https://canva.link/example ');
-    await tester.pump();
-    await tester.tap(find.text('Prepare slides'));
-    await tester.pumpAndSettle();
-    expect(requests.last, ImportDeck(canvaUrl: 'https://canva.link/example', library: 'PPT'));
-    expect(find.text('3 pages · 4 steps · 2 motion clips'), findsOneWidget);
-    await tester.tap(find.text('Done'));
-    await tester.pumpAndSettle();
-    expect(url, findsNothing);
-    expect(core.sent, isEmpty);
-    await done(tester);
-  });
+  for (final slides in [false, true]) {
+    testWidgets('${slides ? 'Google Slides' : 'Canva'} prepares the public view, with no file path and no change to Live', (tester) async {
+      window(tester, const Size(1366, 768));
+      final (show, core) = await loadedRundown(tester, fake: FakeCore()..protocolMinor = slides ? 92 : 52);
+      final requests = <ImportDeck>[];
+      core.answer = (r) {
+        if (r.hasSearchLibrary()) return Response(libraryHits: LibraryHits());
+        if (!r.hasImportDeck()) return null;
+        requests.add(r.importDeck);
+        if (requests.length == 1) throw CoreError(ErrorCode.ERROR_CODE_REJECTED, slides ? 'Canva: private' : 'Canva: link');
+        return Response(deckImported: DeckImported(presentationId: 'canva-x', slides: 4, canvaPages: 3, canvaClips: 2,
+          deck: DeckImport(file: 'Message', pictures: DeckPictures.DECK_PICTURES_CANVA, googleSlides: slides)));
+      };
+      show.onTelemetry(rundownTelemetry(slide: 0));
+      await tester.pumpWidget(app(show));
+      await tester.pumpAndSettle();
+      await key(tester, LogicalKeyboardKey.f12);
+      await tester.pumpAndSettle();
+      await editBoard(tester, pictures: false);
+      final deck = plan(find.text('Add presentation'));
+      await tester.ensureVisible(deck);
+      final menu = plan(find.byWidgetPredicate((w) => w is MpButton && w.semanticLabel == 'Actions for Firman'));
+      expect(tester.getCenter(deck).dy, closeTo(tester.getCenter(menu).dy, 2),
+        reason: 'Add presentation stays on the Firman heading.');
+      await tester.tap(deck);
+      await tester.pumpAndSettle();
+      // The box of Canva also takes a link of Google Slides. The logo, the name and the help follow the link.
+      await tester.tap(find.text('Canva'));
+      await tester.pumpAndSettle();
+      var url = field('Public view link');
+      expect(tester.widget<EditableText>(url).focusNode.hasFocus, isTrue);
+      final first = slides ? 'https://docs.google.com/presentation/d/${'x' * 44}/edit?usp=sharing' : 'https://www.canva.com/design/x/y/edit';
+      await tester.enterText(url, first);
+      await tester.pumpAndSettle();
+      if (slides) {
+        url = field('Google Slides link');
+        expect(tester.widget<EditableText>(url).focusNode.hasFocus, isTrue);
+        expect(find.text('Import from Google Slides'), findsOneWidget);
+        expect(find.textContaining('In Google Slides, open Share'), findsOneWidget);
+      }
+      await tester.tap(find.text('Prepare slides'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(slides ? 'Google asks for a sign-in' : 'Use a Canva public view link'), findsOneWidget);
+      final link = slides ? first : 'https://canva.link/example';
+      await tester.enterText(url, ' $link ');
+      await tester.pump();
+      await tester.tap(find.text('Prepare slides'));
+      await tester.pumpAndSettle();
+      expect(requests.last, ImportDeck(canvaUrl: link, library: 'PPT'));
+      expect(find.text('3 pages · 4 steps · 2 motion clips'), findsOneWidget);
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(url, findsNothing);
+      expect(core.sent, isEmpty);
+      await done(tester);
+    });
+  }
 
   testWidgets('A first deck stays in Decks and its chosen segment after a reorder', (tester) async {
     window(tester, const Size(1366, 768));

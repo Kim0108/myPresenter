@@ -983,11 +983,11 @@ abstract class S {
   /// **'Step'**
   String get deckStepName;
 
-  /// No description provided for @canvaImport.
+  /// No description provided for @importFrom.
   ///
   /// In en, this message translates to:
-  /// **'Import from Canva'**
-  String get canvaImport;
+  /// **'Import from {source}'**
+  String importFrom(String source);
 
   /// No description provided for @canvaSyncing.
   ///
@@ -1004,8 +1004,8 @@ abstract class S {
   /// No description provided for @canvaSyncNow.
   ///
   /// In en, this message translates to:
-  /// **'Update from Canva'**
-  String get canvaSyncNow;
+  /// **'Update from {source}'**
+  String canvaSyncNow(String source);
 
   /// No description provided for @canvaAuto.
   ///
@@ -1016,8 +1016,8 @@ abstract class S {
   /// No description provided for @canvaChecking.
   ///
   /// In en, this message translates to:
-  /// **'Checking Canva for changes…'**
-  String get canvaChecking;
+  /// **'Checking {source} for changes…'**
+  String canvaChecking(String source);
 
   /// No description provided for @canvaChecked.
   ///
@@ -1034,14 +1034,14 @@ abstract class S {
   /// No description provided for @canvaRetry.
   ///
   /// In en, this message translates to:
-  /// **'Could not check Canva. The last copy is still available.'**
-  String get canvaRetry;
+  /// **'Could not check {source}. The last copy is still available.'**
+  String canvaRetry(String source);
 
   /// No description provided for @canvaNoLink.
   ///
   /// In en, this message translates to:
-  /// **'This copy has no saved link. Import it from Canva again.'**
-  String get canvaNoLink;
+  /// **'This copy has no saved link. Import it from {source} again.'**
+  String canvaNoLink(String source);
 
   /// No description provided for @presentationActions.
   ///
@@ -1133,11 +1133,29 @@ abstract class S {
   /// **'Public view link'**
   String get canvaLink;
 
-  /// No description provided for @canvaHint.
+  /// No description provided for @slidesLink.
   ///
   /// In en, this message translates to:
-  /// **'In Canva, select Share → Public view link → Copy link. You cannot use an “Anyone with the link” collaboration link.'**
-  String get canvaHint;
+  /// **'Google Slides link'**
+  String get slidesLink;
+
+  /// No description provided for @slidesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'In Google Slides, open Share. Set General access to “Anyone with the link”. Then copy the link.'**
+  String get slidesHelp;
+
+  /// No description provided for @slidesLinkError.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the link of a Google Slides presentation. Select Share → Copy link.'**
+  String get slidesLinkError;
+
+  /// No description provided for @slidesPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Google asks for a sign-in to open this presentation. Select Share, and set General access to “Anyone with the link”. Then try again.'**
+  String get slidesPrivate;
 
   /// No description provided for @canvaPrepare.
   ///
@@ -1214,20 +1232,20 @@ abstract class S {
   /// No description provided for @canvaReopen.
   ///
   /// In en, this message translates to:
-  /// **'Select Canva again to see progress or the result.'**
-  String get canvaReopen;
+  /// **'Select {source} again to see progress or the result.'**
+  String canvaReopen(String source);
 
   /// No description provided for @canvaComplete.
   ///
   /// In en, this message translates to:
-  /// **'Canva ready'**
-  String get canvaComplete;
+  /// **'{source} ready'**
+  String canvaComplete(String source);
 
   /// No description provided for @canvaFailed.
   ///
   /// In en, this message translates to:
-  /// **'Check Canva'**
-  String get canvaFailed;
+  /// **'Check {source}'**
+  String canvaFailed(String source);
 
   /// No description provided for @canvaUnavailable.
   ///
@@ -6725,12 +6743,6 @@ abstract class S {
   /// **'Dissolve · 0.3 s'**
   String get posterFade;
 
-  /// No description provided for @driveImport.
-  ///
-  /// In en, this message translates to:
-  /// **'Import from Google Drive'**
-  String get driveImport;
-
   /// No description provided for @driveMedia.
   ///
   /// In en, this message translates to:
@@ -6824,8 +6836,8 @@ abstract class S {
   /// No description provided for @canvaMedia.
   ///
   /// In en, this message translates to:
-  /// **'Media from Canva'**
-  String get canvaMedia;
+  /// **'Media from {source}'**
+  String canvaMedia(String source);
 
   /// No description provided for @canvaPagesCheck.
   ///
@@ -6836,8 +6848,8 @@ abstract class S {
   /// No description provided for @canvaMediaSetup.
   ///
   /// In en, this message translates to:
-  /// **'Ask your administrator to enable Canva media on the myPlan server.'**
-  String get canvaMediaSetup;
+  /// **'Ask your administrator to enable {source} media on the myPlan server.'**
+  String canvaMediaSetup(String source);
 
   /// No description provided for @canvaPoster.
   ///
@@ -6902,7 +6914,7 @@ abstract class S {
   /// No description provided for @driveHint.
   ///
   /// In en, this message translates to:
-  /// **'Use a publicly downloadable PDF or PPTX. Google Slides imports as a PDF.'**
+  /// **'Use a PDF or PPTX file that anyone with the link can download.'**
   String get driveHint;
 
   /// No description provided for @driveCheck.
@@ -22178,14 +22190,14 @@ abstract class S {
   /// No description provided for @canvaImportTip.
   ///
   /// In en, this message translates to:
-  /// **'Import from Canva. Opens Canva to pick a design to import as a presentation. Your Canva design does not change.'**
-  String get canvaImportTip;
+  /// **'Import from {source}. Opens a box for the link of a presentation. The original does not change.'**
+  String canvaImportTip(String source);
 
   /// No description provided for @canvaRunTip.
   ///
   /// In en, this message translates to:
-  /// **'Canva. Opens the Canva import to show its progress or result. Nothing changes.'**
-  String get canvaRunTip;
+  /// **'{source}. Opens the import to show its progress or result. Nothing changes.'**
+  String canvaRunTip(String source);
 
   /// No description provided for @laptopCardTip.
   ///
@@ -22220,8 +22232,8 @@ abstract class S {
   /// No description provided for @canvaMediaTip.
   ///
   /// In en, this message translates to:
-  /// **'Media from Canva. Opens Canva to pick pictures or videos. They are copied into the media library.'**
-  String get canvaMediaTip;
+  /// **'Media from {source}. Opens a box for a link and shows its pages. The page that you choose is copied into the media library.'**
+  String canvaMediaTip(String source);
 
   /// No description provided for @driveMediaTip.
   ///
@@ -22550,14 +22562,14 @@ abstract class S {
   /// No description provided for @deckVideoCanvaTip.
   ///
   /// In en, this message translates to:
-  /// **'Import from Canva. Copies a video from Canva into the media library. The card does not change until you place the video.'**
-  String get deckVideoCanvaTip;
+  /// **'Import from {source}. Copies a video from {source} into the media library. The card does not change until you place the video.'**
+  String deckVideoCanvaTip(String source);
 
   /// No description provided for @deckVideoCanvaMediaTip.
   ///
   /// In en, this message translates to:
-  /// **'Media from Canva. Copies a video from Canva into the media library. The card does not change until you place the video.'**
-  String get deckVideoCanvaMediaTip;
+  /// **'Media from {source}. Copies a video from {source} into the media library. The card does not change until you place the video.'**
+  String deckVideoCanvaMediaTip(String source);
 
   /// No description provided for @deckVideoDriveTip.
   ///
@@ -24278,13 +24290,13 @@ abstract class S {
   /// No description provided for @canvaEarlierTip.
   ///
   /// In en, this message translates to:
-  /// **'Previous page. Shows the previous page of this Canva design. Nothing is imported yet.'**
+  /// **'Previous page. Shows the previous page of this presentation. Nothing is imported yet.'**
   String get canvaEarlierTip;
 
   /// No description provided for @canvaLaterTip.
   ///
   /// In en, this message translates to:
-  /// **'Next page. Shows the next page of this Canva design. Nothing is imported yet.'**
+  /// **'Next page. Shows the next page of this presentation. Nothing is imported yet.'**
   String get canvaLaterTip;
 
   /// No description provided for @checkReplaceBackgroundTip.
@@ -24326,7 +24338,7 @@ abstract class S {
   /// No description provided for @canvaPagesCheckTip.
   ///
   /// In en, this message translates to:
-  /// **'Check pages. Reads the Canva link and shows its pages. Nothing is imported yet.'**
+  /// **'Check pages. Reads the link and shows its pages. Nothing is imported yet.'**
   String get canvaPagesCheckTip;
 
   /// No description provided for @driveImportGoTip.
@@ -24338,20 +24350,20 @@ abstract class S {
   /// No description provided for @canvaImportVideoTip.
   ///
   /// In en, this message translates to:
-  /// **'Import video. Gets this page as a video and puts it in the library. Your Canva design does not change.'**
+  /// **'Import video. Gets this page as a video and puts it in the library. The original does not change.'**
   String get canvaImportVideoTip;
 
   /// No description provided for @canvaImportPosterTip.
   ///
   /// In en, this message translates to:
-  /// **'Import poster. Gets this page as a picture and puts it in the library. Your Canva design does not change.'**
+  /// **'Import poster. Gets this page as a picture and puts it in the library. The original does not change.'**
   String get canvaImportPosterTip;
 
   /// No description provided for @canvaBackgroundTip.
   ///
   /// In en, this message translates to:
-  /// **'Continue in background. Closes this panel while Canva keeps preparing the slides. Select Canva again to see the progress.'**
-  String get canvaBackgroundTip;
+  /// **'Continue in background. Closes this panel while the booth prepares the slides. Select {source} again to see the progress.'**
+  String canvaBackgroundTip(String source);
 
   /// No description provided for @importDoneTip.
   ///
@@ -24365,17 +24377,11 @@ abstract class S {
   /// **'Choose… Opens a file chooser for a PDF or PowerPoint file. Nothing is imported until you select Import.'**
   String get importChooseTip;
 
-  /// No description provided for @importDriveTip.
+  /// No description provided for @importLinkTip.
   ///
   /// In en, this message translates to:
-  /// **'Google Drive. Switches to a link box for a file on Google Drive. Nothing is imported yet.'**
-  String get importDriveTip;
-
-  /// No description provided for @importCanvaTip.
-  ///
-  /// In en, this message translates to:
-  /// **'Canva. Switches to a link box for a Canva design. Nothing is imported yet.'**
-  String get importCanvaTip;
+  /// **'{source}. Switches to a box for a link from {source}. Nothing is imported yet.'**
+  String importLinkTip(String source);
 
   /// No description provided for @importLibraryTip.
   ///
@@ -24386,7 +24392,7 @@ abstract class S {
   /// No description provided for @importPrepareTip.
   ///
   /// In en, this message translates to:
-  /// **'Prepare slides. Reads the Canva link and builds slides in the library. Your Canva design does not change.'**
+  /// **'Prepare slides. Reads the link and builds slides in the library. The original does not change.'**
   String get importPrepareTip;
 
   /// No description provided for @importGoTip.

@@ -1,7 +1,7 @@
 import { FormatMark, fileFormat } from "@/components/format-mark";
 import type { Item, Snapshot } from "@/services/api/routes";
 import { categoryIcons } from "./category-icons";
-import { type attachmentsFor, canvaStatus, itemType } from "./model";
+import { type attachmentsFor, canvaStatus, itemType, linkedSource } from "./model";
 
 const ink = {
   liturgy: "#a05c12",
@@ -18,7 +18,7 @@ export function cardAppearance(card: Item, data: Snapshot, files: ReturnType<typ
   const sync = canvaStatus(data, card.presentation?.presentationId);
   const activeFiles = card.presentation || card.media ? files.filter((file) => file.usedBy === card.id) : [];
   const logo = sync
-    ? ("canva" as const)
+    ? linkedSource(data, card.presentation?.presentationId).mark
     : activeFiles.length === 1
       ? fileFormat(activeFiles[0].name)
       : undefined;

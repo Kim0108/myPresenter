@@ -22,6 +22,15 @@ export function canvaStatus(data: Snapshot, id?: string) {
       ? t("Syncing")
       : t("Waiting for the booth");
 }
+/** Where a deck of slides from a link was made. */
+export function linkedSource(data: Snapshot, id?: string) {
+  const google =
+    data.presentations.some((p) => p.id === id && p.googleSlides) ||
+    data.speakers?.some((s) => s.canva?.id === id && s.canva?.googleSlides);
+  return google
+    ? ({ mark: "slides", name: "Google Slides" } as const)
+    : ({ mark: "canva", name: "Canva" } as const);
+}
 export type Tab = "rundowns" | "templates";
 // The editor, previews and printouts use the booth's playing_order precedence.
 // Deleted groups are skipped. If no custom group survives, use the named order.
@@ -181,7 +190,7 @@ export const categories = [
   { id: "Liturgi", label: "Liturgy", hint: "Call to worship, prayers, litanies", icon: "liturgy" },
   { id: "Song", label: "Song", hint: "Hymns and worship songs", icon: "song" },
   { id: "Ayat", label: "Bible passage", hint: "Readings and references", icon: "scripture" },
-  { id: "PPT", label: "Presentation", hint: "Canva, PDF, PowerPoint or images", icon: "deck" },
+  { id: "PPT", label: "Presentation", hint: "Canva, Google Slides, PDF, PowerPoint or images", icon: "deck" },
   { id: "Media", label: "Announcements and media", hint: "Images and videos", icon: "media" },
   { id: "Teks rundown", label: "Welcome and transitions", hint: "Welcome, pause, dismissal", icon: "plain" },
 ] as const;

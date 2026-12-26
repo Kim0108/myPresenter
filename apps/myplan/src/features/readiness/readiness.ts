@@ -10,7 +10,15 @@ import type {
   Snapshot,
 } from "@/services/api/routes";
 import { receiptTime } from "../attachments/receipt";
-import { details, items, locked, missingMaterial, plannedDuration, titleOf } from "../rundowns/model";
+import {
+  details,
+  items,
+  linkedSource,
+  locked,
+  missingMaterial,
+  plannedDuration,
+  titleOf,
+} from "../rundowns/model";
 
 export type Step = {
   label: string;
@@ -254,7 +262,9 @@ export function readiness(doc: PlanDoc, data: Snapshot, context: Context) {
         : file
           ? `${/\.mp4$/i.test(file.name) ? t("Test the video") : t("Open the file")} · ${file.name}`
           : issue.version?.startsWith("canva-p")
-            ? t("Open the Canva presentation and check the public link.")
+            ? linkedSource(data, issue.version).mark === "slides"
+              ? t("Open the Google Slides presentation and check the link.")
+              : t("Open the Canva presentation and check the public link.")
             : t("Open this card and check the latest file.");
       media.push({
         item,

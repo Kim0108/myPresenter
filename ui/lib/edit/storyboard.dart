@@ -5120,13 +5120,13 @@ class _LibraryTabState extends State<_LibraryTab> {
   }
 
   /// With [dropped], a file dropped on the Web shelf instead of one picked from a folder or a link.
-  Future<void> _importToLibrary(S s, {bool drive = false, bool canva = false, DeckFile? dropped}) async {
+  Future<void> _importToLibrary(S s, {LinkSource? from, DeckFile? dropped}) async {
     if (_importingMedia) return;
     final backgrounds = _backgrounds;
     final collection = _collection;
     final show = widget.view.show;
-    final remote = drive || canva ? await pickRemoteMedia(context, show.core, 'media', background: backgrounds, canva: canva) : null;
-    if (!mounted || (drive || canva) && remote == null) return;
+    final remote = from == null ? null : await pickRemoteMedia(context, show.core, 'media', background: backgrounds, from: from);
+    if (!mounted || from != null && remote == null) return;
     // The Web cannot open a folder of the booth. The file goes through the gateway, and the booth fetches it.
     final browser = remote == null ? widget.view.pickWebFile : null;
     final upload = browser == null ? null : dropped ?? await browser(media: true);
@@ -5415,32 +5415,32 @@ class _LibraryTabState extends State<_LibraryTab> {
         // An empty shelf offers its import sources, also when adding to a segment, instead of "No media found".
         bool firstMedia(Iterable<MediaAsset> items) => mediaChoices && !_backgrounds && !compactPicker &&
             _text.text.trim().isEmpty && !items.any((a) => usable(a) && _inShelf(a));
-        final fromDrive = canva && plan.core.protocolMinor >= 60 ? MpButton(
-          label: startHere ? s.driveImport : compactPicker ? 'Google Drive' : null, leading: const DeckFormatMark('Google Drive'),
-          wrapLabel: true, expand: deckChoices || compactPicker, kind: ButtonKind.quiet, large: deckChoices || widget.liveClose != null,
-          tooltip: s.driveDeckTip, semanticLabel: s.driveImport, onPressed: widget.view.deckTransfer.busy ? null : plan.openDrive,
-        ) : null;
         final fromImages = canva && manage && widget.liveClose == null ? MpButton(
           label: first ? s.imageSlides : null, icon: MpIcons.image, tooltip: s.imageSlidesTip,
           expand: deckChoices, large: deckChoices, wrapLabel: true,
           kind: ButtonKind.quiet, onPressed: () => _arrangeSlides(context, plan.show, null, plan: plan),
         ) : null;
-        final fromCanva = canva ? ValueListenableBuilder<ImportRun?>(
+        // Beside the search only Canva has room for its name. The others show their logo, and a tooltip names them.
+        Widget fromLink(LinkSource source) => ValueListenableBuilder<ImportRun?>(
           valueListenable: plan.backgroundCanva,
-          builder: (context, run, _) {
+          builder: (context, waiting, _) {
+            final run = waiting?.source == source ? waiting : null;
             final p = run?.progress;
-            final label = run == null ? (startHere ? s.canvaImport : 'Canva')
-                : run.error != null ? s.canvaFailed : run.result != null ? s.canvaComplete
-                : p != null && p.total > 0 ? 'Canva  ${p.completed}/${p.total}' : 'Canva';
+            final label = run == null ? startHere ? s.importFrom(source.label)
+                    : compactPicker || source == LinkSource.canva ? source.label : null
+                : run.error != null ? s.canvaFailed(source.label) : run.result != null ? s.canvaComplete(source.label)
+                : p != null && p.total > 0 ? '${source.label}  ${p.completed}/${p.total}' : source.label;
             return MpButton(
               label: label, wrapLabel: true, expand: deckChoices || compactPicker,
-              leading: run == null ? const DeckFormatMark('Canva') : null,
+              leading: run == null ? DeckFormatMark(source.label) : null,
               icon: run == null ? null : run.running ? MpIcons.clock : run.error != null ? MpIcons.warn : MpIcons.check,
-              large: deckChoices || widget.liveClose != null, tooltip: run == null ? s.canvaImportTip : s.canvaRunTip, kind: ButtonKind.quiet,
-              onPressed: widget.view.deckTransfer.busy ? null : plan.openCanva,
+              large: deckChoices || widget.liveClose != null, kind: ButtonKind.quiet, semanticLabel: run == null ? s.importFrom(source.label) : null,
+              tooltip: run != null ? s.canvaRunTip(source.label) : source.plays ? s.canvaImportTip(source.label) : s.driveDeckTip,
+              onPressed: widget.view.deckTransfer.busy ? null : () => plan.openLink(source),
             );
           },
-        ) : null;
+        );
+        final links = [if (canva) for (final source in LinkSource.values) if (plan.core.protocolMinor >= source.since) fromLink(source)];
         // Not a library item: a speaker's laptop card goes straight into the segment (protocol 1.75).
         final fromLaptop = category == 'PPT' && !manage && songTarget == null && background == null &&
             plan.core.protocolMinor >= 75 && widget.view.canChange ? MpButton(
@@ -5491,24 +5491,22 @@ class _LibraryTabState extends State<_LibraryTab> {
               large: full || widget.liveClose != null, wrapLabel: wide, busy: _importingMedia, selected: _dropOver,
               kind: full || _dropOver ? ButtonKind.primary : compactPicker ? ButtonKind.quiet : ButtonKind.standard,
               onPressed: _importingMedia || !tx.available ? null : () => _importToLibrary(s)),
-            if (!_backgrounds) MpButton(label: full ? s.canvaImport : named ? 'Canva' : null,
-              leading: const DeckFormatMark('Canva'), tooltip: s.canvaMediaTip, kind: ButtonKind.quiet,
-              expand: wide, large: full || widget.liveClose != null, wrapLabel: wide,
-              onPressed: _importingMedia ? null : () => _importToLibrary(s, canva: true)),
-            MpButton(label: full ? s.driveImport : named ? 'Google Drive' : null,
-              leading: const DeckFormatMark('Google Drive'), tooltip: s.driveMediaTip, kind: ButtonKind.quiet,
-              expand: wide, large: full || widget.liveClose != null, wrapLabel: wide,
-              onPressed: _importingMedia ? null : () => _importToLibrary(s, drive: true)),
+            for (final from in LinkSource.values)
+              if (plan.core.protocolMinor >= from.since && !(_backgrounds && from.plays))
+                MpButton(label: full ? s.importFrom(from.label) : named ? from.label : null,
+                  leading: DeckFormatMark(from.label), tooltip: from.plays ? s.canvaMediaTip(from.label) : s.driveMediaTip,
+                  kind: ButtonKind.quiet, expand: wide, large: full || widget.liveClose != null, wrapLabel: wide,
+                  onPressed: _importingMedia ? null : () => _importToLibrary(s, from: from)),
           ];
         }
         final maxToolbar = (viewport.maxHeight - 2 * inset - t.twoLines(120)).clamp(0.0, viewport.maxHeight);
         final upload = sendDeck ? _DeckUpload(
           area: _deckArea, transfer: widget.view.deckTransfer, destination: deckTarget,
-          primary: emptyShelf && !compactPicker, others: compactPicker ? [?fromCanva, ?fromDrive, ?fromLaptop] : const [],
+          primary: emptyShelf && !compactPicker, others: compactPicker ? [...links, ?fromLaptop] : const [],
         ) : null;
         final sources = !compactPicker || upload != null ? const <Widget>[]
             : _media ? mediaChoices ? imports(named: true) : const <Widget>[]
-            : [?create, ?pasteList, ?fromCanva, ?fromDrive, ?fromLaptop];
+            : [?create, ?pasteList, ...links, ?fromLaptop];
         return Container(
           key: sendDeck || mediaDrop != null ? _deckArea : null,
           color: sendDeck || mediaDrop != null ? const Color(0x00000000) : null,
@@ -5580,11 +5578,8 @@ class _LibraryTabState extends State<_LibraryTab> {
                             MpTextField.clearButton(_text, _focus, tooltip: s.clearSearchTip),
                         ]),
                       ))),
-                      if (!startHere && !compactPicker && fromCanva != null) ...[
-                        const SizedBox(width: MpSpace.s1), fromCanva,
-                        if (fromDrive != null) ...[const SizedBox(width: MpSpace.s1), fromDrive],
-                        if (fromImages != null) ...[const SizedBox(width: MpSpace.s1), fromImages],
-                      ],
+                      if (!startHere && !compactPicker)
+                        for (final button in [...links, ?fromImages]) ...[const SizedBox(width: MpSpace.s1), button],
                       if (inlineCreate && !startHere && create != null) ...[const SizedBox(width: MpSpace.s2), create],
                       if (mediaChoices && !compactPicker)
                         FutureBuilder<List<MediaAsset>>(future: _assets, builder: (_, data) =>
@@ -5916,10 +5911,10 @@ class _LibraryTabState extends State<_LibraryTab> {
                     style: t.bodyStrong, textAlign: TextAlign.center)),
                   const SizedBox(height: MpSpace.s3),
                   if (deckChoices)
-                    _sourceChoices(t, [create, ?fromCanva, ?fromDrive, ?fromImages, ?fromLaptop])
+                    _sourceChoices(t, [create, ...links, ?fromImages, ?fromLaptop])
                   else
                     Wrap(alignment: WrapAlignment.center, spacing: MpSpace.s1, runSpacing: MpSpace.s1,
-                      children: [create, ?fromPrograms, ?fromCanva, ?fromDrive, ?fromImages, ?fromLaptop, ?pasteList]),
+                      children: [create, ?fromPrograms, ...links, ?fromImages, ?fromLaptop, ?pasteList]),
                 ]),
               ))))
             else if (results.isEmpty)

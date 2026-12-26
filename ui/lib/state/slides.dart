@@ -16,6 +16,7 @@ Color? partColor(Group group) => group.color.length == 4 && group.color[3] > .4
       };
 
 String deckFormat(DeckImport? source) => switch (source?.pictures) {
+  DeckPictures.DECK_PICTURES_CANVA when source!.googleSlides => 'Google Slides',
   DeckPictures.DECK_PICTURES_PDF => 'PDF',
   DeckPictures.DECK_PICTURES_CANVA => 'Canva',
   DeckPictures.DECK_PICTURES_POWERPOINT || DeckPictures.DECK_PICTURES_RENDERER => 'PowerPoint',

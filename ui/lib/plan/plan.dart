@@ -133,15 +133,51 @@ class Editing {
   int get hashCode => Object.hash(index, note);
 }
 
+/// A program on the web whose public link can become slides or media.
+enum LinkSource {
+  canva('Canva', 52, 'https://canva.link/…'),
+  slides('Google Slides', 92, 'https://docs.google.com/presentation/…'),
+  drive('Google Drive', 60, 'https://drive.google.com/…');
+
+  const LinkSource(this.label, this.since, this.example);
+  final String label, example;
+
+  /// The first protocol of a booth that can import it.
+  final int since;
+
+  /// Drive gives a file. The booth plays the public page of the other two and saves what it shows.
+  bool get plays => this != drive;
+
+  /// Where a presentation came from that the booth played and saved.
+  static LinkSource played(PresentationSummary? deck) => deck?.googleSlides == true ? slides : canva;
+
+  /// The program of [link], so a link also works in the box of another one.
+  static LinkSource of(String link, LinkSource opened, int protocol) {
+    final uri = Uri.tryParse(link.trim());
+    final named = switch (uri?.host.toLowerCase()) {
+      'canva.link' || 'canva.com' || 'www.canva.com' => canva,
+      'docs.google.com' when uri!.pathSegments.contains('presentation') => slides,
+      'drive.google.com' => drive,
+      _ => opened,
+    };
+    return protocol >= named.since ? named : opened;
+  }
+}
+
 /// The import panel's state: open and empty, importing, imported, or failed.
 @immutable
 class ImportRun {
-  const ImportRun({this.canva = false, this.drive = false, this.path = '', this.library = '', this.running = false,
+  const ImportRun({this.source, this.path = '', this.library = '', this.running = false,
     this.progress, this.result, this.error, this.started, this.updated});
   final DateTime? started, updated;
   final DeckProgress? progress;
   final String path, library;
-  final bool running, canva, drive;
+  final bool running;
+
+  /// Null for a file.
+  final LinkSource? source;
+  bool get canva => source?.plays == true;
+  bool get drive => source == LinkSource.drive;
   final DeckImported? result;
   final String? error;
 }
@@ -654,16 +690,15 @@ class PlanController {
   // ------------------------------------------------------------------ importing a deck
 
   void openImport() => importing.value ??= const ImportRun();
-  void openDrive() {
-    if (core.protocolMinor >= 60 && importing.value?.running != true) {
-      importing.value = const ImportRun(drive: true, library: 'PPT');
-    }
-  }
-
-  void openCanva() {
-    if (core.protocolMinor >= 52 && importing.value?.running != true) {
-      importing.value = backgroundCanva.value ?? const ImportRun(canva: true, library: 'PPT');
+  void openLink(LinkSource source) {
+    if (core.protocolMinor < source.since || importing.value?.running == true) return;
+    final waiting = backgroundCanva.value;
+    // The booth plays one presentation at a time. Canva and Google Slides both show the one that it prepares.
+    if (waiting != null && source.plays && (waiting.running || waiting.source == source)) {
+      importing.value = waiting;
       backgroundCanva.value = null;
+    } else {
+      importing.value = ImportRun(source: source, library: 'PPT');
     }
   }
 
@@ -681,12 +716,14 @@ class PlanController {
 
   /// A speaker's PDF or PPTX at [path] (on this PC, where the core runs) into [library]. The core
   /// saves it like any edit; the result says what drew the slides and which fonts are missing.
-  Future<DeckImported?> importDeck(String path, String library, {bool canva = false, bool drive = false}) async {
-    if (drive && (canva || core.protocolMinor < 60 || importing.value?.running == true)) return null;
+  Future<DeckImported?> importDeck(String path, String library, {LinkSource? source}) async {
+    if (source != null) source = LinkSource.of(path, source, core.protocolMinor);
+    final canva = source?.plays == true, drive = source == LinkSource.drive;
+    if (drive && (core.protocolMinor < 60 || importing.value?.running == true)) return null;
     if (canva && (backgroundCanva.value?.running == true || importing.value?.running == true)) return null;
     if (canva) _canvaUrl = path;
     final start = DateTime.now();
-    var run = ImportRun(path: canva || drive ? '' : path, library: library, running: true, drive: drive, canva: canva, started: start);
+    var run = ImportRun(path: canva || drive ? '' : path, library: library, running: true, source: source, started: start);
     importing.value = run;
 
     // A minimized Canva request can finish while a different file is open.
@@ -703,16 +740,16 @@ class PlanController {
       final r = (await core.requestDeck(
         Request(importDeck: drive ? ImportDeck(driveUrl: path, library: library)
             : canva ? ImportDeck(canvaUrl: path, library: library) : ImportDeck(path: path, library: library)),
-        (progress) => publish(ImportRun(path: run.path, library: library, running: true, drive: drive, canva: canva,
+        (progress) => publish(ImportRun(path: run.path, library: library, running: true, source: source,
           progress: progress, started: start, updated: DateTime.now())),
       )).deckImported;
       if (canva) _canvaUrl = '';
-      publish(ImportRun(path: run.path, library: library, result: r, drive: drive, canva: canva));
+      publish(ImportRun(path: run.path, library: library, result: r, source: source));
       return r;
     } on CoreError catch (e) {
       final error = drive && e.code == ErrorCode.ERROR_CODE_CORE_UNAVAILABLE ? 'Drive: unavailable'
           : canva && e.code == ErrorCode.ERROR_CODE_CORE_UNAVAILABLE ? 'Canva: unavailable' : e.message;
-      publish(ImportRun(path: run.path, library: library, error: error, drive: drive, canva: canva));
+      publish(ImportRun(path: run.path, library: library, error: error, source: source));
       return null;
     }
   }

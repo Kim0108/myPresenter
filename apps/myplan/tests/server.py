@@ -122,11 +122,12 @@ class TestBooth:
         if kind == "listMedia":
             return {"mediaShelf": {"assets": self.media}}, epoch
         if kind == "importDeck":
-            result = {"presentationId": "canva-imported", "canvaPages": 3, "canvaClips": 1, "revision": "1",
-                      "deck": {"file": "Khotbah dari Canva"}}
+            google = {"googleSlides": True} if "docs.google.com" in edit.get("canvaUrl", "") else {}
+            result = {"presentationId": "canva-google" if google else "canva-imported", "canvaPages": 3, "canvaClips": 1,
+                      "revision": "1", "deck": {"file": "Khotbah dari Slides" if google else "Khotbah dari Canva"} | google}
             if not any(p["id"] == result["presentationId"] for p in self.snapshot["presentations"]):
                 self.snapshot["presentations"].append({"id": result["presentationId"], "library": "PPT",
-                                                         "name": result["deck"]["file"], "revision": "1"})
+                                                         "name": result["deck"]["file"], "revision": "1"} | google)
             return {"deckImported": result}, epoch
         if kind == "checkRundownFiles":
             doc = next(doc for doc in snap["rundowns"] if doc["id"] == edit["playlistId"])

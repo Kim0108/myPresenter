@@ -52,70 +52,73 @@ void main() {
     await done(t);
   });
 
-  testWidgets('Canva page imports as an announcement video without changing Live', (t) async {
-    final (_, core, edits) = await live(t, rundownTelemetry(slide: 0), fake: FakeCore()..protocolMinor = 60);
-    final existing = core.answer;
-    final poster = File('test/fixtures/media-poster.jpg').readAsBytesSync();
-    var imported = false;
-    core.answer = (r) {
-      if (r.hasImportMedia()) {
-        if (r.importMedia.canvaUrl.isNotEmpty) {
-          return Response(canvaMedia: CanvaMediaPreview(id: 'canva-pages', name: 'Pengumuman', pages: [
-            CanvaMediaPage(thumbnail: poster), CanvaMediaPage(thumbnail: poster, motion: true, audio: true, millis: 5200),
+  for (final from in ['Canva', 'Google Slides']) {
+    testWidgets('$from page imports as an announcement video without changing Live', (t) async {
+      final (_, core, edits) = await live(t, rundownTelemetry(slide: 0), fake: FakeCore()..protocolMinor = 92);
+      final existing = core.answer;
+      final poster = File('test/fixtures/media-poster.jpg').readAsBytesSync();
+      var imported = false;
+      core.answer = (r) {
+        if (r.hasImportMedia()) {
+          if (r.importMedia.canvaUrl.isNotEmpty) {
+            return Response(canvaMedia: CanvaMediaPreview(id: 'canva-pages', name: 'Pengumuman', pages: [
+              CanvaMediaPage(thumbnail: poster), CanvaMediaPage(thumbnail: poster, motion: true, audio: true, millis: 5200),
+            ]));
+          }
+          expect(r.importMedia.canvaPackage, 'canva-pages');
+          expect(r.importMedia.canvaPage, 2);
+          expect(r.importMedia.canvaVideo, isTrue);
+          imported = true;
+          return Response(done: Done(id: 'announcement.mp4'));
+        }
+        if (r.hasListMedia()) {
+          return Response(mediaShelf: MediaShelf(assets: [
+            if (imported) MediaAsset(name: 'Announcement', path: 'announcement.mp4', video: true, foreground: true),
           ]));
         }
-        expect(r.importMedia.canvaPackage, 'canva-pages');
-        expect(r.importMedia.canvaPage, 2);
-        expect(r.importMedia.canvaVideo, isTrue);
-        imported = true;
-        return Response(done: Done(id: 'announcement.mp4'));
+        if (r.hasMediaPoster()) return Response(mediaPoster: MediaPoster(jpeg: poster));
+        return existing?.call(r);
+      };
+      t.view.physicalSize = const Size(1366, 768);
+      Future<void> tap(Finder target) async {
+        await t.ensureVisible(target);
+        await t.pumpAndSettle();
+        await t.tap(target);
+        await t.pumpAndSettle();
       }
-      if (r.hasListMedia()) {
-        return Response(mediaShelf: MediaShelf(assets: [
-          if (imported) MediaAsset(name: 'Announcement', path: 'announcement.mp4', video: true, foreground: true),
-        ]));
-      }
-      if (r.hasMediaPoster()) return Response(mediaPoster: MediaPoster(jpeg: poster));
-      return existing?.call(r);
-    };
-    t.view.physicalSize = const Size(1366, 768);
-    Future<void> tap(Finder target) async {
-      await t.ensureVisible(target);
+      Finder button(String tooltip) => find.byWidgetPredicate((w) => w is MpButton && tipNamed(w.tooltip, tooltip));
+      await key(t, LogicalKeyboardKey.f12);
       await t.pumpAndSettle();
-      await t.tap(target);
+      await tap(find.text('Library').first);
+      await tap(find.text('Posters & videos').first);
+      await tap(button('Media from $from'));
+      final address = from == 'Canva' ? 'https://canva.link/example12345' : 'https://docs.google.com/presentation/d/${'x' * 44}/edit';
+      await t.enterText(find.byType(EditableText).last, address);
       await t.pumpAndSettle();
-    }
-    Finder button(String tooltip) => find.byWidgetPredicate((w) => w is MpButton && tipNamed(w.tooltip, tooltip));
-    await key(t, LogicalKeyboardKey.f12);
-    await t.pumpAndSettle();
-    await tap(find.text('Library').first);
-    await tap(find.text('Posters & videos').first);
-    await tap(button('Media from Canva'));
-    await t.enterText(find.byType(EditableText).last, 'https://canva.link/example12345');
-    await t.pumpAndSettle();
-    await tap(find.text('Check pages'));
-    expect(find.text('Video'), findsNothing);
-    expect(find.text('Page 1 of 2'), findsOneWidget);
-    await tap(find.text('Change link'));
-    final link = t.widget<EditableText>(find.byType(EditableText).last);
-    expect(link.focusNode.hasFocus, isTrue);
-    expect(link.controller.text, 'https://canva.link/example12345');
-    await tap(find.text('Check pages'));
-    await tap(button('Next page'));
-    expect(find.text('Page 2 of 2'), findsOneWidget);
-    await key(t, LogicalKeyboardKey.arrowLeft);
-    await t.pumpAndSettle();
-    expect(find.text('Page 1 of 2'), findsOneWidget);
-    await key(t, LogicalKeyboardKey.arrowRight);
-    await t.pumpAndSettle();
-    await tap(find.text('Video'));
-    expect(find.text('Import poster'), findsNothing);
-    await tap(find.text('Import video'));
-    expect(imported, isTrue);
-    expect(edits, isEmpty);
-    expect(core.sent, isEmpty);
-    await done(t);
-  });
+      await tap(find.text('Check pages'));
+      expect(find.text('Video'), findsNothing);
+      expect(find.text('Page 1 of 2'), findsOneWidget);
+      await tap(find.text('Change link'));
+      final link = t.widget<EditableText>(find.byType(EditableText).last);
+      expect(link.focusNode.hasFocus, isTrue);
+      expect(link.controller.text, address);
+      await tap(find.text('Check pages'));
+      await tap(button('Next page'));
+      expect(find.text('Page 2 of 2'), findsOneWidget);
+      await key(t, LogicalKeyboardKey.arrowLeft);
+      await t.pumpAndSettle();
+      expect(find.text('Page 1 of 2'), findsOneWidget);
+      await key(t, LogicalKeyboardKey.arrowRight);
+      await t.pumpAndSettle();
+      await tap(find.text('Video'));
+      expect(find.text('Import poster'), findsNothing);
+      await tap(find.text('Import video'));
+      expect(imported, isTrue);
+      expect(edits, isEmpty);
+      expect(core.sent, isEmpty);
+      await done(t);
+    });
+  }
 
   testWidgets('Edit follows the visible card once, then keeps the operator selection on return', (t) async {
     final (show, core, edits) = await live(t, rundownTelemetry(slide: 0), fake: FakeCore()..protocolMinor = 35);

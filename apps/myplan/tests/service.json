@@ -18,7 +18,7 @@
   "file": "renungan.pdf",
   "driveLink": "https://drive.google.com/file/d/valid-file-12345/view",
   "driveFile": "Khotbah di Drive.pdf",
-  "sourcesLabel": "Import from Google Drive or Canva",
+  "sourcesLabel": "Import from Canva, Google Slides or Drive",
   "protocol": 92,
   "canvaEditLink": "https://www.canva.com/design/a/b/edit",
   "journey": [
@@ -63,6 +63,7 @@
     "lyricDelete",
     "canva",
     "canvaPackages",
+    "googleSlides",
     "planMaterials",
     "planSync",
     "laptop"

@@ -474,7 +474,9 @@ class SId extends S {
   String get deckStepName => 'Langkah';
 
   @override
-  String get canvaImport => 'Impor dari Canva';
+  String importFrom(String source) {
+    return 'Impor dari $source';
+  }
 
   @override
   String get canvaSyncing => 'Menyinkronkan';
@@ -483,13 +485,17 @@ class SId extends S {
   String get canvaWaiting => 'Menunggu koneksi. myPresenter akan mencoba lagi secara otomatis.';
 
   @override
-  String get canvaSyncNow => 'Perbarui dari Canva';
+  String canvaSyncNow(String source) {
+    return 'Perbarui dari $source';
+  }
 
   @override
   String get canvaAuto => 'Pembaruan otomatis aktif, termasuk saat tayang.';
 
   @override
-  String get canvaChecking => 'Memeriksa revisi Canva…';
+  String canvaChecking(String source) {
+    return 'Memeriksa revisi $source…';
+  }
 
   @override
   String canvaChecked(String time) {
@@ -502,10 +508,14 @@ class SId extends S {
   }
 
   @override
-  String get canvaRetry => 'Canva belum bisa diperiksa. Salinan terakhir tetap tersedia.';
+  String canvaRetry(String source) {
+    return '$source belum bisa diperiksa. Salinan terakhir tetap tersedia.';
+  }
 
   @override
-  String get canvaNoLink => 'Salinan lama ini belum menyimpan tautan. Impor lagi dari Canva.';
+  String canvaNoLink(String source) {
+    return 'Salinan lama ini belum menyimpan tautan. Impor lagi dari $source.';
+  }
 
   @override
   String get presentationActions => 'Opsi presentasi';
@@ -554,8 +564,18 @@ class SId extends S {
   String get canvaLink => 'Tautan tampilan publik';
 
   @override
-  String get canvaHint =>
-      'Di Canva, pilih Bagikan → Tautan tampilan publik → Salin tautan. Tautan kolaborasi “Siapa saja yang memiliki tautan” tidak dapat dipakai.';
+  String get slidesLink => 'Tautan Google Slides';
+
+  @override
+  String get slidesHelp =>
+      'Di Google Slides, buka Bagikan. Atur Akses umum ke “Siapa saja yang memiliki link”, lalu salin linknya.';
+
+  @override
+  String get slidesLinkError => 'Gunakan tautan presentasi Google Slides. Pilih Bagikan → Salin link.';
+
+  @override
+  String get slidesPrivate =>
+      'Google meminta login untuk membuka presentasi ini. Pilih Bagikan, lalu atur Akses umum ke “Siapa saja yang memiliki link”. Setelah itu coba lagi.';
 
   @override
   String get canvaPrepare => 'Siapkan slide';
@@ -600,13 +620,19 @@ class SId extends S {
   String get canvaBackground => 'Lanjutkan di latar belakang';
 
   @override
-  String get canvaReopen => 'Pilih Canva lagi untuk melihat progres atau hasilnya.';
+  String canvaReopen(String source) {
+    return 'Pilih $source lagi untuk melihat progres atau hasilnya.';
+  }
 
   @override
-  String get canvaComplete => 'Canva siap';
+  String canvaComplete(String source) {
+    return '$source siap';
+  }
 
   @override
-  String get canvaFailed => 'Periksa Canva';
+  String canvaFailed(String source) {
+    return 'Periksa $source';
+  }
 
   @override
   String get canvaUnavailable => 'Belum ada konfirmasi dari booth. Periksa koneksi dan pustaka sebelum mencoba lagi.';
@@ -3765,9 +3791,6 @@ class SId extends S {
   String get posterFade => 'Pudar · 0,3 dtk';
 
   @override
-  String get driveImport => 'Impor dari Google Drive';
-
-  @override
   String get driveMedia => 'Gunakan tautan publik ke file PNG, JPG, WebP, atau MP4. Izinkan unduhan.';
 
   @override
@@ -3817,13 +3840,17 @@ class SId extends S {
   String get mediaShelfEmpty => 'Belum ada poster atau video';
 
   @override
-  String get canvaMedia => 'Media dari Canva';
+  String canvaMedia(String source) {
+    return 'Media dari $source';
+  }
 
   @override
   String get canvaPagesCheck => 'Periksa halaman';
 
   @override
-  String get canvaMediaSetup => 'Minta admin mengaktifkan media Canva di server myPlan.';
+  String canvaMediaSetup(String source) {
+    return 'Minta admin mengaktifkan media $source di server myPlan.';
+  }
 
   @override
   String get canvaPoster => 'Poster';
@@ -3856,7 +3883,7 @@ class SId extends S {
   String get driveLink => 'Tautan file Google Drive';
 
   @override
-  String get driveHint => 'Gunakan PDF atau PPTX yang bisa diunduh publik. Google Slides diimpor sebagai PDF.';
+  String get driveHint => 'Gunakan PDF atau PPTX yang bisa diunduh siapa saja yang memiliki tautannya.';
 
   @override
   String get driveCheck => 'Memeriksa akses dan menyiapkan file…';
@@ -12821,12 +12848,14 @@ class SId extends S {
       'Slide dari gambar. Membuka panel untuk memilih gambar dan membuat presentasi baru. Tidak ada yang dibuat sampai Anda mengonfirmasi.';
 
   @override
-  String get canvaImportTip =>
-      'Impor dari Canva. Membuka Canva untuk memilih desain yang diimpor sebagai presentasi. Desain Canva Anda tidak berubah.';
+  String canvaImportTip(String source) {
+    return 'Impor dari $source. Membuka kotak untuk tautan presentasi. Aslinya tidak berubah.';
+  }
 
   @override
-  String get canvaRunTip =>
-      'Canva. Membuka impor Canva untuk menampilkan kemajuan atau hasilnya. Tidak ada yang berubah.';
+  String canvaRunTip(String source) {
+    return '$source. Membuka impor untuk menampilkan kemajuan atau hasilnya. Tidak ada yang berubah.';
+  }
 
   @override
   String get laptopCardTip =>
@@ -12849,8 +12878,9 @@ class SId extends S {
       'Impor latar. Membuka pemilih file dan menyalin file ke pustaka media. File asli tetap di tempatnya.';
 
   @override
-  String get canvaMediaTip =>
-      'Media dari Canva. Membuka Canva untuk memilih gambar atau video. File disalin ke pustaka media.';
+  String canvaMediaTip(String source) {
+    return 'Media dari $source. Membuka kotak untuk tautan dan menampilkan halamannya. Halaman yang Anda pilih disalin ke pustaka media.';
+  }
 
   @override
   String get driveMediaTip =>
@@ -13061,12 +13091,14 @@ class SId extends S {
       'Impor video… Menyalin video dari komputer ini ke pustaka media. Kartu belum berubah sampai Anda menempatkan video itu.';
 
   @override
-  String get deckVideoCanvaTip =>
-      'Impor dari Canva. Menyalin video dari Canva ke pustaka media. Kartu belum berubah sampai Anda menempatkan video itu.';
+  String deckVideoCanvaTip(String source) {
+    return 'Impor dari $source. Menyalin video dari $source ke pustaka media. Kartu belum berubah sampai Anda menempatkan video itu.';
+  }
 
   @override
-  String get deckVideoCanvaMediaTip =>
-      'Media dari Canva. Menyalin video dari Canva ke pustaka media. Kartu belum berubah sampai Anda menempatkan video itu.';
+  String deckVideoCanvaMediaTip(String source) {
+    return 'Media dari $source. Menyalin video dari $source ke pustaka media. Kartu belum berubah sampai Anda menempatkan video itu.';
+  }
 
   @override
   String get deckVideoDriveTip =>
@@ -14143,11 +14175,11 @@ class SId extends S {
 
   @override
   String get canvaEarlierTip =>
-      'Halaman sebelumnya. Menampilkan halaman sebelumnya dari desain Canva ini. Belum ada yang diimpor.';
+      'Halaman sebelumnya. Menampilkan halaman sebelumnya dari presentasi ini. Belum ada yang diimpor.';
 
   @override
   String get canvaLaterTip =>
-      'Halaman berikutnya. Menampilkan halaman berikutnya dari desain Canva ini. Belum ada yang diimpor.';
+      'Halaman berikutnya. Menampilkan halaman berikutnya dari presentasi ini. Belum ada yang diimpor.';
 
   @override
   String get checkReplaceBackgroundTip =>
@@ -14173,7 +14205,7 @@ class SId extends S {
 
   @override
   String get canvaPagesCheckTip =>
-      'Periksa halaman. Membaca tautan Canva dan menampilkan halamannya. Belum ada yang diimpor.';
+      'Periksa halaman. Membaca tautan dan menampilkan halamannya. Belum ada yang diimpor.';
 
   @override
   String get driveImportGoTip =>
@@ -14181,15 +14213,16 @@ class SId extends S {
 
   @override
   String get canvaImportVideoTip =>
-      'Impor video. Mengambil halaman ini sebagai video dan menaruhnya di pustaka. Desain Canva Anda tidak berubah.';
+      'Impor video. Mengambil halaman ini sebagai video dan menaruhnya di pustaka. Aslinya tidak berubah.';
 
   @override
   String get canvaImportPosterTip =>
-      'Impor poster. Mengambil halaman ini sebagai gambar dan menaruhnya di pustaka. Desain Canva Anda tidak berubah.';
+      'Impor poster. Mengambil halaman ini sebagai gambar dan menaruhnya di pustaka. Aslinya tidak berubah.';
 
   @override
-  String get canvaBackgroundTip =>
-      'Lanjutkan di latar belakang. Menutup panel ini selagi Canva menyiapkan slide. Pilih Canva lagi untuk melihat kemajuannya.';
+  String canvaBackgroundTip(String source) {
+    return 'Lanjutkan di latar belakang. Menutup panel ini selagi booth menyiapkan slide. Pilih $source lagi untuk melihat kemajuannya.';
+  }
 
   @override
   String get importDoneTip => 'Selesai. Menutup panel ini. Slide yang diimpor tetap ada di pustaka.';
@@ -14199,11 +14232,9 @@ class SId extends S {
       'Pilih… Membuka pemilih file untuk file PDF atau PowerPoint. Tidak ada yang diimpor sebelum Anda memilih Impor.';
 
   @override
-  String get importDriveTip =>
-      'Google Drive. Beralih ke kotak tautan untuk file di Google Drive. Belum ada yang diimpor.';
-
-  @override
-  String get importCanvaTip => 'Canva. Beralih ke kotak tautan untuk desain Canva. Belum ada yang diimpor.';
+  String importLinkTip(String source) {
+    return '$source. Beralih ke kotak untuk tautan dari $source. Belum ada yang diimpor.';
+  }
 
   @override
   String importLibraryTip(String name) {
@@ -14211,8 +14242,7 @@ class SId extends S {
   }
 
   @override
-  String get importPrepareTip =>
-      'Siapkan slide. Membaca tautan Canva dan membuat slide di pustaka. Desain Canva Anda tidak berubah.';
+  String get importPrepareTip => 'Siapkan slide. Membaca tautan dan membuat slide di pustaka. Aslinya tidak berubah.';
 
   @override
   String get importGoTip => 'Impor. Mengubah file menjadi slide dan menyimpannya di pustaka. File asli tidak berubah.';

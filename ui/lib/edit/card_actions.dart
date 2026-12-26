@@ -65,7 +65,7 @@ List<(_CardTask, ObjectAction)> _editActions(S s, ShowController show, SetupCont
     if (speaker && protocol >= 53) action(_CardTask.remote, s.canvaAddress, MpIcons.phone),
     if (review && protocol >= 53 && doc.presentation.deck.pictures == DeckPictures.DECK_PICTURES_CANVA &&
         show.canvaChecks.value[id]?.busy != true)
-      action(_CardTask.sync, s.canvaSyncNow, MpIcons.reset),
+      action(_CardTask.sync, s.canvaSyncNow(LinkSource.played(show.lib.value.presentations[id]).label), MpIcons.reset),
     if (review && setup != null && graphicScreens(show, setup).isNotEmpty)
       action(_CardTask.graphic, s.graphicPrepare, MpIcons.header),
     if (presets) action(_CardTask.appearance, s.displayPreset, MpIcons.layers),

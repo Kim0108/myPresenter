@@ -53,8 +53,14 @@ String _driveProblem(S s, String error, String kind) => switch (error) {
   },
 };
 
+String _linkName(S s, LinkSource source) => switch (source) {
+  LinkSource.canva => s.canvaLink,
+  LinkSource.slides => s.slidesLink,
+  LinkSource.drive => s.driveLink,
+};
+
 /// Return a verified shelf path. Dismissal must never insert a late result into a different card.
-Future<String?> pickRemoteMedia(BuildContext context, Core core, String kind, {bool background = false, bool canva = false}) {
+Future<String?> pickRemoteMedia(BuildContext context, Core core, String kind, {bool background = false, LinkSource from = LinkSource.drive}) {
   final result = Completer<String?>();
   final controller = TextEditingController();
   final focus = FocusNode(debugLabel: 'Public link');
@@ -65,13 +71,17 @@ Future<String?> pickRemoteMedia(BuildContext context, Core core, String kind, {b
   List<Uint8List> thumbnails = const [];
   var index = 0, motion = false;
   DateTime? start, updated;
-  final title = canva ? s.canvaMedia : s.driveImport;
-  openReview(context, title, width: null, onClose: () {
+  // A link of another program changes the logo and the help at once.
+  LinkSource source() => LinkSource.of(controller.text, from, core.protocolMinor);
+  openReview(context, from.plays ? s.canvaMedia(from.label) : s.importFrom(from.label), width: null, onClose: () {
     result.complete(path);
     WidgetsBinding.instance.addPostFrameCallback((_) { controller.dispose(); focus.dispose(); });
   }, (close) => StatefulBuilder(builder: (context, update) {
     final t = MpTheme.of(context);
     final choice = preview;
+    final origin = source(), canva = origin.plays, slides = origin == LinkSource.slides;
+    final title = canva ? s.canvaMedia(origin.label) : s.importFrom(origin.label);
+    final help = slides ? s.slidesHelp : s.mediaCanvaHelp;
     final page = choice?.pages[index];
     void select(int i) => update(() {
       index = i;
@@ -88,10 +98,10 @@ Future<String?> pickRemoteMedia(BuildContext context, Core core, String kind, {b
         progress = DeckProgress(phase: canva ? DeckProgress_Phase.CANVA_LINK : DeckProgress_Phase.DRIVE_CHECK);
       });
       try {
-        final source = !canva ? ImportMedia(driveUrl: link, driveKind: kind, background: background)
+        final media = !canva ? ImportMedia(driveUrl: link, driveKind: kind, background: background)
             : choice == null ? ImportMedia(canvaUrl: link)
             : ImportMedia(canvaPackage: choice.id, canvaPage: index + 1, canvaVideo: motion);
-        final response = await core.requestDeck(Request(importMedia: source), (p) {
+        final response = await core.requestDeck(Request(importMedia: media), (p) {
           if (!result.isCompleted && context.mounted) update(() { progress = p; updated = DateTime.now(); });
         });
         if (result.isCompleted || !context.mounted) return;
@@ -117,8 +127,8 @@ Future<String?> pickRemoteMedia(BuildContext context, Core core, String kind, {b
         if (result.isCompleted || !context.mounted) return;
         update(() {
           failure = canva ? switch (e.message) {
-            'Canva: link' => s.canvaLinkError,
-            'Canva: setup' => s.canvaMediaSetup,
+            'Canva: link' => slides ? s.slidesPrivate : s.canvaLinkError,
+            'Canva: setup' => s.canvaMediaSetup(origin.label),
             'Drive: busy' => s.driveBusy,
             _ => s.canvaMediaFailure,
           } : e.code == ErrorCode.ERROR_CODE_CORE_UNAVAILABLE ? s.driveUnavailable : _driveProblem(s, e.message, kind);
@@ -145,7 +155,7 @@ Future<String?> pickRemoteMedia(BuildContext context, Core core, String kind, {b
           CanvaImportProgress(progress: p, started: start, updated: updated)
         else DeckImportProgress(p),
         const SizedBox(height: MpSpace.s1),
-        Text(canva && choice == null ? s.mediaCanvaHelp : s.driveMediaBackground, style: t.caption),
+        Text(canva && choice == null ? help : s.driveMediaBackground, style: t.caption),
         const SizedBox(height: MpSpace.s3),
         Align(alignment: Alignment.centerRight, child: MpButton(
           tooltip: canva && choice == null ? s.canvaCheckCloseTip : s.driveBackgroundTip,
@@ -155,21 +165,21 @@ Future<String?> pickRemoteMedia(BuildContext context, Core core, String kind, {b
     final content = !reviewing ? Column(
       crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
-          DeckFormatMark(canva ? 'Canva' : 'Google Drive', size: 28),
+          DeckFormatMark(origin.label, size: 28),
           const SizedBox(width: MpSpace.s2),
           Expanded(child: Text(title, style: t.title)),
         ]),
         const SizedBox(height: MpSpace.s4),
         if (waiting != null) progressBody(waiting) else ...[
-          Text(canva ? s.canvaLink : s.driveLink, style: t.bodyStrong),
+          Text(_linkName(s, origin), style: t.bodyStrong),
           const SizedBox(height: MpSpace.s1),
-          MpTextField(controller: controller, focusNode: focus, name: canva ? s.canvaLink : s.driveLink,
-            hint: canva ? 'https://canva.link/…' : 'https://drive.google.com/…', keyboardType: TextInputType.url,
+          MpTextField(controller: controller, focusNode: focus, name: _linkName(s, origin),
+            hint: origin.example, keyboardType: TextInputType.url,
             disableAutofill: true, large: true, onEscape: close, onChanged: (_) => update(() { failure = null; }),
             onSubmitted: (_) => submit()),
           const SizedBox(height: MpSpace.s2),
           if (failure case final message?) MpBanner(text: message)
-          else Text(canva ? s.mediaCanvaHelp : switch (kind) {
+          else Text(canva ? help : switch (kind) {
             'video' => s.driveVideo,
             'image' => s.driveImage,
             _ => s.driveMedia,
@@ -230,7 +240,7 @@ Future<String?> pickRemoteMedia(BuildContext context, Core core, String kind, {b
             wrapLabel: true, onPressed: canImport ? submit : null),
         ]);
         final heading = Row(children: [
-          const DeckFormatMark('Canva', size: 34),
+          DeckFormatMark(origin.label, size: 34),
           const SizedBox(width: MpSpace.s2),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             MpTooltip(message: choice.name, onlyWhenClipped: true, child: Text(
@@ -284,7 +294,8 @@ class DeckFormatMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final asset = switch (format) {'PDF' => 'pdf', 'PowerPoint' => 'pptx', 'Canva' => 'canva', 'Google Drive' => 'drive', _ => ''};
+    final asset = switch (format) {'PDF' => 'pdf', 'PowerPoint' => 'pptx', 'Canva' => 'canva',
+      'Google Slides' => 'slides', 'Google Drive' => 'drive', _ => ''};
     if (asset.isEmpty) { return MpIcon(MpIcons.image, color: MpTheme.of(context).c.text2); }
     return Image.asset('assets/formats/$asset.png', width: size, height: size, excludeFromSemantics: true);
   }
@@ -516,8 +527,9 @@ class _ImportPanelState extends State<ImportPanel> {
   }
 
   Future<void> _import(String path, String library) async {
-    final run = plan.importing.value;
-    final r = await plan.importDeck(path, library, canva: run?.canva == true, drive: run?.drive == true);
+    var run = plan.importing.value;
+    final r = await plan.importDeck(path, library, source: run?.source);
+    run = plan.importing.value;
     if (r == null || !mounted || plan.importing.value?.result != r) return;
     if (run?.drive == true || run?.canva == true) _path.clear();
     final name = plan.show.lib.value.presentations[r.presentationId]?.name ??
@@ -541,10 +553,13 @@ class _ImportPanelState extends State<ImportPanel> {
       final library = _library ?? (run.library.isNotEmpty ? run.library : libraries.first);
       final path = _path.text.trim();
       final modern = plan.core.protocolMinor >= 14;
-      final link = run.canva || run.drive;
+      final opened = run.source;
+      // A link of another program changes the logo and the help at once.
+      final source = opened == null || run.running || run.result != null ? opened : LinkSource.of(path, opened, plan.core.protocolMinor);
+      final link = source != null, canva = source?.plays == true, drive = source == LinkSource.drive, slides = source == LinkSource.slides;
       final spacious = modern && widget.standalone;
       final sources = !link && plan.core.protocolMinor >= 52 && !run.running;
-      final pathLabel = run.drive ? s.driveLink : run.canva ? s.canvaLink : s.planImportFile;
+      final pathLabel = source == null ? s.planImportFile : _linkName(s, source);
       final pptx = !link && (run.progress != null || (run.result?.pptxPages ?? 0) > 0);
       final preparingCanva = run.canva && run.running;
       KeyEventResult dismiss(FocusNode _, KeyEvent event) {
@@ -578,11 +593,11 @@ class _ImportPanelState extends State<ImportPanel> {
                   const DeckFormatMark('PowerPoint'),
                   const SizedBox(width: MpSpace.s1),
                 ] else if (link) ...[
-                  DeckFormatMark(run.drive ? 'Google Drive' : 'Canva'),
+                  DeckFormatMark(source.label),
                   const SizedBox(width: MpSpace.s1),
                 ],
-                Expanded(child: Text(run.drive ? s.driveImport : pptx ? s.pptxImport
-                    : run.canva ? run.result == null ? s.canvaImport : s.canvaSaved : s.planImportTitle,
+                Expanded(child: Text(pptx ? s.pptxImport : source == null ? s.planImportTitle
+                    : canva && run.result != null ? s.canvaSaved : s.importFrom(source.label),
                     style: modern ? t.subtitle : t.bodyStrong, maxLines: 2, overflow: TextOverflow.ellipsis)),
                 if (!preparingCanva) Semantics(
                   container: true,
@@ -612,12 +627,12 @@ class _ImportPanelState extends State<ImportPanel> {
                         reports: plan.core.protocolMinor >= 56),
                       const SizedBox(height: MpSpace.s2),
                       Focus(onKeyEvent: dismiss, child: MpButton(
-                        tooltip: s.canvaBackgroundTip,
+                        tooltip: s.canvaBackgroundTip(source!.label),
                         autofocus: true, label: s.canvaBackground, wrapLabel: true, expand: true, large: true,
                         icon: MpIcons.chevron, onPressed: plan.closeImport,
                       )),
                       const SizedBox(height: MpSpace.s1),
-                      Text(s.canvaReopen, style: t.caption.copyWith(color: t.c.text2)),
+                      Text(s.canvaReopen(source.label), style: t.caption.copyWith(color: t.c.text2)),
                     ] else if (run.progress case final progress?) ...[
                       if (!run.drive) Text(run.path.split(RegExp(r'[\\/]')).last, maxLines: 2, overflow: TextOverflow.ellipsis,
                         style: t.caption.copyWith(color: t.c.text2)),
@@ -630,7 +645,8 @@ class _ImportPanelState extends State<ImportPanel> {
                       Semantics(liveRegion: true, child: Text(s.planImporting, style: t.caption))
                     else if (run.error != null)
                       MpBanner(text: run.drive ? _driveProblem(s, run.error!, 'deck') : run.canva ? switch (run.error!) {
-                        'Canva: link' => s.canvaLinkError,
+                        'Canva: link' => run.source == LinkSource.slides ? s.slidesLinkError : s.canvaLinkError,
+                        'Canva: private' => s.slidesPrivate,
                         'Canva: browser' => s.canvaBrowserError,
                         'Canva: unavailable' => s.canvaUnavailable,
                         'Canva: storage' => s.canvaStorageError,
@@ -658,7 +674,7 @@ class _ImportPanelState extends State<ImportPanel> {
                               controller: _path,
                               focusNode: _pathFocus,
                               name: pathLabel,
-                              hint: run.drive ? 'https://drive.google.com/…' : run.canva ? 'https://canva.link/…' : s.planImportFileHint,
+                              hint: source?.example ?? s.planImportFileHint,
                               large: spacious,
                               readOnly: run.running,
                               disableAutofill: link,
@@ -679,7 +695,7 @@ class _ImportPanelState extends State<ImportPanel> {
                       ),
                       if (link && run.error == null) ...[
                         const SizedBox(height: MpSpace.s1),
-                        Text(run.drive ? s.driveHint : s.mediaCanvaHelp, style: t.caption),
+                        Text(drive ? s.driveHint : slides ? s.slidesHelp : s.mediaCanvaHelp, style: t.caption),
                       ],
                       SizedBox(height: spacious ? MpSpace.s4 : link ? MpSpace.s3 : MpSpace.s1),
                       Wrap(
@@ -690,19 +706,14 @@ class _ImportPanelState extends State<ImportPanel> {
                         children: [
                           if (sources)
                             Wrap(spacing: MpSpace.s1, runSpacing: MpSpace.s1, children: [
-                              if (plan.core.protocolMinor >= 60)
-                                MpButton(label: 'Google Drive', leading: const DeckFormatMark('Google Drive'),
-                                  tooltip: s.importDriveTip, kind: ButtonKind.quiet, onPressed: () {
-                                  plan.openDrive();
-                                  _path.clear();
-                                  _pathFocus.requestFocus();
-                                }),
-                              MpButton(label: 'Canva', leading: const DeckFormatMark('Canva'),
-                                tooltip: s.importCanvaTip, kind: ButtonKind.quiet, onPressed: () {
-                                  plan.openCanva();
-                                  _path.text = plan.retryCanvaUrl;
-                                  _pathFocus.requestFocus();
-                                }),
+                              for (final from in LinkSource.values)
+                                if (plan.core.protocolMinor >= from.since)
+                                  MpButton(label: from.label, leading: DeckFormatMark(from.label),
+                                    tooltip: s.importLinkTip(from.label), kind: ButtonKind.quiet, onPressed: () {
+                                      plan.openLink(from);
+                                      _path.text = plan.retryCanvaUrl;
+                                      _pathFocus.requestFocus();
+                                    }),
                             ]),
                           if (!modern) ...[
                             Text(s.planImportLibrary, style: t.label),
@@ -715,8 +726,8 @@ class _ImportPanelState extends State<ImportPanel> {
                               ),
                           ],
                           MpButton(
-                            tooltip: run.canva ? s.importPrepareTip : s.importGoTip,
-                            label: run.canva ? s.canvaPrepare : s.planImportGo,
+                            tooltip: canva ? s.importPrepareTip : s.importGoTip,
+                            label: canva ? s.canvaPrepare : s.planImportGo,
                             large: spacious, wrapLabel: link,
                             icon: link ? MpIcons.arrowDown : null,
                             kind: modern ? ButtonKind.primary : ButtonKind.standard,

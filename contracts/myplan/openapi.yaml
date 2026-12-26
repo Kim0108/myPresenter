@@ -43,7 +43,7 @@ x-booth:
   Presentation: {schema: Song, booth: [ccliSongNumber, bibleReference, transition, verified, deck, liturgyScreenId, lyricsUnchecked]}
   Group: {schema: SongGroup, booth: [color]}
   Arrangement: {schema: Arrangement}
-  Slide: {schema: SongSlide, booth: [label, background, actions, notes, transition, completion, sourceText, pptxPhases, pptxAlpha, pptxAudio, pptxTrack]}
+  Slide: {schema: SongSlide, booth: [label, background, actions, notes, transition, completion, sourceText, pptxPhases, pptxAlpha, pptxAudio, pptxAudioPlay, pptxTrack]}
   Element: {schema: Element, booth: [image, shape, video]}
   TextBox: {schema: TextElement, booth: [name, italic, allCaps, align, valign, scale, stroke, shadow, group, field]}
   LyricLanguages: {schema: Languages}
@@ -1769,6 +1769,9 @@ components:
         revision: {$ref: '#/components/schemas/Revision'}
         syncing: {type: boolean}
         original: {$ref: '#/components/schemas/Original'}
+        googleSlides:
+          type: boolean
+          description: Prepared from a Google Slides link. A deck of Canva has the same kind of id.
         savedSlides:
           type: boolean
           description: A text preview and sections are available for this exact copy.
@@ -2240,6 +2243,7 @@ components:
       properties:
         id: {type: string}
         name: {type: string}
+        googleSlides: {type: boolean}
         check: {$ref: '#/components/schemas/MediaCheck'}
     Speaker:
       type: object

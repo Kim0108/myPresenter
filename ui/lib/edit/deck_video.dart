@@ -212,10 +212,10 @@ class _VideoPlacementState extends State<_VideoPlacement> {
     }
   }
 
-  Future<void> _import({bool drive = false, bool canva = false}) async {
+  Future<void> _import({LinkSource? from}) async {
     final s = S.of(context);
-    final remote = drive || canva ? await pickRemoteMedia(context, show.core, 'video', canva: canva) : null;
-    if (!mounted || (drive || canva) && remote == null) return;
+    final remote = from == null ? null : await pickRemoteMedia(context, show.core, 'video', from: from);
+    if (!mounted || from != null && remote == null) return;
     setState(() { _importing = true; _error = ''; });
     try {
       final path = remote ?? await pickVideo(s.deckVideoImport);
@@ -533,12 +533,12 @@ class _VideoPlacementState extends State<_VideoPlacement> {
                   if (!kIsWeb) MpButton(tooltip: s.deckVideoImportTip, label: s.deckVideoImport, icon: MpIcons.plus,
                     large: true, expand: true, wrapLabel: true, kind: ButtonKind.primary,
                     busy: _importing, onPressed: enabled ? _import : null),
-                  MpButton(leading: const DeckFormatMark('Canva'), label: s.canvaImport,
-                    tooltip: s.deckVideoCanvaTip, large: true, expand: true, wrapLabel: true, kind: ButtonKind.quiet,
-                    onPressed: enabled ? () => _import(canva: true) : null),
-                  MpButton(leading: const DeckFormatMark('Google Drive'), label: s.driveImport,
-                    tooltip: s.deckVideoDriveTip, large: true, expand: true, wrapLabel: true, kind: ButtonKind.quiet,
-                    onPressed: enabled ? () => _import(drive: true) : null),
+                  for (final from in LinkSource.values)
+                    if (show.core.protocolMinor >= from.since)
+                      MpButton(leading: DeckFormatMark(from.label), label: s.importFrom(from.label),
+                        tooltip: from.plays ? s.deckVideoCanvaTip(from.label) : s.deckVideoDriveTip,
+                        large: true, expand: true, wrapLabel: true, kind: ButtonKind.quiet,
+                        onPressed: enabled ? () => _import(from: from) : null),
                 ]),
               ],
             ))) : videos == null || videos.isEmpty
@@ -552,14 +552,13 @@ class _VideoPlacementState extends State<_VideoPlacement> {
               Row(children: [
                 if (!kIsWeb) Expanded(child: MpButton(tooltip: s.deckVideoImportTip, label: s.deckVideoImport, icon: MpIcons.plus,
                   wrapLabel: true, busy: _importing, onPressed: enabled ? _import : null)),
-                if (show.core.protocolMinor >= 60) ...[
-                  if (!kIsWeb) const SizedBox(width: MpSpace.s1),
-                  MpButton(label: kIsWeb ? 'Canva' : null, leading: const DeckFormatMark('Canva'), tooltip: s.deckVideoCanvaMediaTip,
-                    wrapLabel: true, onPressed: enabled ? () => _import(canva: true) : null),
-                  const SizedBox(width: MpSpace.s1),
-                  MpButton(label: kIsWeb ? 'Drive' : null, leading: const DeckFormatMark('Google Drive'),
-                    tooltip: s.deckVideoDriveTip, wrapLabel: true, onPressed: enabled ? () => _import(drive: true) : null),
-                ],
+                for (final (i, from) in LinkSource.values.indexed)
+                  if (show.core.protocolMinor >= math.max(60, from.since)) ...[
+                    if (!kIsWeb || i > 0) const SizedBox(width: MpSpace.s1),
+                    MpButton(label: kIsWeb ? from.label.replaceFirst('Google ', '') : null, leading: DeckFormatMark(from.label),
+                      tooltip: from.plays ? s.deckVideoCanvaMediaTip(from.label) : s.deckVideoDriveTip,
+                      wrapLabel: true, onPressed: enabled ? () => _import(from: from) : null),
+                  ],
               ]),
             ],
           ])),

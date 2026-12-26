@@ -139,6 +139,8 @@ const retained = new Set<Step>(["paused", "missing", "error", "cancel"]);
 export type ImportFile = {
   name: string;
   source: import("@/services/api/routes").CanvaSource | import("@/services/api/routes").DriveSource;
+  /** One page of Google Slides. Only the logo beside the name depends on it. */
+  googleSlides?: boolean;
 };
 export type ImportJob = Destination &
   ImportFile & { replace?: Attachment; controller: AbortController; error?: string };

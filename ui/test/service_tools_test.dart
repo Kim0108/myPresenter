@@ -939,270 +939,273 @@ void main() {
     await done(t);
   });
 
-  testWidgets('Canva updates its own card and shares the persistent link without a live take', (t) async {
-    window(t, booth);
-    final source = deck('r', 'Sunday sermon', ['Opening', 'Closing']);
-    source.deck.pictures = pb.DeckPictures.DECK_PICTURES_CANVA;
-    final initial = sundayRundownSnapshot();
-    initial.presentations.removeWhere((p) => p.id == 'r');
-    initial.presentations.add(pb.PresentationSummary(
-        id: 'r', name: source.name, library: 'PPT', revision: Int64.ONE, slides: 2));
-    initial.rundowns.first.segments[2].items[1].planningTitle = 'Sunday sermon';
-    final core = FakeCore()..protocolMinor = 53;
-    final show = ShowController(core);
-    final bytes = File('test/fixtures/media-poster.jpg').readAsBytesSync();
-    final copies = <pb.ImportDeck>[];
-    core.answer = (r) {
-      if (r.hasGetLooks()) return pb.Response(looks: editorLooks());
-      if (r.hasGetPresentation() && r.getPresentation.id == 'r') {
-        return pb.Response(presentation: pb.PresentationDoc(presentation: source, revision: Int64.ONE));
-      }
-      if (r.hasMediaPoster()) return pb.Response(mediaPoster: pb.MediaPoster(jpeg: bytes));
-      if (r.hasDeckPhone()) {
-        expect(r.deckPhone.presentationId, 'r');
-        return pb.Response(done: pb.Done(id: 'https://presenter.gkbj.org/a123'));
-      }
-      if (r.hasImportDeck()) {
-        copies.add(r.importDeck);
-        throw CoreError(pb.ErrorCode.ERROR_CODE_REJECTED, 'Canva: viewer');
-      }
-      return null;
-    };
-    show.onSnapshot(initial);
-    show.onTelemetry(rundownTelemetry(slide: 0));
-    await t.pumpWidget(app(show));
-    await t.pumpAndSettle();
-    core.sent.clear();
-    await key(t, LogicalKeyboardKey.f12);
-    await tap(t, find.descendant(of: find.byType(Storyboard), matching: find.text('Sunday sermon')).first);
-    await tap(t, find.text('Update from Canva'));
-    expect(copies.single, pb.ImportDeck(library: 'PPT', sourceId: 'r', refreshCanva: true));
-    expect(find.textContaining('Could not check Canva'), findsOneWidget);
-    show.onTelemetry(rundownTelemetry(slide: 0)..canvaSync = pb.CanvaSync(presentationId: 'r', busy: true));
-    await t.pump();
-    expect(find.textContaining('Checking Canva'), findsOneWidget);
-    show.onTelemetry(rundownTelemetry(slide: 0)..canvaSync = pb.CanvaSync(presentationId: 'other', busy: true));
-    await t.pump();
-    expect(find.textContaining('Checking Canva'), findsNothing);
-    show.onTelemetry(rundownTelemetry(slide: 0)..canvaSync = pb.CanvaSync(
-        presentationId: 'r', updated: true, checkedAt: Int64(1700000000)));
-    await t.pumpAndSettle();
-    expect(find.textContaining('Update applied'), findsOneWidget);
-    await tap(t, find.text('Speaker remote'));
-    expect(find.text('presenter.gkbj.org'), findsOneWidget);
-    expect(find.text('/a123'), findsOneWidget);
-    expect(find.byWidgetPredicate((w) => w is MpButton && tipNamed(w.tooltip, 'Hide QR code')), findsOneWidget);
-    await key(t, LogicalKeyboardKey.escape);
-    await t.pumpAndSettle();
-    expect(find.text('/a123'), findsNothing);
-    expect(t.widget<MpButton>(find.widgetWithText(MpButton, 'Speaker remote')).focusNode!.hasFocus, isTrue);
-    expect(core.sent, isEmpty);
-    await done(t);
-  });
-
-  for (final reduced in [false, true]) {
-    testWidgets('PowerPoint object edits autosave in order in one file (reduced motion $reduced)', (t) async {
-      window(t, reduced ? const Size(900, 640) : booth, text: reduced ? 1.5 : 1);
+  for (final from in ['Canva', 'Google Slides']) {
+    testWidgets('$from updates its own card and shares the persistent link without a live take', (t) async {
+      window(t, booth);
       final source = deck('r', 'Sunday sermon', ['Opening', 'Closing']);
-      source.deck..editableSource = true..file = 'Sunday.pptx'..pictures = pb.DeckPictures.DECK_PICTURES_RENDERER;
-      source.deck.missingFonts.add(pb.MissingFont(family: 'Example', slides: [1, 2], substitutes: ['Noto Sans']));
-      source.groups.first.slides.first.sourceText.paragraphs.add('Greeting');
+      source.deck.pictures = pb.DeckPictures.DECK_PICTURES_CANVA;
+      source.deck.googleSlides = from != 'Canva';
       final initial = sundayRundownSnapshot();
       initial.presentations.removeWhere((p) => p.id == 'r');
       initial.presentations.add(pb.PresentationSummary(
-          id: 'r', name: source.name, library: 'PPT', revision: Int64.ONE, slides: 2));
+          id: 'r', name: source.name, library: 'PPT', revision: Int64.ONE, slides: 2, googleSlides: from != 'Canva'));
       initial.rundowns.first.segments[2].items[1].planningTitle = 'Sunday sermon';
-      final edits = <pb.Rundown>[];
-      final core = _SlowDeckCore()..protocolMinor = reduced ? 56 : 63;
+      final core = FakeCore()..protocolMinor = 53;
       final show = ShowController(core);
       final bytes = File('test/fixtures/media-poster.jpg').readAsBytesSync();
       final copies = <pb.ImportDeck>[];
       core.answer = (r) {
         if (r.hasGetLooks()) return pb.Response(looks: editorLooks());
         if (r.hasGetPresentation() && r.getPresentation.id == 'r') {
-          return pb.Response(presentation: pb.PresentationDoc(presentation: source, revision: Int64(copies.length + 1)));
-        }
-        if (r.hasEditRundown()) {
-          final value = r.editRundown.replace.deepCopy()..revision = Int64(edits.length + 2);
-          edits.add(value);
-          show.onEvent(pb.Event(rundownChanged: pb.RundownChanged(id: value.id, revision: value.revision, rundown: value)));
-          return pb.Response(done: pb.Done(id: value.id, revision: value.revision));
+          return pb.Response(presentation: pb.PresentationDoc(presentation: source, revision: Int64.ONE));
         }
         if (r.hasMediaPoster()) return pb.Response(mediaPoster: pb.MediaPoster(jpeg: bytes));
-        if (r.hasGetDeckPage()) {
-          expect(r.getDeckPage.changes.editBase, Int64.ONE);
-          final page = r.getDeckPage.changes.pageEdits.firstOrNull;
-          return pb.Response(deckPage: pb.DeckPagePreview(size: [1920,1080], alpha: page?.alpha, animations: 2, videos: 1, layers: [
-            pb.DeckLayer(label: 'Opening title', rect: [160,340,1600,220], png: bytes, element: 2, removable: true,
-                paragraphs: [0], fontSize: 42, kind: reduced ? pb.DeckLayer_Kind.PICTURE : pb.DeckLayer_Kind.TEXT),
-          ]));
+        if (r.hasDeckPhone()) {
+          expect(r.deckPhone.presentationId, 'r');
+          return pb.Response(done: pb.Done(id: 'https://presenter.gkbj.org/a123'));
         }
         if (r.hasImportDeck()) {
           copies.add(r.importDeck);
-          final version = Int64(copies.length + 1);
-          final summary = pb.PresentationSummary(id: 'r', name: source.name, library: 'PPT', revision: version, slides: 2);
-          show.onEvent(pb.Event(presentationChanged: pb.PresentationChanged(id: 'r', revision: version, summary: summary)));
-          return pb.Response(deckImported: pb.DeckImported(presentationId: 'r', revision: version));
+          throw CoreError(pb.ErrorCode.ERROR_CODE_REJECTED, 'Canva: viewer');
         }
         return null;
       };
       show.onSnapshot(initial);
       show.onTelemetry(rundownTelemetry(slide: 0));
-      await t.pumpWidget(MpApp(show: show, animationsOff: () => reduced));
+      await t.pumpWidget(app(show));
       await t.pumpAndSettle();
       core.sent.clear();
       await key(t, LogicalKeyboardKey.f12);
-      final card = find.descendant(of: find.byType(Storyboard), matching: find.text('Sunday sermon')).first;
-      if (reduced) {
-        await tap(t, card);
-        await tap(t, k('reviewDeck'));
-      } else {
-        await t.ensureVisible(card);
-        await t.pumpAndSettle();
-        final point = t.getCenter(card);
-        await t.tapAt(point, kind: PointerDeviceKind.mouse);
-        await t.pump(const Duration(milliseconds: 70));
-        await t.tapAt(point, kind: PointerDeviceKind.mouse);
-        await t.pumpAndSettle();
-        expect(copies, isEmpty);
-        expect(edits, isEmpty);
-      }
-      expect(k('pptxOutput'), reduced ? findsNothing : findsOneWidget);
-      final layout = find.text('Layout').last;
-      final close = find.widgetWithText(MpButton, 'Close').last;
-      final closeBounds = t.getRect(close);
-      expect(find.text('Preview a copy'), findsNothing);
-      expect(find.text('Use on this card'), findsNothing);
-      core.gate = Completer<void>();
-      final tabs = t.getRect(layout);
-      final canvas = find.byType(EditCanvas);
-      expect(canvas, findsOneWidget);
-      final start = t.getTopLeft(canvas) + Offset(t.getSize(canvas).width * .5, t.getSize(canvas).height * .4);
-      await t.dragFrom(start, const Offset(22, 24));
+      await tap(t, find.descendant(of: find.byType(Storyboard), matching: find.text('Sunday sermon')).first);
+      await tap(t, find.text('Update from $from'));
+      expect(copies.single, pb.ImportDeck(library: 'PPT', sourceId: 'r', refreshCanva: true));
+      expect(find.textContaining('Could not check $from'), findsOneWidget);
+      show.onTelemetry(rundownTelemetry(slide: 0)..canvaSync = pb.CanvaSync(presentationId: 'r', busy: true));
+      await t.pump();
+      expect(find.textContaining('Checking $from'), findsOneWidget);
+      show.onTelemetry(rundownTelemetry(slide: 0)..canvaSync = pb.CanvaSync(presentationId: 'other', busy: true));
+      await t.pump();
+      expect(find.textContaining('Checking $from'), findsNothing);
+      show.onTelemetry(rundownTelemetry(slide: 0)..canvaSync = pb.CanvaSync(
+          presentationId: 'r', updated: true, checkedAt: Int64(1700000000)));
       await t.pumpAndSettle();
-      Rect box() => t.widget<EditCanvas>(canvas).items.single.rect;
-      final moved = box();
-      if (reduced) {
-        await t.pump(const Duration(milliseconds: 550));
-        // This save is still in flight when the next keyboard change arrives.
-        expect(find.text('Saving'), findsOneWidget);
-      }
-      expect(moved.left, greaterThan(160));
-      expect(moved.top, greaterThan(340));
-      await key(t, LogicalKeyboardKey.arrowRight);
-      expect(box().left, moved.left + 1);
-      await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-      await key(t, LogicalKeyboardKey.keyZ);
-      expect(box(), moved);
-      await key(t, LogicalKeyboardKey.keyY);
-      expect(box().left, moved.left + 1);
-      await key(t, LogicalKeyboardKey.arrowRight);
-      await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-      expect(box().width, greaterThan(moved.width));
-      expect(box().size.aspectRatio, closeTo(moved.size.aspectRatio, .001));
-      final adjusted = box();
-      await tap(t, find.byWidgetPredicate((w) => w is MpButton && tipNamed(w.tooltip, 'Page 2')));
-      expect(box().left, 160);
-      await tap(t, find.byWidgetPredicate((w) => w is MpButton && tipNamed(w.tooltip, 'Page 1')));
-      expect(box(), adjusted);
-      expect(t.getRect(close), closeBounds);
-      expect(t.getRect(layout).center, tabs.center);
-      await tap(t, find.text('Text and fonts').last);
-      expect(t.getRect(layout).center, tabs.center);
-      expect(t.getRect(close), closeBounds);
-      expect(canvas, findsNothing);
-      await tap(t, layout);
-      expect(box(), adjusted);
-      expect(copies, isEmpty);
-      if (reduced) {
-        await tap(t, close);
-        expect(canvas, findsOneWidget);
-      }
-      core.gate!.complete();
-      await t.pump(const Duration(seconds: 1));
+      expect(find.textContaining('Update applied'), findsOneWidget);
+      await tap(t, find.text('Speaker remote'));
+      expect(find.text('presenter.gkbj.org'), findsOneWidget);
+      expect(find.text('/a123'), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is MpButton && tipNamed(w.tooltip, 'Hide QR code')), findsOneWidget);
+      await key(t, LogicalKeyboardKey.escape);
       await t.pumpAndSettle();
-      expect(copies, isNotEmpty);
-      expect(copies.last.sourceId, 'r');
-      expect(copies.last.editBase, Int64.ONE);
-      expect(copies.last.editSession, reduced ? '' : core.session);
-      expect(copies.last.sourceRevision, Int64(copies.length));
-      expect(copies.last.editCard.itemId, initial.rundowns.first.segments[2].items[1].id);
-      expect(edits, isEmpty);
-      expect(show.lib.value.presentations['r']!.revision, Int64(copies.length + 1));
-      final edit = copies.last.moves.single;
-      expect(find.text('Compare pages'), findsNothing);
-      if (reduced) {
-        expect(canvas, findsNothing);
-        expect(copies.length, 2);
-      } else {
-        expect(find.text('PPTX saved. The live slide stays the same.'), findsOneWidget);
-        await tap(t, k('pptxAddText'));
-        await t.enterText(find.descendant(of: k('pptxBoxText'), matching: find.byType(EditableText)), 'New title & subtitle');
-        await t.pump(const Duration(milliseconds: 1000));
-        await t.pumpAndSettle();
-        expect(copies.last.inserts.single.text, 'New title & subtitle');
-        expect(copies.last.moves, hasLength(1));
-        expect(t.widget<EditCanvas>(canvas).items, hasLength(2));
-        await tap(t, k('pptxDelete'));
-        await t.pump(const Duration(milliseconds: 500));
-        await t.pumpAndSettle();
-        expect(copies.last.inserts, isEmpty);
-        expect(copies.last.removals, isEmpty);
-        await t.tapAt(t.getTopLeft(canvas) + Offset(t.getSize(canvas).width * .5, t.getSize(canvas).height * .4));
-        await t.pumpAndSettle();
-        await key(t, LogicalKeyboardKey.delete);
-        await t.pump(const Duration(milliseconds: 500));
-        await t.pumpAndSettle();
-        expect(copies.last.moves, isEmpty);
-        expect(copies.last.removals.single.element, 2);
-        expect(t.widget<EditCanvas>(canvas).items, isEmpty);
-        await tap(t, find.byWidgetPredicate((w) => w is MpButton && tipNamed(w.tooltip, 'Undo')).last);
-        await t.pump(const Duration(milliseconds: 500));
-        await t.pumpAndSettle();
-        expect(copies.last.removals, isEmpty);
-        expect(copies.last.moves.single, edit);
-        await tap(t, k('pptxFormat'));
-        await tap(t, k('pptxBold'));
-        await t.pump(const Duration(milliseconds: 550));
-        await t.pumpAndSettle();
-        expect(copies.last.styles.single.bold, isTrue);
-        final corner = t.getTopLeft(canvas) + const Offset(24, 24);
-        await t.tapAt(corner);
-        await t.pumpAndSettle();
-        await tap(t, k('pptxOutput'));
-        await tap(t, k('pptxAlpha'));
-        await t.pump(const Duration(milliseconds: 550));
-        await t.pumpAndSettle();
-        expect(copies.last.pageEdits.single.alpha, isTrue);
-        expect(copies.last.styles.single.element, 2);
-        // A style refresh includes the current draft. It must not redefine the original background.
-        await t.tapAt(t.getTopLeft(canvas) + Offset(t.getSize(canvas).width * .5, t.getSize(canvas).height * .4));
-        await t.pumpAndSettle();
-        await tap(t, k('pptxItalic'));
-        await t.pump(const Duration(milliseconds: 550));
-        await t.pumpAndSettle();
-        await t.tapAt(corner);
-        await t.pumpAndSettle();
-        await tap(t, k('pptxTransition'));
-        await tap(t, find.text('Fade').last);
-        await t.pump(const Duration(milliseconds: 550));
-        await t.pumpAndSettle();
-        expect(copies.last.styles.single.italic, isTrue);
-        expect(copies.last.pageEdits.single.transition, 'fade');
-        expect(copies.last.pageEdits.single.alpha, isTrue);
-        await tap(t, k('pptxAddRect'));
-        await t.pump(const Duration(milliseconds: 550));
-        await t.pumpAndSettle();
-        expect(copies.last.inserts.single.hasRectangleRgb(), isTrue);
-        expect(edits, isEmpty);
-        await tap(t, close);
-        expect(canvas, findsNothing);
-      }
-      expect((edit.page, edit.element), (1, 2));
-      expect(edit.rect.first, adjusted.left);
+      expect(find.text('/a123'), findsNothing);
+      expect(t.widget<MpButton>(find.widgetWithText(MpButton, 'Speaker remote')).focusNode!.hasFocus, isTrue);
       expect(core.sent, isEmpty);
       await done(t);
     });
+
+    for (final reduced in [false, true]) {
+      testWidgets('PowerPoint object edits autosave in order in one file (reduced motion $reduced)', (t) async {
+        window(t, reduced ? const Size(900, 640) : booth, text: reduced ? 1.5 : 1);
+        final source = deck('r', 'Sunday sermon', ['Opening', 'Closing']);
+        source.deck..editableSource = true..file = 'Sunday.pptx'..pictures = pb.DeckPictures.DECK_PICTURES_RENDERER;
+        source.deck.missingFonts.add(pb.MissingFont(family: 'Example', slides: [1, 2], substitutes: ['Noto Sans']));
+        source.groups.first.slides.first.sourceText.paragraphs.add('Greeting');
+        final initial = sundayRundownSnapshot();
+        initial.presentations.removeWhere((p) => p.id == 'r');
+        initial.presentations.add(pb.PresentationSummary(
+            id: 'r', name: source.name, library: 'PPT', revision: Int64.ONE, slides: 2, googleSlides: from != 'Canva'));
+        initial.rundowns.first.segments[2].items[1].planningTitle = 'Sunday sermon';
+        final edits = <pb.Rundown>[];
+        final core = _SlowDeckCore()..protocolMinor = reduced ? 56 : 63;
+        final show = ShowController(core);
+        final bytes = File('test/fixtures/media-poster.jpg').readAsBytesSync();
+        final copies = <pb.ImportDeck>[];
+        core.answer = (r) {
+          if (r.hasGetLooks()) return pb.Response(looks: editorLooks());
+          if (r.hasGetPresentation() && r.getPresentation.id == 'r') {
+            return pb.Response(presentation: pb.PresentationDoc(presentation: source, revision: Int64(copies.length + 1)));
+          }
+          if (r.hasEditRundown()) {
+            final value = r.editRundown.replace.deepCopy()..revision = Int64(edits.length + 2);
+            edits.add(value);
+            show.onEvent(pb.Event(rundownChanged: pb.RundownChanged(id: value.id, revision: value.revision, rundown: value)));
+            return pb.Response(done: pb.Done(id: value.id, revision: value.revision));
+          }
+          if (r.hasMediaPoster()) return pb.Response(mediaPoster: pb.MediaPoster(jpeg: bytes));
+          if (r.hasGetDeckPage()) {
+            expect(r.getDeckPage.changes.editBase, Int64.ONE);
+            final page = r.getDeckPage.changes.pageEdits.firstOrNull;
+            return pb.Response(deckPage: pb.DeckPagePreview(size: [1920,1080], alpha: page?.alpha, animations: 2, videos: 1, layers: [
+              pb.DeckLayer(label: 'Opening title', rect: [160,340,1600,220], png: bytes, element: 2, removable: true,
+                  paragraphs: [0], fontSize: 42, kind: reduced ? pb.DeckLayer_Kind.PICTURE : pb.DeckLayer_Kind.TEXT),
+            ]));
+          }
+          if (r.hasImportDeck()) {
+            copies.add(r.importDeck);
+            final version = Int64(copies.length + 1);
+            final summary = pb.PresentationSummary(id: 'r', name: source.name, library: 'PPT', revision: version, slides: 2);
+            show.onEvent(pb.Event(presentationChanged: pb.PresentationChanged(id: 'r', revision: version, summary: summary)));
+            return pb.Response(deckImported: pb.DeckImported(presentationId: 'r', revision: version));
+          }
+          return null;
+        };
+        show.onSnapshot(initial);
+        show.onTelemetry(rundownTelemetry(slide: 0));
+        await t.pumpWidget(MpApp(show: show, animationsOff: () => reduced));
+        await t.pumpAndSettle();
+        core.sent.clear();
+        await key(t, LogicalKeyboardKey.f12);
+        final card = find.descendant(of: find.byType(Storyboard), matching: find.text('Sunday sermon')).first;
+        if (reduced) {
+          await tap(t, card);
+          await tap(t, k('reviewDeck'));
+        } else {
+          await t.ensureVisible(card);
+          await t.pumpAndSettle();
+          final point = t.getCenter(card);
+          await t.tapAt(point, kind: PointerDeviceKind.mouse);
+          await t.pump(const Duration(milliseconds: 70));
+          await t.tapAt(point, kind: PointerDeviceKind.mouse);
+          await t.pumpAndSettle();
+          expect(copies, isEmpty);
+          expect(edits, isEmpty);
+        }
+        expect(k('pptxOutput'), reduced ? findsNothing : findsOneWidget);
+        final layout = find.text('Layout').last;
+        final close = find.widgetWithText(MpButton, 'Close').last;
+        final closeBounds = t.getRect(close);
+        expect(find.text('Preview a copy'), findsNothing);
+        expect(find.text('Use on this card'), findsNothing);
+        core.gate = Completer<void>();
+        final tabs = t.getRect(layout);
+        final canvas = find.byType(EditCanvas);
+        expect(canvas, findsOneWidget);
+        final start = t.getTopLeft(canvas) + Offset(t.getSize(canvas).width * .5, t.getSize(canvas).height * .4);
+        await t.dragFrom(start, const Offset(22, 24));
+        await t.pumpAndSettle();
+        Rect box() => t.widget<EditCanvas>(canvas).items.single.rect;
+        final moved = box();
+        if (reduced) {
+          await t.pump(const Duration(milliseconds: 550));
+          // This save is still in flight when the next keyboard change arrives.
+          expect(find.text('Saving'), findsOneWidget);
+        }
+        expect(moved.left, greaterThan(160));
+        expect(moved.top, greaterThan(340));
+        await key(t, LogicalKeyboardKey.arrowRight);
+        expect(box().left, moved.left + 1);
+        await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await key(t, LogicalKeyboardKey.keyZ);
+        expect(box(), moved);
+        await key(t, LogicalKeyboardKey.keyY);
+        expect(box().left, moved.left + 1);
+        await key(t, LogicalKeyboardKey.arrowRight);
+        await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        expect(box().width, greaterThan(moved.width));
+        expect(box().size.aspectRatio, closeTo(moved.size.aspectRatio, .001));
+        final adjusted = box();
+        await tap(t, find.byWidgetPredicate((w) => w is MpButton && tipNamed(w.tooltip, 'Page 2')));
+        expect(box().left, 160);
+        await tap(t, find.byWidgetPredicate((w) => w is MpButton && tipNamed(w.tooltip, 'Page 1')));
+        expect(box(), adjusted);
+        expect(t.getRect(close), closeBounds);
+        expect(t.getRect(layout).center, tabs.center);
+        await tap(t, find.text('Text and fonts').last);
+        expect(t.getRect(layout).center, tabs.center);
+        expect(t.getRect(close), closeBounds);
+        expect(canvas, findsNothing);
+        await tap(t, layout);
+        expect(box(), adjusted);
+        expect(copies, isEmpty);
+        if (reduced) {
+          await tap(t, close);
+          expect(canvas, findsOneWidget);
+        }
+        core.gate!.complete();
+        await t.pump(const Duration(seconds: 1));
+        await t.pumpAndSettle();
+        expect(copies, isNotEmpty);
+        expect(copies.last.sourceId, 'r');
+        expect(copies.last.editBase, Int64.ONE);
+        expect(copies.last.editSession, reduced ? '' : core.session);
+        expect(copies.last.sourceRevision, Int64(copies.length));
+        expect(copies.last.editCard.itemId, initial.rundowns.first.segments[2].items[1].id);
+        expect(edits, isEmpty);
+        expect(show.lib.value.presentations['r']!.revision, Int64(copies.length + 1));
+        final edit = copies.last.moves.single;
+        expect(find.text('Compare pages'), findsNothing);
+        if (reduced) {
+          expect(canvas, findsNothing);
+          expect(copies.length, 2);
+        } else {
+          expect(find.text('PPTX saved. The live slide stays the same.'), findsOneWidget);
+          await tap(t, k('pptxAddText'));
+          await t.enterText(find.descendant(of: k('pptxBoxText'), matching: find.byType(EditableText)), 'New title & subtitle');
+          await t.pump(const Duration(milliseconds: 1000));
+          await t.pumpAndSettle();
+          expect(copies.last.inserts.single.text, 'New title & subtitle');
+          expect(copies.last.moves, hasLength(1));
+          expect(t.widget<EditCanvas>(canvas).items, hasLength(2));
+          await tap(t, k('pptxDelete'));
+          await t.pump(const Duration(milliseconds: 500));
+          await t.pumpAndSettle();
+          expect(copies.last.inserts, isEmpty);
+          expect(copies.last.removals, isEmpty);
+          await t.tapAt(t.getTopLeft(canvas) + Offset(t.getSize(canvas).width * .5, t.getSize(canvas).height * .4));
+          await t.pumpAndSettle();
+          await key(t, LogicalKeyboardKey.delete);
+          await t.pump(const Duration(milliseconds: 500));
+          await t.pumpAndSettle();
+          expect(copies.last.moves, isEmpty);
+          expect(copies.last.removals.single.element, 2);
+          expect(t.widget<EditCanvas>(canvas).items, isEmpty);
+          await tap(t, find.byWidgetPredicate((w) => w is MpButton && tipNamed(w.tooltip, 'Undo')).last);
+          await t.pump(const Duration(milliseconds: 500));
+          await t.pumpAndSettle();
+          expect(copies.last.removals, isEmpty);
+          expect(copies.last.moves.single, edit);
+          await tap(t, k('pptxFormat'));
+          await tap(t, k('pptxBold'));
+          await t.pump(const Duration(milliseconds: 550));
+          await t.pumpAndSettle();
+          expect(copies.last.styles.single.bold, isTrue);
+          final corner = t.getTopLeft(canvas) + const Offset(24, 24);
+          await t.tapAt(corner);
+          await t.pumpAndSettle();
+          await tap(t, k('pptxOutput'));
+          await tap(t, k('pptxAlpha'));
+          await t.pump(const Duration(milliseconds: 550));
+          await t.pumpAndSettle();
+          expect(copies.last.pageEdits.single.alpha, isTrue);
+          expect(copies.last.styles.single.element, 2);
+          // A style refresh includes the current draft. It must not redefine the original background.
+          await t.tapAt(t.getTopLeft(canvas) + Offset(t.getSize(canvas).width * .5, t.getSize(canvas).height * .4));
+          await t.pumpAndSettle();
+          await tap(t, k('pptxItalic'));
+          await t.pump(const Duration(milliseconds: 550));
+          await t.pumpAndSettle();
+          await t.tapAt(corner);
+          await t.pumpAndSettle();
+          await tap(t, k('pptxTransition'));
+          await tap(t, find.text('Fade').last);
+          await t.pump(const Duration(milliseconds: 550));
+          await t.pumpAndSettle();
+          expect(copies.last.styles.single.italic, isTrue);
+          expect(copies.last.pageEdits.single.transition, 'fade');
+          expect(copies.last.pageEdits.single.alpha, isTrue);
+          await tap(t, k('pptxAddRect'));
+          await t.pump(const Duration(milliseconds: 550));
+          await t.pumpAndSettle();
+          expect(copies.last.inserts.single.hasRectangleRgb(), isTrue);
+          expect(edits, isEmpty);
+          await tap(t, close);
+          expect(canvas, findsNothing);
+        }
+        expect((edit.page, edit.element), (1, 2));
+        expect(edit.rect.first, adjusted.left);
+        expect(core.sent, isEmpty);
+        await done(t);
+      });
+    }
   }
 
   testWidgets('Review a single-page PDF without page navigation, then return to the same card', (t) async {

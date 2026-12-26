@@ -151,8 +151,8 @@ void main() {
     });
     await client.start();
     await until(() => client.seq == Int64(5));
-    plan.openCanva();
-    final job = plan.importDeck('https://canva.link/example', 'PPT', canva: true);
+    plan.openLink(LinkSource.canva);
+    final job = plan.importDeck('https://canva.link/example', 'PPT', source: LinkSource.canva);
     await until(() => server.requests.isNotEmpty);
     final id = server.requests.single.id;
     final socket = server.sockets.single;
@@ -166,7 +166,7 @@ void main() {
     report(25);
     await until(() => plan.backgroundCanva.value?.progress?.completed == 25);
     expect(plan.importing.value, isNull);
-    plan.openCanva();
+    plan.openLink(LinkSource.canva);
     expect(plan.importing.value?.progress?.completed, 25);
     report(37);
     await until(() => plan.importing.value?.progress?.completed == 37);
@@ -177,7 +177,7 @@ void main() {
         presentationId: 'canva-test', slides: 37, canvaPages: 37, canvaClips: 12))).writeToBuffer());
     await job;
     expect(plan.importing.value?.canva, isFalse);
-    plan.openCanva();
+    plan.openLink(LinkSource.canva);
     expect(plan.importing.value?.result?.canvaClips, 12);
     expect(plan.backgroundCanva.value, isNull);
     expect(server.requests, hasLength(1));

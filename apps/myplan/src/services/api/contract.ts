@@ -1037,6 +1037,8 @@ export interface components {
             revision?: components["schemas"]["Revision"];
             syncing?: boolean;
             original?: components["schemas"]["Original"];
+            /** @description Prepared from a Google Slides link. A deck of Canva has the same kind of id. */
+            googleSlides?: boolean;
             /** @description A text preview and sections are available for this exact copy. */
             savedSlides?: boolean;
             /** @description The PIC can open the text editor without a booth connection. */
@@ -1415,6 +1417,7 @@ export interface components {
         CanvaDeck: {
             id: string;
             name: string;
+            googleSlides?: boolean;
             check: components["schemas"]["MediaCheck"];
         };
         Speaker: {

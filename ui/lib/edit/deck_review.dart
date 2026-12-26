@@ -960,6 +960,7 @@ class _CanvaUpdateState extends State<_CanvaUpdate> {
     final s = S.of(context);
     final t = MpTheme.of(context);
     final c = widget.show;
+    final from = LinkSource.played(c.lib.value.presentations[widget.id]).label;
     return Watch([c.canvaChecks, c.core.link], (context) {
       final check = c.canvaChecks.value[widget.id];
       final busy = _pending || check?.busy == true;
@@ -968,8 +969,8 @@ class _CanvaUpdateState extends State<_CanvaUpdate> {
       final at = c.boothTimeOfDay((check?.checkedAt.toInt() ?? 0) * 1000);
       String two(int n) => n.toString().padLeft(2, '0');
       final time = '${two(at.hour)}.${two(at.minute)}';
-      final caption = busy ? s.canvaChecking : error == 'Canva: source' ? s.canvaNoLink :
-          !online || error.isNotEmpty ? s.canvaRetry : check == null ? s.canvaAuto :
+      final caption = busy ? s.canvaChecking(from) : error == 'Canva: source' ? s.canvaNoLink(from) :
+          !online || error.isNotEmpty ? s.canvaRetry(from) : check == null ? s.canvaAuto :
           check.updated ? s.canvaUpdated(time) : s.canvaChecked(time);
       final failed = !busy && (!online || error.isNotEmpty);
       if (_pending) return CanvaImportProgress(progress: _capture, reports: c.core.protocolMinor >= 56);
@@ -980,7 +981,7 @@ class _CanvaUpdateState extends State<_CanvaUpdate> {
         Expanded(child: Text(caption, style: t.caption.copyWith(color: failed ? t.c.warn : t.c.text2))),
       ]));
       if (error == 'Canva: source') return status;
-      final update = MpButton(label: s.canvaSyncNow, tooltip: s.canvaAuto, icon: MpIcons.reset, wrapLabel: true,
+      final update = MpButton(label: s.canvaSyncNow(from), tooltip: s.canvaAuto, icon: MpIcons.reset, wrapLabel: true,
         kind: ButtonKind.ghost, busy: busy, onPressed: busy || !online ? null : _refresh);
       return LayoutBuilder(builder: (context, bounds) {
         if (failed || bounds.maxWidth < 330 * t.textScale) {

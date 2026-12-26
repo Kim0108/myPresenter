@@ -20,6 +20,9 @@ import { checkFormat, type ImportFile, pickFiles, size } from "./transfers";
 
 export const publicCanva =
   /^https:\/\/(?:canva\.link\/[\w-]{1,128}|www\.canva\.com\/design\/[\w-]{1,128}\/[\w-]{1,128}\/view)\/?(?:[?#][^\s\\]*)?$/;
+// Every address of a deck: to edit, to view, to present and published to the web.
+export const googleSlides =
+  /^https:\/\/docs\.google\.com\/(?:a\/[\w.-]{1,253}\/)?presentation\/(?:u\/\d{1,3}\/)?d\/(?:e\/[\w-]{1,128}|[\w-]{20,128})(?:[/?#][^\s\\]*)?$/;
 type PageProps = {
   pages: CanvaPage[];
   page: number;
@@ -105,10 +108,15 @@ function Pages({ pages, page, set, motion, video }: PageProps) {
   );
 }
 export function linkSources(features: string[], category?: string, allowDeck = false) {
+  const deck =
+    allowDeck && category === "PPT" && (features.includes("canva") || features.includes("serverCanva"));
+  const media = (category === "PPT" || category === "Media") && features.includes("canvaMedia");
   return {
     drive: features.includes("drive"),
-    deck: allowDeck && category === "PPT" && (features.includes("canva") || features.includes("serverCanva")),
-    media: (category === "PPT" || category === "Media") && features.includes("canvaMedia"),
+    deck,
+    media,
+    // Drive still copies a deck as a PDF without its motion for an older booth.
+    slides: features.includes("googleSlides") && (category === "PPT" ? deck : media),
   };
 }
 export function LinkButton({
@@ -128,9 +136,15 @@ export function LinkButton({
 }) {
   const { data, reachable } = usePlan();
   const t = useT();
-  const { drive, deck, media } = linkSources(data.features, category, allowDeck);
+  const { drive, deck, media, slides } = linkSources(data.features, category, allowDeck);
   const canva = deck || media;
-  const label = t(canva ? "Import from Google Drive or Canva" : "Import from Google Drive");
+  const label = t(
+    slides
+      ? "Import from Canva, Google Slides or Drive"
+      : canva
+        ? "Import from Google Drive or Canva"
+        : "Import from Google Drive",
+  );
   const unavailable = (drive && !reachable) || disabled;
   if (inline)
     return (
@@ -142,8 +156,10 @@ export function LinkButton({
         testID="import-source"
         style={{ paddingHorizontal: 8, maxWidth: "100%", minHeight: 44 }}
       >
-        <SourceMarks drive canva={canva} />
-        <Text variant="label">{canva ? t("Drive or Canva") : "Google Drive"}</Text>
+        <SourceMarks drive canva={canva} slides={slides} />
+        <Text variant="label">
+          {slides ? t("Canva, Slides or Drive") : canva ? t("Drive or Canva") : "Google Drive"}
+        </Text>
       </Row>
     );
   return (
@@ -151,7 +167,7 @@ export function LinkButton({
       ref={ref}
       testID="import-source"
       label={label}
-      leading={<SourceMarks drive canva={canva} />}
+      leading={<SourceMarks drive canva={canva} slides={slides} />}
       hint={!drive && !canva ? t("Choose a file on this device") : undefined}
       disabled={unavailable}
       action={choose}
@@ -194,7 +210,8 @@ export function ImportLink({
   const request = useRef<AbortController | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const link = url.trim();
-  const google = /^https:\/\/(?:drive|docs)\.google\.com\//i.test(link);
+  const slides = support.slides && googleSlides.test(link);
+  const google = !slides && /^https:\/\/(?:drive|docs)\.google\.com\//i.test(link);
   const pages = Array.isArray(result?.pages) ? result.pages : undefined;
   const ready = !!drive || !!result?.presentation || !!pages?.length;
   const available = editable && reachable;
@@ -235,6 +252,7 @@ export function ImportLink({
   );
   async function check(address = link) {
     reset();
+    const deck = support.slides && googleSlides.test(address);
     if (!available || !address || (google && !support.drive)) return;
     const controller = new AbortController();
     request.current = controller;
@@ -242,7 +260,7 @@ export function ImportLink({
     const path = { id };
     wait(true);
     try {
-      if (/^https:\/\/(?:drive|docs)\.google\.com\//i.test(address) && support.drive) {
+      if (!deck && /^https:\/\/(?:drive|docs)\.google\.com\//i.test(address) && support.drive) {
         const meta = await call("drive", { path, signal, body: { link: address } });
         if (signal.aborted) return;
         const slides = /\.(pdf|pptx)$/i.test(meta.name);
@@ -255,7 +273,7 @@ export function ImportLink({
         setDrive(meta);
       } else {
         if (!support.deck && !support.media) throw new ApiError(422, t("Paste a Google Drive file link."));
-        if (!publicCanva.test(address))
+        if (!deck && !publicCanva.test(address))
           throw new ApiError(
             422,
             t("Use a public view link from Canva. Collaboration links cannot be used."),
@@ -276,7 +294,11 @@ export function ImportLink({
           result.error ||
           !(single ? result.id && Array.isArray(result.pages) && result.pages.length : result.presentation)
         )
-          throw new ApiError(422, result.error || t("Check the public view link and try again."));
+          throw new ApiError(
+            422,
+            result.error ||
+              t(deck ? "Check the link and try again." : "Check the public view link and try again."),
+          );
         canva(result);
       }
       focusAction("use-source");
@@ -292,8 +314,9 @@ export function ImportLink({
     else if (result?.presentation) select?.(result.presentation);
     else if (pages?.[page] && result?.id)
       attach({
-        name: `${result.name || "Canva"} · ${page + 1}${video ? ".mp4" : ".jpg"}`,
+        name: `${result.name || (slides ? "Google Slides" : "Canva")} · ${page + 1}${video ? ".mp4" : ".jpg"}`,
         source: { package: result.id, page: page + 1, video },
+        ...(slides && { googleSlides: true }),
       });
   }
   const checkLabel = !link
@@ -339,15 +362,18 @@ export function ImportLink({
               labelMark={
                 <SourceMarks
                   drive={support.drive && (!link || google)}
-                  canva={hasCanva && (!google || !support.drive)}
+                  canva={hasCanva && !slides && (!google || !support.drive)}
+                  slides={support.slides && (!link || slides)}
                 />
               }
               label={t(
-                support.drive && (support.deck || support.media)
-                  ? "Drive or Canva link"
-                  : support.drive
-                    ? "Google Drive link"
-                    : "Canva public view link",
+                support.slides
+                  ? "Canva, Google Slides or Drive link"
+                  : support.drive && (support.deck || support.media)
+                    ? "Drive or Canva link"
+                    : support.drive
+                      ? "Google Drive link"
+                      : "Canva public view link",
               )}
               testID="import-url"
               inputMode="url"
@@ -360,8 +386,13 @@ export function ImportLink({
               onChangeText={(v) => {
                 reset();
                 setUrl(v);
-                if (support.drive && /^https:\/\/(?:drive|docs)\.google\.com\//i.test(v.trim()))
-                  timer.current = setTimeout(() => void check(v.trim()), 450);
+                const next = v.trim();
+                if (
+                  support.drive &&
+                  !(support.slides && googleSlides.test(next)) &&
+                  /^https:\/\/(?:drive|docs)\.google\.com\//i.test(next)
+                )
+                  timer.current = setTimeout(() => void check(next), 450);
               }}
               onSubmitEditing={() => void check()}
             />
@@ -381,14 +412,21 @@ export function ImportLink({
               </Row>
               {help && (
                 <Reveal style={styles.tight}>
+                  {support.slides && (!link || slides) && (
+                    <Text muted variant="small">
+                      {t("In Google Slides, choose Share, Anyone with the link, then Copy link.")}
+                    </Text>
+                  )}
                   {support.drive && (!link || google) && (
                     <Text muted variant="small">
                       {t(
-                        "In Drive, choose Anyone with the link and Viewer. Allow downloads. Google Slides imports as a static PDF.",
+                        support.slides
+                          ? "In Drive, choose Anyone with the link and Viewer. Allow downloads."
+                          : "In Drive, choose Anyone with the link and Viewer. Allow downloads. Google Slides imports as a static PDF.",
                       )}
                     </Text>
                   )}
-                  {hasCanva && (!link || !google) && (
+                  {hasCanva && !slides && !google && (
                     <Text muted variant="small">
                       {t("In Canva, choose Share, Public view link, then Copy link.")}
                     </Text>
@@ -399,7 +437,7 @@ export function ImportLink({
           )}
           {!google && support.deck && support.media && (
             <Choices
-              label={t("Canva format")}
+              label={t("What to import")}
               options={[
                 { id: "all", label: t("Presentation") },
                 { id: "one", label: t("One page") },
@@ -431,7 +469,7 @@ export function ImportLink({
                         done: result.completed ?? 0,
                         total: result.total,
                       })
-                    : t("Checking the public view link…")}
+                    : t(slides ? "Checking the link…" : "Checking the public view link…")}
               </Text>
               <Button label={t("Cancel")} onPress={reset} />
             </View>
@@ -450,7 +488,7 @@ export function ImportLink({
       ) : (
         <>
           <View style={styles.row}>
-            <FormatMark kind={drive ? "drive" : "canva"} size={26} />
+            <FormatMark kind={drive ? "drive" : slides ? "slides" : "canva"} size={26} />
             <Text variant="label" style={styles.fill}>
               {drive?.name ?? result?.presentation?.name ?? result?.name}
             </Text>

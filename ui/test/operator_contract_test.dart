@@ -165,6 +165,11 @@ final _alsoSent = {
 // List only capabilities which cannot be performed by an operator. Explain the
 // consumer or the protocol migration. A new command without UI is not internal.
 const _internal = <String, String>{
+  // What an import read from the speaker's presentation. The app only shows it, and playback follows it.
+  'DeckImport.googleSlides': 'import::canva::public_deck names the program. The app shows its logo and its name.',
+  'Slide.pptxAudioPlay': 'import::canva saves how each sound of a Google Slides page plays.',
+  'AudioPlay.volumePercent': 'Read from the presentation with Slide.pptxAudioPlay.',
+  'AudioPlay.looping': 'Read from the presentation with Slide.pptxAudioPlay.',
   // Per-repeat controls retired by the owner on 21 Dec 2026. SlideMotion covers every repeat.
   'SongDirection.occurrence': 'Show::direct_song still reads occurrence-specific overrides in existing cards.',
   'LookInfo.entrance.ENTRANCE_CAROUSEL': 'The editor has set each screen by itself since 1.81 (TextMotion). '

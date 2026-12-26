@@ -135,7 +135,14 @@ export function AddCard({ copy, dismiss }: { copy?: FormCopy; dismiss: () => voi
   const first = Array.isArray(files) ? files[0] : files;
   const fileTitle = first?.name.replace(/\.[^.]+$/, "").slice(0, 160);
   const chosenFormat =
-    first && ("source" in first ? ("link" in first.source ? "drive" : "canva") : fileFormat(first.name));
+    first &&
+    ("source" in first
+      ? "link" in first.source
+        ? "drive"
+        : first.googleSlides
+          ? "slides"
+          : "canva"
+      : fileFormat(first.name));
   const t = useT();
   const section = target ?? doc.segments.at(-1);
   const checkpoint = useCheckpoint(data.draftKey, "form", copy);

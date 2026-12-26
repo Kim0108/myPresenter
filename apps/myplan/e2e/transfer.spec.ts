@@ -329,6 +329,14 @@ test("Validate source permissions and accept only a prepared presentation", asyn
   await expect
     .poll(async () => (await (await page.request.get(origin + api)).json()).rundowns[0].segments[1].items[1])
     .toMatchObject({ planningTitle: scenario.card, presentation: { presentationId: "canva-imported" } });
+  await source.click();
+  await input.fill(`https://docs.google.com/presentation/d/${"x".repeat(44)}/edit?usp=sharing`);
+  await expect(page.getByText("Google Slides", { exact: false }).first()).toBeVisible();
+  await button(page, "Verify and prepare slides").click();
+  await button(page, "Use presentation").click();
+  await expect
+    .poll(async () => (await (await page.request.get(origin + api)).json()).rundowns[0].segments[1].items[1])
+    .toMatchObject({ presentation: { presentationId: "canva-google" } });
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("not-for-storage");
 });
 
