@@ -115,6 +115,11 @@ The words in a speaker's material belong to the speaker (19 December 2026). myPr
 - For a song that is already arranged, the operator chooses **Refine lyrics**: everything, the writing, the song map, or the slide breaks. Each suggestion has one action and shows its place. Changes by the operator and an order that was made before stay the reference. A late answer never overwrites newer edits.
 - myPresenter and the myPlan service use the same Rust pipeline. myPlan shows the same choices, suggestions and states. Keep the output profile in sync, so that slide breaks fit the booth.
 
+### Songs in other languages
+
+- Section names, play orders and slide breaks work in every language of the list (`contracts/myplan/languages.json`). The words of a song are corrected in Indonesian only, with a few rules for English.
+- Spelling for other languages is left out (December 2026). With the dictionaries of LibreOffice for 21 languages, we found about 95 percent of the typos that we planted and the first suggestion was right for 75 percent. But they also marked 0.1 to 10 percent of the right words, mostly names and old forms of hymns. An operator who does not read the language cannot judge such a mark.
+
 ## When the app stops by itself
 
 **22 December 2026.**

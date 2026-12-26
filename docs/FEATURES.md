@@ -1,6 +1,6 @@
 # Everything myPresenter does
 
-318 features in 14 chapters, in the order of the work: prepare, run, stay safe, then the content, the people and the engine. This page is written by `node marketing/readme.mjs` from `marketing/features.mjs`.
+319 features in 14 chapters, in the order of the work: prepare, run, stay safe, then the content, the people and the engine. This page is written by `node marketing/readme.mjs` from `marketing/features.mjs`.
 
 [Prepare the service](#prepare-the-service) · [Run it live](#run-it-live) · [Safety and recovery](#safety-and-recovery) · [Three screens](#three-screens) · [Songs and lyrics](#songs-and-lyrics) · [Moving backgrounds](#moving-backgrounds) · [Bible and liturgy](#bible-and-liturgy) · [Design and type](#design-and-type) · [Slides and video](#slides-and-video) · [Music and sound](#music-and-sound) · [Remote and guest speakers](#remote-and-guest-speakers) · [Planning and remote](#planning-and-remote) · [Install, update, back up](#install-update-back-up) · [Engine](#engine)
 
@@ -171,7 +171,8 @@
 - **Song order per service.** Drag, repeat or remove sections for this service. The order in the library stays the same.
 - **Saved arrangements.** Switch a card to another saved arrangement of the song.
 - **Two or more languages.** Put a translation under each line. The app suggests the language and finds the empty line.
-- **Songs in 37 languages.** Choose the language of a song from 37, from Afrikaans to Zulu. Section names such as Coro, Strophe or 副歌 start a section too.
+- **Songs in 101 languages.** Choose the language of a song from 101, with Urdu, Sinhala and Tamil among them. Section names such as Coro, Strophe, 副歌 or පද 1 start a section too. *(In the next version.)*
+- **Slide breaks in every script.** Long lines in Chinese, Japanese, Thai, Khmer, Lao and Burmese break between words. *(In the next version.)*
 - **Saves by itself.** Lyrics save as you type. A draft stays on the device for up to three days.
 - **Suggested splits.** Get a proposed slide break where the lyrics do not fit a screen.
 - **Chorus suggestion.** The app proposes which unnamed section is the chorus, from how often it repeats.

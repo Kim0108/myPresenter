@@ -1953,7 +1953,7 @@ myPresenter checks the wording against available references. It identifies secti
 
 The slide number follows the song order. These steps do not change the live output.
 
-A label such as Verse 1, Bait 2, Reff or Bridge starts a section. Labels in other languages, such as Coro or Strophe 2, also start a section. An empty line can separate sections when the text has no labels. A repeated section can appear more than once in the song order.
+A label such as Verse 1, Bait 2, Reff or Bridge starts a section. Labels in other languages, such as Coro, Strophe 2 or 副歌, also start a section. Verse numbers from a hymn book, 1, 2 and 3, do the same. An empty line can separate sections when the text has no labels. A repeated section can appear more than once in the song order.
 
 To set a line limit, open **Lyric settings**. The **Lines per slide** control sets the limit.
 
@@ -4716,7 +4716,7 @@ myPresenter mencocokkan kata dengan referensi yang tersedia. Aplikasi menentukan
 
 Nomor slide mengikuti urutan lagu. Langkah ini tidak mengubah tayangan langsung.
 
-Label seperti Verse 1, Bait 2, Reff, atau Bridge memulai bagian. Label dalam bahasa lain, seperti Coro atau Strophe 2, juga memulai bagian. Jika teks tidak memakai label, satu baris kosong dapat memisahkan bagian. Bagian yang berulang dapat muncul beberapa kali dalam urutan lagu.
+Label seperti Verse 1, Bait 2, Reff, atau Bridge memulai bagian. Label dalam bahasa lain, seperti Coro, Strophe 2, atau 副歌, juga memulai bagian. Nomor bait dari buku nyanyian, yaitu 1, 2, dan 3, juga memulai bagian. Jika teks tidak memakai label, satu baris kosong dapat memisahkan bagian. Bagian yang berulang dapat muncul beberapa kali dalam urutan lagu.
 
 Untuk mengatur batas, buka **Pengaturan lirik**. Pilihan **Baris per slide** menentukan batasnya.
 

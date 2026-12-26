@@ -32,7 +32,7 @@ myPresenter shows song lyrics, Bible verses, sermon slides and video during a wo
 
 Its engine is our own: high-performance Rust that draws every screen on the graphics card. [In 1,551 slide changes at 60 fps it skipped no frame](#a-high-performance-engine-of-our-own).
 
-myPresenter is made by GKBJ Taman Kencana, a church in Jakarta, for its own booth. The app is in English and Indonesian, and [your songs can be in 37 languages](#songs-and-bibles-in-your-language). It is free, without a subscription, under the GPL-3.0 licence.
+myPresenter is made by GKBJ Taman Kencana, a church in Jakarta, for its own booth. The app is in English and Indonesian, and [your songs can be in 101 languages](#songs-and-bibles-in-your-language). It is free, without a subscription, under the GPL-3.0 licence.
 
 ## Three apps for one service
 
@@ -91,7 +91,8 @@ The red frame is on air and the green frame comes next. F1 clears everything, fr
 
 ![The Live screen with Psalm 23 in Chinese and an English translation under each line, on the room, the stage and the stream](docs/readme/languages.webp)
 
-- **Songs in 37 languages**, from Afrikaans to Zulu, with Chinese, Japanese, Korean, Thai, Hindi and Tamil among them. The app suggests the language when you paste the words, and starts a section at names such as Coro, Strophe, 副歌 or 후렴.
+- **Songs in 101 languages**, from Afrikaans to Zulu, with Chinese, Japanese, Korean, Thai, Hindi, Tamil, Urdu, Sinhala and Arabic among them. The app suggests the language when you paste the words, and starts a section at names such as Coro, Strophe, 副歌, 후렴 or පද 1. Hymn numbers count as verses too.
+- **Slides that break between words** in every script, also in Chinese, Japanese, Thai, Khmer, Lao and Burmese, which have no spaces.
 - **A translation under each line.** Each language has its own font, size and colour on each screen, and the translation goes above or below.
 - **The Chinese Union Version (和合本, 1919)** is included in traditional and simplified characters, next to the King James Version.
 - **Free Bibles in 1,000 languages.** Search for your language in the app and download a Bible from eBible.org, 1 to 4 MB each. After that it works without the internet.
@@ -226,7 +227,7 @@ Checked on 24 December 2026. "Not listed" means that we did not find it in the f
 
 **Can I move from ProPresenter, EasyWorship, OpenLP or FreeShow?** Yes. The app imports the songs, presentations, looks and playlists of a ProPresenter 7 library, and adds single `.pro` and `.pro6` files. F1 to F6 still clear the screens. [What stays the same and what is different](https://mypresenter.gkbj.org/guide/from-propresenter/). It also imports the songs of the other three, and reads OpenSong, OpenLyrics and ChordPro. [How to bring your songs](https://mypresenter.gkbj.org/guide/import-songs-and-bibles/).
 
-**Can we sing in Chinese, Spanish or another language?** Yes, in [37 languages](#songs-and-bibles-in-your-language), with a translation under each line. The Chinese Union Version is included in both scripts.
+**Can we sing in Chinese, Spanish or another language?** Yes, in [101 languages](#songs-and-bibles-in-your-language), with a translation under each line. The Chinese Union Version is included in both scripts.
 
 **Can speakers move the slides from their own phone?** Yes, with [myPresenter Remote](#mypresenter-remote-the-speaker-holds-the-slides), on Android, iPhone or in the browser. Each speaker moves only their own slides, on their turn.
 
