@@ -11,7 +11,7 @@ The footer says **Core not answering**. The monitor shows **Last known cue**. Th
 3. If the message stays, tell the worship lead or the person who prepared this computer.
 4. When the connection returns, check **Live** before you try the same command again.
 
-When the core does not come back, myPresenter looks for a newer version. A window then shows the next step. You can install that version, open the download page or show the log file. Your library and settings stay. The window closes when the core answers again.
+If the core does not start again, myPresenter looks for a newer version. A window then shows the next step. It offers the new version, the download page or the log file. Your library and settings stay. The window closes when the core answers again.
 
 ## The core is slow
 
