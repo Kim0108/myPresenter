@@ -2611,16 +2611,23 @@ An empty library shows the same import in **Songs**. The first start of the app 
 
 ## Add a Bible translation
 
-You can add a translation that your church has permission to use. myPresenter reads OSIS, Zefania, OpenSong, USFM and JSON files.
+You can download free Bibles in more than 800 languages. You can also add a Bible from a file, if your church has permission to use it.
 
 1. Open **Settings**.
 2. Select **Import and backups**.
 3. Select **Add translation**.
-4. Select **Choose file**.
-5. Check the **Name** and the **Short name**.
-6. Select **Add translation**.
+4. Type a language or the name of a Bible.
+5. Select **Download** next to the Bible.
 
-A USFM Bible has one file for each book. For that Bible, select **Choose folder**.
+The computer needs the internet for the download only. After that, the Bible is on this computer. In some Bibles, Psalm 23 has the number 22. The list shows this next to the Bible.
+
+To add your own file, stay in the same window:
+
+1. Select **Choose file**.
+2. Check the **Name** and the **Short name**.
+3. Select **Add translation**.
+
+myPresenter reads the Bibles of ProPresenter, OpenLP, FreeShow, OpenSong, MyBible, MySword and e-Sword. It also reads OSIS, Zefania, USFM, USX, Excel, CSV and JSON files, and a zip that contains one of them. If each book has its own file, select **Choose folder**.
 
 The new translation is available in the [Bible search](08-bible.md) immediately.
 
@@ -5359,16 +5366,23 @@ Pustaka yang masih kosong menampilkan impor yang sama di **Lagu**. Impor ini jug
 
 ## Menambahkan terjemahan Alkitab
 
-Anda bisa menambahkan terjemahan yang boleh dipakai gereja Anda. myPresenter membaca berkas OSIS, Zefania, OpenSong, USFM dan JSON.
+Anda bisa mengunduh Alkitab gratis dalam lebih dari 800 bahasa. Anda juga bisa menambahkan Alkitab dari berkas, kalau gereja Anda boleh memakainya.
 
 1. Buka **Pengaturan**.
 2. Pilih **Impor dan cadangan**.
 3. Pilih **Tambah terjemahan**.
-4. Pilih **Pilih berkas**.
-5. Periksa **Nama** dan **Singkatan**.
-6. Pilih **Tambah terjemahan**.
+4. Ketik bahasa atau nama Alkitabnya.
+5. Pilih **Unduh** di sebelah Alkitab itu.
 
-Alkitab USFM terdiri dari satu berkas untuk setiap kitab. Untuk Alkitab itu, pilih **Pilih folder**.
+Komputer hanya perlu internet saat mengunduh. Setelah itu Alkitabnya ada di komputer ini. Di beberapa Alkitab, Mazmur 23 bernomor 22. Daftar menuliskannya di bawah nama Alkitab itu.
+
+Untuk menambahkan berkas Anda sendiri, tetap di jendela yang sama:
+
+1. Pilih **Pilih berkas**.
+2. Periksa **Nama** dan **Singkatan**.
+3. Pilih **Tambah terjemahan**.
+
+myPresenter membaca Alkitab dari ProPresenter, OpenLP, FreeShow, OpenSong, MyBible, MySword, dan e-Sword. Berkas OSIS, Zefania, USFM, USX, Excel, CSV, dan JSON juga bisa, termasuk zip yang berisi salah satunya. Kalau setiap kitab punya berkas sendiri, pilih **Pilih folder**.
 
 Terjemahan baru langsung tersedia di [pencarian Alkitab](08-bible.md).
 

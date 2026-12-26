@@ -150,8 +150,8 @@ export function specs(t) {
         t(`Aplikasi mencari program ini di komputer Anda, juga OpenSong dan ProPresenter 6, lalu mengambil semua lagunya. Berkas OpenLyrics dan ChordPro juga dibaca. <a href="${guideHome.id}impor-lagu-dan-alkitab/">Lihat caranya</a>.`,
           `The app looks for these programs on your computer, and for OpenSong and ProPresenter 6, and takes over all songs. It also reads OpenLyrics and ChordPro files. <a href="${guideHome.en}import-songs-and-bibles/">See how</a>.`)],
       [t('Alkitab dari berkas', 'A Bible from a file'),
-        t('Tambahkan terjemahan yang boleh dipakai gereja Anda dari berkas OSIS, Zefania, OpenSong, USFM, atau JSON.',
-          'Add a translation that your church may use, from an OSIS, Zefania, OpenSong, USFM or JSON file.')]
+        t('Unduh Alkitab gratis dalam lebih dari 800 bahasa, atau tambahkan terjemahan yang boleh dipakai gereja Anda dari berkas ProPresenter, OpenLP, OSIS, USFM, Excel, dan lainnya.',
+          'Download free Bibles in more than 800 languages, or add a translation that your church may use from a file of ProPresenter, OpenLP, OSIS, USFM, Excel and others.')]
     ]],
     ['segmen', 'music', t('Pemutaran, musik, dan hitung mundur', 'Playback, music and countdowns'), [
       [t('Urutan dan durasi', 'Order and timing'),

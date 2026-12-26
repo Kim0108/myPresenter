@@ -42,6 +42,8 @@ These are the decisions of the church that uses myPresenter every Sunday. Read t
 
 - The existing design stays the base: rundown left, slides in the centre, screens right (25 December 2026). Five developments came on top of it: the slides fill the centre, a panel stands beside the slides, the verses of a sermon stand there too, Edit shows pictures, and the row of segments shows the time.
 - The grid chooses the largest words with which every slide of the card is visible. A size that the operator picks with Ctrl+ or Ctrl- stays.
+- Below its own slides the centre goes on with the next cards of the service: the name of the card, then its slides, in the same size (26 December 2026). One press shows a slide there, and its card then rises to the top. The current card keeps the largest letters; it gives up only the room for the heading and, when that hardly makes the letters smaller, one row. Skipped cards stay out. Nothing scrolls while a verse from the panel is on air.
+- Sections of a song have one colour each on every screen: verse blue, chorus yellow, bridge purple, pre-chorus orange. A colour that came with the song stays. Red and green belong to Live and Next.
 - Background, card appearance, song order and lyrics open beside the slides, so the rundown stays in view. A change to the card on air reaches the screens only through **Apply to Live**.
 - Edit opens with pictures in a window of 1200 epx or more: the first slide of each card on its own background, at the size with which the whole service fits. The list stays one press away.
 - Nothing moves under the pointer in Live, because a click there is live. Panels open only through a press, or together with the card that the operator opens.
