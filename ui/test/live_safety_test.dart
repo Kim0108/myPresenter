@@ -3430,7 +3430,7 @@ void main() {
     expect(core.sent, isEmpty, reason: 'nothing goes on air by itself');
 
     await key(tester, LogicalKeyboardKey.f12); // back to Live
-    expect(find.text('Bacaan Alkitab'), findsNWidgets(2), reason: 'the new card is in the rundown at once');
+    expect(find.text('Bacaan Alkitab'), findsNWidgets(3), reason: 'the new card is in the rundown at once, and the centre goes on into the first');
     expect(show.air.value.presentationId, 'a', reason: 'the song on air stays');
     expect(core.sent, isEmpty);
     await done(tester);

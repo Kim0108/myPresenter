@@ -628,7 +628,8 @@ class _SlidesPaneState extends State<SlidesPane> {
                   final size = widget.tileSize.value;
                   final pictures = order.any((ref) => ref.pageImage != null || ref.text.isEmpty && ref.slide.elements.isNotEmpty);
                   final words = size != tileFit || reading || media || pictures && !lyric ? null : _measure(t, order, reading: !lyric);
-                  final tiles = size != tileFit || reading || media ? _fixed(t, box, order, lyric: lyric, media: mediaHere, reading: reading, across: across != null)
+                  final tiles = size != tileFit || reading || media ? _fixed(t, box, order, lyric: lyric, media: mediaHere, reading: reading,
+                          second: across != null ? gapY : cards.isNotEmpty && !c.playlist!.items[cards.first].hasPresentation() ? headed : null)
                       : cards.isNotEmpty
                           // It has its place from the start, so the slides of this card do not move when it comes.
                           ? fitAbove(order.length, box.maxWidth - 2 * pad, box.maxHeight - 2 * pad, heading: headed, caption: caption, gap: gapY,
@@ -843,7 +844,8 @@ class _SlidesPaneState extends State<SlidesPane> {
   );
 
   /// The sizes S, M and L, and the cards that are not a row of slides: media and the pages of a reading.
-  TileGrid _fixed(MpTheme t, BoxConstraints box, List<SlideRef> order, {required bool lyric, required bool media, required bool reading, required bool across}) {
+  /// [second] is the room between a picture and the picture of the next card, when that comes right after it.
+  TileGrid _fixed(MpTheme t, BoxConstraints box, List<SlideRef> order, {required bool lyric, required bool media, required bool reading, required double? second}) {
     const gap = MpSpace.s3, pad = MpSpace.s3;
     final size = widget.tileSize.value == tileFit ? 1 : widget.tileSize.value - 1;
     final rows = lyric ? order.where((ref) => ref.slide.hasLyricLanguages()).fold<int>(0, (n, ref) {
@@ -857,12 +859,12 @@ class _SlidesPaneState extends State<SlidesPane> {
     final caption = t.height(28) + 2;
     // Fit both media cards above the service strip. Letterbox the
     // pictures, preserving the caption and full-size hit targets.
-    final half = (box.maxHeight - 2 * pad - gap) / 2 - caption;
+    final half = (box.maxHeight - 2 * pad - (second ?? gap)) / 2 - caption;
     final lyricHeight = t.height(80.0 + 12 * size) + 24 * (t.textScale - 1);
     final body = reading ? t.twoLines(72) : rows > 0 ?
         (rows.clamp(2, 8) * t.tile.fontSize! * t.tile.height! + 36 + 10 * size) * t.textScale :
         lyric ? (cols == 1 ? half.clamp(t.twoLines(52), lyricHeight) : lyricHeight)
-        : media && across && cols == 1 && half >= 72 ? half.clamp(0.0, w * 9 / 16) : w * 9 / 16;
+        : media && second != null && cols == 1 && half >= 72 ? half.clamp(0.0, w * 9 / 16) : w * 9 / 16;
     return TileGrid(cols: cols, width: w, body: body, caption: caption, gap: gap, fits: false);
   }
 
@@ -1085,11 +1087,13 @@ class _SlidesPaneState extends State<SlidesPane> {
     final pending = c.boothConnected && c.sentShowing.value ? c.pending.value : null;
     final onAir = c.boothConnected && c.onAirItem == card.at;
     final live = onAir && c.air.value.presentationId == id ? c.gridLiveSlide : null;
+    // Every tile changes its size together with the grid around it.
+    final height = from == null ? tiles.body : lerpDouble(from.body, tiles.body, moved);
     Widget tile(BuildContext context, int i) {
       if (id.isEmpty) {
         final target = c.itemTarget(card.at)!;
         final tally = pending?.item == card.at ? Tally.sent : onAir ? Tally.live : next?.item == card.at ? Tally.next : Tally.none;
-        return it.hasLaptop() ? _laptopTile(context, it, target, tally, tiles.body) : _mediaTile(context, it, target, tally, tiles.body);
+        return it.hasLaptop() ? _laptopTile(context, it, target, tally, height) : _mediaTile(context, it, target, tally, height);
       }
       final ref = order[i], target = c.slideTarget(card.at, id, i);
       final tally = pending?.isSlide(id, i, item: card.at) == true ? Tally.sent : live == i ? Tally.live
@@ -1099,7 +1103,7 @@ class _SlidesPaneState extends State<SlidesPane> {
         child: LiveShade(active: widget.toolOpen && tally == Tally.none, card: true, child: SlideTile(
           key: ValueKey((c.playlistId.value, target, ref.slide.id, c.clickCues && c.cue.value != target)),
           slide: ref, count: order.length, posters: _deckPosters, background: background?.call(i), tally: tally,
-          pictureHeight: from == null ? tiles.body : lerpDouble(from.body, tiles.body, moved),
+          pictureHeight: height,
           words: words == null || words <= MpFont.fsTile ? null : words,
           onPressed: c.liveControlsAvailable ? () => c.clickSlide(card.at, id, i) : null,
         )),

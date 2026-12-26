@@ -721,9 +721,10 @@ void main() {
     show.onTelemetry(telemetry(slide: 0, item: 1));
     await tester.pumpWidget(app(show, locale: const Locale('id')));
     await tester.pumpAndSettle();
-    expect(plans.single.hasPage(), isFalse);
-    expect(plans.single.pages, hasLength(9));
-    expect(plans.single.pages[5].text, isEmpty);
+    // The songs that follow in the centre have plans of their own.
+    final plan = plans.singleWhere((p) => p.pages.length == 9);
+    expect(plan.hasPage(), isFalse);
+    expect(plan.pages[5].text, isEmpty);
     void scene(int i, String name) => expect(find.descendant(of: tile(i),
         matching: find.image(AssetImage('assets/backgrounds/ready/$name.webp'))), findsOneWidget);
     scene(0, 'jumat-agung-salib-di-tirai');
@@ -750,7 +751,7 @@ void main() {
     expect(posters, ['/imports/operator.mp4']);
     await tester.pumpAndSettle();
     expect(tester.widget<SlideTile>(tile(1)).tally, Tally.live);
-    expect(plans, hasLength(1));
+    expect(plans.where((p) => p.pages.length == 9), hasLength(1), reason: 'a click asks for no new plan');
     await close(tester);
   });
 
@@ -852,15 +853,21 @@ void main() {
     toggle(false);
     await tester.pumpWidget(app(show));
     await tester.pumpAndSettle();
-    expect(tile(0), findsOneWidget);
-    expect(files, isEmpty);
+    void pictures(Matcher count) {
+      for (final i in [0, 1, 2]) {
+        expect(find.descendant(of: tile(i).first, matching: find.byType(WithLibraryPoster)), count);
+      }
+    }
+    expect(tile(0), findsWidgets);
+    pictures(findsNothing);
+    expect(files, isNot(contains('live.jpg')));
     toggle(true);
     await tester.pumpAndSettle();
-    expect(files, ['live.jpg']);
-    expect(find.descendant(of: find.byType(SlideTile), matching: find.byType(WithLibraryPoster)), findsNWidgets(3));
+    expect(files, contains('live.jpg'));
+    pictures(findsOneWidget);
     toggle(false);
     await tester.pumpAndSettle();
-    expect(find.descendant(of: find.byType(SlideTile), matching: find.byType(WithLibraryPoster)), findsNothing);
+    pictures(findsNothing);
     await close(tester);
   });
 }

@@ -240,11 +240,4 @@ mod tests {
         assert!(join(Some(&dir.join("silent.mov")), Some(&dir.join("silent.mov")), 0., None, &dir.join("silent.mp4")).is_ok());
         fs::remove_dir_all(dir).unwrap();
     }
-
-    #[test]
-    #[ignore = "Requires a file from Google Drive"]
-    fn media_smoke() {
-        let file = PathBuf::from(std::env::var_os("MP_TEST_MEDIA").unwrap());
-        for ext in &FILES[..2] { println!("{ext}: {:?}", join(Some(&file), Some(&file), 0., None, &file.with_extension(ext))); }
-    }
 }
