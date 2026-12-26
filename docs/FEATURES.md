@@ -39,8 +39,8 @@
 - **The next line in view.** Read the first words of the coming lyric, or the title of the next card, beside Next.
 - **The next slide as a picture.** The slide that Space will show stands on the right with its background, in a green frame.
 - **Slides fill the centre.** The slides of a song use the whole centre, in the largest letters that fit.
-- **The next card below.** Below the slides of this card stand the name and the slides of the next one. Scroll to look further ahead, or click a slide to show it.
-- **Colours for song sections.** Verses are blue, choruses yellow and bridges purple, so you find a section at once.
+- **The next card below.** Below the slides of this card stand the name and the slides of the next one. Scroll to look further ahead, or click a slide to show it. *(In the next version.)*
+- **Colours for song sections.** Verses are blue, choruses yellow and bridges purple, so you find a section at once. *(In the next version.)*
 - **Change it beside the slides.** Open the lyrics, background, look or song order beside the slides. The slides stay in view, and a click still shows them.
 - **Jump by letter.** Press C for the next chorus, V for a verse, B for the bridge. The other parts have letters too.
 - **Go to a slide number.** Type the number and press Enter.
@@ -228,7 +228,7 @@
 - **Chinese Bible in both scripts.** The Union Version of 1919 (和合本) comes in traditional and simplified characters.
 - **Book names in 15 languages.** Type Juan 3:16, Johannes 3:16 or 約翰福音 3:16. The app finds the book in the translation you use.
 - **Bible translation from a file.** Add a translation that your church may use, from a file of ProPresenter, OpenLP, FreeShow, MyBible or e-Sword, or from OSIS, Zefania, USFM, Excel or CSV.
-- **Free Bibles to download.** Find your language and download a free Bible from eBible.org. There are 1,000 languages, and a downloaded Bible works without the internet.
+- **Free Bibles to download.** Find your language and download a free Bible from eBible.org. There are 1,000 languages, and a downloaded Bible works without the internet. *(In the next version.)*
 - **Search the Bible by words.** Find a verse by a few of its words.
 - **Fits every screen.** The app counts the slides a passage needs on every screen, or you choose the word where a slide breaks.
 - **Verse width and font per screen.** Set the text width and font of one scripture card on one screen.
