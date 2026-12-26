@@ -743,6 +743,7 @@ pub fn scripture_presentation(
                     pptx_phases: Vec::new(),
                     pptx_alpha: false,
                     pptx_audio: Vec::new(),
+                    pptx_audio_play: Vec::new(),
                     pptx_track: Vec::new(),
                     playback: None,
                 });

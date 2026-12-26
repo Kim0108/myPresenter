@@ -18,7 +18,7 @@ fn service() -> Library {
     let mut deck = presentation("deck", 5);
     deck.deck = Some(DeckImport {
         file: "sermon.pdf".into(), pictures: DeckPictures::Pdf, missing_fonts: vec![],
-        original_id: String::new(), editable_source: false, review_pages: vec![], overflow_pages: vec![],
+        original_id: String::new(), editable_source: false, review_pages: vec![], overflow_pages: vec![], google_slides: false,
     });
     for slide in &mut deck.groups[0].slides {
         slide.elements.push(Element::Image { group: String::new(),

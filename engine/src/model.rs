@@ -161,6 +161,9 @@ pub struct DeckImport {
     pub review_pages: Vec<u32>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub overflow_pages: Vec<u32>,
+    /// A public deck of Google Slides. Its pictures are kept like those of Canva.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub google_slides: bool,
 }
 
 /// What drew the slide pictures.
@@ -558,6 +561,9 @@ pub struct Slide {
     pub pptx_alpha: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pptx_audio: Vec<String>,
+    /// One for each file in `pptx_audio`, or none when each plays once at its own volume.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pptx_audio_play: Vec<AudioPlay>,
     /// Normalized slide coordinates, interpolated on the output frame clock.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pptx_track: Vec<[f32;4]>,
@@ -1015,6 +1021,13 @@ pub enum PlaylistItem {
     /// The speaker's own laptop (myPresenter's own). Live, the outputs show what the laptop shares
     /// over the LAN; nothing is stored.
     Laptop { name: String },
+}
+
+/// How the sound of a slide plays.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AudioPlay {
+    pub volume_percent: u32,
+    pub looping: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]

@@ -31,6 +31,21 @@ pub(super) struct Media {
     mute: bool,
     /// The click that starts it, 0 with the page. None waits until someone clicks on it.
     pub(super) at: Option<usize>,
+    #[serde(default = "full")]
+    pub(super) volume: f32,
+    /// A sound that goes on when the next page comes.
+    #[serde(default)]
+    pub(super) stays: bool,
+    #[serde(default)]
+    pub(super) looping: bool,
+}
+
+fn full() -> f32 { 100. }
+
+impl Media {
+    pub(super) fn play(&self) -> canva::Play {
+        canva::Play { place: (!self.sound).then_some(self.place), volume: self.volume.clamp(0., 100.) as u32, looping: self.looping }
+    }
 }
 
 impl Page {
@@ -187,7 +202,7 @@ mod tests {
     use super::*;
 
     fn page(presses: &[f64], media: usize) -> Page {
-        let one = Media { id: "abcdefgh".into(), youtube: true, sound: false, place: [0.; 4], start: 0., end: 0., mute: false, at: None };
+        let one = Media { id: "abcdefgh".into(), youtube: true, sound: false, place: [0.; 4], start: 0., end: 0., mute: false, volume: 100., stays: false, looping: false, at: None };
         Page { id: format!("p{}", presses.len()), presses: presses.to_vec(), media: vec![one; media] }
     }
 
@@ -212,7 +227,7 @@ mod tests {
         image::codecs::jpeg::JpegEncoder::new(&mut jpeg).encode_image(&image::RgbImage::new(64, 36)).unwrap();
         let frames: Vec<_> = (0..50).map(|i| (i * 40, jpeg.clone())).collect();
         let (whole, cut) = (dir.join("whole.mov"), dir.join("cut.mkv"));
-        canva::movie(&whole, &frames, &vec![0; 2 * 192_000], FrameRate::Fps60).unwrap();
+        canva::movie(&whole, &frames, 2000, &vec![0; 2 * 192_000], FrameRate::Fps60).unwrap();
         join(Some(&whole), Some(&whole), 500., Some(1500.), &cut).unwrap();
         let mut file = av::format::input(&cut).unwrap();
         let count = file.packets().filter(|(s, _)| s.index() == 0).count();
@@ -220,7 +235,7 @@ mod tests {
         assert!((24..=26).contains(&count), "{count} pictures");
         // A sound alone, and a file without a sound where a sound should be.
         join(None, Some(&whole), 0., None, &dir.join("sound.mka")).unwrap();
-        canva::movie(&dir.join("silent.mov"), &frames, &[], FrameRate::Fps60).unwrap();
+        canva::movie(&dir.join("silent.mov"), &frames, 2000, &[], FrameRate::Fps60).unwrap();
         assert!(join(None, Some(&dir.join("silent.mov")), 0., None, &dir.join("none.mka")).is_err());
         assert!(join(Some(&dir.join("silent.mov")), Some(&dir.join("silent.mov")), 0., None, &dir.join("silent.mp4")).is_ok());
         fs::remove_dir_all(dir).unwrap();

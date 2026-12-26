@@ -493,7 +493,7 @@ fn import_named(
                 missing_fonts,
                 editable_source: review.editable,
                 review_pages: review.complex,
-                overflow_pages: review.overflow,
+                overflow_pages: review.overflow, google_slides: false,
             }),
             ..Default::default()
         },

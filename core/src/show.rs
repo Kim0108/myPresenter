@@ -3512,14 +3512,15 @@ impl Cache {
         let playback = slide.playback.unwrap_or_default();
         if playback.volume_percent == Some(0) { return wants; }
         if crate::import::page_number(slide).is_some() {
-            for path in &slide.pptx_audio {
+            for (i, path) in slide.pptx_audio.iter().enumerate() {
+                let play = slide.pptx_audio_play.get(i);
                 wants.push(crate::sound::Want {
                     key: format!("pptx:{}:{path}", media_owner(slide, path)),
                     playlist: None,
                     path: path.clone(),
-                    looping: false,
+                    looping: play.is_some_and(|p| p.looping),
                     video: None,
-                    playback,
+                    playback: model::MediaPlayback { volume_percent: play.map(|p| p.volume_percent).or(playback.volume_percent), ..playback },
                 });
             }
         }
@@ -6750,7 +6751,8 @@ mod tests {
             if motion { elements.push(video("Canva", file(&format!("{n:03}.mov")), [0., 0., 1920., 1080.])); }
             if media { elements.push(video(MEDIA, film.clone(), [400., 200., 800., 400.])); }
             Slide { id: format!("canva-ab-s{n}"), label: label.into(), enabled: true, size: [1920., 1080.], elements,
-                pptx_audio: if media { vec![song.clone()] } else { vec![] }, ..Default::default() }
+                pptx_audio: if media { vec![song.clone()] } else { vec![] },
+                pptx_audio_play: if media { vec![model::AudioPlay { volume_percent: 40, looping: true }] } else { vec![] }, ..Default::default() }
         }).collect();
         let deck = Arc::new(Presentation { id: "canva-ab".into(), groups: vec![model::Group { slides, ..Default::default() }], ..Default::default() });
         // The videos open on threads of their own.
@@ -6788,7 +6790,9 @@ mod tests {
         assert_eq!(booth.frame(3.8).media[1].0, id);
         // Longer than a second without a click: the video on air stays open.
         booth.cache.retire_idle_videos(&booth.cue.show, 3.9, &mut booth.r);
-        let sounds: Vec<String> = booth.cache.sounding(&booth.cue.show).into_iter().map(|w| w.key).collect();
+        let wants = booth.cache.sounding(&booth.cue.show);
+        assert!(wants.iter().any(|w| w.path == song && w.looping && w.playback.volume_percent == Some(40)));
+        let sounds: Vec<String> = wants.into_iter().map(|w| w.key).collect();
         booth.cue.show.go(3, 4.);
         booth.preload(4.);
         assert_eq!(booth.frame(4.).media[1].0, id);

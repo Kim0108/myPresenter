@@ -336,10 +336,11 @@ struct Viewer {
     audio: Vec<u8>,
     review: bool,
     inspect: &'static str,
+    loaded: Instant,
     /// How many pictures the browser sent for this click.
     pictures: u32,
-    /// The length of one frame in milliseconds, while we hold the clock of the page.
-    frame: Option<f64>,
+    /// The time of each picture in milliseconds, while we hold the clock of the page.
+    times: Option<Vec<f64>>,
 }
 
 impl Viewer {
@@ -436,14 +437,16 @@ impl Viewer {
         let mut viewer = Viewer {
             ws,
             _browser: browser,
-            deadline: start + Duration::from_secs(274),
+            // Google Slides moves frame by frame. A long deck takes a slow computer some minutes.
+            deadline: start + Duration::from_secs(if site == Site::Google { 900 } else { 274 }),
             frames: vec![], rate,
             bytes: Arc::default(),
             audio: vec![],
             review: false,
             inspect: site.inspect(),
+            loaded: Instant::now(),
             pictures: 0,
-            frame: None,
+            times: None,
         };
         viewer.call("Browser.setDownloadBehavior", json!({"behavior":"deny"}))?;
         viewer.call(
@@ -459,6 +462,7 @@ impl Viewer {
         viewer.ws.get_mut().set_read_timeout(Some(Duration::from_secs(30))).map_err(|_| BROWSER)?;
         viewer.call("Page.navigate", json!({"url":url.as_str()}))?;
         viewer.ws.get_mut().set_read_timeout(Some(Duration::from_secs(8))).map_err(|_| BROWSER)?;
+        viewer.loaded = Instant::now();
         Ok(viewer)
     }
 
@@ -517,14 +521,14 @@ impl Viewer {
             let p = &reply["params"];
             self.send(2, "Page.screencastFrameAck", json!({"sessionId":p["sessionId"]}))?;
             self.pictures += 1;
-            let ms = match self.frame {
-                Some(frame) => (f64::from(self.pictures - 1) * frame).round() as i64,
+            let ms = match &self.times {
+                Some(times) => times.get(self.pictures as usize - 1).or(times.last()).map_or(0, |t| t.round() as i64),
                 None => (p["metadata"]["timestamp"].as_f64().ok_or(VIEWER)? * 1000.).round() as i64,
             };
             // Acknowledge every update, but reject oversampling before
             // base64 decoding or counting the bytes against the deck.
             // Google Slides moves one output frame at a time and needs no such check.
-            if self.frame.is_none() && let (Some((first, _)), Some((last, _))) = (self.frames.first(), self.frames.last())
+            if self.times.is_none() && let (Some((first, _)), Some((last, _))) = (self.frames.first(), self.frames.last())
                 && capture_tick(self.rate, ms.saturating_sub(*first))
                     <= capture_tick(self.rate, last.saturating_sub(*first))
             {
@@ -684,6 +688,7 @@ impl Viewer {
     /// Stop the clock of Google Slides. From here the page moves only in `play`.
     fn hold(&mut self) -> Result<(), &'static str> {
         self.evaluate("__mpClock.hold()")?;
+        self.times = Some(vec![]);
         self.call("Page.startScreencast", json!({"format":"jpeg","quality":91,"maxWidth":WIDTH,"maxHeight":HEIGHT}))?;
         Ok(())
     }
@@ -696,11 +701,12 @@ impl Viewer {
         self.review = false;
         self.pictures = 0;
         let frame = 1000. / self.rate.fps();
-        self.frame = Some(frame);
+        self.times = Some(vec![]);
         let start = Instant::now();
         let mut heartbeat = start;
         let mut count = 0_u32;
         let state = loop {
+            if let Some(times) = &mut self.times { times.push(f64::from(count) * frame); }
             let state = self.evaluate(&format!("__mpClock.step({frame}, {}).then(() => ({}))", count == 0, self.inspect.trim()))?;
             count += 1;
             // Each frame gives one picture. The browser drops pictures when more than two are on their way.
@@ -715,10 +721,36 @@ impl Viewer {
             if start.elapsed().as_secs() >= 60 || count > 1440 { return Err(VIEWER); }
         };
         self.pictures(count)?;
-        let frames = std::mem::take(&mut self.frames);
+        let mut frames = std::mem::take(&mut self.frames);
+        // A click without an effect shows its result at once.
+        if length == 0. { frames.clear(); }
         #[cfg(test)]
         println!("Click: {count} frames of {length} ms in {} ms, {} of {} pictures", start.elapsed().as_millis(), frames.len(), self.pictures);
         Ok((state, frames))
+    }
+
+    /// One round of the animated pictures on a page at rest, and its length. None when nothing repeats.
+    fn round(&mut self, progress: &Progress) -> Result<Option<(Frames, i64)>, &'static str> {
+        let frame = 1000. / self.rate.fps();
+        let plan = self.evaluate(&format!("__mpClock.round({frame})"))?;
+        let Some(length) = plan["length"].as_f64() else { return Ok(None) };
+        let times = plan["times"].as_array().ok_or(VIEWER)?.iter().map(|t| t.as_f64().ok_or(VIEWER)).collect::<Result<Vec<_>, _>>()?;
+        self.frames.clear();
+        self.pictures = 0;
+        self.times = Some(vec![]);
+        let mut before = 0.;
+        // The last step comes back to the picture at the start. It is not part of the round.
+        for (count, time) in std::iter::once(0.).chain(times).chain([length]).enumerate() {
+            if time < length && let Some(times) = &mut self.times { times.push(time); }
+            if time == length { self.pictures(count as u32)?; }
+            let frames = self.frames.len();
+            self.evaluate(&format!("__mpClock.step({}, false)", time - before))?;
+            self.pictures((count as u32).saturating_sub(1))?;
+            if time == length { self.pictures(count as u32 + 1)?; self.frames.truncate(frames); }
+            if count % 40 == 39 { progress.update(|_| {}); }
+            before = time;
+        }
+        Ok(Some((std::mem::take(&mut self.frames), length.round() as i64)))
     }
 
     fn still(&mut self) -> Result<Vec<u8>, &'static str> {
@@ -733,7 +765,7 @@ impl Viewer {
 
 // The browser already encoded the frames. Mux them with their actual timing,
 // without a second lossy encode or an external FFmpeg executable.
-pub(super) fn movie(path: &Path, frames: &Frames, audio: &[u8], rate: FrameRate) -> Result<(), ffmpeg_next::Error> {
+pub(super) fn movie(path: &Path, frames: &Frames, end: i64, audio: &[u8], rate: FrameRate) -> Result<(), ffmpeg_next::Error> {
     use ffmpeg_next as av;
     av::init()?;
     let mut out = av::format::output(path)?;
@@ -774,7 +806,7 @@ pub(super) fn movie(path: &Path, frames: &Frames, audio: &[u8], rate: FrameRate)
         packet.set_stream(0);
         packet.set_flags(av::packet::Flags::KEY);
         let tick = capture_tick(rate, *stamp - frames[0].0);
-        let end = frames.get(i + 1).map_or(*stamp + 50, |next| next.0);
+        let end = frames.get(i + 1).map_or(end, |next| next.0);
         packet.set_pts(Some(tick));
         packet.set_dts(Some(tick));
         packet.set_duration((capture_tick(rate, end - frames[0].0) - tick).max(1));
@@ -802,7 +834,7 @@ fn store_clip(path: &Path, mut frames: Frames, audio: &[u8], still: &[u8], rate:
     let end = (frames.last().unwrap().0 + 40).max(frames[0].0 + (audio.len() / 192) as i64);
     frames.push((end, still.to_vec()));
     let path = path.with_extension("mov");
-    if movie(&path, &frames, audio, rate).is_err() {
+    if movie(&path, &frames, end + 50, audio, rate).is_err() {
         let _ = fs::remove_file(path);
         return Err(());
     }
@@ -844,10 +876,14 @@ pub(super) fn capture(url: &Url, id: &str, out: &Path, previous: Option<u64>, ra
     let mut review = vec![];
     // The videos and sounds that began on this page. They play on over its next clicks.
     let mut playing: Vec<(&google::Media, String)> = vec![];
+    let folder = out.join("media");
     let mut steps = steps.into_iter().peekable();
     let mut build = 0;
     while let Some(step) = steps.next() {
-        if step.build == 0 { (build, playing) = (0, vec![]); }
+        if step.build == 0 {
+            build = 0;
+            playing.retain(|(media, _)| media.stays);
+        }
         let page = pages.get(step.page as usize - 1);
         let media = |at: Option<usize>| page.iter().flat_map(|p| p.media.iter().zip(0..)).filter(|(m, _)| m.at == at)
             .filter_map(|(m, i)| Some((m, files.get(&(step.page, i))?.to_string_lossy().into_owned()))).collect::<Vec<_>>();
@@ -855,6 +891,10 @@ pub(super) fn capture(url: &Url, id: &str, out: &Path, previous: Option<u64>, ra
         let last = steps.peek().is_none_or(|next| next.page != step.page);
         let extra = if last { media(None) } else { vec![] };
         let starts = std::iter::once(media(Some(step.press))).chain(extra.into_iter().map(|m| vec![m]));
+        let round = step.round.then(|| folder.join(format!("loop-{}-{}.mov", step.page, step.build)));
+        if let Some(round) = &round {
+            fs::create_dir_all(&folder).and_then(|()| fs::copy(step.path(&temp).with_extension("round.mov"), round)).map_err(|_| STORAGE)?;
+        }
         for (n, new) in starts.enumerate() {
             let number = slides.len() + 1;
             if number > MAX_STEPS { return Err(LIMIT); }
@@ -868,7 +908,11 @@ pub(super) fn capture(url: &Url, id: &str, out: &Path, previous: Option<u64>, ra
             build += 1;
             playing.extend(new);
             let mut slide = public_slide(id, number, label, &path, clip);
-            for (media, file) in &playing { add_media(&mut slide, (!media.sound).then_some(media.place), file.clone()); }
+            // The page with its animated pictures lies under the videos.
+            if let Some(round) = &round {
+                add_media(&mut slide, Play { place: Some([0., 0., WIDTH as f32, HEIGHT as f32]), volume: 100, looping: true }, round.to_string_lossy().into_owned());
+            }
+            for (media, file) in &playing { add_media(&mut slide, media.play(), file.clone()); }
             slides.push(slide);
             if n == 0 && step.review { review.push(number as u32); }
         }
@@ -876,7 +920,7 @@ pub(super) fn capture(url: &Url, id: &str, out: &Path, previous: Option<u64>, ra
     let _ = fs::remove_dir_all(&temp);
     // A video with a click of its own adds a step.
     if !pages.is_empty() { progress.saved(pages.len() as u64, pages.len() as u64, slides.len()); }
-    Ok(public_deck(id, name, slides, review))
+    Ok(public_deck(id, name, slides, review, !pages.is_empty()))
 }
 
 pub(crate) fn thumbnail(path: &Path) -> Option<Vec<u8>> {
@@ -953,6 +997,8 @@ struct Step {
     press: usize,
     review: bool,
     clip: bool,
+    /// Its animated pictures go on after the motion, in a round of their own.
+    round: bool,
 }
 
 impl Step {
@@ -989,7 +1035,7 @@ impl Capture<'_> {
             return Err(VIEWER);
         }
         let seen = viewer.state()?["review"] == true;
-        let mut step = Step { page, build, press, review: viewer.review || seen, clip: false };
+        let mut step = Step { page, build, press, review: viewer.review || seen, clip: false, round: false };
         let path = step.path(self.out);
         fs::write(&path, still).map_err(|_| STORAGE)?;
         let _ = self.thumbnails.try_send(path.clone());
@@ -998,6 +1044,10 @@ impl Capture<'_> {
                 Ok(saved) => step.clip = saved,
                 Err(()) => step.review = true,
             }
+        }
+        if viewer.times.is_some() && let Some((frames, length)) = viewer.round(self.progress)? {
+            step.round = movie(&path.with_extension("round.mov"), &frames, length, &[], viewer.rate).is_ok();
+            step.review |= !step.round;
         }
         self.progress.captured(build == 0)?;
         Ok(step)
@@ -1074,12 +1124,26 @@ fn cuts(pages: &[google::Page], total: u64, count: usize) -> Vec<(u64, String)> 
     (0..count as u64).map(|i| 1 + (total - 1) * i / count as u64).map(|n| (n, n.to_string())).collect()
 }
 
+/// What the page shows, once it answers. Google sometimes sends a page that asks to load it again.
+fn answer(viewer: &mut Viewer, start: Instant) -> Result<Value, &'static str> {
+    let google = viewer.inspect == Site::Google.inspect();
+    loop {
+        if start.elapsed().as_secs() > if google { 45 } else { 25 } { return Err(VIEWER); }
+        let state = viewer.state()?;
+        if !state.is_null() || !google { return Ok(state); }
+        if viewer.loaded.elapsed().as_secs() >= 5 && viewer.evaluate("document.readyState === 'complete'")? == true {
+            viewer.call("Page.reload", json!({}))?;
+            viewer.loaded = Instant::now();
+        }
+        std::thread::sleep(Duration::from_millis(160));
+    }
+}
+
 fn ready(viewer: &mut Viewer, page: u64) -> Result<Value, &'static str> {
     let start = Instant::now();
     loop {
         std::thread::sleep(Duration::from_millis(160));
-        if start.elapsed().as_secs() > 25 { return Err(VIEWER); }
-        let state = viewer.state()?;
+        let state = answer(viewer, start)?;
         if state["page"] == page && state["ready"] == true {
             std::thread::sleep(Duration::from_millis(1200));
             let settled = viewer.state()?;
@@ -1100,8 +1164,7 @@ fn capture_steps(url: &Url, id: &str, out: &Path, previous: Option<u64>, rate: F
     let start = Instant::now();
     let total = loop {
         std::thread::sleep(Duration::from_millis(120));
-        if start.elapsed().as_secs() > 25 { return Err(VIEWER); }
-        let state = viewer.state()?;
+        let state = answer(&mut viewer, start)?;
         if state["page"] == 1 && let Some(total) = state["pages"].as_u64() { break total; }
     };
     if !(1..=MAX_PAGES).contains(&total) { return Err(LIMIT); }
@@ -1238,15 +1301,27 @@ pub(super) fn public_slide(id: &str, i: usize, label: String, path: &Path, clip:
     slide
 }
 
-/// A video at its place on the slide, or a sound, from its own file.
-pub(super) fn add_media(slide: &mut Slide, place: Option<[f32; 4]>, path: String) {
+/// How a video or a sound plays from its own file.
+#[derive(serde::Deserialize, serde::Serialize, Clone, Copy, PartialEq)]
+pub(super) struct Play {
+    /// Left, top, width and height on the slide. A sound has no place.
+    pub(super) place: Option<[f32; 4]>,
+    pub(super) volume: u32,
+    pub(super) looping: bool,
+}
+
+pub(super) fn add_media(slide: &mut Slide, play: Play, path: String) {
+    let Play { place, volume, looping } = play;
     match place {
-        Some(rect) => slide.elements.push(Element::Video { name: MEDIA.into(), rect, path, opacity: 1., looping: false }),
-        None => slide.pptx_audio.push(path),
+        Some(rect) => slide.elements.push(Element::Video { name: MEDIA.into(), rect, path, opacity: 1., looping }),
+        None => {
+            slide.pptx_audio.push(path);
+            slide.pptx_audio_play.push(engine::model::AudioPlay { volume_percent: volume.min(100), looping });
+        }
     }
 }
 
-pub(super) fn public_deck(id: &str, name: String, slides: Vec<Slide>, review: Vec<u32>) -> Imported {
+pub(super) fn public_deck(id: &str, name: String, slides: Vec<Slide>, review: Vec<u32>, google_slides: bool) -> Imported {
     Imported {
         doc: Presentation {
             id: id.into(),
@@ -1266,6 +1341,7 @@ pub(super) fn public_deck(id: &str, name: String, slides: Vec<Slide>, review: Ve
                 review_pages: review,
                 missing_fonts: vec![],
                 overflow_pages: vec![],
+                google_slides,
             }),
             ..Default::default()
         },
@@ -1390,7 +1466,7 @@ mod tests {
         let (_, frames) = viewer.record(true, &Progress::default(), 1).unwrap();
         assert!(frames.len() > 3);
         let path = folder.join("motion.mov");
-        movie(&path, &frames, &[], rate).unwrap();
+        movie(&path, &frames, frames.last().unwrap().0 + 50, &[], rate).unwrap();
         let mut input = ffmpeg_next::format::input(&path).unwrap();
         assert!(input.duration() > 400_000);
         let times: Vec<_> = input.packets().map(|(stream, packet)|

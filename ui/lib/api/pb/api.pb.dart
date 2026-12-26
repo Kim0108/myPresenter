@@ -29321,6 +29321,7 @@ class DeckImport extends $pb.GeneratedMessage {
     $core.Iterable<$core.int>? reviewPages,
     $core.Iterable<$core.int>? overflowPages,
     $core.String? originalId,
+    $core.bool? googleSlides,
   }) {
     final result = DeckImport._();
     if (file != null) result.file = file;
@@ -29330,6 +29331,7 @@ class DeckImport extends $pb.GeneratedMessage {
     if (reviewPages != null) result.reviewPages.addAll(reviewPages);
     if (overflowPages != null) result.overflowPages.addAll(overflowPages);
     if (originalId != null) result.originalId = originalId;
+    if (googleSlides != null) result.googleSlides = googleSlides;
     return result;
   }
 
@@ -29357,6 +29359,7 @@ class DeckImport extends $pb.GeneratedMessage {
     ..p<$core.int>(
         6, _omitFieldNames ? '' : 'overflowPages', $pb.PbFieldType.KU3)
     ..aOS(7, _omitFieldNames ? '' : 'originalId')
+    ..aOB(8, _omitFieldNames ? '' : 'googleSlides')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -29425,6 +29428,15 @@ class DeckImport extends $pb.GeneratedMessage {
   $core.bool hasOriginalId() => $_has(6);
   @$pb.TagNumber(7)
   void clearOriginalId() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.bool get googleSlides => $_getBF(7);
+  @$pb.TagNumber(8)
+  set googleSlides($core.bool value) => $_setBool(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasGoogleSlides() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearGoogleSlides() => $_clearField(8);
 }
 
 class MissingFont extends $pb.GeneratedMessage {
@@ -29672,6 +29684,7 @@ class Slide extends $pb.GeneratedMessage {
     $core.bool? pptxAlpha,
     $core.Iterable<$core.String>? pptxAudio,
     $core.Iterable<$core.double>? pptxTrack,
+    $core.Iterable<AudioPlay>? pptxAudioPlay,
   }) {
     final result = Slide._();
     if (id != null) result.id = id;
@@ -29690,6 +29703,7 @@ class Slide extends $pb.GeneratedMessage {
     if (pptxAlpha != null) result.pptxAlpha = pptxAlpha;
     if (pptxAudio != null) result.pptxAudio.addAll(pptxAudio);
     if (pptxTrack != null) result.pptxTrack.addAll(pptxTrack);
+    if (pptxAudioPlay != null) result.pptxAudioPlay.addAll(pptxAudioPlay);
     return result;
   }
 
@@ -29732,6 +29746,8 @@ class Slide extends $pb.GeneratedMessage {
     ..pPS(15, _omitFieldNames ? '' : 'pptxAudio')
     ..p<$core.double>(
         16, _omitFieldNames ? '' : 'pptxTrack', $pb.PbFieldType.KF)
+    ..pPM<AudioPlay>(17, _omitFieldNames ? '' : 'pptxAudioPlay',
+        subBuilder: AudioPlay.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -29868,6 +29884,79 @@ class Slide extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(16)
   $pb.PbList<$core.double> get pptxTrack => $_getList(15);
+
+  /// Protocol 1.92. One for each file in pptx_audio, or none when each plays once at its own volume.
+  @$pb.TagNumber(17)
+  $pb.PbList<AudioPlay> get pptxAudioPlay => $_getList(16);
+}
+
+class AudioPlay extends $pb.GeneratedMessage {
+  factory AudioPlay({
+    $core.int? volumePercent,
+    $core.bool? looping,
+  }) {
+    final result = AudioPlay._();
+    if (volumePercent != null) result.volumePercent = volumePercent;
+    if (looping != null) result.looping = looping;
+    return result;
+  }
+
+  AudioPlay._();
+
+  factory AudioPlay.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      AudioPlay()..mergeFromBuffer(data, registry);
+  factory AudioPlay.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      AudioPlay()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AudioPlay',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mypresenter.api.v1'),
+      createEmptyInstance: AudioPlay.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'volumePercent',
+        fieldType: $pb.PbFieldType.OU3)
+    ..aOB(2, _omitFieldNames ? '' : 'looping')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AudioPlay clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AudioPlay copyWith(void Function(AudioPlay) updates) =>
+      super.copyWith((message) => updates(message as AudioPlay)) as AudioPlay;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use AudioPlay() / AudioPlay.new instead')
+  static AudioPlay create() => AudioPlay._();
+  static $pb.GeneratedMessage $_createMessage() => AudioPlay._();
+  @$core.override
+  AudioPlay createEmptyInstance() => AudioPlay._();
+  @$core.pragma('dart2js:noInline')
+  static AudioPlay getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AudioPlay>(AudioPlay.$_createMessage);
+  static AudioPlay? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get volumePercent => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set volumePercent($core.int value) => $_setUnsignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasVolumePercent() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearVolumePercent() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.bool get looping => $_getBF(1);
+  @$pb.TagNumber(2)
+  set looping($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasLooping() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearLooping() => $_clearField(2);
 }
 
 class PptxPhase extends $pb.GeneratedMessage {

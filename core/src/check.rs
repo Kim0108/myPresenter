@@ -1690,7 +1690,7 @@ mod tests {
             groups: vec![Group { slides: slides.into(), ..Default::default() }],
             deck: Some(engine::model::DeckImport {
                 file: "talk.pptx".into(), original_id: String::new(), editable_source: false,
-                pictures: DeckPictures::Renderer, review_pages: vec![1, 2, 3], overflow_pages: vec![4],
+                pictures: DeckPictures::Renderer, review_pages: vec![1, 2, 3], overflow_pages: vec![4], google_slides: false,
                 missing_fonts: vec![engine::model::MissingFont {
                     family: "Oswald".into(), slides: vec![1, 2, 3], substitutes: vec![],
                 }],
@@ -1753,7 +1753,7 @@ mod tests {
             }],
             deck: Some(engine::model::DeckImport {
                 file: "khotbah.pptx".into(),
-                original_id: String::new(), editable_source: false, review_pages: vec![], overflow_pages: vec![],
+                original_id: String::new(), editable_source: false, review_pages: vec![], overflow_pages: vec![], google_slides: false,
                 pictures: DeckPictures::Renderer,
                 missing_fonts: vec![engine::model::MissingFont {
                     family: "Oswald".into(),

@@ -61,7 +61,7 @@ pub fn resume(p: &m::ResumePoint) -> pb::ResumePoint {
 pub fn deck(d: &m::DeckImport) -> pb::DeckImport {
     pb::DeckImport {
         original_id: d.original_id.clone(),
-        editable_source: d.editable_source, review_pages: d.review_pages.clone(), overflow_pages: d.overflow_pages.clone(),
+        editable_source: d.editable_source, review_pages: d.review_pages.clone(), overflow_pages: d.overflow_pages.clone(), google_slides: d.google_slides,
         file: d.file.clone(),
         pictures: match d.pictures {
             m::DeckPictures::Canva => pb::DeckPictures::Canva,
@@ -81,7 +81,7 @@ fn deck_back(d: &pb::DeckImport) -> Option<m::DeckImport> {
         Ok(pb::DeckPictures::Renderer) => m::DeckPictures::Renderer,
         _ => return None,
     };
-    Some(m::DeckImport { original_id: d.original_id.clone(), editable_source: d.editable_source, review_pages: d.review_pages.clone(), overflow_pages: d.overflow_pages.clone(), file: d.file.clone(), pictures, missing_fonts: d.missing_fonts.iter().map(|f| m::MissingFont { substitutes: f.substitutes.clone(), family: f.family.clone(), slides: f.slides.clone() }).collect() })
+    Some(m::DeckImport { original_id: d.original_id.clone(), editable_source: d.editable_source, review_pages: d.review_pages.clone(), overflow_pages: d.overflow_pages.clone(), google_slides: d.google_slides, file: d.file.clone(), pictures, missing_fonts: d.missing_fonts.iter().map(|f| m::MissingFont { substitutes: f.substitutes.clone(), family: f.family.clone(), slides: f.slides.clone() }).collect() })
 }
 
 pub fn presentation_back(p: &pb::Presentation) -> m::Presentation {
@@ -167,6 +167,7 @@ pub fn slide(s: &m::Slide) -> pb::Slide {
         pptx_track: s.pptx_track.iter().flatten().copied().collect(),
         pptx_alpha: s.pptx_alpha,
         pptx_audio: s.pptx_audio.clone(),
+        pptx_audio_play: s.pptx_audio_play.iter().map(|p| pb::AudioPlay { volume_percent: p.volume_percent, looping: p.looping }).collect(),
         pptx_phases: s.pptx_phases.iter().map(|p| pb::PptxPhase {
             delay_ms: p.delay_ms, transition: Some(transition(&p.transition)),
             bounds: p.bounds.map(|rect| rect.to_vec()).unwrap_or_default(),
@@ -201,6 +202,7 @@ pub fn slide_back(s: &pb::Slide) -> m::Slide {
         pptx_track: s.pptx_track.chunks_exact(4).take(65).map(arr).collect(),
         pptx_alpha: s.pptx_alpha,
         pptx_audio: s.pptx_audio.clone(),
+        pptx_audio_play: s.pptx_audio_play.iter().map(|p| m::AudioPlay { volume_percent: p.volume_percent.min(100), looping: p.looping }).collect(),
         pptx_phases: s.pptx_phases.iter().filter_map(|p| Some(m::PptxPhase {
             delay_ms: p.delay_ms, transition: transition_back(p.transition.as_ref()?),
             bounds: p.bounds.as_slice().try_into().ok(),
@@ -1198,6 +1200,7 @@ mod tests {
     #[test]
     fn powerpoint_effects_survive_a_slide_round_trip() {
         let slide = m::Slide { pptx_alpha: true, pptx_audio: vec!["voice.wav".into()],
+            pptx_audio_play: vec![m::AudioPlay { volume_percent: 40, looping: true }],
             pptx_track: vec![[0., 0., 0.2, 0.1], [0.5, 0.2, 0.2, 0.1]],
             pptx_phases: vec![m::PptxPhase {
             delay_ms: 250, bounds: Some([0.05, 0.2, 0.2, 0.25]),
@@ -1208,7 +1211,7 @@ mod tests {
 
     #[test]
     fn a_decks_import_record_survives_the_api() {
-        let deck = m::DeckImport { original_id: "deck-first".into(), file: "khotbah.pptx".into(), pictures: m::DeckPictures::Renderer, editable_source: true, review_pages: vec![7], overflow_pages: vec![2], missing_fonts: vec![m::MissingFont { substitutes: vec!["Noto Sans".into()], family: "Oswald".into(), slides: vec![1, 2, 7] }] };
+        let deck = m::DeckImport { original_id: "deck-first".into(), file: "khotbah.pptx".into(), pictures: m::DeckPictures::Renderer, editable_source: true, review_pages: vec![7], overflow_pages: vec![2], google_slides: true, missing_fonts: vec![m::MissingFont { substitutes: vec!["Noto Sans".into()], family: "Oswald".into(), slides: vec![1, 2, 7] }] };
         let p = m::Presentation { deck: Some(deck.clone()), ..Default::default() };
         assert_eq!(super::presentation_back(&super::presentation(&p)).deck, Some(deck));
         assert_eq!(super::presentation_back(&super::presentation(&m::Presentation::default())).deck, None);

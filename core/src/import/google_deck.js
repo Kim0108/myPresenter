@@ -21,9 +21,11 @@
       id: String(v[0]), youtube: v[1] === 1, sound: false, place: place(v[2]),
       start: v[5] || 0, end: v[6] || 0, mute: v[7] === 1, at: starts.get(v[10]) ?? (v[4] === 1 ? 0 : null)
     }));
+    // An empty list means "without end": the sound plays on over the next slides, or repeats.
     const sounds = (slide[3] ?? []).map(a => ({
       id: String(a[1]), youtube: false, sound: true, place: place(a[3]),
-      start: 0, end: 0, mute: false, at: starts.get(a[0]) ?? null
+      start: 0, end: 0, mute: false, at: starts.get(a[0]) ?? (a[5] ? 0 : null),
+      volume: a[4] ?? 100, stays: a[7]?.length === 0, looping: a[8]?.length === 0
     }));
     return { id: slide[0], presses, media: videos.concat(sounds) };
   });

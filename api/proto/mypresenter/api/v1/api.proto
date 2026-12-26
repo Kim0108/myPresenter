@@ -2493,6 +2493,7 @@ message DeckImport {
   // 1.50. A copy made from the cached PPTX retains the original deck id.
   // An ordinary import, even of a file with the same name, has no parent.
   string original_id = 7;
+  bool google_slides = 8;  // 1.92. A public deck of Google Slides. Otherwise it is like one from Canva
 }
 
 enum DeckPictures {
@@ -2544,6 +2545,13 @@ message Slide {
   bool pptx_alpha = 14;
   repeated string pptx_audio = 15;
   repeated float pptx_track = 16; // normalised x,y,width,height keyframes for a moving layer
+  // Protocol 1.92. One for each file in pptx_audio, or none when each plays once at its own volume.
+  repeated AudioPlay pptx_audio_play = 17;
+}
+
+message AudioPlay {
+  uint32 volume_percent = 1;
+  bool looping = 2;
 }
 
 message PptxPhase {

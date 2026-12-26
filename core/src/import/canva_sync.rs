@@ -693,7 +693,7 @@ mod tests {
     fn a_higher_clock_only_rebuilds_limited_motion_and_keeps_working_clicks() {
         let id = "canva-0123456789abcdef";
         let deck = |animated| canva::public_deck(id, "Talk".into(),
-            vec![canva::public_slide(id, 1, "1".into(), Path::new("001.jpg"), animated)], vec![]).doc;
+            vec![canva::public_slide(id, 1, "1".into(), Path::new("001.jpg"), animated)], vec![], false).doc;
         let mut saved = Source { id: id.into(), url: String::new(), version: Some(7), frame_rate: "29.97".into() };
         let (still, motion) = (deck(false), deck(true));
         assert!(!saved.needs_upgrade(&still, FrameRate::Fps60));
@@ -799,7 +799,7 @@ mod tests {
                 editable_source: false,
                 review_pages: vec![],
                 missing_fonts: vec![],
-                overflow_pages: vec![],
+                overflow_pages: vec![], google_slides: false,
             }),
             groups: vec![Group {
                 slides: ["1", "1.1", "2"]

@@ -10216,6 +10216,7 @@ const DeckImport$json = {
     {'1': 'review_pages', '3': 5, '4': 3, '5': 13, '10': 'reviewPages'},
     {'1': 'overflow_pages', '3': 6, '4': 3, '5': 13, '10': 'overflowPages'},
     {'1': 'original_id', '3': 7, '4': 1, '5': 9, '10': 'originalId'},
+    {'1': 'google_slides', '3': 8, '4': 1, '5': 8, '10': 'googleSlides'},
   ],
 };
 
@@ -10226,7 +10227,8 @@ final $typed_data.Uint8List deckImportDescriptor = $convert.base64Decode(
     'GAMgAygLMh8ubXlwcmVzZW50ZXIuYXBpLnYxLk1pc3NpbmdGb250UgxtaXNzaW5nRm9udHMSJw'
     'oPZWRpdGFibGVfc291cmNlGAQgASgIUg5lZGl0YWJsZVNvdXJjZRIhCgxyZXZpZXdfcGFnZXMY'
     'BSADKA1SC3Jldmlld1BhZ2VzEiUKDm92ZXJmbG93X3BhZ2VzGAYgAygNUg1vdmVyZmxvd1BhZ2'
-    'VzEh8KC29yaWdpbmFsX2lkGAcgASgJUgpvcmlnaW5hbElk');
+    'VzEh8KC29yaWdpbmFsX2lkGAcgASgJUgpvcmlnaW5hbElkEiMKDWdvb2dsZV9zbGlkZXMYCCAB'
+    'KAhSDGdvb2dsZVNsaWRlcw==');
 
 @$core.Deprecated('Use missingFontDescriptor instead')
 const MissingFont$json = {
@@ -10351,6 +10353,14 @@ const Slide$json = {
     {'1': 'pptx_alpha', '3': 14, '4': 1, '5': 8, '10': 'pptxAlpha'},
     {'1': 'pptx_audio', '3': 15, '4': 3, '5': 9, '10': 'pptxAudio'},
     {'1': 'pptx_track', '3': 16, '4': 3, '5': 2, '10': 'pptxTrack'},
+    {
+      '1': 'pptx_audio_play',
+      '3': 17,
+      '4': 3,
+      '5': 11,
+      '6': '.mypresenter.api.v1.AudioPlay',
+      '10': 'pptxAudioPlay'
+    },
   ],
 };
 
@@ -10368,7 +10378,22 @@ final $typed_data.Uint8List slideDescriptor = $convert.base64Decode(
     'ljTGFuZ3VhZ2VzUg5seXJpY0xhbmd1YWdlcxI+CgtwcHR4X3BoYXNlcxgNIAMoCzIdLm15cHJl'
     'c2VudGVyLmFwaS52MS5QcHR4UGhhc2VSCnBwdHhQaGFzZXMSHQoKcHB0eF9hbHBoYRgOIAEoCF'
     'IJcHB0eEFscGhhEh0KCnBwdHhfYXVkaW8YDyADKAlSCXBwdHhBdWRpbxIdCgpwcHR4X3RyYWNr'
-    'GBAgAygCUglwcHR4VHJhY2s=');
+    'GBAgAygCUglwcHR4VHJhY2sSRQoPcHB0eF9hdWRpb19wbGF5GBEgAygLMh0ubXlwcmVzZW50ZX'
+    'IuYXBpLnYxLkF1ZGlvUGxheVINcHB0eEF1ZGlvUGxheQ==');
+
+@$core.Deprecated('Use audioPlayDescriptor instead')
+const AudioPlay$json = {
+  '1': 'AudioPlay',
+  '2': [
+    {'1': 'volume_percent', '3': 1, '4': 1, '5': 13, '10': 'volumePercent'},
+    {'1': 'looping', '3': 2, '4': 1, '5': 8, '10': 'looping'},
+  ],
+};
+
+/// Descriptor for `AudioPlay`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List audioPlayDescriptor = $convert.base64Decode(
+    'CglBdWRpb1BsYXkSJQoOdm9sdW1lX3BlcmNlbnQYASABKA1SDXZvbHVtZVBlcmNlbnQSGAoHbG'
+    '9vcGluZxgCIAEoCFIHbG9vcGluZw==');
 
 @$core.Deprecated('Use pptxPhaseDescriptor instead')
 const PptxPhase$json = {

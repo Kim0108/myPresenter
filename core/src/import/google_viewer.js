@@ -20,7 +20,12 @@
     document.head.append(style);
   }
   const load = src => {
-    if (!watch.images.has(src)) { const image = new Image(); image.src = src; watch.images.set(src, image); }
+    if (!watch.images.has(src)) {
+      const image = new Image();
+      image.src = src;
+      image.decode().catch(() => {}).finally(() => image.here = true);
+      watch.images.set(src, image);
+    }
     return watch.images.get(src);
   };
   // A player does not run here. The picture of the video stands in its place.
@@ -42,12 +47,15 @@
   // An <image> in SVG does not say when it arrived. An ordinary image with the same address does.
   const images = [...content.querySelectorAll('image,img')].filter(visible)
     .map(node => load(node.href?.baseVal ?? node.src)).concat(posters);
+  // The pictures of the next page have to be here before the click that shows it.
+  const listed = [page - 1, page].flatMap(n => Object.values(slides[n]?.[13] ?? {})).filter(a => typeof a === 'string');
+  const here = window.__mpClock.prepare(listed) && images.concat(listed.map(load)).every(i => i.here);
   const quiet = performance.now() - watch.drawn;
   return {
     page, pages: slides.length, moving: quiet < 120, quiet, media: false, playing: false,
     // A picture that did not arrive needs a look.
-    review: images.some(i => i.complete && !i.naturalWidth),
-    ready: document.fonts.status === 'loaded' && images.every(i => i.complete),
+    review: images.some(i => i.here && !i.naturalWidth),
+    ready: here && document.fonts.status === 'loaded',
     title: String(data.title ?? '').slice(0, 160)
   };
 })()

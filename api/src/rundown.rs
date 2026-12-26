@@ -693,7 +693,7 @@ mod tests {
             if matches!(key, "canva" | "powerpoint") {
                 p.deck = Some(m::DeckImport {
                     file: key.into(), pictures: if key == "canva" { m::DeckPictures::Canva } else { m::DeckPictures::Renderer },
-                    editable_source: false, original_id: String::new(), missing_fonts: vec![], overflow_pages: vec![], review_pages: vec![],
+                    editable_source: false, original_id: String::new(), missing_fonts: vec![], overflow_pages: vec![], google_slides: false, review_pages: vec![],
                 });
             }
             model.presentations.push(p);

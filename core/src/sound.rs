@@ -260,7 +260,8 @@ impl Sound {
             if let State::Armed(id) = entry.0 {
                 let at = match w.video {
                     Some(v) => r.video_epoch(v), // not drawn yet: wait, so the sound starts with the picture
-                    None if ducking => None,     // a track waits for the video's sound to end
+                    // a track waits for the video's sound to end, a sound of the slide plays with it
+                    None if ducking && w.key.starts_with("track:") => None,
                     None => Some(now),
                 };
                 if let Some(at) = at {

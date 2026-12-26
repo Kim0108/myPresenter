@@ -4641,6 +4641,9 @@ pub struct DeckImport {
     /// An ordinary import, even of a file with the same name, has no parent.
     #[prost(string, tag = "7")]
     pub original_id: ::prost::alloc::string::String,
+    /// 1.92. A public deck of Google Slides. Otherwise it is like one from Canva
+    #[prost(bool, tag = "8")]
+    pub google_slides: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MissingFont {
@@ -4716,6 +4719,16 @@ pub struct Slide {
     /// normalised x,y,width,height keyframes for a moving layer
     #[prost(float, repeated, tag = "16")]
     pub pptx_track: ::prost::alloc::vec::Vec<f32>,
+    /// Protocol 1.92. One for each file in pptx_audio, or none when each plays once at its own volume.
+    #[prost(message, repeated, tag = "17")]
+    pub pptx_audio_play: ::prost::alloc::vec::Vec<AudioPlay>,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AudioPlay {
+    #[prost(uint32, tag = "1")]
+    pub volume_percent: u32,
+    #[prost(bool, tag = "2")]
+    pub looping: bool,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PptxPhase {
@@ -8811,6 +8824,117 @@ impl<'de> serde::Deserialize<'de> for AudioItem {
             }
         }
         deserializer.deserialize_struct("mypresenter.api.v1.AudioItem", FIELDS, GeneratedVisitor)
+    }
+}
+impl serde::Serialize for AudioPlay {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if self.volume_percent != 0 {
+            len += 1;
+        }
+        if self.looping {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("mypresenter.api.v1.AudioPlay", len)?;
+        if self.volume_percent != 0 {
+            struct_ser.serialize_field("volumePercent", &self.volume_percent)?;
+        }
+        if self.looping {
+            struct_ser.serialize_field("looping", &self.looping)?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for AudioPlay {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "volume_percent",
+            "volumePercent",
+            "looping",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            VolumePercent,
+            Looping,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl serde::de::Visitor<'_> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "volumePercent" | "volume_percent" => Ok(GeneratedField::VolumePercent),
+                            "looping" => Ok(GeneratedField::Looping),
+                            _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = AudioPlay;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct mypresenter.api.v1.AudioPlay")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<AudioPlay, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut volume_percent__ = None;
+                let mut looping__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::VolumePercent => {
+                            if volume_percent__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("volumePercent"));
+                            }
+                            volume_percent__ =
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
+                        GeneratedField::Looping => {
+                            if looping__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("looping"));
+                            }
+                            looping__ = Some(map_.next_value()?);
+                        }
+                    }
+                }
+                Ok(AudioPlay {
+                    volume_percent: volume_percent__.unwrap_or_default(),
+                    looping: looping__.unwrap_or_default(),
+                })
+            }
+        }
+        deserializer.deserialize_struct("mypresenter.api.v1.AudioPlay", FIELDS, GeneratedVisitor)
     }
 }
 impl serde::Serialize for AudioSettings {
@@ -15495,6 +15619,9 @@ impl serde::Serialize for DeckImport {
         if !self.original_id.is_empty() {
             len += 1;
         }
+        if self.google_slides {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("mypresenter.api.v1.DeckImport", len)?;
         if !self.file.is_empty() {
             struct_ser.serialize_field("file", &self.file)?;
@@ -15519,6 +15646,9 @@ impl serde::Serialize for DeckImport {
         if !self.original_id.is_empty() {
             struct_ser.serialize_field("originalId", &self.original_id)?;
         }
+        if self.google_slides {
+            struct_ser.serialize_field("googleSlides", &self.google_slides)?;
+        }
         struct_ser.end()
     }
 }
@@ -15541,6 +15671,8 @@ impl<'de> serde::Deserialize<'de> for DeckImport {
             "overflowPages",
             "original_id",
             "originalId",
+            "google_slides",
+            "googleSlides",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -15552,6 +15684,7 @@ impl<'de> serde::Deserialize<'de> for DeckImport {
             ReviewPages,
             OverflowPages,
             OriginalId,
+            GoogleSlides,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -15580,6 +15713,7 @@ impl<'de> serde::Deserialize<'de> for DeckImport {
                             "reviewPages" | "review_pages" => Ok(GeneratedField::ReviewPages),
                             "overflowPages" | "overflow_pages" => Ok(GeneratedField::OverflowPages),
                             "originalId" | "original_id" => Ok(GeneratedField::OriginalId),
+                            "googleSlides" | "google_slides" => Ok(GeneratedField::GoogleSlides),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -15606,6 +15740,7 @@ impl<'de> serde::Deserialize<'de> for DeckImport {
                 let mut review_pages__ = None;
                 let mut overflow_pages__ = None;
                 let mut original_id__ = None;
+                let mut google_slides__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::File => {
@@ -15656,6 +15791,12 @@ impl<'de> serde::Deserialize<'de> for DeckImport {
                             }
                             original_id__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::GoogleSlides => {
+                            if google_slides__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("googleSlides"));
+                            }
+                            google_slides__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(DeckImport {
@@ -15666,6 +15807,7 @@ impl<'de> serde::Deserialize<'de> for DeckImport {
                     review_pages: review_pages__.unwrap_or_default(),
                     overflow_pages: overflow_pages__.unwrap_or_default(),
                     original_id: original_id__.unwrap_or_default(),
+                    google_slides: google_slides__.unwrap_or_default(),
                 })
             }
         }
@@ -52733,6 +52875,9 @@ impl serde::Serialize for Slide {
         if !self.pptx_track.is_empty() {
             len += 1;
         }
+        if !self.pptx_audio_play.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("mypresenter.api.v1.Slide", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -52782,6 +52927,9 @@ impl serde::Serialize for Slide {
         if !self.pptx_track.is_empty() {
             struct_ser.serialize_field("pptxTrack", &self.pptx_track)?;
         }
+        if !self.pptx_audio_play.is_empty() {
+            struct_ser.serialize_field("pptxAudioPlay", &self.pptx_audio_play)?;
+        }
         struct_ser.end()
     }
 }
@@ -52814,6 +52962,8 @@ impl<'de> serde::Deserialize<'de> for Slide {
             "pptxAudio",
             "pptx_track",
             "pptxTrack",
+            "pptx_audio_play",
+            "pptxAudioPlay",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -52834,6 +52984,7 @@ impl<'de> serde::Deserialize<'de> for Slide {
             PptxAlpha,
             PptxAudio,
             PptxTrack,
+            PptxAudioPlay,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -52871,6 +53022,7 @@ impl<'de> serde::Deserialize<'de> for Slide {
                             "pptxAlpha" | "pptx_alpha" => Ok(GeneratedField::PptxAlpha),
                             "pptxAudio" | "pptx_audio" => Ok(GeneratedField::PptxAudio),
                             "pptxTrack" | "pptx_track" => Ok(GeneratedField::PptxTrack),
+                            "pptxAudioPlay" | "pptx_audio_play" => Ok(GeneratedField::PptxAudioPlay),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -52906,6 +53058,7 @@ impl<'de> serde::Deserialize<'de> for Slide {
                 let mut pptx_alpha__ = None;
                 let mut pptx_audio__ = None;
                 let mut pptx_track__ = None;
+                let mut pptx_audio_play__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -53013,6 +53166,12 @@ impl<'de> serde::Deserialize<'de> for Slide {
                                     .into_iter().map(|x| x.0).collect())
                             ;
                         }
+                        GeneratedField::PptxAudioPlay => {
+                            if pptx_audio_play__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("pptxAudioPlay"));
+                            }
+                            pptx_audio_play__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(Slide {
@@ -53032,6 +53191,7 @@ impl<'de> serde::Deserialize<'de> for Slide {
                     pptx_alpha: pptx_alpha__.unwrap_or_default(),
                     pptx_audio: pptx_audio__.unwrap_or_default(),
                     pptx_track: pptx_track__.unwrap_or_default(),
+                    pptx_audio_play: pptx_audio_play__.unwrap_or_default(),
                 })
             }
         }
