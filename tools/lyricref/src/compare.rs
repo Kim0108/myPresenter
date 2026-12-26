@@ -79,6 +79,40 @@ impl Song {
         en > id
     }
 
+    /// The word that people put behind a title to find its lyrics.
+    pub fn search_word(&self) -> &'static str {
+        let text: Vec<&str> = self.groups.iter().map(|g| g.text.as_str()).collect();
+        match engine::languages::recognise(&text.join("\n")) {
+            Some("es" | "pt") => "letra",
+            Some("fr") => "paroles",
+            Some("de") => "Liedtext",
+            Some("it") => "testo",
+            Some("nl") => "songtekst",
+            Some("da" | "no") => "sangtekst",
+            Some("sv") => "låttext",
+            Some("fi") => "sanat",
+            Some("pl") => "tekst",
+            Some("cs") => "text písně",
+            Some("sk") => "text piesne",
+            Some("hu") => "dalszöveg",
+            Some("ro") => "versuri",
+            Some("hr" | "sl") => "tekst",
+            Some("tr") => "sözleri",
+            Some("el") => "στίχοι",
+            Some("ru") => "текст песни",
+            Some("uk") => "текст пісні",
+            Some("bg" | "sr") => "текст",
+            Some("vi") => "lời bài hát",
+            Some("th") => "เนื้อเพลง",
+            Some("ko") => "가사",
+            Some("zh" | "ja") => "歌詞",
+            Some("id" | "ms") => "lirik",
+            Some(_) => "lyrics",
+            None if self.english() => "lyrics",
+            None => "lirik",
+        }
+    }
+
     pub fn first_line(&self) -> String {
         let Some(g) = self.groups.first() else {
             return String::new();
@@ -279,7 +313,7 @@ fn titled_excerpt(song: &Song, page: &Scored) -> bool {
 fn web_pages(song: &Song, net: &mut Net, search: &str, title: &str, pages: usize) -> Vec<Reference> {
     // "free+claude": DuckDuckGo with the title, then with the first line, and the paid
     // search only when neither finds a page that holds the song
-    let word = if song.english() { "lyrics" } else { "lirik" };
+    let word = song.search_word();
     // Keep a supplied artist as a search hint. The normalized title
     // remains the key for the hymnal and catalog lookups.
     let query_title = if song.name.contains(" - ") { song.name.trim() } else { title };

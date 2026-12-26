@@ -1,5 +1,5 @@
 //! Free Bibles from eBible.org, one at a time when the operator asks for it. The list of them is in
-//! `ui/assets/bibles/catalog.json` (`tools/bibles/catalog.py` makes it and tries every entry with our reader).
+//! `ui/assets/bibles/catalog.json` (`tools/bibles/catalog.mjs` makes it and tries every entry with our reader).
 
 use std::io::Read;
 use std::time::Duration;

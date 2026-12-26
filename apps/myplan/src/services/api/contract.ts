@@ -881,10 +881,10 @@ export interface components {
         /** @enum {unknown} */
         Kind: "editRundown" | "editTemplate";
         /**
-         * @description The languages of languages.json. Codes other than en, id and zh need booth protocol 91.
+         * @description The languages of languages.json. A code other than en, id and zh needs booth protocol 91, or the newer one that languages.json names.
          * @enum {unknown}
          */
-        Language: "id" | "en" | "zh" | "af" | "bbc" | "ceb" | "cs" | "da" | "de" | "es" | "fi" | "fil" | "fr" | "hi" | "hu" | "it" | "ja" | "jv" | "ko" | "la" | "ms" | "nia" | "nl" | "no" | "pl" | "pt" | "ro" | "ru" | "su" | "sv" | "sw" | "ta" | "th" | "uk" | "vi" | "yo" | "zu";
+        Language: "id" | "en" | "zh" | "af" | "bbc" | "ceb" | "cs" | "da" | "de" | "es" | "fi" | "fil" | "fr" | "hi" | "hu" | "it" | "ja" | "jv" | "ko" | "la" | "ms" | "nia" | "nl" | "no" | "pl" | "pt" | "ro" | "ru" | "su" | "sv" | "sw" | "ta" | "th" | "uk" | "vi" | "yo" | "zu" | "akb" | "am" | "ar" | "ban" | "bg" | "bn" | "bts" | "btx" | "ca" | "cy" | "ee" | "el" | "et" | "fa" | "fj" | "gu" | "ha" | "haw" | "he" | "hil" | "hr" | "ht" | "hy" | "ig" | "ilo" | "is" | "ka" | "km" | "kn" | "lg" | "ln" | "lo" | "lt" | "lus" | "lv" | "mg" | "mi" | "ml" | "mr" | "my" | "ne" | "nij" | "ny" | "om" | "pa" | "rw" | "sda" | "si" | "sk" | "sl" | "sm" | "sn" | "sq" | "sr" | "st" | "te" | "tet" | "tn" | "to" | "tpi" | "tr" | "tw" | "ur" | "xh";
         /** @enum {unknown} */
         Category: "Song" | "Liturgi" | "Ayat" | "PPT" | "Media" | "Teks rundown";
         Choices: {
@@ -1114,7 +1114,7 @@ export interface components {
             operatorNote?: string;
             liturgyText?: string;
             /** @enum {unknown} */
-            sungLanguage?: "id" | "en" | "zh" | "af" | "bbc" | "ceb" | "cs" | "da" | "de" | "es" | "fi" | "fil" | "fr" | "hi" | "hu" | "it" | "ja" | "jv" | "ko" | "la" | "ms" | "nia" | "nl" | "no" | "pl" | "pt" | "ro" | "ru" | "su" | "sv" | "sw" | "ta" | "th" | "uk" | "vi" | "yo" | "zu" | "";
+            sungLanguage?: "id" | "en" | "zh" | "af" | "bbc" | "ceb" | "cs" | "da" | "de" | "es" | "fi" | "fil" | "fr" | "hi" | "hu" | "it" | "ja" | "jv" | "ko" | "la" | "ms" | "nia" | "nl" | "no" | "pl" | "pt" | "ro" | "ru" | "su" | "sv" | "sw" | "ta" | "th" | "uk" | "vi" | "yo" | "zu" | "akb" | "am" | "ar" | "ban" | "bg" | "bn" | "bts" | "btx" | "ca" | "cy" | "ee" | "el" | "et" | "fa" | "fj" | "gu" | "ha" | "haw" | "he" | "hil" | "hr" | "ht" | "hy" | "ig" | "ilo" | "is" | "ka" | "km" | "kn" | "lg" | "ln" | "lo" | "lt" | "lus" | "lv" | "mg" | "mi" | "ml" | "mr" | "my" | "ne" | "nij" | "ny" | "om" | "pa" | "rw" | "sda" | "si" | "sk" | "sl" | "sm" | "sn" | "sq" | "sr" | "st" | "te" | "tet" | "tn" | "to" | "tpi" | "tr" | "tw" | "ur" | "xh" | "";
             durationSeconds?: number | null;
             placement?: components["schemas"]["Placement"] | null;
             /** @enum {unknown} */

@@ -96,6 +96,7 @@ void main() {
       expect((g['text'], detectLyricLanguage(g['text'])), (g['text'], g['code']));
     }
     expect(songLanguageChoices(SEn(), 90).map((c) => c.$1), ['id', 'en', 'zh']);
+    expect([for (final p in [91, 92]) songLanguageChoices(SEn(), p).length], [37, songLanguages.length]);
     expect(songLanguageChoices(SEn(), 90, current: 'es').last, ('es', 'Spanish'));
     expect(songLanguageChoices(SId(), 91).take(5).map((c) => c.$2), ['Indonesia', 'Inggris', 'Mandarin', 'Afrikaans', 'Batak Toba']);
     expect(detectLyricLanguage(english.join('\n')), 'en');

@@ -173,7 +173,7 @@ fn item_back(i: &pb::Item, id: String) -> Result<m::Item, pb::Error> {
         return Err(bad("an invalid rundown category or title"));
     }
     if !i.sung_language.is_empty() && (!matches!(i.library_category.as_str(), "Song" | "SING")
-        || !m::SONG_LANGUAGES.contains(&i.sung_language.as_str())) {
+        || !engine::languages::known(&i.sung_language)) {
         return Err(bad("invalid singing language"));
     }
     if !i.liturgy_text.is_empty() && (i.library_category != "Liturgi" || i.liturgy_text.chars().count() > 20000) {

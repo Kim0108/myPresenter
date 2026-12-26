@@ -23,6 +23,8 @@ translation, a kids' version, an artist's arrangement, different verses), keep t
 2. Community lyric sites (LRCLIB, lyric blogs) are evidence, not authority. They contain typos, and many write \
 every pronoun in lowercase. Weigh how many independent references agree and whether the reading makes sense.
 3. Without a usable reference, follow the house rules and standard Indonesian (KBBI, EYD).
+4. A song can be in any language. The house rules are for Indonesian only. In another language accept a change only \
+when a published reference has it and it is a clear spelling mistake or a missing word, and reject everything else.
 
 House rules:
 - God's pronouns are capitalised and joined with a hyphen: kasih-Mu, kuasa-Nya, nama-Mu. Lowercase -mu/-nya/-ku \

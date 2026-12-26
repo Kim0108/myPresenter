@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' show max;
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/services.dart';
@@ -26,18 +27,15 @@ import '../state/slides.dart';
 import 'edit_screen.dart' show LyricsEditor, PaneHead, lyricLayoutAction;
 import 'lyrics.dart' show lyricBox, newId, textBox, textSlides;
 import 'paste.dart' show closeTextDraft, draftClose;
+import 'song_languages.g.dart';
 import 'song_order.dart' show SongCard;
 
-/// The languages a song can have, as contracts/myplan/languages.json lists them for every client.
-const songLanguages = [
-  'id', 'en', 'zh', 'af', 'bbc', 'ceb', 'cs', 'da', 'de', 'es', 'fi', 'fil', 'fr', 'hi', 'hu', 'it', 'ja', 'jv',
-  'ko', 'la', 'ms', 'nia', 'nl', 'no', 'pl', 'pt', 'ro', 'ru', 'su', 'sv', 'sw', 'ta', 'th', 'uk', 'vi', 'yo',
-  'zu',
-];
+/// The languages a song can have (contracts/myplan/languages.json).
+final songLanguages = songLanguageProtocols.keys.toList();
 
-/// The first three come first, the rest by name. A booth before protocol 91 knows only those three.
+/// The first three come first, the rest by name, as far as the booth with this protocol knows them.
 List<(String, String)> songLanguageChoices(S s, int protocol, {String? current}) {
-  final known = protocol >= 91 ? songLanguages : songLanguages.take(3);
+  final known = songLanguages.where((code) => songLanguageProtocols[code]! <= protocol);
   final rest = [for (final code in known.skip(3)) (code, s.songLanguage(code))]..sort((a, b) => a.$2.compareTo(b.$2));
   return [
     for (final code in known.take(3)) (code, s.songLanguage(code)),
@@ -48,104 +46,45 @@ List<(String, String)> songLanguageChoices(S s, int protocol, {String? current})
 
 bool hasLyricLanguages(Presentation p) => p.groups.expand((g) => g.slides).any((s) => s.hasLyricLanguages());
 
-// Scripts that one language uses, and everyday words that separate the languages of Europe. myPlan has the same
-// (lyric-lines.ts); contracts/myplan/languages.json holds the examples that both must read alike.
-final _scripts = [
-  ('ja', RegExp(r'[\u3040-\u30ff]')),
-  ('ko', RegExp(r'[\uac00-\ud7af]')),
-  ('th', RegExp(r'[\u0e00-\u0e7f]')),
-  ('hi', RegExp(r'[\u0900-\u097f]')),
-  ('ta', RegExp(r'[\u0b80-\u0bff]')),
-  ('uk', RegExp('[іїєґІЇЄҐ]')),
-  ('ru', RegExp(r'[\u0400-\u04ff]')),
-  ('vi', RegExp(r'[ơưđƠƯĐ\u1ea0-\u1ef9]')),
+final _signs = [
+  for (final (code, letters, own, words) in songLanguageSigns)
+    (
+      code: code,
+      letters: letters.isEmpty ? null : RegExp('[$letters]', unicode: true),
+      own: own.isEmpty ? null : RegExp('[$own]', unicode: true),
+      words: words.isEmpty ? const <String>{} : words.split(' ').toSet(),
+    ),
 ];
-final _europe = [
-  ('es', 'el los las y eres mi tu yo con dios señor es en por para corazón del te'),
-  ('pt', 'o os as e és meu tu eu com deus senhor é em por para coração do te não'),
-  ('fr', 'le les la et es mon tu je avec dieu seigneur est en pour cœur du te dans pas'),
-  ('de', 'der die das und bist mein du ich mit gott herr ist in für herz dich nicht dem'),
-  ('nl', 'de het een en bent mijn u ik met god heer is in voor hart van niet zijn'),
-  ('it', 'il gli la e sei mio tu io con dio signore è in per cuore del ti non nel'),
-].map((l) => (l.$1, l.$2.split(' ').toSet())).toList();
+final _word = RegExp(r"\p{L}[\p{L}\p{M}]*(?:['’]\p{L}[\p{L}\p{M}]*)*", unicode: true);
 
-/// A suggestion only. Unknown or mixed passages keep the operator's choice.
+/// A suggestion only, as `recognise` in engine/src/languages.rs. Unknown or mixed passages keep the operator's choice.
 String? detectLyricLanguage(String text) {
-  for (final (code, letters) in _scripts) {
-    if (letters.allMatches(text).length >= 2) return code;
+  final small = text.toLowerCase();
+  final words = _word.allMatches(small).map((m) => m.group(0)!).toSet();
+  bool seen(RegExp? letters, String from) => letters != null && letters.allMatches(from).take(2).length == 2;
+  Set<String> listed(String code) => _signs.firstWhere((l) => l.code == code).words;
+  final english = words.intersection(listed('en')).length;
+  final own = listed('id');
+  final indonesian = words.where((w) => own.contains(w) || w.length > 3 && RegExp(r'^[a-z]+(ku|mu|nya)$').hasMatch(w)).length;
+  var (best, second, code) = (0, 0, '');
+  for (final l in _signs) {
+    if (l.words.isEmpty || const {'en', 'id', 'ms'}.contains(l.code)) continue;
+    final n = words.intersection(l.words).length + (seen(l.own, small) ? 3 : 0);
+    if (n > best) {
+      (best, second, code) = (n, best, l.code);
+    } else if (n > second) {
+      second = n;
+    }
+  }
+  if (best >= 3 && best > second && best * 2 > max(english, indonesian) * 3) return code;
+  for (final l in _signs) {
+    if (seen(l.letters, text)) return l.code;
   }
   final han = RegExp(r'[\u3400-\u9fff]').allMatches(text).length;
-  final words = RegExp('[a-z]+').allMatches(text.toLowerCase()).map((m) => m.group(0)!).toSet();
-  if (han >= 2) return words.length < 3 ? 'zh' : null;
-  const english = {
-    'i',
-    'you',
-    'in',
-    'the',
-    'we',
-    'your',
-    'god',
-    'love',
-    'through',
-    'and',
-    'of',
-    'praise',
-    'my',
-    'is',
-    'our',
-    'lord',
-    'light',
-    'with',
-    'every',
-    'for',
-    'all',
-    'holy',
-    'me',
-    'are',
-    'to',
-    'grace',
-    'will',
-    'jesus',
-  };
-  const indonesia = {
-    'aku',
-    'kau',
-    'di',
-    'kita',
-    'kami',
-    'tuhan',
-    'yesus',
-    'yang',
-    'ku',
-    'dan',
-    'kasih',
-    'nama',
-    'dari',
-    'bagi',
-    'segala',
-    'hati',
-    'engkau',
-    'dalam',
-    'selalu',
-    'baris',
-    'doa',
-    'puji',
-    'bapa',
-    'kuasa',
-    'setiap',
-    'ini',
-    'satu',
-  };
-  final accented = RegExp(r'\p{L}+', unicode: true).allMatches(text.toLowerCase()).map((m) => m.group(0)!).toSet();
-  final others = [for (final (code, list) in _europe) (code, accented.intersection(list).length)]..sort((a, b) => b.$2 - a.$2);
-  final en = words.intersection(english).length;
-  final id = words.where((w) => indonesia.contains(w) || w.length > 3 && RegExp(r'(ku|mu|nya)$').hasMatch(w)).length;
-  if (others[0].$2 >= 3 && others[0].$2 > others[1].$2 && others[0].$2 > en * 2 && others[0].$2 > id * 2) return others[0].$1;
-  return en >= 2 && en > id * 2
-      ? 'en'
-      : id >= 2 && id > en * 2
-      ? 'id'
-      : null;
+  if (han >= 2) return han > words.where(RegExp(r'^[a-z]+$').hasMatch).length ? 'zh' : null;
+  if (english >= 2 && english > indonesian * 2) return 'en';
+  if (indonesian >= 2 && indonesian > english * 2) return words.intersection(listed('ms')).length >= 2 ? 'ms' : 'id';
+  return null;
 }
 
 List<String> _units(String raw) => const LineSplitter().convert(raw).where((line) => line.trim().isNotEmpty).toList();

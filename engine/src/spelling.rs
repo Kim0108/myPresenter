@@ -1515,6 +1515,11 @@ impl House {
     /// are not plainly English, Mandarin or in another script. English: they know nearly every other word. Measured on
     /// 594 songs of the church and on 300 passages each in eleven other languages (docs/text/spelling.md).
     pub fn song<'t>(&self, texts: impl IntoIterator<Item = &'t str>) -> Lang {
+        let texts: Vec<&str> = texts.into_iter().collect();
+        // Malay and Tetum share many words with Indonesian, and our rules would damage them.
+        if crate::languages::recognise(&texts.join("\n")).is_some_and(|code| !matches!(code, "id" | "en")) {
+            return Lang::Foreign;
+        }
         let (mut known, mut all, mut english, mut others) = (0, 0, 0, 0);
         for line in texts.into_iter().flat_map(str::lines) {
             let maybe = self.lang(line) == Lang::Indonesian;
@@ -1976,6 +1981,9 @@ mod tests {
         assert_eq!(house().song([song]), Lang::Indonesian);
         assert!(!house().findings("Yeus baek", Kind::Lyric, &Context { song: Some(Lang::Indonesian), ..Default::default() }).is_empty());
         assert_eq!(house().song(["Amazing grace, how sweet the sound", "12345", ""]), Lang::English);
+        for song in ["Yesus mati kerana dosaku\nKita mahu puji nama-Mu", "Ama Teofilus mak haꞌu kakneter!\nEma waꞌin nakerek kokon tiꞌan lia nosi Yesus\nmak dadi iha amikaan leet,"] {
+            assert_eq!(house().song([song]), Lang::Foreign, "{song}");
+        }
     }
 
     #[test]

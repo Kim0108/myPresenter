@@ -7,6 +7,7 @@ pub mod cutover;
 pub mod fold;
 pub mod import;
 pub mod kind;
+pub mod languages;
 pub mod model;
 pub mod sections;
 pub mod song_motion;

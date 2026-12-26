@@ -167,6 +167,8 @@ class PreparationEdits(unittest.TestCase):
         self.assertTrue(supported({"planProtocol": 91}, *codes))
         self.assertFalse(supported({"planProtocol": 90}, *codes))
         self.assertTrue(supported({"planProtocol": 41}, "id", "zh"))
+        self.assertFalse(supported({"planProtocol": 91}, "es", "ur"))
+        self.assertTrue(supported({"planProtocol": 92}, "es", "ur", "si"))
 
     def test_speaker_and_title_travel_with_the_card_and_conflict_per_field(self):
         base = copy.deepcopy(self.original)

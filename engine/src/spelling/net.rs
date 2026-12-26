@@ -141,6 +141,10 @@ fn record(log: &mut SpellingLog, mut c: Correction) -> Correction {
 
 /// The language of the texts of `p` together: one misspelled line cannot tell, the song can.
 fn song(net: &Net, p: &Presentation) -> Option<Lang> {
+    // The operator said which language it is.
+    if p.groups.iter().flat_map(|g| &g.slides).filter_map(|s| s.lyric_languages.as_ref()).any(|l| !matches!(l.source.as_str(), "id" | "en")) {
+        return Some(Lang::Foreign);
+    }
     let texts = p.groups.iter().flat_map(|g| &g.slides).flat_map(|s| &s.elements).filter_map(|e| match e {
         Element::Text(t) => Some(t.text.as_str()),
         _ => None,

@@ -62,7 +62,7 @@ pub fn lines(text: &str, drop_translation: bool) -> (Vec<Vec<String>>, Vec<Strin
             continue;
         }
         let words: Vec<String> = t
-            .split(|c: char| !(c.is_alphanumeric() || c == '\'' || c == '-'))
+            .split(|c: char| !(c.is_alphanumeric() || engine::fold::is_mark(c) || c == '\'' || c == '-'))
             .map(|w| w.trim_matches(|c| c == '-' || c == '\'').to_owned())
             .map(|w| {
                 if w.ends_with('\'') {
@@ -76,14 +76,14 @@ pub fn lines(text: &str, drop_translation: bool) -> (Vec<Vec<String>>, Vec<Strin
         // a line with only markers ("Reff:", "Verse 2", "(2x)", "Kembali ke Reff") is no lyric
         let is_marker = |w: &str| {
             let l = w.to_lowercase();
-            MARKERS.contains(&l.as_str()) || l.chars().all(|c| c.is_ascii_digit())
+            MARKERS.contains(&l.as_str()) || engine::sections::kind(w, false).is_some() || l.chars().all(char::is_numeric)
         };
         if words.iter().all(|w| is_marker(w) || is_repeat(w)) {
             continue;
         }
         let mut words: Vec<String> = words
             .into_iter()
-            .filter(|w| !is_repeat(w) && !w.chars().all(|c| c.is_ascii_digit()))
+            .filter(|w| !is_repeat(w) && !w.chars().all(char::is_numeric))
             .collect();
         // "Reff: Haleluya ..." and "Chorus: ..."
         if t.contains(':') && words.first().is_some_and(|w| is_marker(w)) {
