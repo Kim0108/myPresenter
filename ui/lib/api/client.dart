@@ -58,9 +58,10 @@ abstract interface class HelpSource {
 
 /// Progress is scoped to the pending request. Older booths and local practice
 /// still deliver the final response without reporting individual phases.
+/// Every report starts the waiting time again: a long presentation takes more than ten minutes.
 extension DeckRequests on Core {
-  Future<Response> requestDeck(Request request, ValueChanged<DeckProgress> onProgress) {
-    const timeout = Duration(seconds: 310);
+  Future<Response> requestDeck(Request request, ValueChanged<DeckProgress> onProgress,
+      {Duration timeout = const Duration(seconds: 310)}) {
     final client = this;
     return client is CoreClient
         ? client._sendRequest(request, timeout, progress: onProgress)
@@ -311,7 +312,9 @@ class CoreClient implements Core, HelpSource {
         if (p.live && link.value == Link.slow && !_pending.values.any((p) => p.slow)) _setLink(Link.ok);
       case ServerMessage_Msg.deckProgress:
         final p = m.deckProgress;
-        _pending[p.requestId]?.progress?.call(p);
+        _pending[p.requestId]
+          ?..restart()
+          ..progress?.call(p);
       case ServerMessage_Msg.help:
         _help.add(m.help);
       case ServerMessage_Msg.webPreviewFrame:
@@ -366,7 +369,7 @@ class CoreClient implements Core, HelpSource {
     final id = Int64(_nextId++);
     r.id = id;
     final p = _Pending(Completer<Response>(), Stopwatch()..start(), live: r.hasLive(), progress: progress);
-    p.timer = Timer(timeout, () {
+    p.begin(timeout, () {
       if (_pending.remove(id) != null) {
         p.cancelTimers();
         p.done.completeError(CoreError(ErrorCode.ERROR_CODE_CORE_UNAVAILABLE, 'no answer in $timeout'));
@@ -485,8 +488,17 @@ class _Pending {
   final Stopwatch clock;
   final bool live;
   late Timer timer;
+  late void Function() restart;
   Timer? warning;
   bool slow = false;
+
+  void begin(Duration timeout, void Function() onTimeout) {
+    timer = Timer(timeout, onTimeout);
+    restart = () {
+      timer.cancel();
+      timer = Timer(timeout, onTimeout);
+    };
+  }
 
   void cancelTimers() {
     timer.cancel();

@@ -9,6 +9,7 @@ import 'package:mypresenter_ui/api/pb/api.pb.dart' hide Align, Image;
 import 'package:mypresenter_ui/design/widgets.dart';
 import 'package:mypresenter_ui/edit/storyboard.dart';
 import 'package:mypresenter_ui/show/playlist_pane.dart';
+import 'package:mypresenter_ui/api/client.dart' show CoreError;
 
 import 'live_safety_test.dart' show live, done, key;
 import 'support.dart';
@@ -57,10 +58,14 @@ void main() {
       final (_, core, edits) = await live(t, rundownTelemetry(slide: 0), fake: FakeCore()..protocolMinor = 92);
       final existing = core.answer;
       final poster = File('test/fixtures/media-poster.jpg').readAsBytesSync();
-      var imported = false;
+      var imported = false, open = false;
       core.answer = (r) {
         if (r.hasImportMedia()) {
           if (r.importMedia.canvaUrl.isNotEmpty) {
+            if (!open) {
+              open = true;
+              throw CoreError(ErrorCode.ERROR_CODE_REJECTED, from == 'Canva' ? 'Canva: link' : 'Canva: private');
+            }
             return Response(canvaMedia: CanvaMediaPreview(id: 'canva-pages', name: 'Pengumuman', pages: [
               CanvaMediaPage(thumbnail: poster), CanvaMediaPage(thumbnail: poster, motion: true, audio: true, millis: 5200),
             ]));
@@ -95,6 +100,8 @@ void main() {
       final address = from == 'Canva' ? 'https://canva.link/example12345' : 'https://docs.google.com/presentation/d/${'x' * 44}/edit';
       await t.enterText(find.byType(EditableText).last, address);
       await t.pumpAndSettle();
+      await tap(find.text('Check pages'));
+      expect(find.textContaining(from == 'Canva' ? 'Use a Canva public view link' : 'Google asks for a sign-in'), findsOneWidget);
       await tap(find.text('Check pages'));
       expect(find.text('Video'), findsNothing);
       expect(find.text('Page 1 of 2'), findsOneWidget);

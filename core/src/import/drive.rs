@@ -69,13 +69,18 @@ pub(super) fn preview(
     use std::time::Instant;
     let access = access.ok_or(UNAVAILABLE)?;
     let (mut endpoint, token) = access.agent_endpoint("canva-preview").ok_or(UNAVAILABLE)?;
-    let url = super::canva::parse(link)?;
-    let agent = super::import_agent();
     progress.report(Phase::CanvaLink, "", 0, 0);
+    let url = super::canva::parse(link)?;
+    // Google itself says in a second whether the presentation is open to everyone, so a failure
+    // after this is never the fault of the link. The server gets a deck of Google 960 seconds.
+    let google = super::canva::Site::of(&url) == Some(super::canva::Site::Google);
+    if google { super::canva::resolve(link)?; }
+    let (longest, failed) = if google { (980, super::canva::VIEWER) } else { (277, "Canva: link") };
+    let agent = super::import_agent();
     let start = Instant::now();
     let mut waiting = false;
     loop {
-        if start.elapsed().as_secs() >= 277
+        if start.elapsed().as_secs() >= longest
             || !access
                 .agent_endpoint("canva-preview")
                 .is_some_and(|(_, t)| t == token)
@@ -112,7 +117,8 @@ pub(super) fn preview(
             200 => (),
             409 | 429 => return Err("Drive: busy".into()),
             503 => return Err("Canva: setup".into()),
-            _ => return Err("Canva: link".into()),
+            400 | 422 => return Err(failed.into()),
+            _ => return Err(UNAVAILABLE.into()),
         }
         let data: serde_json::Value =
             serde_json::from_reader(reply.into_body().into_reader().take(4 << 20))
@@ -144,7 +150,7 @@ pub(super) fn preview(
             continue;
         }
         if data.get("error").is_some() {
-            return Err("Canva: link".into());
+            return Err(failed.into());
         }
         let result: pb::CanvaMediaPreview = serde_json::from_value(data).map_err(|_| FILE)?;
         if !super::canva_package::prepared(&result.id) || !(1..=150).contains(&result.pages.len()) {

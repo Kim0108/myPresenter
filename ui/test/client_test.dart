@@ -409,6 +409,29 @@ void main() {
     await server.http.close(force: true);
   });
 
+  test('a long presentation may take any time while the core reports progress', () async {
+    final server = Server()..answer = false;
+    final c = CoreClient(await server.start());
+    await c.start();
+    await until(() => c.link.value == Link.ok);
+    var reports = 0;
+    final answer = c.requestDeck(Request(importDeck: ImportDeck(library: 'PPT')), (_) => reports++,
+        timeout: const Duration(milliseconds: 400));
+    await until(() => server.requests.isNotEmpty);
+    final id = server.requests.single.id;
+    for (var i = 0; i < 5; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      server.sockets.single.add(ServerMessage(deckProgress: DeckProgress(requestId: id, completed: i, total: 5)).writeToBuffer());
+    }
+    server.sockets.single.add(ServerMessage(response: Response(id: id, done: Done(id: 'ready'))).writeToBuffer());
+    expect((await answer).done.id, 'ready');
+    expect(reports, 5);
+    await expectLater(c.requestDeck(Request(importDeck: ImportDeck(library: 'PPT')), (_) {}, timeout: const Duration(milliseconds: 100)),
+        throwsA(isA<CoreError>()));
+    await c.close();
+    await server.http.close(force: true);
+  });
+
   test('without a core: not connected, and retries every second', () async {
     final c = CoreClient(Uri.parse('ws://127.0.0.1:9/api'));
     await c.start();

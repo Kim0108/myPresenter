@@ -127,7 +127,8 @@ Future<String?> pickRemoteMedia(BuildContext context, Core core, String kind, {b
         if (result.isCompleted || !context.mounted) return;
         update(() {
           failure = canva ? switch (e.message) {
-            'Canva: link' => slides ? s.slidesPrivate : s.canvaLinkError,
+            'Canva: link' => slides ? s.slidesLinkError : s.canvaLinkError,
+            'Canva: private' => s.slidesPrivate,
             'Canva: setup' => s.canvaMediaSetup(origin.label),
             'Drive: busy' => s.driveBusy,
             _ => s.canvaMediaFailure,

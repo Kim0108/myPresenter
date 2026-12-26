@@ -185,6 +185,8 @@ Future<void> freeBible(WidgetTester tester, ImportBooth booth, S s) async {
   Future<void> look(String words) async { await tester.enterText(field, words); await settle(tester); }
   await look('espanol 1909');
   expect(find.text('Santa Biblia — Reina Valera 1909'), findsOneWidget, reason: 'accents do not matter');
+  await look('van dyck');
+  expect(find.text('Arabic Van Dyck Bible'), findsOneWidget, reason: 'a name in another script has its English name below it');
   await look('xyzzy');
   expect(find.text(s.bibleFindNone('xyzzy')), findsOneWidget);
 

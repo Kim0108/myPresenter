@@ -18,9 +18,11 @@ import 'setup.dart';
 /// A Bible that eBible.org gives away and that our reader opened: `tools/bibles/catalog.mjs` makes the list.
 class FreeBible {
   FreeBible(Map<String, Object?> j)
-      : id = j['id']! as String, short = j['short']! as String, name = j['name']! as String, books = j['books']! as int, kb = j['kb']! as int,
+      : id = j['id']! as String, short = j['short']! as String, name = j['name']! as String, english = j['en'] as String?, books = j['books']! as int, kb = j['kb']! as int,
         licence = j['licence']! as String, newTestament = j['nt'] == true, greekPsalms = j['greek'] == true;
   final String id, short, name, licence;
+  /// What a name in another script means.
+  final String? english;
   final int books, kb;
   final bool newTestament, greekPsalms;
 }
@@ -61,7 +63,7 @@ class FreeBibles {
     bool all(String text) { final plain = _plain(text); return asked.every(plain.contains); }
     final found = [for (final l in languages)
       if (all('${l.name} ${l.english} ${l.indonesian ?? ''}')) l
-      else if ([for (final b in l.bibles) if (all('${b.name} ${b.short} ${l.name} ${l.english} ${l.indonesian ?? ''}')) b] case final some when some.isNotEmpty) FreeLanguage._(l, some)];
+      else if ([for (final b in l.bibles) if (all('${b.name} ${b.english ?? ''} ${b.short} ${l.name} ${l.english} ${l.indonesian ?? ''}')) b] case final some when some.isNotEmpty) FreeLanguage._(l, some)];
     final at = {for (final l in found) l: (rank(l), _plain(l.called(ui)))};
     return found..sort((a, b) => at[a]!.$1 != at[b]!.$1 ? at[a]!.$1.compareTo(at[b]!.$1) : at[a]!.$2.compareTo(at[b]!.$2));
   }
@@ -164,6 +166,7 @@ class _FreeBibleListState extends State<FreeBibleList> {
     final size = '${Localizations.localeOf(context).languageCode == 'id' ? mb.replaceAll('.', ',') : mb} MB';
     // In view: only what makes somebody choose another Bible. The rest shows when the pointer rests on the name.
     final note = failed != null ? bibleFailure(s, failed) : [
+      ?b.english,
       if (b.newTestament && b.books == 27) s.bibleNewTestament else if (b.books < 66) s.bibleBooks(b.books),
       if (b.greekPsalms) s.biblePsalmNumbers].join(' · ');
     final about = [b.name, [b.short, s.bibleBooks(b.books), size,

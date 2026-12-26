@@ -68,8 +68,11 @@ for (const r of here.sort((a, b) => size(b) - size(a) || (a.translationId < b.tr
   shorts.add(short);
   const code = r.languageCode;
   if (!languages.has(code)) languages.set(code, { code: l.language || code, name: r.languageName, en: r.languageNameInEnglish.replace(/, Standard$/, ''), id: called(code), bibles: [] });
+  // A name in another script says nothing to an operator who does not read it, so its English name goes with it.
+  const latin = (s) => /\p{Script=Latin}/u.test(s) && s.match(/\p{Script=Latin}/gu).length * 2 > (s.match(/\p{L}/gu) ?? []).length;
+  const english = !latin(r.title) && latin(r.shortTitle) ? r.shortTitle.replace(/\s+/g, ' ').trim() : '';
   languages.get(code).bibles.push({
-    id, short, name: r.title.replace(/\s+/g, ' '), books: l.books.length, ...(l.books.length < 66 && l.books.length >= 27 && [...Array(27)].every((_, i) => l.books.includes(40 + i)) ? { nt: true } : {}),
+    id, short, name: r.title.replace(/\s+/g, ' '), ...(english ? { en: english } : {}), books: l.books.length, ...(l.books.length < 66 && l.books.length >= 27 && [...Array(27)].every((_, i) => l.books.includes(40 + i)) ? { nt: true } : {}),
     kb: Math.round(statSync(zip(r)).size / 1024), licence: LICENCES[r.license] ?? 'other', ...(l.greek ? { greek: true } : {}),
   });
 }
