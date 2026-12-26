@@ -2,7 +2,8 @@
 //! start. It answers Velopack's --veloapp-* calls at once, then supervises the engine
 //! (mypresenter.exe, which holds the outputs) and the operator window (mypresenter_ui.exe) beside it:
 //! either one that crashes starts again, and the outputs stay up while the window restarts. When the
-//! engine crashes, the screens keep its last picture until it is back (display::hold).
+//! engine crashes, the screens keep its last picture until it is back (display::hold). An engine that
+//! crashes twice soon after its start comes back with plain graphics, which every card can do.
 //! Closing the operator window (it asks first when something is on air) quits everything: the
 //! engine is asked to quit by closing its standard input, so its saves are written. An engine that
 //! exits cleanly by itself ("Restart to update") takes the window with it.
@@ -83,6 +84,7 @@ fn main() {
     let mut engine: Option<Child> = None;
     // After a crash the last slide goes on air again, but not the slide that crashes the engine each time.
     let (mut crashed, mut taken_again, mut started_ms) = (false, None::<Instant>, 0);
+    let mut early_crashes = 0; // in a row, each within a minute of the start
     let mut opened = false; // the operator window came up in this run
     let (mut engine_due, mut engine_wait, mut engine_since) =
         (Instant::now(), Duration::from_secs(1), Instant::now());
@@ -95,8 +97,10 @@ fn main() {
             if retake.is_some() { taken_again = Some(Instant::now()); }
             started_ms = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis();
             note(&log, if retake.is_some() { "engine starts with the last slide" } else { "engine starts" });
+            let plain = plain_graphics(early_crashes);
+            if plain { note(&log, "plain graphics after two crashes: Direct3D 12, video decoded by the processor"); }
             if let Some(h) = &holder { h.accept(true); }
-            match start_engine(&engine_exe, &dir, &log, sync, retake, holder.as_ref().map(|h| (h.address(), crashed))) {
+            match start_engine(&engine_exe, &dir, &log, sync, plain, retake, holder.as_ref().map(|h| (h.address(), crashed))) {
                 Ok(c) => engine = Some(c),
                 Err(e) => note(&log, &format!("{}: {e}", engine_exe.display())),
             }
@@ -145,6 +149,7 @@ fn main() {
             engine_wait = again(engine_wait, engine_since);
             engine_due = Instant::now() + engine_wait;
             crashed = true;
+            early_crashes = if engine_since.elapsed() < Duration::from_secs(60) { early_crashes + 1 } else { 0 };
             note(
                 &log,
                 &format!("engine exited with {status}; starting it again in {engine_wait:?}"),
@@ -204,10 +209,17 @@ fn again(last: Duration, since: Instant) -> Duration {
     }
 }
 
+/// Two starts as usual, two with plain graphics, and so on until one lives for a minute: a card or
+/// driver that no test computer has can crash on Vulkan or on its own video decoder (#22).
+fn plain_graphics(early_crashes: u32) -> bool {
+    early_crashes / 2 % 2 == 1
+}
+
+/// `plain`: without Vulkan and without the card's video decoder.
 /// `retake`: when the run that crashed started, in Unix ms. A slide it had on air goes on air again.
 /// `hold`: where the last pictures are kept, and whether the screens show them now.
 fn start_engine(
-    exe: &Path, dir: &Path, log: &PathBuf, sync: bool, retake: Option<u128>, hold: Option<(String, bool)>,
+    exe: &Path, dir: &Path, log: &PathBuf, sync: bool, plain: bool, retake: Option<u128>, hold: Option<(String, bool)>,
 ) -> std::io::Result<Child> {
     let out = std::fs::OpenOptions::new()
         .create(true)
@@ -215,6 +227,10 @@ fn start_engine(
         .open(log)?;
     let mut c = Command::new(exe);
     if sync { c.env("MP_BOOTH_SYNC", "1"); }
+    if plain {
+        c.env("MYPRESENTER_NO_HW_VIDEO", "1");
+        if cfg!(windows) { c.env("WGPU_BACKEND", "dx12"); }
+    }
     if let Some(since) = retake { c.args(["--take-again", &since.to_string()]); }
     if let Some((holder, covered)) = hold {
         c.args(["--hold", &holder]);
@@ -264,6 +280,12 @@ fn note(log: &Path, what: &str) {
 #[cfg(test)]
 mod tests {
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn two_early_crashes_bring_plain_graphics_and_two_more_the_usual_ones() {
+        let starts: Vec<bool> = (0..7).map(super::plain_graphics).collect();
+        assert_eq!(starts, [false, false, true, true, false, false, true]);
+    }
 
     #[test]
     fn crash_loops_wait_longer() {
