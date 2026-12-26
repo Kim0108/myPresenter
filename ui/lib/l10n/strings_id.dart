@@ -660,12 +660,12 @@ class SId extends S {
 
   @override
   String canvaSummary(int pages, int clips) {
-    return '$pages slide · $clips klip animasi';
+    return '$pages slide · $clips klip';
   }
 
   @override
   String canvaResult(int pages, int steps, int clips) {
-    return '$pages halaman · $steps langkah · $clips klip gerak';
+    return '$pages halaman · $steps langkah · $clips klip';
   }
 
   @override

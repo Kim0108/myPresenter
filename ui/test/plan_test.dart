@@ -1590,7 +1590,7 @@ void main() {
       await tester.tap(find.text('Prepare slides'));
       await tester.pumpAndSettle();
       expect(requests.last, ImportDeck(canvaUrl: link, library: 'PPT'));
-      expect(find.text('3 pages · 4 steps · 2 motion clips'), findsOneWidget);
+      expect(find.text('3 pages · 4 steps · 2 clips'), findsOneWidget);
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(url, findsNothing);

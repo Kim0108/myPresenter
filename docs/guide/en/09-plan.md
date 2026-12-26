@@ -170,19 +170,28 @@ You can also select **Import presentation**. The file size limit is 64 MB. The n
 
 If the transfer status is unclear, check the card before you send the file again.
 
-## Import from Canva
+## Import from Canva or Google Slides
+
+First, get a link that opens without a sign-in:
+
+- In Canva, select “Share”, then “Public view link”. Copy the link.
+- In Google Slides, select “Share”. Set “General access” to “Anyone with the link”. Copy the link.
+
+Then import the presentation:
 
 1. In **Add content**, select **Presentations**.
-2. Select the Canva button.
-3. Enter the public view link.
+2. Select the Canva or Google Slides button.
+3. Enter the link.
 4. Select **Prepare slides**.
+
+The slides keep their animations, transitions, videos and sounds. They also play without the Internet.
 
 The percentage shows how many slides the booth saved. The booth checks the first slide before it saves the presentation.
 
 1. To work on the rundown, select **Continue in background**.
-2. Select Canva again to see the result.
+2. Select the same button again to see the result.
 
-To check for changes, select **Update from Canva**. The booth keeps the last complete presentation until the new one is ready.
+To check for changes, select **Update from Canva** or **Update from Google Slides**. The booth keeps the last complete presentation until the new one is ready.
 
 ## Replace a PDF or PowerPoint file
 
@@ -214,7 +223,7 @@ You can also use the arrow keys.
 
 Check complex effects before the service.
 
-### Show steps in PowerPoint and Canva
+### Show steps in PowerPoint, Canva and Google Slides
 
 In **Live**, the slide number stays the same when a new point appears on that slide.
 

@@ -300,6 +300,7 @@ mod tests {
             assert!(canva::clip(slide) && slide.pptx_audio.iter().all(|path| fs::read(path).unwrap() == b"sound") && slide.pptx_audio.len() == 1);
             assert_eq!(slide.pptx_audio_play, [engine::model::AudioPlay { volume_percent: 30, looping: true }]);
             assert!(doc.deck.as_ref().unwrap().google_slides);
+            assert_eq!(canva::clips(&doc), 3);
         }
         fs::remove_dir_all(dir).unwrap();
     }

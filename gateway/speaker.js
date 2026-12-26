@@ -293,7 +293,7 @@ function speakerPortal(code, english) {
           <button id="gfile" class="primary">${svg('upload')}${label.attach}</button>
           <p class="types">PDF · PowerPoint · JPG · PNG · WebP</p>
         </div>
-        <button id="glink">${svg('link')}${t('Canva atau Google Drive','Canva or Google Drive')}</button>
+        <button id="glink">${svg('link')}${t('Canva, Google Slides atau Drive','Canva, Google Slides or Drive')}</button>
         <button id="gcancel" class="quiet" hidden>${label.back}</button>
       </div>
       <p class="hint">${label.help}</p>
@@ -646,7 +646,7 @@ function speakerPortal(code, english) {
   function render() {
     const docs=slides();
     el('link').hidden=!info.driveAvailable && !info.canvaAvailable;
-    text('link',info.driveAvailable && info.canvaAvailable ? t('Canva atau Google Drive','Canva or Google Drive') :
+    text('link',info.driveAvailable && info.canvaAvailable ? t('Canva, Google Slides atau Drive','Canva, Google Slides or Drive') :
       info.driveAvailable ? 'Google Drive' : 'Canva');
     el('link').insertAdjacentHTML('afterbegin',svg('link'));
     text('public',[info.canvaAvailable?t('Canva · Bagikan → Tautan tampilan publik.','Canva · Share → Public view link.'):null,
@@ -938,7 +938,7 @@ function speakerPortal(code, english) {
     e.preventDefault();
     const link=el('input').value.trim();
     if(!/^https:\/\/(canva\.link|www\.canva\.com|drive\.google\.com|docs\.google\.com)\//i.test(link)){
-      fail(t('Gunakan tautan Canva atau Google Drive.','Use a Canva or Google Drive link.'),()=>show('url','input'));return;
+      fail(t('Gunakan tautan Canva, Google Slides atau Google Drive.','Use a Canva, Google Slides or Google Drive link.'),()=>show('url','input'));return;
     }
     progress(label.prepare);
     const prev=typeof replacing==='string' && !/canva\./i.test(link) ? replacing : '';

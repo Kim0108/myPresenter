@@ -151,7 +151,7 @@ function render(lang, standalone) {
   ]
   const planItems = [
     t('Mulai dari templat. Cari lagu dari judul atau potongan lirik di katalog yang sudah disinkronkan.', 'Start from a template. Find a song by title or lyrics in the synced catalogue.'),
-    t('Tambahkan tautan Canva atau Google Drive, unggah PPTX, dan tulis catatan untuk operator.', 'Add a Canva or Google Drive link, upload a PPTX and leave notes for the operator.'),
+    t('Tambahkan tautan Canva, Google Slides, atau Google Drive, unggah PPTX, dan tulis catatan untuk operator.', 'Add a Canva, Google Slides or Google Drive link, upload a PPTX and leave notes for the operator.'),
     t('Saat booth terhubung lagi, periksa <a href="#perencanaan">status kiriman</a> tiap file dan pilih materi yang dipakai di kartu.', 'When the booth reconnects, check each file’s <a href="#perencanaan">delivery status</a> and choose the material to use on the card.')
   ]
   const remoteItems = [

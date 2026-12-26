@@ -435,8 +435,9 @@ mod tests {
     fn a_port_listens_only_while_it_is_set_and_a_learned_key_changes_nothing() {
         let (tx, rx) = std::sync::mpsc::channel();
         let send: Send = Arc::new(move |c| { let _ = tx.send(c); });
-        let port = UdpSocket::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        // The sender first: the free port that comes after it cannot be its own.
         let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+        let port = UdpSocket::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
         let press = || client.send_to(&message("/mypresenter/next", ",", &[]), ("127.0.0.1", port)).unwrap();
         set(&Controllers { osc: true, osc_port: port, ..Default::default() }, &send);
         press();

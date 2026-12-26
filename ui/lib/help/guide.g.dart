@@ -1113,19 +1113,28 @@ You can also select **Import presentation**. The file size limit is 64 MB. The n
 
 If the transfer status is unclear, check the card before you send the file again.
 
-## Import from Canva
+## Import from Canva or Google Slides
+
+First, get a link that opens without a sign-in:
+
+- In Canva, select “Share”, then “Public view link”. Copy the link.
+- In Google Slides, select “Share”. Set “General access” to “Anyone with the link”. Copy the link.
+
+Then import the presentation:
 
 1. In **Add content**, select **Presentations**.
-2. Select the Canva button.
-3. Enter the public view link.
+2. Select the Canva or Google Slides button.
+3. Enter the link.
 4. Select **Prepare slides**.
+
+The slides keep their animations, transitions, videos and sounds. They also play without the Internet.
 
 The percentage shows how many slides the booth saved. The booth checks the first slide before it saves the presentation.
 
 1. To work on the rundown, select **Continue in background**.
-2. Select Canva again to see the result.
+2. Select the same button again to see the result.
 
-To check for changes, select **Update from Canva**. The booth keeps the last complete presentation until the new one is ready.
+To check for changes, select **Update from Canva** or **Update from Google Slides**. The booth keeps the last complete presentation until the new one is ready.
 
 ## Replace a PDF or PowerPoint file
 
@@ -1157,7 +1166,7 @@ You can also use the arrow keys.
 
 Check complex effects before the service.
 
-### Show steps in PowerPoint and Canva
+### Show steps in PowerPoint, Canva and Google Slides
 
 In **Live**, the slide number stays the same when a new point appears on that slide.
 
@@ -3884,19 +3893,28 @@ Anda juga dapat memilih **Impor presentasi**. Ukuran file maksimal 64 MB. Kartu 
 
 Jika status pengiriman belum jelas, periksa kartu sebelum mengirim file lagi.
 
-## Mengimpor dari Canva
+## Mengimpor dari Canva atau Google Slides
+
+Siapkan dulu tautan yang terbuka tanpa login:
+
+- Di Canva, pilih “Bagikan”, lalu “Tautan tampilan publik”. Salin tautannya.
+- Di Google Slides, pilih “Bagikan”. Atur “Akses umum” ke “Siapa saja yang memiliki link”. Salin linknya.
+
+Lalu impor presentasinya:
 
 1. Di **Tambah isi**, pilih **Presentasi**.
-2. Pilih tombol Canva.
-3. Tempel tautan tampilan publik.
+2. Pilih tombol Canva atau Google Slides.
+3. Tempel tautannya.
 4. Pilih **Siapkan slide**.
+
+Animasi, transisi, video dan suara di slide ikut tersimpan. Semuanya tetap berjalan tanpa internet.
 
 Persentase menunjukkan jumlah slide yang sudah tersimpan di booth. Booth memeriksa slide pembuka sebelum menyimpan presentasi.
 
 1. Untuk mengatur rundown sambil menunggu, pilih **Lanjutkan di latar belakang**.
-2. Pilih Canva lagi untuk melihat hasilnya.
+2. Pilih tombol yang sama lagi untuk melihat hasilnya.
 
-Untuk memeriksa perubahan, pilih **Perbarui dari Canva**. Booth memakai presentasi terakhir sampai versi baru siap.
+Untuk memeriksa perubahan, pilih **Perbarui dari Canva** atau **Perbarui dari Google Slides**. Booth memakai presentasi terakhir sampai versi baru siap.
 
 ## Mengganti PDF atau PowerPoint
 
@@ -3928,7 +3946,7 @@ Anda juga bisa memakai tombol panah.
 
 Periksa efek yang rumit sebelum ibadah.
 
-### Menayangkan langkah PowerPoint dan Canva
+### Menayangkan langkah PowerPoint, Canva dan Google Slides
 
 Di **Live**, nomor slide tetap sama saat poin baru muncul di slide itu.
 

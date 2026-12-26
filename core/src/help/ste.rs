@@ -349,32 +349,35 @@ impl Vocabulary {
             Lang::En => ARB_EN,
             Lang::Id => ARB_ID,
         };
-        let map: serde_json::Map<String, serde_json::Value> =
-            serde_json::from_str(arb).unwrap_or_default();
-        let mut out: Vec<String> = map
-            .iter()
-            .filter(|(k, _)| !k.starts_with('@'))
-            .filter_map(|(_, v)| v.as_str())
-            .filter(|v| !v.contains('{') && v.split_whitespace().count() <= 4 && !v.ends_with('.'))
-            .map(str::to_owned)
-            .collect();
+        let mut out = texts(arb);
+        out.retain(|v| !v.contains('{') && v.split_whitespace().count() <= 4 && !v.ends_with('.'));
         out.sort();
         out.dedup();
         out
     }
 }
 
-fn names(arb: &str) -> HashSet<String> {
+/// The texts of an arb file. One about the program behind a link stands there once for each program.
+fn texts(arb: &str) -> Vec<String> {
     let map: serde_json::Map<String, serde_json::Value> =
         serde_json::from_str(arb).expect("an arb file is JSON");
-    let mut out = HashSet::new();
-    for (k, v) in &map {
-        let Some(v) = v.as_str() else { continue };
-        if k.starts_with('@') {
-            continue;
+    let mut out = vec![];
+    for (_, v) in map.iter().filter(|(k, _)| !k.starts_with('@')) {
+        match v.as_str() {
+            Some(v) if v.contains("{source}") => out.extend(
+                ["Canva", "Google Slides", "Google Drive"].map(|name| v.replace("{source}", name))),
+            Some(v) => out.push(v.to_owned()),
+            None => {}
         }
+    }
+    out
+}
+
+fn names(arb: &str) -> HashSet<String> {
+    let mut out = HashSet::new();
+    for v in texts(arb) {
         // "Remove {name}" -> "remove"; "Play earlier (Alt+←)" -> also "play earlier"
-        let plain: String = strip_braces(v);
+        let plain: String = strip_braces(&v);
         for part in [plain.as_str(), plain.split(" (").next().unwrap_or("")] {
             let n = normalize(part);
             if !n.is_empty() {

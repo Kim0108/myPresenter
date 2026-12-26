@@ -110,7 +110,8 @@ The buttons and the help are in English and Indonesian. The spelling correction 
 | Single ProPresenter files, `.pro` (version 7) and `.pro6` (version 6) | The words, the groups and the arrangement, also in Chinese, Japanese and Korean. They join the library you have |
 | OpenLP, EasyWorship, FreeShow, OpenSong and ProPresenter 6 | All songs, with their verses, order and CCLI numbers. The app looks for these programs on the computer by itself |
 | OpenLyrics and ChordPro files | The songs |
-| PowerPoint, PDF and Canva | Slides |
+| PowerPoint and PDF | Slides |
+| Canva and Google Slides, by link | Slides with their animations, transitions, videos and sounds |
 
 The song import skips a song that you already have, so you can run it again. [How to bring your songs](https://mypresenter.gkbj.org/guide/import-songs-and-bibles/).
 
@@ -130,7 +131,7 @@ Cameras, MIDI and OSC wait in **Settings**, under **More connections**. Nothing 
 The planner builds the rundown on a phone, a tablet or in a browser, also when the booth computer is off. The booth receives it when it connects.
 
 - Search the songs of your church, set the order of verses and choruses, and add readings.
-- Attach a PDF, a PowerPoint file, pictures or video from the device, Google Drive or Canva. An interrupted upload goes on where it stopped.
+- Attach a PDF, a PowerPoint file, pictures or video from the device, Google Drive, Canva or Google Slides. An interrupted upload goes on where it stopped.
 - See what is still a draft, what is on the server, and what the booth has received.
 - If the planner and the operator change the same card, you see both and choose.
 

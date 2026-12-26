@@ -295,7 +295,7 @@ export function Materials({ api, event, back, outline, connected }: Props) {
       }} attach={i => void pick(i)}/></Scene>;
   }
   const pending = info?.upload;
-  const links = info?.canvaAvailable && info.driveAvailable ? t('Canva atau Google Drive', 'Canva or Google Drive') :
+  const links = info?.canvaAvailable && info.driveAvailable ? t('Canva, Google Slides atau Drive', 'Canva, Google Slides or Drive') :
     info?.driveAvailable ? 'Google Drive' : info?.canvaAvailable ? 'Canva' : '';
   return <>
     <Bar back={back}/>

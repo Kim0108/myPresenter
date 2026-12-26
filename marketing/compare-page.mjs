@@ -32,9 +32,9 @@ const ahead = [
   ['', 0, 'Lirik yang bergerak mengikuti lagu', 'Lyrics that move with the song',
     'Ada 22 cara lirik masuk, per baris, per kata, atau per huruf, dan setiap lagu bisa punya pilihannya sendiri. Refrain yang datang lagi mendapat gerakan yang lebih kuat. Layar siaran bisa memakai gerakan yang berbeda dari layar jemaat.',
     'Lyrics have 22 entrances, by line, word or letter, and each song can have its own. A chorus that comes back gets a stronger one. The stream can use a different entrance from the room.'],
-  ['', 0, 'PowerPoint, Canva, dan laptop tamu', 'PowerPoint, Canva and a guest laptop',
-    'PowerPoint masuk dengan huruf, catatan, langkah klik, dan transisinya, tanpa Office di komputer booth. Efek yang rumit disederhanakan. Tautan Canva publik masuk dengan animasinya, lewat Chrome atau Edge. Laptop tamu tampil lewat Chrome atau Edge dengan kode 4 angka, tanpa kabel.',
-    'A PowerPoint file comes in with its fonts, notes, click steps and transitions, without Office on the booth computer. Complex effects are simplified. A public Canva link comes in with its animations, through Chrome or Edge. A guest laptop shows through Chrome or Edge with a 4-digit code and no cable.']
+  ['', 0, 'PowerPoint, Canva, Google Slides, dan laptop tamu', 'PowerPoint, Canva, Google Slides and a guest laptop',
+    'PowerPoint masuk dengan huruf, catatan, langkah klik, dan transisinya, tanpa Office di komputer booth. Efek yang rumit disederhanakan. Tautan publik Canva atau Google Slides masuk dengan animasinya, lewat Chrome atau Edge. Laptop tamu tampil lewat Chrome atau Edge dengan kode 4 angka, tanpa kabel.',
+    'A PowerPoint file comes in with its fonts, notes, click steps and transitions, without Office on the booth computer. Complex effects are simplified. A public link of Canva or Google Slides comes in with its animations, through Chrome or Edge. A guest laptop shows through Chrome or Edge with a 4-digit code and no cable.']
 ]
 // [Indonesian name, English name, then one [Indonesian, English] text for each product]. A cell can also be two texts:
 // `now` for a version that has the `feature`, and `soon` for the versions before.

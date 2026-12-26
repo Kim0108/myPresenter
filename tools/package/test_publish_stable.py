@@ -97,7 +97,7 @@ class StableDownload(unittest.TestCase):
                 home = (folder / 'index.html').read_text()
                 self.assertIn(f'class="button primary get-app" href="{prefix}download/"', home.partition('</header>')[0])
                 self.assertIn(f'myPresenter {version}</p>', home)
-                for name in ('canva', 'drive', 'pptx', 'pdf'):
+                for name in ('canva', 'slides', 'drive', 'pptx', 'pdf'):
                     icon = f'assets/formats/{name}.png'
                     self.assertIn(f'src="/{icon}"', home)
                     self.assertTrue((self.site / 'public' / icon).is_file())

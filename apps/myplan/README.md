@@ -69,7 +69,7 @@ dates, keyboard, focus, files and storage. Lint refuses a platform-specific scre
   on when it is active again. If the local copy is gone or the file permission ended, pick the same file again. A
   transfer left alone for 72 hours can be removed. Keep the previous version until the new one passes its checks.
 - Import by Google Drive link needs `MP_GOOGLE_DRIVE_API_KEY_FILE` or `MP_GOOGLE_DRIVE_API_KEY` in the gateway, the
-  required scan, and a file that allows downloads. Google Slides become a still PDF. Canva depends on what the booth
+  required scan, and a file that allows downloads. Canva and Google Slides depend on what the booth
   can do and on the gateway worker `MP_PLAN_CANVA_WORKER`. Never put a provider key in the app.
 
 ## Check a change on three targets

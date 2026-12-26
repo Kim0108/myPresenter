@@ -661,12 +661,12 @@ class SEn extends S {
 
   @override
   String canvaSummary(int pages, int clips) {
-    return '$pages slides · $clips motion clips';
+    return '$pages slides · $clips clips';
   }
 
   @override
   String canvaResult(int pages, int steps, int clips) {
-    return '$pages pages · $steps steps · $clips motion clips';
+    return '$pages pages · $steps steps · $clips clips';
   }
 
   @override

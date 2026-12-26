@@ -327,8 +327,7 @@ pub fn deck_result(doc: &Presentation, revision: u64, embedded_fonts: Vec<String
             && motion::step(s) == 0 && s.transition.as_ref().is_some_and(|t| t.duration > 0.)).count() as u32,
         canva_pages: doc.groups.last().and_then(|g| g.slides.last())
             .and_then(canva::page_number).unwrap_or_default(),
-        canva_clips: doc.groups.iter().flat_map(|g| &g.slides)
-            .filter(|s| canva::clip(s)).count() as u32,
+        canva_clips: canva::clips(doc),
         embedded_fonts,
         ..Default::default()
     }

@@ -5,9 +5,12 @@ export function formats(t) {
     ['canva', 'Canva', t('Tautan tampilan publik', 'Public view links'),
       t('Di Canva, pilih Bagikan → Tautan tampilan publik. Tempel tautan di myPlan atau myPresenter. Periksa setiap halaman, animasi, dan suara sebelum ibadah. Jika Canva meminta login, minta file PDF atau MP4 dari pembicara.',
         'In Canva, select Share → Public view link. Paste the link into myPlan or myPresenter. Check the slides, motion and sound before the service. If Canva asks you to sign in, request a PDF or MP4 from the speaker.')],
-    ['drive', 'Google Drive', 'PDF · PPTX · Google Slides',
-      t('Di myPlan, buka Berkas → Drive atau Canva. Tempel tautan ke satu file yang bisa dilihat dan diunduh oleh siapa saja yang memiliki tautan. Google Slides diimpor sebagai PDF statis. Untuk materi privat, unggah file langsung ke kartu.',
-        'In myPlan, open Files → Drive or Canva. Paste a link to a single file that anyone with the link can view and download. Google Slides imports as a static PDF. For private material, upload the file directly to the card.')],
+    ['slides', 'Google Slides', t('Animasi, video, dan suara', 'Animations, videos and sounds'),
+      t('Di Google Slides, pilih Bagikan, lalu atur Akses umum ke Siapa saja yang memiliki link. Tempel tautannya di myPlan atau myPresenter. Periksa setiap halaman, animasi, dan suara sebelum ibadah.',
+        'In Google Slides, select Share and set General access to Anyone with the link. Paste the link into myPlan or myPresenter. Check the slides, motion and sound before the service.')],
+    ['drive', 'Google Drive', t('PDF · PPTX · gambar · video', 'PDF · PPTX · pictures · video'),
+      t('Di myPlan, buka Berkas → Impor dari Canva, Google Slides, atau Drive. Tempel tautan ke satu file yang bisa dilihat dan diunduh oleh siapa saja yang memiliki tautan. Untuk materi privat, unggah file langsung ke kartu.',
+        'In myPlan, open Files → Import from Canva, Google Slides or Drive. Paste a link to a single file that anyone with the link can view and download. For private material, upload the file directly to the card.')],
     ['pptx', 'PowerPoint', t('Teks, font, dan animasi', 'Text, fonts and builds'),
       t('Impor file .pptx dan tinjau animasi per klik. Sesuaikan teks, font, dan transisi yang didukung di myPresenter. Aplikasi dapat mengunduh font yang tersedia di katalognya. Bandingkan dengan sumber asli karena efek kompleks bisa berubah.',
         'Import a .pptx file and step through the builds. Edit supported text, fonts and transitions in myPresenter. The app can download missing fonts from its catalogue. Check complex effects against the original presentation.')],
@@ -136,8 +139,8 @@ export function specs(t) {
         t('Siapkan bacaan bersama, doa, dan pengumuman. Bagi teks panjang untuk ruang siaran yang lebih sempit. Periksa ejaan sebelum tayang.',
           'Prepare readings, prayers and announcements. Split long text to fit the broadcast layout. Check spelling before the service.')],
       [t('Materi khotbah', 'Sermon slides'),
-        t('Pilih materi dari pustaka atau impor presentasi. Lihat panduan untuk <a href="#canva">Canva</a>, <a href="#drive">Google Drive</a>, <a href="#pptx">PowerPoint</a>, dan <a href="#pdf">PDF</a>.',
-          'Select a presentation in the library or import one. See instructions for <a href="#canva">Canva</a>, <a href="#drive">Google Drive</a>, <a href="#pptx">PowerPoint</a> and <a href="#pdf">PDF</a>.')]
+        t('Pilih materi dari pustaka atau impor presentasi. Lihat panduan untuk <a href="#canva">Canva</a>, <a href="#slides">Google Slides</a>, <a href="#drive">Google Drive</a>, <a href="#pptx">PowerPoint</a>, dan <a href="#pdf">PDF</a>.',
+          'Select a presentation in the library or import one. See instructions for <a href="#canva">Canva</a>, <a href="#slides">Google Slides</a>, <a href="#drive">Google Drive</a>, <a href="#pptx">PowerPoint</a> and <a href="#pdf">PDF</a>.')]
     ]],
     ['impor', 'download', t('Pindah dari aplikasi lain', 'Moving from another program'), [
       ['ProPresenter 7',

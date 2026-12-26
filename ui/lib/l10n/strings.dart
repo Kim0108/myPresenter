@@ -1292,13 +1292,13 @@ abstract class S {
   /// No description provided for @canvaSummary.
   ///
   /// In en, this message translates to:
-  /// **'{pages} slides · {clips} motion clips'**
+  /// **'{pages} slides · {clips} clips'**
   String canvaSummary(int pages, int clips);
 
   /// No description provided for @canvaResult.
   ///
   /// In en, this message translates to:
-  /// **'{pages} pages · {steps} steps · {clips} motion clips'**
+  /// **'{pages} pages · {steps} steps · {clips} clips'**
   String canvaResult(int pages, int steps, int clips);
 
   /// No description provided for @canvaReview.

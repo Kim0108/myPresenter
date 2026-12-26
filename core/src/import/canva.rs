@@ -5,7 +5,7 @@ use super::*;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     fs,
     net::TcpStream,
     process::{Child, Command, Stdio},
@@ -239,6 +239,20 @@ pub(crate) fn plays_on(slide: &Slide, path: &str) -> bool {
 /// The recording of the motion of this step.
 pub(crate) fn clip(slide: &Slide) -> bool {
     page_number(slide).is_some() && media_from(slide) == 2
+}
+
+/// What moves or sounds in a deck: the recorded steps, and each video, sound and animated picture that plays from its own file.
+pub(super) fn clips(doc: &Presentation) -> u32 {
+    let slides = || doc.groups.iter().flat_map(|g| &g.slides).filter(|s| page_number(s).is_some());
+    // A video that plays on over the next click stands on each of those steps.
+    let own: HashSet<&str> = slides().flat_map(|s| {
+        let videos = s.elements.iter().filter_map(|e| match e {
+            Element::Video { name, path, .. } if name == MEDIA => Some(path.as_str()),
+            _ => None,
+        });
+        videos.chain(s.pptx_audio.iter().map(String::as_str))
+    }).collect();
+    (slides().filter(|s| clip(s)).count() + own.len()) as u32
 }
 
 /// The file ordinal is specific to this recording. Stable slide IDs can be
@@ -1525,7 +1539,7 @@ mod tests {
         let copy = prepare(&url, &dest, rate, &progress).unwrap();
         let steps = &copy.doc.groups[0].slides;
         let count = page_number(steps.last().unwrap()).unwrap();
-        let movies = steps.iter().filter(|s| clip(s)).count();
+        let movies = clips(&copy.doc) as usize;
         println!(
             "Canva prepared {count} pages, {} steps, {movies} clips",
             steps.len()

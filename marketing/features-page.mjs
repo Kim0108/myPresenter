@@ -33,7 +33,7 @@ const leads = {
   bible: ['Tekan Ctrl+K, ketik kitab dan ayatnya, lalu tayangkan. Nama kitab dikenali dalam 15 bahasa. Bacaan bertanggapan membedakan bagian pemimpin dan jemaat.',
     'Press Ctrl+K, type the book and verse, and put it on air. The search knows the books in 15 languages. Responsive readings tell the leader’s part from the congregation’s.'],
   design: ['Atur tampilan satu kartu, atau simpan sebagai preset untuk semua lagu.', 'Design one card, or save the design as a preset for all songs.'],
-  media: ['PowerPoint, PDF, dan Canva menjadi slide. Video bisa diletakkan di antara dua slide.', 'PowerPoint, PDF and Canva files become slides. A video can go between two slides.'],
+  media: ['PowerPoint, PDF, Canva, dan Google Slides menjadi slide. Video bisa diletakkan di antara dua slide.', 'PowerPoint, PDF, Canva and Google Slides become slides. A video can go between two slides.'],
   sound: ['Musik satu segmen terus berjalan saat kartunya berganti.', 'The music of a segment plays on while its cards change.'],
   speakers: ['myPresenter Remote ada di Android, iPhone, dan browser. Pembicara memasukkan kode empat karakter, dan tombol slide muncul di ponselnya saat gilirannya tiba.',
     'myPresenter Remote is on Android, iPhone and in the browser. The speaker enters a code of four characters, and the slide buttons appear on their phone when their turn comes.'],

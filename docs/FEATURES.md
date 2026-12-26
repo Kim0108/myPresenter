@@ -276,11 +276,11 @@
 - **PDF.** Import a PDF with exact pages. The text stays available for search and Stage.
 - **PowerPoint without PowerPoint.** Import a PPTX of up to 64 MB with its fonts, notes, click steps and transitions. Office is not needed. Complex effects are simplified.
 - **Edit the PPTX in the app.** Move or delete objects, change text and fonts, and undo, straight in the file at the booth.
-- **Step back and forward.** Go through the clicks of a PowerPoint or Canva slide in both directions, or jump to a slide.
+- **Step back and forward.** Go through the clicks of a PowerPoint, Canva or Google Slides page in both directions, or jump to a slide.
 - **Missing fonts are fetched.** A missing font is downloaded from a fixed catalogue, checked by its digest and kept for later imports.
 - **Canva link.** Import a public Canva design with its animations and clips, and update it later from the same link. Needs Chrome or Edge.
 - **Google Drive link.** Import a PDF, PPTX, picture or video from a public Drive link. The file is scanned first.
-- **Google Slides in myPlan.** Paste a public Google Slides link and get still PDF slides.
+- **Google Slides link.** Paste a public Google Slides link. Its animations, transitions, videos, sounds and GIFs play as in the original, also without the Internet. Needs Chrome or Edge. *(In the next version.)*
 - **Pictures to slides.** Turn a set of pictures into one presentation.
 - **Reorder slides.** Change the slide order of a presentation for every card that uses it, with undo.
 - **Video between slides.** Drag a video between slide 5 and 6. The presentation goes on when the video ends.
@@ -335,7 +335,7 @@
 - **One app on Web, iPhone, iPad and Android.** Plan a service on any device with the same screens and data.
 - **Plan while the booth is off.** Build the rundown at home. The booth receives it when it connects, outside a live service.
 - **Songs, lyrics and verses.** Search and edit the church’s songs, set their order and add readings from the translations on the booth.
-- **Attach files to a card.** Send PDF, PPTX, pictures and video from the device, a Drive link or a Canva link.
+- **Attach files to a card.** Send PDF, PPTX, pictures and video from the device, or a link of Drive, Canva or Google Slides.
 - **Uploads that resume.** An interrupted upload goes on from the last saved part and is checked with SHA-256.
 - **Virus scan.** The server scans each uploaded file before a booth gets it.
 - **Conflicts per field.** When planner and operator change the same card, both values are shown to choose from.
