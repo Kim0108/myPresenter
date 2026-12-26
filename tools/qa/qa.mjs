@@ -39,10 +39,14 @@ const nodes = (page, filter) => page.evaluate((f) => [...document.querySelectorA
 }).filter((o) => o.label && o.w > 0 && o.h > 0 && (!f || o.label.toLowerCase().includes(f.toLowerCase()))), filter);
 
 // Waits for the label and for its place to settle: a page that is still sliding in moves its controls.
+// The control with exactly this name comes first, then names that begin with it: while a rundown is checked, the
+// readiness button also contains the word "pustaka".
 async function find(page, label, timeout = 10000) {
+  const wanted = label.toLowerCase();
+  const rank = ({ label: l }) => l.toLowerCase() === wanted ? 0 : l.toLowerCase().startsWith(wanted) ? 1 : 2;
   let before = '';
   for (const end = Date.now() + timeout; ;) {
-    const hits = await nodes(page, label);
+    const hits = (await nodes(page, label)).sort((a, b) => rank(a) - rank(b));
     const buttons = hits.filter((o) => o.role === 'button' && !o.off);
     const found = buttons.length ? buttons : hits;
     const place = JSON.stringify(found.map((o) => [o.x, o.y, o.w, o.h]));
