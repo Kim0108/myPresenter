@@ -75,6 +75,8 @@ The Start menu shortcut starts `mypresenter-start.exe`, the supervisor. It start
 
 If either one crashes, the supervisor starts it again: after 1 second the first time, waiting longer each time it keeps crashing, up to 30 seconds. While the window restarts, the outputs stay on air.
 
+The engine normally downloads updates. When it keeps stopping, the window does that itself: after three lost connections in two minutes, or 30 seconds without one, it runs `mypresenter.exe --fetch-update`. That mode has no renderer, outputs, sound or library, so what stops the engine cannot stop it. The window offers the version it finds, and `--apply-update <version>` hands it to the updater. On a Mac the program is `Contents/Helpers/mypresenter-core`.
+
 **Closing the window stops the engine and its outputs.** When something is on air, the window first asks "Close myPresenter?" and names the outputs that stop. Closing a window started by hand (`mypresenter_ui.exe` alone, as developers do) never asks and leaves the engine running.
 
 Only one copy runs at a time. Starting myPresenter a second time does nothing.

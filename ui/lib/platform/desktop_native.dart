@@ -133,6 +133,17 @@ class LocalCore implements DesktopCore {
   }
 
   @override
+  Future<void> rest(bool stopped) async {
+    _stopping = stopped;
+    if (!stopped || _expected == null) return;
+    try {
+      await _ask('stop $_expected');
+    } on Object {
+      // It is not running, which is why the window installs the update itself.
+    }
+  }
+
+  @override
   Future<bool> stop(String session) async {
     _stopping = true;
     try {

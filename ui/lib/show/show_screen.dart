@@ -41,6 +41,7 @@ import '../settings/import.dart';
 import '../settings/settings_sheet.dart';
 import '../settings/setup.dart';
 import '../state/rundown.dart' show segmentsOf;
+import '../state/engine_watch.dart';
 import '../state/show.dart';
 import 'air_pane.dart';
 import 'output_status.dart' show liveOutputs, screenLabel;
@@ -48,6 +49,7 @@ import 'chrome.dart';
 import 'deck_remote.dart';
 import 'edit_nav.dart';
 import 'keys.dart';
+import '../platform/windows.dart' show openSite;
 import '../platform/window_frame.dart';
 import 'playlist_pane.dart';
 import 'previews.dart';
@@ -378,6 +380,7 @@ class _ShowScreenState extends State<ShowScreen> {
     }
     c.librarySession.addListener(_resetBoothEditors);
     c.core.link.addListener(_numberLinkChanged);
+    c.engine?.state.addListener(_rescue);
     _ev.plan.playlistId.addListener(_editingRundown);
     if (c.recovery != null) {
       _editorChanges.addListener(_rememberPlace);
@@ -390,6 +393,40 @@ class _ShowScreenState extends State<ShowScreen> {
       c.core.link.addListener(_editAccessChanged);
     }
     _scheduleCheck();
+  }
+
+  final _rescueAnswered = <(Rescue, String)>{};
+  bool _rescueOpen = false;
+
+  /// The engine keeps stopping, and starting it again did not help. This says what can be done now, once
+  /// per outcome, and closes by itself when the engine is back.
+  void _rescue() {
+    if (_rescueOpen || !const {Rescue.ready, Rescue.newest, Rescue.failed}.contains(c.engine!.state.value)) return;
+    _rescueOpen = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final engine = c.engine!, state = engine.state.value, version = engine.version;
+      final ready = state == Rescue.ready, failed = state == Rescue.failed;
+      if (!mounted || !ready && !failed && state != Rescue.newest || _rescueAnswered.contains((state, version))) {
+        _rescueOpen = false;
+        return;
+      }
+      final s = S.of(context);
+      void log() => unawaited(engine.rescue.showLog());
+      final act = await confirm(Overlay.of(context, rootOverlay: true), title: s.rescueTitle,
+        body: ready ? s.rescueReady(version) : failed ? s.rescueFailed : s.rescueNewest,
+        keep: ready ? s.rescueLater : s.close,
+        act: ready ? s.rescueInstall(version) : failed ? s.rescueSite : s.rescueLog,
+        other: ready || failed ? s.rescueLog : null, otherTip: s.rescueLogTip, onOther: log,
+        cancelOnChange: engine.state);
+      _rescueOpen = false;
+      if (engine.state.value == state) _rescueAnswered.add((state, version));
+      if (act && ready) {
+        unawaited(engine.install());
+      } else if (act) {
+        failed ? unawaited(openSite('https://mypresenter.gkbj.org/download/')) : log();
+      }
+      if (mounted) _rescue(); // the state can have changed while the question was open
+    });
   }
 
   // Only the first check can offer a restart. Later downloads stay in the toolbar.
@@ -444,6 +481,7 @@ class _ShowScreenState extends State<ShowScreen> {
     widget.setup.info.removeListener(_startupUpdate);
     c.updateReady.removeListener(_startupUpdate);
     c.core.link.removeListener(_numberLinkChanged);
+    c.engine?.state.removeListener(_rescue);
     _ev.plan.playlistId.removeListener(_editingRundown);
     c.editingRundown = null;
     if (c.recovery != null) {

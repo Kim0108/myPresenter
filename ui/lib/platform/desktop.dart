@@ -10,4 +10,7 @@ abstract interface class DesktopCore {
   Future<void> reveal();
   Future<void> updating();
   Future<bool> stop(String session);
+
+  /// Ends the engine and starts none until [stopped] is false again: an update without its help.
+  Future<void> rest(bool stopped);
 }

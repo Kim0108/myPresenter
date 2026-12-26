@@ -145,19 +145,25 @@ class _FirstRunSheetState extends State<FirstRunSheet> {
   @override
   void initState() {
     super.initState();
-    if (setup.canImport) {
-      setup.songSources().then((found) {
-        if (!mounted) return;
-        setState(() {
-          _programs = [for (final f in found) '${f.program} (${S.of(context).songImportCount(f.songs)})'];
-          if (found.isNotEmpty && _library == _Library.empty && !_choseLibrary) _library = _Library.songs;
-        });
-      }, onError: (Object _) {});
-    }
+    setup.info.addListener(_findPrograms);
+    _findPrograms();
+  }
+
+  // Again after a restart of the engine, which can lose the first answer.
+  void _findPrograms() {
+    if (_programs.isNotEmpty || setup.info.value == null || !setup.canImport) return;
+    setup.songSources().then((found) {
+      if (!mounted) return;
+      setState(() {
+        _programs = [for (final f in found) '${f.program} (${S.of(context).songImportCount(f.songs)})'];
+        if (found.isNotEmpty && _library == _Library.empty && !_choseLibrary) _library = _Library.songs;
+      });
+    }, onError: (Object _) {});
   }
 
   @override
   void dispose() {
+    setup.info.removeListener(_findPrograms);
     _endPractice();
     _practiceScope.dispose();
     _restoreFocus.dispose();
@@ -185,8 +191,7 @@ class _FirstRunSheetState extends State<FirstRunSheet> {
   }
   late final bool _review = _info.settings.firstRun && backupPort?.read('review') != null;
   late final bool _repeat = !_info.settings.firstRun || _review;
-  late bool _receiving = !_repeat && backupPort != null && (backupPort!.read('install') != null ||
-      backupPort!.read('command.json') != null || backupPort!.read('incoming-id') != null);
+  late bool _receiving = !_repeat && libraryArriving;
   final _restoreFocus = FocusNode();
   late bool _keepOutputs = _repeat;
   late _Library _library = _repeat ? _Library.keep : _info.propresenter.isEmpty ? _Library.empty : _Library.import;

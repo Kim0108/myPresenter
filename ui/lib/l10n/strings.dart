@@ -1997,6 +1997,72 @@ abstract class S {
   /// **'Core not answering'**
   String get coreLost;
 
+  /// No description provided for @coreLostLooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Core not answering. Looking for an update…'**
+  String get coreLostLooking;
+
+  /// No description provided for @coreLostLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Core not answering. Downloading an update: {n}%'**
+  String coreLostLoading(int n);
+
+  /// No description provided for @rescueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The core does not answer'**
+  String get rescueTitle;
+
+  /// No description provided for @rescueReady.
+  ///
+  /// In en, this message translates to:
+  /// **'myPresenter started it again, but that did not help. Version {v} is downloaded and can solve this. Your library and settings stay.'**
+  String rescueReady(String v);
+
+  /// No description provided for @rescueNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'myPresenter started it again, but that did not help. This is the newest version. Restart this computer, then install the updates for its system and graphics card. The log file shows the cause.'**
+  String get rescueNewest;
+
+  /// No description provided for @rescueFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'myPresenter started it again, but that did not help. It could not get a newer version by itself. Download the installer and run it. Your library and settings stay.'**
+  String get rescueFailed;
+
+  /// No description provided for @rescueInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install {v}'**
+  String rescueInstall(String v);
+
+  /// No description provided for @rescueLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get rescueLater;
+
+  /// No description provided for @rescueSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the download page'**
+  String get rescueSite;
+
+  /// No description provided for @rescueLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the log file'**
+  String get rescueLog;
+
+  /// No description provided for @rescueLogTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the log file. Opens its folder on this computer. Send the file with a problem report.'**
+  String get rescueLogTip;
+
   /// No description provided for @boothAccess.
   ///
   /// In en, this message translates to:
@@ -7580,7 +7646,7 @@ abstract class S {
   /// No description provided for @setBackupDefault.
   ///
   /// In en, this message translates to:
-  /// **'Leave the folder blank to use D:\\mypresenter\\backups. If this computer has no D: drive, backups go next to the library.'**
+  /// **'Leave the folder blank to use D:\\mypresenter\\backups when D: is a fixed disk. Otherwise, backups go next to the library.'**
   String get setBackupDefault;
 
   /// No description provided for @setBackupKeep.
@@ -25090,6 +25156,18 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Changes not saved'**
   String get bgStateChanged;
+
+  /// No description provided for @bgSaveLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved. The core did not answer. Save again.'**
+  String get bgSaveLost;
+
+  /// No description provided for @bgSaveRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved. {why}'**
+  String bgSaveRefused(String why);
 
   /// No description provided for @bgStateSaved.
   ///

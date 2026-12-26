@@ -1047,6 +1047,48 @@ class SId extends S {
   String get coreLost => 'Core tidak menjawab';
 
   @override
+  String get coreLostLooking => 'Core tidak menjawab. Mencari pembaruan…';
+
+  @override
+  String coreLostLoading(int n) {
+    return 'Core tidak menjawab. Mengunduh pembaruan: $n%';
+  }
+
+  @override
+  String get rescueTitle => 'Core tidak menjawab';
+
+  @override
+  String rescueReady(String v) {
+    return 'myPresenter sudah menyalakannya lagi, tetapi tidak berhasil. Versi $v sudah diunduh dan bisa mengatasi ini. Pustaka dan pengaturan Anda tetap ada.';
+  }
+
+  @override
+  String get rescueNewest =>
+      'myPresenter sudah menyalakannya lagi, tetapi tidak berhasil. Ini versi terbaru. Mulai ulang komputer ini, lalu pasang pembaruan sistem dan driver kartu grafisnya. File log menunjukkan penyebabnya.';
+
+  @override
+  String get rescueFailed =>
+      'myPresenter sudah menyalakannya lagi, tetapi tidak berhasil. Versi yang lebih baru tidak bisa diambil otomatis. Unduh penginstalnya, lalu jalankan. Pustaka dan pengaturan Anda tetap ada.';
+
+  @override
+  String rescueInstall(String v) {
+    return 'Pasang $v';
+  }
+
+  @override
+  String get rescueLater => 'Nanti saja';
+
+  @override
+  String get rescueSite => 'Buka halaman unduhan';
+
+  @override
+  String get rescueLog => 'Tampilkan file log';
+
+  @override
+  String get rescueLogTip =>
+      'Tampilkan file log. Membuka foldernya di komputer ini. Kirim file itu bersama laporan masalah.';
+
+  @override
   String get boothAccess => 'Akses booth';
 
   @override
@@ -4244,7 +4286,7 @@ class SId extends S {
 
   @override
   String get setBackupDefault =>
-      'Kosongkan folder untuk memakai D:\\mypresenter\\backups. Jika drive D: tidak ada, cadangan disimpan di sebelah pustaka.';
+      'Kosongkan folder untuk memakai D:\\mypresenter\\backups jika D: disk tetap. Selain itu, cadangan disimpan di sebelah pustaka.';
 
   @override
   String get setBackupKeep => 'Cadangan yang disimpan';
@@ -14662,6 +14704,14 @@ class SId extends S {
 
   @override
   String get bgStateChanged => 'Perubahan belum disimpan';
+
+  @override
+  String get bgSaveLost => 'Belum tersimpan. Core tidak menjawab. Simpan lagi.';
+
+  @override
+  String bgSaveRefused(String why) {
+    return 'Belum tersimpan. $why';
+  }
 
   @override
   String get bgStateSaved => 'Tersimpan';

@@ -11,3 +11,9 @@ abstract interface class BackupPort {
 }
 
 BackupPort? backupPort = platform.open();
+
+/// A library from another computer is on its way in, or waits for its last check.
+bool get libraryArriving {
+  final port = backupPort;
+  return port != null && const ['install', 'command.json', 'incoming-id', 'review'].any((name) => port.read(name) != null);
+}

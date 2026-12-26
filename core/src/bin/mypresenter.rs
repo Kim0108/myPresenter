@@ -980,6 +980,21 @@ fn run() {
     let settings_path = opt("--settings")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| core::settings::data_dir().join("settings.json"));
+    // The operator window asks for an update itself when the engine keeps stopping (core::update::fetch).
+    if flag("--fetch-update") || flag("--apply-update") {
+        // Damaged settings must not keep the repair away, and a missing file is the engine's to make.
+        let cfg = settings_path.exists()
+            .then(|| core::settings::Settings::load_or_create(&settings_path).ok()).flatten()
+            .unwrap_or_default().update;
+        let failed = match opt("--apply-update") {
+            Some(version) => core::update::apply_fetched(&cfg, &version),
+            None => match core::update::fetch(&cfg, |line| println!("{line}")) {
+                Ok(()) => return,
+                Err(e) => e,
+            },
+        };
+        fail(&failed);
+    }
     // `stored` is the file (what Settings shows and saves); `settings` is this run's, with flags
     // applied. Every change Settings saves applies while running.
     let mut stored =

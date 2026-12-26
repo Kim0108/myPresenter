@@ -11,6 +11,8 @@ Pesan **Core tidak menjawab** muncul di bagian bawah jendela. Monitor menampilka
 3. Jika pesan tetap muncul, beri tahu worship lead atau orang yang menyiapkan komputer ini.
 4. Setelah tersambung lagi, periksa **Live** sebelum mengulangi perintah.
 
+Jika core tidak kembali, myPresenter mencari versi yang lebih baru. Setelah itu sebuah jendela menunjukkan langkah berikutnya. Anda bisa memasang versi itu, membuka halaman unduhan, atau menampilkan file log. Pustaka dan pengaturan Anda tetap ada. Jendela itu tertutup saat core menjawab lagi.
+
 ## Core lambat
 
 **Menunggu core…** muncul dengan segitiga kuning. Tombol Anda tetap berfungsi. Perintah Anda berjalan berurutan saat core menjawab.

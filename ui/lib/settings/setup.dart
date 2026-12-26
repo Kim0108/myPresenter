@@ -7,6 +7,7 @@ import 'package:protobuf/protobuf.dart';
 
 import '../api/client.dart';
 import '../api/pb/api.pb.dart';
+import '../platform/backup.dart' show libraryArriving;
 import '../state/show.dart';
 import '../state/slides.dart' as slides;
 
@@ -159,7 +160,9 @@ class SetupController {
     presetsUnavailable.value = false;
     _presetError = null;
     error.value = null;
-    if (firstRun.value) {
+    // The wizard keeps its page and its answers when the engine starts again (#22). A library that comes
+    // from another computer brings its own settings, so then it starts from the beginning.
+    if (firstRun.value && libraryArriving) {
       firstRun.value = false;
       _offered = false;
     }

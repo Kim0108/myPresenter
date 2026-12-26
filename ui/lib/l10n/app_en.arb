@@ -393,6 +393,38 @@
   "coreOk": "Core connected",
   "coreSlow": "Waiting for the core…",
   "coreLost": "Core not answering",
+  "coreLostLooking": "Core not answering. Looking for an update…",
+  "coreLostLoading": "Core not answering. Downloading an update: {n}%",
+  "@coreLostLoading": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "rescueTitle": "The core does not answer",
+  "rescueReady": "myPresenter started it again, but that did not help. Version {v} is downloaded and can solve this. Your library and settings stay.",
+  "@rescueReady": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "rescueNewest": "myPresenter started it again, but that did not help. This is the newest version. Restart this computer, then install the updates for its system and graphics card. The log file shows the cause.",
+  "rescueFailed": "myPresenter started it again, but that did not help. It could not get a newer version by itself. Download the installer and run it. Your library and settings stay.",
+  "rescueInstall": "Install {v}",
+  "@rescueInstall": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "rescueLater": "Not now",
+  "rescueSite": "Open the download page",
+  "rescueLog": "Show the log file",
+  "rescueLogTip": "Show the log file. Opens its folder on this computer. Send the file with a problem report.",
   "boothAccess": "Booth access",
   "boothLoading": "Loading booth access…",
   "boothAccessFailed": "Could not confirm booth access. Try again.",
@@ -2300,7 +2332,7 @@
   "setTokenMade": "Token replaced. Update the token in each connected app.",
   "setCopied": "Token copied",
   "setBackupFolder": "Folder",
-  "setBackupDefault": "Leave the folder blank to use D:\\mypresenter\\backups. If this computer has no D: drive, backups go next to the library.",
+  "setBackupDefault": "Leave the folder blank to use D:\\mypresenter\\backups when D: is a fixed disk. Otherwise, backups go next to the library.",
   "setBackupKeep": "Backups kept",
   "setBackupWhen": "myPresenter creates a backup at startup and every night at 00:00",
   "setAutoOn": "Match the preset and Stage layout to the slide",
@@ -6857,6 +6889,15 @@
   "bgUntitled": "New background",
   "bgStateNew": "Not saved yet",
   "bgStateChanged": "Changes not saved",
+  "bgSaveLost": "Not saved. The core did not answer. Save again.",
+  "bgSaveRefused": "Not saved. {why}",
+  "@bgSaveRefused": {
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
   "bgStateSaved": "Saved",
   "bgLeaveTip": "Back to backgrounds. Closes the maker. It asks first when you have unsaved changes.",
   "bgLeaveTitle": "Close without saving?",

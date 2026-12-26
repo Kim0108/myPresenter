@@ -17,6 +17,7 @@ import '../health/health.dart';
 import '../l10n/strings.dart';
 import '../platform/window_frame.dart' show macDesktop, toolbarMaterial;
 import '../settings/setup.dart' show SetupController, serviceOn;
+import '../state/engine_watch.dart';
 import '../state/show.dart';
 import 'playlist_pane.dart';
 import 'keys.dart';
@@ -554,7 +555,7 @@ class FooterStatus extends StatelessWidget {
     final c = show;
     return Watch([
       c.core.link, c.note, c.cue, c.skipped, c.air, c.pending, c.viewed, c.liveSegment, c.playlistId,
-      c.lib, c.docsVersion, c.standby, typingIn, mode,
+      c.lib, c.docsVersion, c.standby, typingIn, mode, ?c.engine?.state, ?c.engine?.percent,
     ], (context) {
       final link = c.core.link.value;
       final inRundown = link == Link.ok && c.liveControlsAvailable && mode.value == Mode.edit &&
@@ -572,6 +573,8 @@ class FooterStatus extends StatelessWidget {
           (MpIcons.check, t.c.text2, s.cardPresetSaved, n.undo),
         _ when n != null => (n.error ? MpIcons.err : MpIcons.check, n.error ? t.c.err : t.c.text2, noteText(s, n), n.undo),
         Link.slow => (MpIcons.warn, t.c.warn, s.coreSlow, false),
+        Link.lost when c.engine?.state.value == Rescue.looking => (MpIcons.err, t.c.err,
+            c.engine!.percent.value == null ? s.coreLostLooking : s.coreLostLoading(c.engine!.percent.value!), false),
         Link.lost => (MpIcons.err, t.c.err, s.coreLost, false),
         Link.connecting => (MpIcons.dot, t.c.text3, s.coreConnecting, false),
         Link.ok when typingIn.value == '' => (MpIcons.keyboard, t.c.text2, s.keysTypeShort, false),

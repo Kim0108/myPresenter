@@ -1,6 +1,8 @@
 import 'dart:async' show unawaited;
+import 'dart:ui' show AppExitType;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show ServicesBinding;
 import 'package:flutter/widgets.dart';
 import 'package:web_socket/web_socket.dart';
 
@@ -12,7 +14,9 @@ import 'platform/desktop.dart';
 import 'platform/window_frame.dart' show windowsUpdate;
 import 'platform/windows.dart' show bindBrowserFieldNames;
 import 'platform/recovery.dart';
+import 'platform/rescue.dart';
 import 'show/web_access.dart';
+import 'state/engine_watch.dart';
 import 'state/show.dart';
 
 /// Options: --core ws://127.0.0.1:4710/api (the core on this computer by default), --lang en|id,
@@ -69,6 +73,26 @@ void _operator(Uri uri, {required Locale locale, bool supervised = false, bool t
   show = ShowController(client, recovery: kIsWeb || supervised ? EditRecovery.open() : null,
     // The Windows supervisor closes this window when persistence finishes.
     onUpdateAccepted: desktop?.updating ?? (supervised && defaultTargetPlatform == TargetPlatform.windows ? windowsUpdate : null));
+  if (supervised ? EngineRescue.installed() : null case final rescue?) {
+    show.engine = EngineWatch(client.link, rescue, installer: (version) async {
+      await show.recovery?.finish(); // unfinished work comes back in the new version
+      show.installingUpdate.value = version;
+      try {
+        // The updater waits for its own process only. An old engine must not answer the new window.
+        await desktop?.rest(true);
+        if (!await rescue.install(version)) {
+          await desktop?.rest(false);
+          return false;
+        }
+        await show.onUpdateAccepted?.call();
+        // The supervisor on Windows stops what is left of the engine when this window closes.
+        await ServicesBinding.instance.exitApplication(AppExitType.required);
+        return true;
+      } finally {
+        show.installingUpdate.value = null;
+      }
+    });
+  }
   client.start();
   Widget app(Locale language) => MpApp(show: show, locale: language, supervised: supervised,
     beforeExitDialog: desktop?.reveal,

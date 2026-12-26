@@ -257,33 +257,101 @@ impl Updates {
     /// core to exit. The Mac window exits on the accepted ApplyUpdate reply.
     pub fn apply(&self, asset: &VelopackAsset) -> String {
         let cfg = self.settings.lock().expect("update settings").clone();
-        if signed::ENABLED
-            && let Err(e) = signed::verify_cached(&cfg, asset)
-        {
-            return e;
+        hand_over(&cfg, asset)
+    }
+}
+
+/// Gives a downloaded version to the updater and ends this process, which the updater waits for.
+/// Returns only when that failed, with the reason.
+fn hand_over(cfg: &settings::Update, asset: &VelopackAsset) -> String {
+    if signed::ENABLED
+        && let Err(e) = signed::verify_cached(cfg, asset)
+    {
+        return e;
+    }
+    #[cfg(target_os = "macos")]
+    if let Err(e) = crate::backup::macos::stop() {
+        return e.to_string();
+    }
+    #[cfg(windows)]
+    if std::env::var_os("MP_BOOTH_SYNC").is_some() {
+        crate::backup::stop_tray();
+    }
+    match manager(cfg, METADATA_TIMEOUT_MS) {
+        // Flutter retains the branded progress view. The updater runs
+        // silently and opens the app after a successful swap or rollback.
+        Ok(m) => {
+            match m.wait_exit_then_apply_updates(asset, true, true, Vec::<String>::new()) {
+                Ok(()) => {
+                    crate::hold::end();
+                    std::process::exit(0)
+                }
+                Err(e) => e.to_string(),
+            }
         }
-        #[cfg(target_os = "macos")]
-        if let Err(e) = crate::backup::macos::stop() {
-            return e.to_string();
-        }
-        #[cfg(windows)]
-        if std::env::var_os("MP_BOOTH_SYNC").is_some() {
-            crate::backup::stop_tray();
-        }
-        match manager(&cfg, METADATA_TIMEOUT_MS) {
-            // Flutter retains the branded progress view. The updater runs
-            // silently and opens the app after a successful swap or rollback.
-            Ok(m) => {
-                match m.wait_exit_then_apply_updates(asset, true, true, Vec::<String>::new()) {
-                    Ok(()) => {
-                        crate::hold::end();
-                        std::process::exit(0)
-                    }
-                    Err(e) => e.to_string(),
+        Err(e) => e,
+    }
+}
+
+/// `--fetch-update` and `--apply-update`: the operator window runs these when the engine keeps stopping,
+/// because an engine that ends after a second never finishes a download (#23). No renderer, outputs,
+/// sound or library, so what stops the engine cannot stop this. `say` gets "percent N", then
+/// "ready VERSION" or "none".
+pub fn fetch(cfg: &settings::Update, say: impl Fn(&str) + Send + 'static) -> Result<(), String> {
+    if installed_version().is_none() {
+        return Err(DEVELOPMENT.into());
+    }
+    fetch_with(cfg, say, Duration::from_secs(5), check_and_download)
+}
+
+fn fetch_with(
+    cfg: &settings::Update,
+    say: impl Fn(&str) + Send + 'static,
+    pause: Duration,
+    check: impl Fn(&settings::Update, Sender<i16>) -> Result<Option<VelopackAsset>, String>,
+) -> Result<(), String> {
+    let say = Arc::new(Mutex::new(say));
+    let mut tries = 0;
+    loop {
+        let (progress, transfer) = std::sync::mpsc::channel::<i16>();
+        let told = say.clone();
+        let teller = std::thread::spawn(move || {
+            let mut last = -1;
+            for percent in transfer {
+                if percent != last {
+                    last = percent;
+                    told.lock().expect("update output")(&format!("percent {percent}"));
                 }
             }
-            Err(e) => e,
+        });
+        let found = check(cfg, progress);
+        let _ = teller.join(); // the sender went with the check
+        match found {
+            Ok(asset) => {
+                let line = asset.map_or("none".into(), |a| format!("ready {}", a.Version));
+                say.lock().expect("update output")(&line);
+                return Ok(());
+            }
+            // The engine that starts and stops beside this process may hold the same file for a moment.
+            Err(e) if tries < 3 => {
+                eprintln!("update check: {e}, trying again");
+                tries += 1;
+                std::thread::sleep(pause);
+            }
+            Err(e) => return Err(e),
         }
+    }
+}
+
+/// Installs the version that [`fetch`] named. Does not return when the updater took it over.
+pub fn apply_fetched(cfg: &settings::Update, version: &str) -> String {
+    let pending = match manager(cfg, METADATA_TIMEOUT_MS) {
+        Ok(m) => m.get_update_pending_restart(),
+        Err(e) => return e,
+    };
+    match pending {
+        Some(asset) if asset.Version == version => hand_over(cfg, &asset),
+        _ => format!("version {version} is not downloaded"),
     }
 }
 
@@ -469,6 +537,32 @@ mod tests {
         assert_eq!((frame.update_checking, frame.update_download_percent), (Some(false), None));
         let dev = super::Updates::start_with(Default::default(), None, |_, _| panic!("development check"));
         assert!(!dev.to_pb().checking && dev.check_now().is_err());
+    }
+
+    /// #23: the window's own request, which outlives an engine that stops after a second.
+    #[test]
+    fn a_fetch_says_its_progress_and_survives_a_file_that_is_held() {
+        use std::sync::{Arc, Mutex};
+        let said = Arc::new(Mutex::new(Vec::<String>::new()));
+        let run = |results: Vec<Result<Option<velopack::VelopackAsset>, String>>| {
+            said.lock().unwrap().clear();
+            let results = Mutex::new(results.into_iter());
+            let told = said.clone();
+            let end = super::fetch_with(&Default::default(), move |line| told.lock().unwrap().push(line.into()),
+                std::time::Duration::ZERO, move |_, progress| {
+                    for percent in [0, 40, 40, 100] { progress.send(percent).unwrap(); }
+                    results.lock().unwrap().next().unwrap()
+                });
+            (end, said.lock().unwrap().clone())
+        };
+        let asset = velopack::VelopackAsset { Version: "9.9.9".into(), ..Default::default() };
+        let (end, lines) = run(vec![Err("in use".into()), Ok(Some(asset))]);
+        assert_eq!(end, Ok(()));
+        assert_eq!(lines, ["percent 0", "percent 40", "percent 100", "percent 0", "percent 40", "percent 100", "ready 9.9.9"]);
+        let (end, lines) = run(vec![Ok(None)]);
+        assert_eq!((end, lines.last().map(String::as_str)), (Ok(()), Some("none")));
+        let (end, _) = run((0..4).map(|_| Err("no network".into())).collect());
+        assert_eq!(end, Err("no network".into()));
     }
 
     #[test]

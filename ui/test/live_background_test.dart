@@ -443,6 +443,46 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('A save without an answer stays in sight, and the second try makes no copy', (tester) async {
+    window(tester, const Size(1920, 1032));
+    final c = await BackgroundCatalog.load();
+    final (show, core) = await loaded(tester);
+    core.protocolMinor = 90;
+    final sent = <EditBackground>[];
+    CoreError? refusal = CoreError(ErrorCode.ERROR_CODE_CORE_UNAVAILABLE, 'no answer in 0:00:05');
+    core.answer = (r) {
+      if (r.hasEditBackground()) {
+        sent.add(r.editBackground);
+        if (refusal != null) throw refusal;
+        return Response(done: Done(id: r.editBackground.id));
+      }
+      // The first save did arrive. Only its answer was lost.
+      return r.hasGetLooks() ? Response(looks: LookList(backgrounds: [for (final e in sent.take(1)) BackgroundChoice(path: 'latar:${e.id}', name: e.name, recipe: e.recipe)]))
+          : r.hasRenderBackground() ? Response(backgroundPicture: BackgroundPicture(pending: true)) : null;
+    };
+    final setup = SetupController(show);
+    await tester.pumpWidget(WidgetsApp(color: MpColor.bgBase, locale: const Locale('en'), supportedLocales: S.supportedLocales,
+      localizationsDelegates: const [S.delegate, GlobalWidgetsLocalizations.delegate],
+      builder: (_, _) => MpTheme(textScale: 1, reducedMotion: false, highContrast: false, child: Overlay(initialEntries: [OverlayEntry(builder: (_) =>
+        BackgroundMaker(setup: setup, catalog: c, path: 'latar:cincinnyata-gelap-elegan', onSaved: (_, _) {}, onClose: () {}))]))));
+    Future<void> settle() async { for (var i = 0; i < 12; i++) { await tester.pump(const Duration(milliseconds: 100)); } }
+    Future<void> save() async { await tester.tap(find.byWidgetPredicate((w) => w is MpButton && w.label == 'Save')); await settle(); }
+    await settle();
+    await save();
+    await setup.loadLooks();
+    await tester.pump(const Duration(minutes: 1));
+    expect(find.text('Not saved. The core did not answer. Save again.'), findsOneWidget, reason: 'it does not go away');
+    refusal = CoreError(ErrorCode.ERROR_CODE_REJECTED, 'Delete a background you no longer use first.');
+    await save();
+    expect(find.text('Not saved. Delete a background you no longer use first.'), findsOneWidget);
+    refusal = null;
+    await save();
+    expect(find.text('Saved'), findsOneWidget);
+    expect({for (final e in sent) (e.id, e.name, e.recipe)}, hasLength(1), reason: 'the same background three times');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
+  });
+
   testWidgets('A picture of the church year changes by style, symbol and colour, is saved as it looks, and opens again the same', (tester) async {
     window(tester, const Size(1920, 1032));
     final c = await BackgroundCatalog.load();
@@ -586,7 +626,7 @@ void main() {
     final made = drawn.last;
     await tester.tap(find.byWidgetPredicate((w) => w is MpButton && w.label == 'Save'));
     await settle();
-    expect(sent.single.id, isEmpty);
+    expect(sent.single.id, matches(RegExp(r'^[0-9a-f-]{36}$')), reason: 'a new one, under an id that a second try keeps');
     expect(jsonDecode(sent.single.recipe), made);
     expect(made.layers, isEmpty);
     await setup.loadLooks();

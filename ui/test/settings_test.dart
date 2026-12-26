@@ -11,6 +11,7 @@ import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Action, Element;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mypresenter_ui/api/client.dart' as client show Link;
 import 'package:mypresenter_ui/api/client.dart' show CoreError;
 import 'package:mypresenter_ui/api/pb/api.pb.dart' hide Align;
 import 'package:mypresenter_ui/design/theme.dart';
@@ -1355,6 +1356,40 @@ void main() {
     await tester.tap(find.text('Start myPresenter'));
     await settle(tester);
     expect(find.byType(FirstRunSheet), findsNothing);
+    await done(tester);
+  });
+
+  testWidgets('First run keeps its page and answers when the engine starts again', (tester) async {
+    window(tester, const Size(1920, 1032));
+    final (show, core) = await setupLoaded(tester, firstRun: true);
+    await tester.pumpWidget(app(show));
+    await settle(tester);
+    await tapIn(tester, 'Start empty');
+    await settle(tester);
+    await tapIn(tester, 'Next: Outputs');
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel(RegExp(r'^Display 3: ')));
+    await settle(tester);
+    await tester.tap(find.text('Stage').last);
+    await settle(tester);
+
+    // What issue #22 saw five times in a row.
+    for (final process in ['second', 'third']) {
+      core.link.value = client.Link.lost;
+      await settle(tester);
+      show.librarySession.value = process;
+      await settle(tester); // the new process takes a moment to answer
+      core.link.value = client.Link.ok;
+      await settle(tester);
+      expect(find.text('Operator, Audience and Stage'), findsOneWidget, reason: 'the same page, the same choices');
+    }
+    for (final action in ['Next: Audio', 'Save settings']) {
+      await tapIn(tester, action);
+      await settle(tester);
+    }
+    final saved = core.asked((r) => r.hasSetSettings() ? r.setSettings.settings : null).last;
+    expect(saved.firstRun, isFalse);
+    expect(saved.screens.map((o) => o.stage), [false, true]);
     await done(tester);
   });
 

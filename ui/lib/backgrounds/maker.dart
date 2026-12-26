@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../api/client.dart';
+import '../api/id.dart' show newId;
 import '../api/pb/api.pb.dart' hide Image, Align;
 import '../design/dialog.dart';
 import '../design/icons.dart';
@@ -95,6 +96,9 @@ class _BackgroundMakerState extends State<BackgroundMaker> {
   late Json r;
   /// One of the church, or empty for a new one.
   String id = '';
+  /// The id that a new one will get. A second try after a lost answer then saves the same background
+  /// again and makes no copy.
+  String _fresh = newId();
   late String _from;
   late String _last, _saved;
   final _past = <_Step>[], _future = <_Step>[];
@@ -202,7 +206,7 @@ class _BackgroundMakerState extends State<BackgroundMaker> {
 
   String _unique(String name) {
     final base = name.replaceFirst(RegExp(r' \d+$'), ''), taken = {
-      for (final b in church) if (backgroundId(b.path) != id) b.name,
+      for (final b in church) if (!{id, _fresh}.contains(backgroundId(b.path))) b.name,
       if (id.isEmpty) for (final b in c.ready.values) named(b, s),
     };
     var out = name;
@@ -271,6 +275,7 @@ class _BackgroundMakerState extends State<BackgroundMaker> {
     if (!always && (id.isNotEmpty || _name.text != _suggested)) return;
     _before ??= (id: id, name: _name.text);
     id = '';
+    _fresh = newId();
     _name.text = _suggested = _unique(name);
   }
 
@@ -366,14 +371,16 @@ class _BackgroundMakerState extends State<BackgroundMaker> {
     widget.onClose();
   }
 
+  /// Why the last try did not save.
+  String? _failed;
   Future<void> _save(bool use) async {
     if (_busy) return;
     commit();
     final name = _unique(_name.text.trim().isEmpty ? s.bgUntitled : _name.text.trim()), recipe = jsonEncode(r);
     final before = id.isEmpty ? null : (name: _savedName!, recipe: _saved);
-    setState(() => _busy = true);
+    setState(() { _busy = true; _failed = null; });
     try {
-      final done = await widget.setup.core.request(Request(editBackground: EditBackground(id: id, name: name, recipe: recipe)));
+      final done = await widget.setup.core.request(Request(editBackground: EditBackground(id: id.isEmpty ? _fresh : id, name: name, recipe: recipe)));
       if (!mounted) return;
       setState(() {
         id = done.done.id;
@@ -391,7 +398,9 @@ class _BackgroundMakerState extends State<BackgroundMaker> {
       widget.onSaved('$recipePath$id', use);
       if (use) widget.onClose();
     } on CoreError catch (e) {
-      widget.setup.show.say(StatusNote(Note.refused, arg: e.message));
+      // It stays beside the name until the next try. A note at the bottom goes away, and then "Not saved yet"
+      // looks as if nobody clicked.
+      if (mounted) setState(() => _failed = e.code == ErrorCode.ERROR_CODE_CORE_UNAVAILABLE ? s.bgSaveLost : s.bgSaveRefused(e.message));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -461,8 +470,8 @@ class _BackgroundMakerState extends State<BackgroundMaker> {
 
   Widget _bar() {
     // The church hears at once what a change to the background on screen does.
-    final changes = _onAir && dirty, state = changes ? s.bgStateLive : _onAir ? _kept ? s.bgStateLiveSaved : s.bgStateOnAir
-        : id.isEmpty ? s.bgStateNew : dirty ? s.bgStateChanged : s.bgStateSaved;
+    final changes = _onAir && dirty, state = _failed ?? (changes ? s.bgStateLive : _onAir ? _kept ? s.bgStateLiveSaved : s.bgStateOnAir
+        : id.isEmpty ? s.bgStateNew : dirty ? s.bgStateChanged : s.bgStateSaved);
     final kept = id.isNotEmpty && !dirty;
     return GridRow(height: MpHeight.titlebar + (windowControlsWidth > 0 ? 4 : 0), children: [
       // Live and Edit stay where they are on every page.
@@ -474,9 +483,9 @@ class _BackgroundMakerState extends State<BackgroundMaker> {
         onEditingComplete: () => _keys.requestFocus())),
       const SizedBox(width: MpSpace.s2),
       Expanded(child: Semantics(container: true, liveRegion: true, child: Row(children: [
-        if (_onAir) ...[changes ? MpIcon(MpIcons.warn, color: t.c.warn) : MpIcon(MpIcons.broadcast, color: t.c.text1), const SizedBox(width: MpSpace.s0)],
+        if (_onAir || _failed != null) ...[changes || _failed != null ? MpIcon(MpIcons.warn, color: t.c.warn) : MpIcon(MpIcons.broadcast, color: t.c.text1), const SizedBox(width: MpSpace.s0)],
         Flexible(child: MpTooltip(message: state, onlyWhenClipped: true, excludeFromSemantics: true, child: Text(state,
-          style: _onAir ? t.caption.copyWith(color: t.c.text1) : t.caption, maxLines: 2, overflow: TextOverflow.ellipsis))),
+          style: _onAir || _failed != null ? t.caption.copyWith(color: t.c.text1) : t.caption, maxLines: 2, overflow: TextOverflow.ellipsis))),
       ]))),
       _icon(MpIcons.undo, s.bgUndo, s.bgUndoTip, _past.isEmpty ? null : () => _travel(_past, _future)),
       _icon(MpIcons.redo, s.bgRedo, s.bgRedoTip, _future.isEmpty ? null : () => _travel(_future, _past)),

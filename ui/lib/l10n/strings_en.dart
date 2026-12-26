@@ -1049,6 +1049,48 @@ class SEn extends S {
   String get coreLost => 'Core not answering';
 
   @override
+  String get coreLostLooking => 'Core not answering. Looking for an update…';
+
+  @override
+  String coreLostLoading(int n) {
+    return 'Core not answering. Downloading an update: $n%';
+  }
+
+  @override
+  String get rescueTitle => 'The core does not answer';
+
+  @override
+  String rescueReady(String v) {
+    return 'myPresenter started it again, but that did not help. Version $v is downloaded and can solve this. Your library and settings stay.';
+  }
+
+  @override
+  String get rescueNewest =>
+      'myPresenter started it again, but that did not help. This is the newest version. Restart this computer, then install the updates for its system and graphics card. The log file shows the cause.';
+
+  @override
+  String get rescueFailed =>
+      'myPresenter started it again, but that did not help. It could not get a newer version by itself. Download the installer and run it. Your library and settings stay.';
+
+  @override
+  String rescueInstall(String v) {
+    return 'Install $v';
+  }
+
+  @override
+  String get rescueLater => 'Not now';
+
+  @override
+  String get rescueSite => 'Open the download page';
+
+  @override
+  String get rescueLog => 'Show the log file';
+
+  @override
+  String get rescueLogTip =>
+      'Show the log file. Opens its folder on this computer. Send the file with a problem report.';
+
+  @override
   String get boothAccess => 'Booth access';
 
   @override
@@ -4283,7 +4325,7 @@ class SEn extends S {
 
   @override
   String get setBackupDefault =>
-      'Leave the folder blank to use D:\\mypresenter\\backups. If this computer has no D: drive, backups go next to the library.';
+      'Leave the folder blank to use D:\\mypresenter\\backups when D: is a fixed disk. Otherwise, backups go next to the library.';
 
   @override
   String get setBackupKeep => 'Backups kept';
@@ -14756,6 +14798,14 @@ class SEn extends S {
 
   @override
   String get bgStateChanged => 'Changes not saved';
+
+  @override
+  String get bgSaveLost => 'Not saved. The core did not answer. Save again.';
+
+  @override
+  String bgSaveRefused(String why) {
+    return 'Not saved. $why';
+  }
 
   @override
   String get bgStateSaved => 'Saved';

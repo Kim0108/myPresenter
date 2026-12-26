@@ -7,6 +7,7 @@ import '../api/client.dart';
 import '../api/saved.dart' show sameSavedValue;
 import '../api/pb/api.pb.dart';
 import '../platform/recovery.dart';
+import 'engine_watch.dart';
 import 'slides.dart';
 import 'verse_pages.dart';
 
@@ -1049,6 +1050,9 @@ class ShowController {
   final updateChecking = ValueNotifier<bool?>(null);
   final updatePercent = ValueNotifier<int?>(null);
   final installingUpdate = ValueNotifier<String?>(null);
+
+  /// What this window does when the engine on its own computer keeps stopping. Null in a browser.
+  EngineWatch? engine;
   bool _applyingUpdate = false;
 
   /// Done marks: the items of the shown rundown that went live in this run, and the run itself

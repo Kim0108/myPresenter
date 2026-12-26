@@ -212,7 +212,7 @@ impl Default for Audio {
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(default)]
 pub struct Backup {
-    /// Folder for library backups; empty: D:\mypresenter\backups when there is a D: drive (another
+    /// Folder for library backups; empty: D:\mypresenter\backups when D: is a fixed disk (another
     /// disk than the store), else beside the store.
     pub dir: String,
     pub keep: usize,
@@ -303,19 +303,41 @@ impl Settings {
         crate::backup::atomic(path, &json).map_err(|e| format!("{}: {e}", path.display()))
     }
 
-    /// The backup folder: the configured one, else D:\mypresenter\backups on a PC with a D: drive,
-    /// else beside the store.
+    /// The backup folder: the configured one, else D:\mypresenter\backups on a PC whose D: is a disk that
+    /// stays in it, else beside the store.
     pub fn backup_dir(&self, store: &Path) -> PathBuf {
         if !self.backup.dir.is_empty() {
             return PathBuf::from(&self.backup.dir);
         }
-        let d = Path::new("D:\\");
-        if cfg!(windows) && d.exists() {
-            d.join("mypresenter").join("backups")
-        } else {
-            store.parent().unwrap_or(Path::new(".")).join("backups")
+        let beside = store.parent().unwrap_or(Path::new(".")).join("backups");
+        second_disk().map(|d| d.join("mypresenter").join("backups"))
+            .filter(|dir| can_write(dir))
+            .unwrap_or(beside)
+    }
+}
+
+/// D: when Windows calls it a fixed disk. A USB stick, a memory card, a DVD or a network folder under
+/// that letter would take the backups away with it, or refuse them (#24).
+fn second_disk() -> Option<&'static Path> {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Storage::FileSystem::GetDriveTypeW;
+        const DRIVE_FIXED: u32 = 3; // winbase.h
+        let root = [u16::from(b'D'), u16::from(b':'), u16::from(b'\\'), 0];
+        // SAFETY: the name ends with a zero and lives through the call.
+        if unsafe { GetDriveTypeW(root.as_ptr()) } == DRIVE_FIXED {
+            return Some(Path::new("D:\\"));
         }
     }
+    None
+}
+
+/// A full recovery partition or a locked disk also has a letter. A small file says whether it takes ours.
+fn can_write(dir: &Path) -> bool {
+    let probe = dir.join(".write-test");
+    let written = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&probe, b"myPresenter"));
+    let _ = std::fs::remove_file(&probe);
+    written.is_ok()
 }
 
 impl Settings {
@@ -861,6 +883,23 @@ pub fn add_machine(info: &mut api::pb::SetupInfo) {
 mod tests {
     // First run writes a file with a token; a second run reads the same token; fields missing from
     // an older file take their defaults; a broken file without earlier settings is refused, not overwritten.
+    /// #24: a stick or a full recovery partition under D: must not get the backups.
+    #[test]
+    fn backups_go_beside_the_library_when_the_other_disk_refuses_them() {
+        let dir = std::env::temp_dir().join(format!("mp-backup-dir-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        assert!(super::can_write(&dir.join("new/backups")), "makes the folder");
+        assert_eq!(std::fs::read_dir(dir.join("new/backups")).unwrap().count(), 0, "and leaves nothing in it");
+        std::fs::write(dir.join("file"), b"x").unwrap();
+        assert!(!super::can_write(&dir.join("file/backups")));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut s = super::Settings::default();
+        #[cfg(not(windows))]
+        assert_eq!(s.backup_dir(std::path::Path::new("/a/library.db")), std::path::Path::new("/a/backups"));
+        s.backup.dir = "/chosen".into();
+        assert_eq!(s.backup_dir(std::path::Path::new("/a/library.db")), std::path::Path::new("/chosen"));
+    }
+
     #[test]
     fn first_run_creates_settings_and_keeps_them() {
         let dir = std::env::temp_dir().join(format!("mp-settings-{}", std::process::id()));
