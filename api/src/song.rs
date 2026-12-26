@@ -267,19 +267,32 @@ fn label(line: &str) -> Option<(&'static str, Option<u32>, u32, String)> {
         .split(|c: char| c.is_whitespace() || "()[].:".contains(c))
         .filter(|w| !w.is_empty())
         .collect();
-    if let Some(n) = words
-        .last()
-        .and_then(|w| w.strip_suffix('x').or_else(|| w.strip_prefix('x')))
-        .and_then(|n| n.parse().ok())
-    {
+    let count_of = |w: &str| w.strip_suffix('x').or_else(|| w.strip_prefix('x')).and_then(|n| n.parse().ok());
+    if let Some(n) = words.last().and_then(|w| count_of(w)) {
         times = n;
         words.pop();
+    } else if let [first @ .., n, unit] = words.as_slice()
+        && !first.is_empty() && engine::sections::times(unit) && let Ok(n) = n.parse()
+    {
+        times = n; // "Reff 2 kali", "Coro (2 veces)"
+        words.truncate(words.len() - 2);
+    } else if let [_, .., "bis"] = words.as_slice() {
+        times = 2;
+        words.pop();
     }
+    // "Ulangi Reff", "Back to Chorus": the section itself, sung again
+    if words.len() > 1 {
+        let named: Vec<&str> = words.iter().copied().skip_while(|w| engine::sections::again(w)).collect();
+        if named.len() < words.len() && named.first().is_some_and(|w| engine::sections::kind(w, named.len() > 1).is_some()) {
+            words = named;
+        }
+    }
+    if let Some(first) = words.first_mut() { *first = engine::sections::without_again(first); }
     if let [word] = words.as_slice() {
         let end = word.find(|c: char| c.is_ascii_digit()).unwrap_or(word.len());
         let (short, suffix) = word.split_at(end);
         let short_kind = match short {
-            "v" => Some("Verse"), "c" => Some("Chorus"), "pc" => Some("PreChorus"), "b" => Some("Bridge"), _ => None,
+            "v" => Some("Verse"), "c" => Some("Chorus"), "r" if line.contains([':', '.', '[', '(', '/']) => Some("Chorus"), "pc" => Some("PreChorus"), "b" => Some("Bridge"), _ => None,
         };
         if let Some(k) = short_kind {
             if suffix.is_empty() { return Some((k, None, times.max(1), rest)); }
@@ -319,11 +332,29 @@ struct Block {
     lines: Vec<String>,
 }
 
+/// The lines that a hymnal numbers ("1. Malam kudus", "2. ..."), by their place: the number and the words. Only when the
+/// numbers count up from 1 at the start of each part, so a number that is sung stays in its line.
+fn verse_numbers(text: &str) -> HashMap<usize, (u32, &str)> {
+    let mut starts = true;
+    let mut found = Vec::new();
+    let mut named = false;
+    for (index, line) in text.lines().enumerate() {
+        let line = line.trim();
+        let heading = label(line).is_some();
+        named |= heading;
+        if starts && !heading && let Some(number) = engine::sections::verse_number(line) { found.push((index, number)); }
+        starts = line.is_empty() || heading;
+    }
+    let counts = found.iter().enumerate().all(|(i, (_, (n, _)))| *n == i as u32 + 1);
+    if counts && (found.len() > 1 || named) { found.into_iter().collect() } else { HashMap::new() }
+}
+
 fn blocks(text: &str, keep_breaks: bool) -> Vec<Block> {
     let mut out: Vec<Block> = Vec::new();
     let mut open = false; // the last block still takes lines
     let mut gap = false;
     let mut filled: Vec<(&str, Option<u32>)> = Vec::new(); // labels that have lyrics already
+    let numbers = verse_numbers(text);
     for (index, raw) in text.lines().enumerate() {
         let line = raw.trim();
         if line.is_empty() {
@@ -335,7 +366,8 @@ fn blocks(text: &str, keep_breaks: bool) -> Vec<Block> {
             open = matches!(out.last(), Some(b) if b.lines.is_empty() && b.label.is_some_and(|l| !filled.contains(&l)));
             continue;
         }
-        if let Some((k, n, times, rest)) = label(line) {
+        let numbered = numbers.get(&index).map(|(n, words)| ("Verse", Some(*n), 1, (*words).to_owned()));
+        if let Some((k, n, times, rest)) = numbered.or_else(|| label(line)) {
             out.push(Block {
                 label: Some((k, n)),
                 source_line: index + 1,
@@ -848,7 +880,7 @@ pub fn propose(
             draft.text.replace_range(start..end, "");
         }
     }
-    let has_headings = draft.text.lines().filter(|l| label(l).is_some()).take(2).count() == 2;
+    let has_headings = draft.text.lines().filter(|l| label(l).is_some()).take(2).count() + verse_numbers(&draft.text).len() >= 2;
     let authored_breaks = p.check_references && has_headings && blocks(&draft.text, true)
         .iter().any(|block| block.lines.iter().any(String::is_empty));
     if authored_breaks { draft.lines_per_slide = u32::MAX; }
@@ -1267,10 +1299,37 @@ mod tests {
             ("1番\nいつくしみ深き\n\nサビ\nハレルヤ\n\n2番\n友なるイエス", ["Verse 1", "Chorus", "Verse 2"]),
             ("Câu 1\nĐêm thánh\n\nĐiệp khúc:\nHát lên\n\nCâu 2\nVô cùng", ["Verse 1", "Chorus", "Verse 2"]),
             ("1 куплет\nСвятая ночь\n\nПрипев:\nАллилуйя\n\n2 куплет\nТихо", ["Verse 1", "Chorus", "Verse 2"]),
+            ("بند ۱\nخداوند میرا چوپان ہے\n\nکورس:\nہللویاہ\n\nبند ۲\nمجھے کمی نہ ہوگی", ["Verse 1", "Chorus", "Verse 2"]),
+            ("අන්තරා\nස්වාමින්වහන්සේ\n\nකෝරස්\nහලෙලූයා\n\nපදය 2\nමාගේ", ["Verse 1", "Chorus", "Verse 2"]),
+            ("பல்லவி\nகர்த்தர் என் மேய்ப்பர்\n\nஅனுபல்லவி\nநான் தாழ்ச்சியடையேன்\n\nசரணம் 1\nஅல்லேலூயா", ["Chorus", "PreChorus", "Verse 1"]),
+            ("मुखड़ा\nयीशु महान है\n\nअंतरा १\nप्रभु की स्तुति\n\nअंतरा २\nहल्लेलूयाह", ["Chorus", "Verse 1", "Verse 2"]),
+            ("పల్లవి:\nయేసయ్యా\n\nచరణం 1:\nనీ కృప\n\nచరణం 2:\nస్తోత్రం", ["Chorus", "Verse 1", "Verse 2"]),
+            ("পদ ১\nপ্রভু যীশু\n\nকোরাস\nহাল্লেলুইয়া\n\nপদ ২\nধন্যবাদ", ["Verse 1", "Chorus", "Verse 2"]),
+            ("ข้อ ๑\nพระเจ้าทรงรักเรา\n\nร้องรับ\nฮาเลลูยา\n\nข้อ ๒\nสรรเสริญ", ["Verse 1", "Chorus", "Verse 2"]),
+            ("العدد ١\nالرب راعي\n\nالقرار:\nهللويا\n\nالعدد ٢\nلا يعوزني", ["Verse 1", "Chorus", "Verse 2"]),
+            ("בית 1\nאדוני רועי\n\nפזמון\nהללויה\n\nבית 2\nלא אחסר", ["Verse 1", "Chorus", "Verse 2"]),
+            ("Kıta 1\nRab çobanım\n\nNakarat\nHaleluya\n\nKıta 2\nEksiğim olmaz", ["Verse 1", "Chorus", "Verse 2"]),
+            ("Στροφή 1\nΚύριος\n\nΡεφρέν\nΑλληλούια\n\nΣτροφή 2\nΠοιμήν", ["Verse 1", "Chorus", "Verse 2"]),
+            ("Ayat 1\nTuhanta\n\nKoor:\nHaleluya\n\nAyat 2\nParmahan", ["Verse 1", "Chorus", "Verse 2"]),
+            ("အပိုဒ် ၁\nထာဝရဘုရား\n\nထပ်ဆိုရန်\nဟာလေလုယ\n\nအပိုဒ် ၂\nသိုးထိန်း", ["Verse 1", "Chorus", "Verse 2"]),
+            ("1. Stille Nacht\nHeilige Nacht\n\nRefrain\nHalleluja\n\n2. Gottes Sohn\nO wie lacht", ["Verse 1", "Chorus", "Verse 2"]),
+            ("一、奇異恩典\n何等甘甜\n\n副歌\n哈利路亞\n\n二、如此恩典\n使我敬畏", ["Verse 1", "Chorus", "Verse 2"]),
         ] {
             let (groups, _) = sections(text, false).unwrap();
             assert_eq!(groups.iter().map(|(name, _)| name.as_str()).collect::<Vec<_>>(), names, "{text}");
         }
+        for (text, plays) in [
+            ("Verse 1\nSatu\n\nReff\nDua\n\nVerse 2\nTiga\n\nUlangi Reff 2 kali", vec![0, 1, 2, 1, 1]),
+            ("Verse 1\nOne\n\nChorus\nTwo\n\nBack to Chorus\n\nVerse 1", vec![0, 1, 1, 0]),
+            ("Estrofa 1\nUno\n\nCoro\nDos\n\nCoro (2 veces)", vec![0, 1, 1, 1]),
+            ("主歌1\n甲\n\n副歌\n乙\n\n回到副歌", vec![0, 1, 1]),
+            ("1. Jeden\n\nR: Dva\n\n2. Tři\n\nR:", vec![0, 1, 2, 1]),
+        ] {
+            assert_eq!(sections(text, false).unwrap().1, plays, "{text}");
+        }
+        // a number that is sung stays, and so does a line that only starts like a heading
+        let (groups, order) = sections("10,000 reasons\nBless the Lord\n\n2 or 3 gather\nIn my name", false).unwrap();
+        assert_eq!((groups[0].1[0].as_str(), groups[1].1[0].as_str(), order), ("10,000 reasons", "2 or 3 gather", vec![0, 1]));
         let (groups, _) = sections("副歌：哈利路亞\n讚美主", false).unwrap();
         assert_eq!(groups[0].1, ["哈利路亞", "讚美主"], "lyrics behind a full-width colon");
     }

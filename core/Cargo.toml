@@ -11,6 +11,8 @@ background = { path = "../background" }
 pdfium-render = "0.9"
 engine = { path = "../engine" }
 renderer = { path = "../renderer" }
+# Words of Chinese, Japanese, Thai, Khmer, Lao and Burmese, for slide breaks: the copy that parley uses.
+icu_segmenter = { version = "~2.4.0", default-features = false, features = ["compiled_data"] }
 display = { path = "../display" }
 audio = { path = "../audio" }
 api = { path = "../api" }

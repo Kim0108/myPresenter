@@ -406,19 +406,53 @@ fn trim_record(before: &mut String, after: &mut String, (left, right): (usize, u
     }
 }
 
+/// Words that introduce the next phrase in the languages songs come in: articles, "and", "with", "to".
+const LEADS: &[&str] = &[
+    "el", "los", "las", "la", "un", "una", "y", "con", "del", "por", "para", "mi", "tu", "su", "o", "os", "as", "um",
+    "uma", "e", "com", "do", "da", "dos", "das", "meu", "teu", "le", "les", "l'", "une", "et", "avec", "du", "des",
+    "mon", "ton", "pour", "il", "lo", "gli", "di", "che", "per", "mio", "tuo", "der", "die", "den", "dem", "ein",
+    "eine", "und", "mit", "von", "zu", "mein", "dein", "im", "het", "een", "en", "met", "van", "voor", "mijn", "uw",
+    "og", "och", "med", "til", "till", "av", "min", "din", "i", "z", "w", "na", "ze", "we", "s", "v", "ve", "k", "a",
+    "az", "egy", "és", "și", "cu", "pe", "и", "в", "с", "к", "на", "по", "от", "мой", "твой", "і", "й", "у", "з",
+    "до", "та", "ο", "η", "το", "και", "με", "σε", "va", "bir", "ile", "và", "của", "với", "ang", "ng", "sa", "at",
+    "mga", "si", "ni", "ug", "wa", "ya", "kwa", "ku", "lan", "ing", "jeung", "ka", "dohot", "'n", "و", "اور", "کے",
+    "که", "به", "از", "في", "من", "على", "और", "کا", "ו",
+];
+
+/// Letters of the languages that write no spaces between words: Chinese, Japanese, Thai, Lao, Burmese and Khmer.
+fn unspaced(c: char) -> bool {
+    matches!(c as u32, 0x0E01..=0x0EFF | 0x1000..=0x109F | 0x1780..=0x17FF | 0x3041..=0x30FF | 0x3400..=0x4DBF | 0x4E00..=0x9FFF)
+}
+
+/// Where a line without spaces can continue on the next slide: between two words, and behind a comma.
+fn word_ends(text: &str) -> Vec<usize> {
+    use icu_segmenter::{WordSegmenter, options::WordBreakInvariantOptions};
+    if !text.contains(unspaced) { return Vec::new(); }
+    let hiragana = |c: char| ('\u{3041}'..='\u{309F}').contains(&c);
+    WordSegmenter::new_dictionary(WordBreakInvariantOptions::default()).segment_str(text).filter(|&at| {
+        let (Some(before), Some(after)) = (text[..at].chars().next_back(), text[at..].chars().next()) else { return false; };
+        // a particle ("は", "の") stays with the word it follows
+        unspaced(after) && !(hiragana(after) && unspaced(before) && !hiragana(before))
+            && (unspaced(before) || "，。！？、；：」』）".contains(before)) && !"々ーゝゞヽヾぁぃぅぇぉっゃゅょァィゥェォッャュョๆฯ".contains(after)
+    }).collect()
+}
+
 /// A pause at punctuation is preferable to an even cut. A word that
 /// introduces the next phrase should travel with it whenever space permits.
 fn break_penalty(left: &str, right: &str) -> i32 {
     let longest = left.len().max(right.len()).max(1);
     let balance = (left.len().abs_diff(right.len()) * 100 / longest) as i32;
     let last = left.split_whitespace().next_back().unwrap_or_default();
-    let pause = last.trim_end_matches(['"', '”', '’', ')']).ends_with([',', ';', ':', '—', '.', '!', '?', '…', '，', '。', '！', '？']);
-    let lead = !pause && matches!(last.to_ascii_lowercase().as_str(),
+    let pause = last.trim_end_matches(['"', '”', '’', '»', ')', '」', '』', '”']).ends_with([',', ';', ':', '—', '.', '!', '?', '…', '，', '。', '！', '？', '、', '；', '：',
+        '،', '؛', '؟', '۔', '।', '॥', '၊', '။', '។', '៕', '፣', '።', '፤', '·']);
+    let lead = !pause && LEADS.contains(&last.to_lowercase().as_str())
+        || !pause && matches!(last.to_ascii_lowercase().as_str(),
         "yang" | "dan" | "atau" | "dari" | "ke" | "di" | "dengan" | "bagi" | "untuk" | "pada" |
         "kepada" | "dalam" | "karena" | "agar" | "sebab" | "serta" | "’tuk" | "'tuk" | "tuk" |
         "the" | "a" | "an" | "and" | "or" | "of" | "to" | "from" | "in" | "for" | "by" |
         "at" | "on" | "with" | "my" | "your" | "our");
-    let orphan = !left.contains(char::is_whitespace) || !right.contains(char::is_whitespace);
+    let alone = |part: &str| if part.contains(unspaced) { part.chars().filter(|c| c.is_alphabetic()).count() < 4 } else { !part.contains(char::is_whitespace) };
+    let orphan = alone(left) || alone(right);
     balance + 120 * i32::from(lead) + 75 * i32::from(orphan) - 65 * i32::from(pause)
 }
 
@@ -438,6 +472,8 @@ fn cue_parts(text: &str, boxes: &[LyricBox<'_>], corrections: &[Range<usize>], m
             cuts.push(end..at);
         }
     }
+    cuts.extend(word_ends(text).into_iter().filter(|at| !corrections.iter().any(|r| r.start < *at && *at < r.end)).map(|at| at..at));
+    cuts.sort_unstable_by_key(|cut| cut.start);
     cuts.push(text.len()..text.len());
     let last = cuts.len() - 1;
     let mut boundaries = vec![0];
@@ -964,6 +1000,26 @@ pub fn text_fit(docs: &api::Library, looks: &[String], auto: &[(Kind, String)], 
 mod tests {
     use super::*;
     use engine::model::{Group, Look, Screen, ScreenLook, TextScale};
+
+    #[test]
+    fn a_long_line_without_spaces_continues_between_words() {
+        let mut measure = renderer::Measure::new(include_bytes!("../../assets/fonts/NotoSans-Black.ttf").to_vec(), false);
+        let field = |width| [LyricBox {
+            minimum: 0.85, slot: VerseSlot::Body, screen: "", x: 1., y: 1.,
+            style: TextBox { rect: [0., 0., width, 200.], size: 44., scale: TextScale::Fixed, ..Default::default() },
+        }];
+        for (text, expected) in [
+            // the comma first, then whole words
+            ("奇異恩典何等甘甜，我罪已得赦免", &["奇異恩典何等甘甜，", "我罪已得赦免"][..]),
+            ("พระเจ้าทรงรักโลกจนได้ประทานพระบุตร", &["พระเจ้าทรงรักโลก", "จนได้ประทานพระบุตร"]),
+            ("いつくしみ深き友なるイエスは罪とが憂いを", &["いつくしみ深き友なる", "イエスは罪とが憂いを"]),
+        ] {
+            let parts = (60..900).rev().step_by(10).map(|w| cue_parts(text, &field(w as f32), &[], &mut measure).expect("a cut between two words"))
+                .find(|parts| parts.len() > 1).unwrap();
+            assert_eq!(parts.iter().map(|r| &text[r.clone()]).collect::<Vec<_>>(), expected);
+        }
+        assert!(word_ends("Kasih setia-Mu tak berubah").is_empty(), "words with spaces keep their own breaks");
+    }
 
     #[test]
     fn own_fonts_are_grouped_and_drawn_by_the_booth() {

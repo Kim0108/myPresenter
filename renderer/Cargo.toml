@@ -8,7 +8,8 @@ publish = false
 [dependencies]
 background = { path = "../background" }
 wgpu = { version = "31", features = ["glsl"] }
-parley = "0.14"
+# complex-scripts: a line of Thai, Khmer, Lao or Burmese breaks between words, not inside one.
+parley = { version = "0.14", features = ["complex-scripts"] }
 swash = "0.2"
 kurbo = "0.13"
 pollster = "1"
