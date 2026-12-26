@@ -12,7 +12,7 @@ import 'package:flutter/widgets.dart';
 import '../api/client.dart' show CoreError, DeckRequests, Link;
 import '../api/saved.dart' show sameSavedValue;
 import '../show/output_status.dart' show liveOutputName, screenLabel;
-import 'lyric_languages.dart' show songLanguageChoices;
+import 'lyric_languages.dart' show songLanguageAliases, songLanguageChoices;
 import '../platform/recovery.dart';
 import '../api/pb/api.pb.dart' hide Align, Image;
 import '../api/pb/api.pb.dart' as media_pb show Image, Element;
@@ -3314,8 +3314,9 @@ class _InspectorHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: MpSpace.s2, vertical: MpSpace.s1),
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.c.strokeSubtle))),
       child: Row(children: [
-        MpButton(icon: MpIcons.left, tooltip: backTip ?? S.of(context).layoutBack, kind: ButtonKind.ghost,
-          focusNode: focusNode, onPressed: back),
+        // On its own: without this the whole panel counts as this button in a browser and for a screen reader.
+        Semantics(container: true, child: MpButton(icon: MpIcons.left, tooltip: backTip ?? S.of(context).layoutBack, kind: ButtonKind.ghost,
+          focusNode: focusNode, onPressed: back)),
         const SizedBox(width: MpSpace.s1),
         Expanded(child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center,
           spacing: MpSpace.s1, runSpacing: MpSpace.s0, children: [
@@ -3502,6 +3503,7 @@ class _PlanMaterialsState extends State<_PlanMaterials> {
                 icon: optional ? MpIcons.song : null,
                 kind: ButtonKind.quiet,
                 values: songLanguageChoices(s, materials.view.show.core.protocolMinor, current: sung),
+                aliases: songLanguageAliases,
                 onSelect: (code) {
                   if (sung != code) _chooseLanguage(s, code);
                 },
@@ -5300,7 +5302,7 @@ class _LibraryTabState extends State<_LibraryTab> {
             constraints: BoxConstraints(maxWidth: 600 * t.textScale),
             child: Padding(
               padding: const EdgeInsets.all(MpSpace.s3),
-              child: ImportPanel(plan: plan, posters: _posters, standalone: manage, maxHeight: MediaQuery.sizeOf(context).height,
+              child: MpTooltipBoundary(child: ImportPanel(plan: plan, posters: _posters, standalone: manage, maxHeight: MediaQuery.sizeOf(context).height,
                 add: manage || songTarget != null || widget.onEdit != null || !widget.view.canChange || deckTarget == null ? null : (
                   place: (planId: deckTarget.planId, segmentId: deckTarget.segmentId, name: deckTarget.name),
                   run: (id) async {
@@ -5327,7 +5329,7 @@ class _LibraryTabState extends State<_LibraryTab> {
                   } else if (plan.resultsCurrent) {
                     plan.search();
                   }
-                }),
+                })),
             ),
           )),
         ));

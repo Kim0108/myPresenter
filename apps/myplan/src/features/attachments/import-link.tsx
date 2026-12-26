@@ -403,13 +403,13 @@ export function ImportLink({
                 {t("Anyone who has the link must be able to open it.")}
               </Text>
               <Row
-                label={t("Sharing settings")}
+                label={t("How to share the link")}
                 accessibilityState={{ expanded: help }}
                 onPress={() => explain(!help)}
                 style={{ paddingHorizontal: 12 }}
               >
                 <Text variant="small" muted style={styles.fill}>
-                  {t("Sharing settings")}
+                  {t("How to share the link")}
                 </Text>
                 <Disclosure open={help} />
               </Row>

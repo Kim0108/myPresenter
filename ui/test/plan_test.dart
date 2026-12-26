@@ -21,6 +21,7 @@ import 'package:mypresenter_ui/health/health.dart';
 import 'package:mypresenter_ui/l10n/strings.dart';
 import 'package:mypresenter_ui/l10n/strings_en.dart' show SEn;
 import 'package:mypresenter_ui/plan/check.dart' show CheckPanel;
+import 'package:mypresenter_ui/plan/import.dart' show ImportPanel;
 import 'package:mypresenter_ui/plan/plan.dart';
 import 'package:mypresenter_ui/edit/storyboard.dart';
 import 'package:mypresenter_ui/settings/settings_sheet.dart';
@@ -1599,7 +1600,7 @@ void main() {
       await tester.tap(find.text('Prepare slides'));
       await tester.pumpAndSettle();
       expect(requests.last, ImportDeck(canvaUrl: link, library: 'PPT'));
-      expect(find.text('3 slides · 4 steps · 2 clips'), findsOneWidget);
+      expect(find.text('3 slides · 4 animation steps · 2 clips'), findsOneWidget);
       expect(edits, isEmpty);
       await tester.tap(find.widgetWithText(MpButton, 'Add to Firman'));
       await tester.pumpAndSettle();
@@ -1610,7 +1611,8 @@ void main() {
     });
   }
 
-  testWidgets('An import that ends in the background says so and adds to the segment it was for', (tester) async {
+  for (final button in [true, false]) {
+  testWidgets('An import that ends ${button ? 'in the background' : 'after its panel gave way to a card'} says so and adds to its segment', (tester) async {
     window(tester, const Size(1366, 768));
     final (show, core) = await loadedRundown(tester, fake: FakeCore()..protocolMinor = 92);
     final edits = <Rundown>[];
@@ -1639,8 +1641,9 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Prepare slides'));
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text('Continue in background'));
+    await tester.tap(button ? find.text('Continue in background') : plan(find.text('Lagu Kedua')).last);
     await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(ImportPanel), findsNothing);
     arrived.complete(Response(deckImported: DeckImported(presentationId: 'canva-x', slides: 4, canvaPages: 3, canvaClips: 2,
       deck: DeckImport(file: 'Message', pictures: DeckPictures.DECK_PICTURES_CANVA))));
     await tester.pump();
@@ -1653,6 +1656,29 @@ void main() {
     expect(edits.single.segments.firstWhere((g) => g.id == 'g4').items.single.presentation.presentationId, 'canva-x');
     expect(find.text('Slides ready: Message'), findsNothing);
     expect(core.sent, isEmpty);
+    await done(tester);
+  });
+  }
+
+  testWidgets('Only the buttons of the import panel answer a click for a screen reader', (tester) async {
+    window(tester, const Size(1366, 768));
+    final semantics = tester.ensureSemantics();
+    final (show, _) = await loadedRundown(tester, fake: FakeCore()..protocolMinor = 92
+      ..answer = (r) => r.hasSearchLibrary() ? Response(libraryHits: LibraryHits()) : null);
+    show.onTelemetry(rundownTelemetry(slide: 0));
+    await tester.pumpWidget(app(show));
+    await tester.pumpAndSettle();
+    await key(tester, LogicalKeyboardKey.f12);
+    await tester.pumpAndSettle();
+    final deck = plan(find.text('Add presentation'));
+    await tester.ensureVisible(deck);
+    await tester.tap(deck);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Canva'));
+    await tester.pumpAndSettle();
+    final back = tester.getSemantics(find.bySemanticsLabel(RegExp('^Back')).last);
+    expect(back.rect.width, lessThan(60), reason: 'the whole panel would close at a click on an empty part');
+    semantics.dispose();
     await done(tester);
   });
 

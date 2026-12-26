@@ -666,7 +666,7 @@ class SEn extends S {
 
   @override
   String canvaResult(int pages, int steps, int clips) {
-    return '$pages slides · $steps steps · $clips clips';
+    return '$pages slides · $steps animation steps · $clips clips';
   }
 
   @override
@@ -694,7 +694,7 @@ class SEn extends S {
   String get canvaStatic => 'No motion was detected in the public view. Slides use the booth transition.';
 
   @override
-  String get canvaReady => 'You can present offline.';
+  String get canvaReady => 'The animations and videos also play without internet.';
 
   @override
   String get phonePair => 'Pair phone or tablet';
@@ -1493,6 +1493,11 @@ class SEn extends S {
   @override
   String scriptureAdded(String name) {
     return 'Next in the rundown · $name. Press Space to show it.';
+  }
+
+  @override
+  String noMatchWord(String query) {
+    return 'No results for “$query”.';
   }
 
   @override
@@ -7749,7 +7754,9 @@ class SEn extends S {
   String get picScriptLimit => 'Use 20,000 characters or fewer.';
 
   @override
-  String get sungSaved => 'Singing language saved for this card.';
+  String sungSaved(String language, String name) {
+    return 'Sung in $language: $name';
+  }
 
   @override
   String get speakerTopic => 'Title or topic';
@@ -14346,6 +14353,11 @@ class SEn extends S {
   @override
   String canvaBackgroundTip(String source) {
     return 'Continue in background. Closes this panel while the booth prepares the slides. Select $source again to see the progress.';
+  }
+
+  @override
+  String importAlready(String segment) {
+    return '$segment already has this presentation.';
   }
 
   @override

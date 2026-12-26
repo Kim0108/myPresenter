@@ -666,7 +666,7 @@ class SId extends S {
 
   @override
   String canvaResult(int pages, int steps, int clips) {
-    return '$pages slide · $steps langkah · $clips klip';
+    return '$pages slide · $steps langkah animasi · $clips klip';
   }
 
   @override
@@ -693,7 +693,7 @@ class SId extends S {
   String get canvaStatic => 'Tidak ada gerakan yang terdeteksi di tampilan publik. Slide memakai transisi booth.';
 
   @override
-  String get canvaReady => 'Presentasi bisa ditayangkan tanpa internet.';
+  String get canvaReady => 'Animasi dan video juga berjalan tanpa internet.';
 
   @override
   String get phonePair => 'Hubungkan HP atau tablet';
@@ -1490,6 +1490,11 @@ class SId extends S {
   @override
   String scriptureAdded(String name) {
     return 'Berikutnya di rundown · $name. Tekan Spasi untuk menayangkan.';
+  }
+
+  @override
+  String noMatchWord(String query) {
+    return '“$query” tidak ditemukan.';
   }
 
   @override
@@ -7630,7 +7635,9 @@ class SId extends S {
   String get picScriptLimit => 'Gunakan maksimal 20.000 karakter.';
 
   @override
-  String get sungSaved => 'Bahasa nyanyian disimpan untuk kartu ini.';
+  String sungSaved(String language, String name) {
+    return 'Bahasa lagu $language: $name';
+  }
 
   @override
   String get speakerTopic => 'Judul atau topik';
@@ -14241,6 +14248,11 @@ class SId extends S {
   @override
   String canvaBackgroundTip(String source) {
     return 'Lanjutkan di latar belakang. Menutup panel ini selagi booth menyiapkan slide. Pilih $source lagi untuk melihat kemajuannya.';
+  }
+
+  @override
+  String importAlready(String segment) {
+    return '$segment sudah memuat presentasi ini.';
   }
 
   @override

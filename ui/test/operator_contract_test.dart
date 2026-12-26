@@ -731,6 +731,9 @@ Future<void> _instruction(WidgetTester t, _Recorder core, {required bool reading
     expect(find.text(expected.liturgyText), findsWidgets);
   } else {
     await tap(find.text('Sung in · English'));
+    await t.enterText(find.byType(EditableText).last, 'mandarin');
+    await t.pumpAndSettle();
+    expect(find.text('Chinese'), findsOneWidget, reason: 'the name that people here use');
     await t.enterText(find.byType(EditableText).last, 'span');
     await t.pumpAndSettle();
     await tap(find.text('Spanish'));

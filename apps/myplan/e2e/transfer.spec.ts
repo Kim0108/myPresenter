@@ -339,7 +339,7 @@ test("Validate source permissions and accept only a prepared presentation", asyn
     .toMatchObject({ presentation: { presentationId: "canva-google" } });
   // The file panel names the slides that the card uses, beside the speaker's file.
   await expect(page.getByText("In use on this card", { exact: true })).toBeVisible();
-  await expect(page.getByText(/^Google Slides( · \d+ slides?)?$/)).toBeVisible();
+  await expect(page.getByText("Google Slides · 3 slides", { exact: true })).toBeVisible();
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("not-for-storage");
 });
 

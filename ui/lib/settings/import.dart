@@ -274,7 +274,7 @@ class _BibleImportState extends State<_BibleImport> {
           ValueListenableBuilder(valueListenable: widget.setup.bibleDownloads, builder: (context, all, _) => Semantics(liveRegion: true,
             child: Text(all.values.any((d) => d.busy) ? s.bibleCanClose : s.bibleFreeFrom, style: t.body.copyWith(color: t.c.text2)))),
           const SizedBox(height: MpSpace.s2),
-          FreeBibleList(setup: widget.setup, height: (MediaQuery.sizeOf(context).height - 490).clamp(160, 320)),
+          FreeBibleList(setup: widget.setup, height: (MediaQuery.sizeOf(context).height - 490).clamp(160, 480)),
           const SizedBox(height: MpSpace.s2),
           MpDisclosureRow(label: s.bibleOwnFile, flush: true, open: _ownFile, onPressed: () => setState(() => _ownFile = !_ownFile)),
         ],

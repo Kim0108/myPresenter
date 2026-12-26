@@ -18,7 +18,8 @@ Future<bool> _saveInstruction(_PlanMaterials materials, S s, Item before, {Strin
     }
     return false;
   }
-  return editSegments(view, s, reading != null ? s.picScriptSaved : s.sungSaved, (segments) {
+  return editSegments(view, s, reading != null ? s.picScriptSaved
+      : s.sungSaved(s.songLanguage(language!), itemLabel(playlistItemOf(before), view.show.lib.value.presentations)), (segments) {
     final card = segments.expand((g) => g.items).firstWhere((i) => i.id == before.id);
     if (reading != null) {
       card.libraryCategory = 'Liturgi';

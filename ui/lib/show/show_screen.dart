@@ -1207,7 +1207,7 @@ class _ShowScreenState extends State<ShowScreen> {
                 'cameras' => s.findCameras,
                 'controllers' => s.findControllers,
                 'studio' => '${s.setStudioVmix} ${s.setStudioObs} ${s.setStudioPort}',
-                'backups' => '${s.setRestore} ${s.setBackupFolder} ${s.moveRoutine} ${s.moveSync} ProPresenter',
+                'backups' => '${s.setRestore} ${s.setBackupFolder} ${s.moveRoutine} ${s.moveSync} ${s.bibleAdd} ${s.songImport} eBible Bible Alkitab ProPresenter',
                 'remote' => 'myPlan',
                 _ => '',
               }),

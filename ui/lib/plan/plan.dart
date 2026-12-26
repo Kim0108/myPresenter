@@ -283,6 +283,9 @@ class PlanController {
 
   /// The segment that the running import is for. It names the button of the notice when the operator went on working.
   ImportPlace? importPlace;
+
+  /// The import panels in view. Without one, a result needs a notice.
+  int importPanels = 0;
   String _canvaUrl = '';
   String get retryCanvaUrl => importing.value?.canva == true && importing.value?.error != null ? _canvaUrl : '';
   final editing = ValueNotifier<Editing>(Editing.none);
@@ -749,14 +752,14 @@ class PlanController {
           progress: progress, started: start, updated: DateTime.now())),
       )).deckImported;
       if (canva) _canvaUrl = '';
-      final away = canva && backgroundCanva.value == run;
+      final away = canva && (backgroundCanva.value == run || importPanels == 0);
       publish(ImportRun(path: run.path, library: library, result: r, source: source));
       if (away) _sayReady(run);
       return r;
     } on CoreError catch (e) {
       final error = drive && e.code == ErrorCode.ERROR_CODE_CORE_UNAVAILABLE ? 'Drive: unavailable'
           : canva && e.code == ErrorCode.ERROR_CODE_CORE_UNAVAILABLE ? 'Canva: unavailable' : e.message;
-      final away = canva && backgroundCanva.value == run;
+      final away = canva && (backgroundCanva.value == run || importPanels == 0);
       publish(ImportRun(path: run.path, library: library, error: error, source: source));
       if (away) show.say(StatusNote(Note.deckStopped, arg: source!.label));
       return null;
@@ -775,7 +778,8 @@ class PlanController {
       try {
         await insert(PlaylistItem(presentation: PresentationItem(name: name, presentationId: result.presentationId)),
           at: flat(doc).ids.indexOf(g.id) + 1 + g.items.length);
-        if (backgroundCanva.value == run) backgroundCanva.value = null;
+        if (backgroundCanva.value?.result == result) backgroundCanva.value = null;
+        if (importing.value?.result == result) importing.value = null;
         show.say(StatusNote(Note.planAdded, arg: name));
       } on CoreError {
         // _edit says why.

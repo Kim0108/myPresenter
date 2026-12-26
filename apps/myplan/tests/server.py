@@ -127,7 +127,7 @@ class TestBooth:
                       "revision": "1", "deck": {"file": "Khotbah dari Slides" if google else "Khotbah dari Canva"} | google}
             if not any(p["id"] == result["presentationId"] for p in self.snapshot["presentations"]):
                 self.snapshot["presentations"].append({"id": result["presentationId"], "library": "PPT",
-                                                         "name": result["deck"]["file"], "revision": "1"} | google)
+                                                         "name": result["deck"]["file"], "slides": 3, "revision": "1"} | google)
             return {"deckImported": result}, epoch
         if kind == "checkRundownFiles":
             doc = next(doc for doc in snap["rundowns"] if doc["id"] == edit["playlistId"])

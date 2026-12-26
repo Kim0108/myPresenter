@@ -1312,8 +1312,10 @@ class SectionLabel extends StatelessWidget {
 /// The one panel header of the grid (layout v2): 40 epx, a title, a quiet fact after it, and the
 /// panel's few controls at the end. Every rail, the centre and every strip tool start with it.
 class RegionHeader extends StatelessWidget {
-  const RegionHeader(this.title, {super.key, this.meta, this.icon, this.trailing = const [], this.optionalMeta = false, this.titleWidget, this.issue});
+  const RegionHeader(this.title, {super.key, this.meta, this.icon, this.trailing = const [], this.optionalMeta = false, this.titleWidget, this.issue, this.mark});
   final Widget? titleWidget;
+  /// A state of the object, after its name.
+  final Widget? mark;
   final bool optionalMeta;
   final String title;
   final String? meta;
@@ -1340,18 +1342,24 @@ class RegionHeader extends StatelessWidget {
             child: LayoutBuilder(
               builder: (context, box) {
                 final meta = issue ?? this.meta;
-                final hideMeta = issue == null && optionalMeta && box.maxWidth < 470 * t.textScale;
+                // In a very narrow window the name needs the room, and the button back stays.
+                final mark = box.maxWidth < 140 * t.textScale ? null : this.mark;
+                final hideMeta = issue == null && optionalMeta && box.maxWidth < 470 * t.textScale ||
+                    mark != null && box.maxWidth < 320 * t.textScale;
                 final showMeta = !hideMeta && meta != null && meta.isNotEmpty;
+                final name = titleWidget ?? Semantics(header: true, child: MpTooltip(
+                  message: hideMeta && meta != null ? '$title\n$meta' : title,
+                  onlyWhenClipped: !hideMeta || meta == null,
+                  child: Text(title, style: t.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ));
                 return Row(
                   children: [
-                    ConstrainedBox(
+                    if (mark != null && !showMeta) Flexible(child: name)
+                    else ConstrainedBox(
                       constraints: BoxConstraints(maxWidth: showMeta ? box.maxWidth * 0.65 : box.maxWidth),
-                      child: titleWidget ?? Semantics(header: true, child: MpTooltip(
-                        message: hideMeta && meta != null ? '$title\n$meta' : title,
-                        onlyWhenClipped: !hideMeta || meta == null,
-                        child: Text(title, style: t.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      )),
+                      child: name,
                     ),
+                    if (mark case final mark?) ...[const SizedBox(width: MpSpace.s1), mark],
                     if (showMeta) ...[
                       const SizedBox(width: MpSpace.s1),
                       Expanded(child: MpTooltip(

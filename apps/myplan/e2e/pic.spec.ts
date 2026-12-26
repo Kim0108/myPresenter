@@ -142,7 +142,7 @@ test("PIC journey from SMS to saved card, print and two distinct booth receipts"
   await expect(source).toBeFocused();
   await source.press("Enter");
   const input = page.getByTestId("import-url");
-  const help = button(page, "Sharing settings");
+  const help = button(page, "How to share the link");
   await expect(help).toHaveAttribute("aria-expanded", "false");
   await help.press("Enter");
   await expect(help).toHaveAttribute("aria-expanded", "true");

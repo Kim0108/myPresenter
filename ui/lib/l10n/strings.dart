@@ -1298,7 +1298,7 @@ abstract class S {
   /// No description provided for @canvaResult.
   ///
   /// In en, this message translates to:
-  /// **'{pages} slides · {steps} steps · {clips} clips'**
+  /// **'{pages} slides · {steps} animation steps · {clips} clips'**
   String canvaResult(int pages, int steps, int clips);
 
   /// No description provided for @deckSteps.
@@ -1334,7 +1334,7 @@ abstract class S {
   /// No description provided for @canvaReady.
   ///
   /// In en, this message translates to:
-  /// **'You can present offline.'**
+  /// **'The animations and videos also play without internet.'**
   String get canvaReady;
 
   /// No description provided for @phonePair.
@@ -2794,6 +2794,12 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Next in the rundown · {name}. Press Space to show it.'**
   String scriptureAdded(String name);
+
+  /// No description provided for @noMatchWord.
+  ///
+  /// In en, this message translates to:
+  /// **'No results for “{query}”.'**
+  String noMatchWord(String query);
 
   /// No description provided for @noMatch.
   ///
@@ -13112,8 +13118,8 @@ abstract class S {
   /// No description provided for @sungSaved.
   ///
   /// In en, this message translates to:
-  /// **'Singing language saved for this card.'**
-  String get sungSaved;
+  /// **'Sung in {language}: {name}'**
+  String sungSaved(String language, String name);
 
   /// No description provided for @speakerTopic.
   ///
@@ -24388,6 +24394,12 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Continue in background. Closes this panel while the booth prepares the slides. Select {source} again to see the progress.'**
   String canvaBackgroundTip(String source);
+
+  /// No description provided for @importAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'{segment} already has this presentation.'**
+  String importAlready(String segment);
 
   /// No description provided for @importKeepTip.
   ///

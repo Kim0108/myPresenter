@@ -498,6 +498,8 @@ class _SlidesPaneState extends State<SlidesPane> {
                   if (displayed != null) itemMeta(s, displayed, c, showKind: false, cardId: location?.itemId, slides: doc == null ? null : deckPageCount(order)) else if (doc != null) s.slides(deckPageCount(order)),
                 ].join(' · '),
                 issue: item == null || c.viewingTemp ? null : _issues[item],
+                // Another card is in view now: say that this name is still the one on air.
+                mark: back != null && currentSlide != null && !notLive ? const OnAirTag() : null,
                 optionalMeta: !inline && (resume != null || canArrange || lyric && liveOrder == null),
                 trailing: [
                   _MissingCamera(core: c.core, setup: widget.setup),
@@ -1156,24 +1158,27 @@ class _SlidesPaneState extends State<SlidesPane> {
   /// slides scroll by.
   Widget _below(BuildContext context, _Below card, {required int after, required TileGrid tiles, required TileGrid? from,
       required double moved, required bool last, required bool dimmed}) => SliverMainAxisGroup(slivers: [
-    PinnedHeaderSliver(child: _cardName(context, card.at, after: after)),
+    PinnedHeaderSliver(child: _cardName(context, card.at, after: after, pinned: true)),
     SliverPadding(
       padding: EdgeInsets.fromLTRB(MpSpace.s3, 0, MpSpace.s3, last ? MpSpace.s3 : 0),
       sliver: _cardGrid(context, card, tiles: tiles, from: from, moved: moved, dimmed: dimmed),
     ),
   ]);
 
-  Widget _cardName(BuildContext context, int at, {required int after}) {
+  /// [pinned]: its slides scroll by behind it, also behind the room above the line.
+  Widget _cardName(BuildContext context, int at, {required int after, bool pinned = false}) {
     final t = MpTheme.of(context), c = widget.show, it = c.playlist!.items[at], segment = c.segmentOf(at);
-    return Container(
-      key: ValueKey(('below', at)),
-      margin: const EdgeInsets.only(top: MpSpace.s3),
-      color: t.c.bgBase,
-      // In front: a border of the box itself would make the name one pixel higher than the scroll position counts.
-      foregroundDecoration: BoxDecoration(border: Border(top: BorderSide(color: t.c.strokeRegion))),
-      child: RegionHeader(itemLabel(it, c.lib.value.presentations), icon: itemIcon(it, c.lib.value),
-        issue: _issues[at], meta: segment == null || segment.id == c.segmentOf(after)?.id ? null : segment.name),
-    );
+    return Stack(key: ValueKey(('below', at)), children: [
+      // The frame of a slide on air or next reaches a little into the name above it.
+      Positioned.fill(top: pinned ? 0 : MpSpace.s3, bottom: MpSpace.s0, child: ColoredBox(color: t.c.bgBase)),
+      Container(
+        margin: const EdgeInsets.only(top: MpSpace.s3),
+        // In front: a border of the box itself would make the name one pixel higher than the scroll position counts.
+        foregroundDecoration: BoxDecoration(border: Border(top: BorderSide(color: t.c.strokeRegion))),
+        child: RegionHeader(itemLabel(it, c.lib.value.presentations), icon: itemIcon(it, c.lib.value),
+          issue: _issues[at], meta: segment == null || segment.id == c.segmentOf(after)?.id ? null : segment.name),
+      ),
+    ]);
   }
 
   /// The letters of a card in tiles of another card: as large as its own lines fit.

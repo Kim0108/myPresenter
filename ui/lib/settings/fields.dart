@@ -423,7 +423,7 @@ class VisualChoice extends StatelessWidget {
 /// A button that shows the chosen value and opens the choices under it (a Windows combo box).
 class ChoiceMenu<T> extends StatefulWidget {
   const ChoiceMenu({super.key, required this.label, required this.values, required this.selected, this.onSelect, this.onVisibilityChanged,
-    this.width, this.icon, this.iconFor, this.placeholder = '', this.selectedLabel, this.searchable = true, this.searchHint, this.emptySearch, this.details,
+    this.width, this.icon, this.iconFor, this.placeholder = '', this.selectedLabel, this.searchable = true, this.searchHint, this.emptySearch, this.aliases, this.details,
     this.rowHeading, this.rowDetail, this.beside = false, this.kind = ButtonKind.standard, this.onPreview, this.previewLabel,
     this.tileBuilder, this.searchActions, this.tooltip, this.disclosure = false, this.flush = false, this.group,
     this.footer, this.controller, this.focusNode});
@@ -458,6 +458,8 @@ class ChoiceMenu<T> extends StatefulWidget {
   /// Let the operator see the inspector and its live sample while browsing.
   final bool beside;
   final String? searchHint, emptySearch;
+  /// Other words that find a value, in small letters.
+  final String? Function(T value)? aliases;
   final String Function(T)? details;
   // Long slide lists need context while choosing, but only the position
   // belongs on the trigger. Resolve each line when the menu needs it.
@@ -769,7 +771,7 @@ class _SearchChoicesState<T> extends State<_SearchChoices<T>> {
           final words = query.split(RegExp(r'\s+'));
           final values = _values;
           final matches = query.isEmpty ? values : values.where((v) {
-            final label = v.$2.toLowerCase();
+            final label = '${v.$2.toLowerCase()} ${menu.aliases?.call(v.$1) ?? ''}';
             if (words.every(label.contains)) return true;
             if (menu.details == null) return false;
             final more = menu._tip(v.$1)!.toLowerCase();
@@ -842,7 +844,7 @@ class _SearchChoicesState<T> extends State<_SearchChoices<T>> {
             ]),
             const SizedBox(height: MpSpace.s1),
             Expanded(child: matches.isEmpty
-                ? Semantics(liveRegion: true, child: Text(menu.emptySearch ?? S.of(context).noMatch(field.text.trim()),
+                ? Semantics(liveRegion: true, child: Text(menu.emptySearch ?? (words.length > 1 ? S.of(context).noMatch : S.of(context).noMatchWord)(field.text.trim()),
                     style: t.caption, maxLines: 2, overflow: TextOverflow.ellipsis))
                 : RawScrollbar(
                   controller: _list, thumbVisibility: true, thumbColor: t.c.text3,

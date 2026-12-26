@@ -501,6 +501,7 @@ class _ImportPanelState extends State<ImportPanel> {
   @override
   void initState() {
     super.initState();
+    plan.importPanels++;
     _path.text = plan.importing.value?.canva == true && plan.retryCanvaUrl.isNotEmpty ? plan.retryCanvaUrl : plan.importing.value?.path ?? '';
     _path.addListener(() => setState(() {}));
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -516,6 +517,7 @@ class _ImportPanelState extends State<ImportPanel> {
 
   @override
   void dispose() {
+    plan.importPanels--;
     _path.dispose();
     _pathFocus.dispose();
     super.dispose();
@@ -664,6 +666,10 @@ class _ImportPanelState extends State<ImportPanel> {
                     else if (run.result != null)
                       ..._result(context, run.result!),
                     if (!preparingCanva && (run.running || run.result != null || run.error != null)) const SizedBox(height: MpSpace.s2),
+                    if (widget.add?.place case final place? when run.result != null && plan.document?.id == place.planId &&
+                        plan.document!.segments.any((g) => g.id == place.segmentId &&
+                            g.items.any((i) => i.presentation.presentationId == run.result!.presentationId)))
+                      Padding(padding: const EdgeInsets.only(bottom: MpSpace.s1), child: Text(s.importAlready(place.name), style: t.body)),
                     if (modern && run.result != null)
                       Focus(
                         onKeyEvent: dismiss,
