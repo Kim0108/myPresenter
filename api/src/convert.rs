@@ -1037,6 +1037,7 @@ pub fn summary(p: &m::Presentation, revision: u64) -> pb::PresentationSummary {
         revision,
         slides: p.groups.iter().map(|g| g.slides.len() as u32).sum(),
         lyrics_unchecked: p.lyrics_unchecked,
+        google_slides: p.deck.as_ref().is_some_and(|d| d.google_slides),
     }
 }
 

@@ -169,32 +169,34 @@ def preview(job, ident, name):
     return {"id": ident, "name": name, "pages": result}
 
 
-def compose(steps, layers, output, rate="30", width=None, limit=None):
+def compose(steps, layers, output, rate="25", width=None, limit=None):
     """The command that makes one video of a page. Clips keep their order, a video plays at its own place."""
     lengths, starts = timeline(steps, layers)
     total = sum(lengths)
     audio = any(s.sound for s in steps + layers)
     command = ["ffmpeg", "-nostdin", "-loglevel", "error", "-filter_complex_threads", "2"]
     filters, streams = [], []
+    # Every picture has the size of the result before a video is placed, so nothing is scaled twice.
+    wide = width or 1920
+    size = f"scale={wide}:{round(wide * 9 / 16 / 2) * 2}:flags=bicubic," if layers else f"scale={width}:-2," if width else ""
+    unit = wide / 1920
     for i, (step, millis) in enumerate(zip(steps, lengths)):
         seconds = millis / 1000
         command += ["-threads", "1", "-protocol_whitelist", "file"]
-        if step.motion:
-            command += ["-f", "mov"]
-        else:
-            command += ["-f", "image2", "-framerate", rate if layers else "25", "-loop", "1", "-t", str(seconds)]
-        command += ["-i", str(step.path)]
-        # The last picture stays while a video plays on.
-        hold = f",tpad=stop_mode=clone:stop_duration={(millis - step.millis) / 1000}" if step.motion and millis > step.millis else ""
-        filters.append(f"[{i}:v]setpts=PTS-STARTPTS{hold},scale=1920:1080,format=yuv420p,setsar=1[v{i}]")
+        command += ["-f", "mov" if step.motion else "image2", "-i", str(step.path)]
+        hold = ""
+        if not step.motion:
+            # Decoded once. The same picture then lasts as long as the step.
+            hold = f",loop=-1:1:0,setpts=N/{rate}/TB,trim=duration={seconds}"
+        elif millis > step.millis:
+            # The last picture stays while a video plays on.
+            hold = f",tpad=stop_mode=clone:stop_duration={(millis - step.millis) / 1000}"
+        filters.append(f"[{i}:v]setpts=PTS-STARTPTS,{size}format=yuv420p,setsar=1{hold}[v{i}]")
         streams.append(f"[v{i}]")
         if audio:
             start = f"[{i}:a]aresample=48000,apad" if step.sound else "anullsrc=r=48000:cl=stereo"
             filters.append(f"{start},atrim=duration={seconds},asetpts=PTS-STARTPTS[a{i}]")
             streams.append(f"[a{i}]")
-    if not layers:
-        # Pages without a video of their own keep the size of their pictures.
-        filters = [f.replace(",scale=1920:1080", "") for f in filters]
     filters.append("".join(streams) + f"concat=n={len(steps)}:v=1:a={int(audio)}[scene]" + ("[sound]" if audio else ""))
     scene, sounds = "[scene]", ["[sound]"]
     for i, one in enumerate(layers, len(steps)):
@@ -202,7 +204,7 @@ def compose(steps, layers, output, rate="30", width=None, limit=None):
         command += ["-threads", "2", "-protocol_whitelist", "file", *(["-stream_loop", "-1"] if one.looping else []),
                     "-f", demuxer(one.path), "-i", str(one.path)]
         if one.place:
-            x, y, w, h = (round(float(n)) for n in one.place)
+            x, y, w, h = (round(float(n) * unit) for n in one.place)
             filters.append(f"[{i}:v]scale={max(2, w)}:{max(2, h)}:force_original_aspect_ratio=decrease,setsar=1,"
                            f"trim=duration={end - begin},setpts=PTS-STARTPTS+{begin}/TB[m{i}]")
             filters.append(f"{scene}[m{i}]overlay=x={x}+({w}-w)/2:y={y}+({h}-h)/2:eof_action=repeat:"
@@ -214,9 +216,7 @@ def compose(steps, layers, output, rate="30", width=None, limit=None):
             sounds.append(f"[n{i}]")
     if len(sounds) > 1:
         filters.append("".join(sounds) + f"amix=inputs={len(sounds)}:duration=first:normalize=0,alimiter=limit=0.97:level=0[mix]")
-    if width:
-        filters.append(f"{scene}scale={width}:-2:flags=fast_bilinear,format=yuv420p[out]")
-    command += ["-filter_complex", ";".join(filters), "-map", "[out]" if width else scene]
+    command += ["-filter_complex", ";".join(filters), "-map", scene]
     if audio:
         command += ["-map", "[mix]" if len(sounds) > 1 else "[sound]", "-c:a", "aac", "-b:a", "192k"]
     if limit:
@@ -231,7 +231,7 @@ def frame_rate(source):
     return rate if re.fullmatch(r"[0-9]{2}(?:\.[0-9]{1,3})?", rate) else "30"
 
 
-def encode(steps, output, layers=(), rate="30"):
+def encode(steps, output, layers=(), rate="25"):
     """Preserve clip order and pad only silent sections of a page that has audio."""
     command, total, audio = compose(steps, list(layers), output, rate)
     subprocess.run(command, env=ENV, timeout=145 + total / 1000, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,

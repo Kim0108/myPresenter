@@ -8597,6 +8597,7 @@ const PresentationSummary$json = {
     {'1': 'revision', '3': 4, '4': 1, '5': 4, '10': 'revision'},
     {'1': 'slides', '3': 5, '4': 1, '5': 13, '10': 'slides'},
     {'1': 'lyrics_unchecked', '3': 6, '4': 1, '5': 8, '10': 'lyricsUnchecked'},
+    {'1': 'google_slides', '3': 7, '4': 1, '5': 8, '10': 'googleSlides'},
   ],
 };
 
@@ -8605,7 +8606,7 @@ final $typed_data.Uint8List presentationSummaryDescriptor = $convert.base64Decod
     'ChNQcmVzZW50YXRpb25TdW1tYXJ5Eg4KAmlkGAEgASgJUgJpZBISCgRuYW1lGAIgASgJUgRuYW'
     '1lEhgKB2xpYnJhcnkYAyABKAlSB2xpYnJhcnkSGgoIcmV2aXNpb24YBCABKARSCHJldmlzaW9u'
     'EhYKBnNsaWRlcxgFIAEoDVIGc2xpZGVzEikKEGx5cmljc191bmNoZWNrZWQYBiABKAhSD2x5cm'
-    'ljc1VuY2hlY2tlZA==');
+    'ljc1VuY2hlY2tlZBIjCg1nb29nbGVfc2xpZGVzGAcgASgIUgxnb29nbGVTbGlkZXM=');
 
 @$core.Deprecated('Use getPresentationDescriptor instead')
 const GetPresentation$json = {

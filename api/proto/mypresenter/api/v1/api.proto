@@ -2088,6 +2088,7 @@ message PresentationSummary {
   uint64 revision = 4;
   uint32 slides = 5;
   bool lyrics_unchecked = 6;  // 1.72
+  bool google_slides = 7;  // 1.92
 }
 
 message GetPresentation {

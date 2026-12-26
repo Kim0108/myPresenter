@@ -3846,6 +3846,9 @@ pub struct PresentationSummary {
     /// 1.72
     #[prost(bool, tag = "6")]
     pub lyrics_unchecked: bool,
+    /// 1.92
+    #[prost(bool, tag = "7")]
+    pub google_slides: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetPresentation {
@@ -41255,6 +41258,9 @@ impl serde::Serialize for PresentationSummary {
         if self.lyrics_unchecked {
             len += 1;
         }
+        if self.google_slides {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("mypresenter.api.v1.PresentationSummary", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -41276,6 +41282,9 @@ impl serde::Serialize for PresentationSummary {
         if self.lyrics_unchecked {
             struct_ser.serialize_field("lyricsUnchecked", &self.lyrics_unchecked)?;
         }
+        if self.google_slides {
+            struct_ser.serialize_field("googleSlides", &self.google_slides)?;
+        }
         struct_ser.end()
     }
 }
@@ -41293,6 +41302,8 @@ impl<'de> serde::Deserialize<'de> for PresentationSummary {
             "slides",
             "lyrics_unchecked",
             "lyricsUnchecked",
+            "google_slides",
+            "googleSlides",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -41303,6 +41314,7 @@ impl<'de> serde::Deserialize<'de> for PresentationSummary {
             Revision,
             Slides,
             LyricsUnchecked,
+            GoogleSlides,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -41330,6 +41342,7 @@ impl<'de> serde::Deserialize<'de> for PresentationSummary {
                             "revision" => Ok(GeneratedField::Revision),
                             "slides" => Ok(GeneratedField::Slides),
                             "lyricsUnchecked" | "lyrics_unchecked" => Ok(GeneratedField::LyricsUnchecked),
+                            "googleSlides" | "google_slides" => Ok(GeneratedField::GoogleSlides),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -41355,6 +41368,7 @@ impl<'de> serde::Deserialize<'de> for PresentationSummary {
                 let mut revision__ = None;
                 let mut slides__ = None;
                 let mut lyrics_unchecked__ = None;
+                let mut google_slides__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -41397,6 +41411,12 @@ impl<'de> serde::Deserialize<'de> for PresentationSummary {
                             }
                             lyrics_unchecked__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::GoogleSlides => {
+                            if google_slides__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("googleSlides"));
+                            }
+                            google_slides__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(PresentationSummary {
@@ -41406,6 +41426,7 @@ impl<'de> serde::Deserialize<'de> for PresentationSummary {
                     revision: revision__.unwrap_or_default(),
                     slides: slides__.unwrap_or_default(),
                     lyrics_unchecked: lyrics_unchecked__.unwrap_or_default(),
+                    google_slides: google_slides__.unwrap_or_default(),
                 })
             }
         }

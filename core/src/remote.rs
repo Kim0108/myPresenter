@@ -917,7 +917,7 @@ fn profile_message(p: &Profile, live: Option<&str>) -> Option<Message> {
     Some(Message::Text(serde_json::to_string(&serde_json::json!({
         "enabled":p.enabled,"name":p.name,"passcode":p.passcode,"pairingCode":p.pairing_code(),"planFiles":true,
         "frameRate":p.frame_rate.to_string(),"liveRundown":live,
-        "planFeatures":["scripture","librarySearch","rundownFiles","fileRemoval","pptx","slidePreview","cardPreview","canva","canvaPackages","planMaterials","planSync","lyricEdits","lyricPreview","lyricStructure","lyricMerge","lyricDelete","laptop"],
+        "planFeatures":["scripture","librarySearch","rundownFiles","fileRemoval","pptx","slidePreview","cardPreview","canva","canvaPackages","googleSlides","planMaterials","planSync","lyricEdits","lyricPreview","lyricStructure","lyricMerge","lyricDelete","laptop"],
         "browserControl":p.browser_control,"controlEpoch":p.control_epoch
     })).ok()?.into()))
 }

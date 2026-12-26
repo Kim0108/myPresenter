@@ -24667,6 +24667,7 @@ class PresentationSummary extends $pb.GeneratedMessage {
     $fixnum.Int64? revision,
     $core.int? slides,
     $core.bool? lyricsUnchecked,
+    $core.bool? googleSlides,
   }) {
     final result = PresentationSummary._();
     if (id != null) result.id = id;
@@ -24675,6 +24676,7 @@ class PresentationSummary extends $pb.GeneratedMessage {
     if (revision != null) result.revision = revision;
     if (slides != null) result.slides = slides;
     if (lyricsUnchecked != null) result.lyricsUnchecked = lyricsUnchecked;
+    if (googleSlides != null) result.googleSlides = googleSlides;
     return result;
   }
 
@@ -24700,6 +24702,7 @@ class PresentationSummary extends $pb.GeneratedMessage {
         defaultOrMaker: $fixnum.Int64.ZERO)
     ..aI(5, _omitFieldNames ? '' : 'slides', fieldType: $pb.PbFieldType.OU3)
     ..aOB(6, _omitFieldNames ? '' : 'lyricsUnchecked')
+    ..aOB(7, _omitFieldNames ? '' : 'googleSlides')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -24778,6 +24781,15 @@ class PresentationSummary extends $pb.GeneratedMessage {
   $core.bool hasLyricsUnchecked() => $_has(5);
   @$pb.TagNumber(6)
   void clearLyricsUnchecked() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.bool get googleSlides => $_getBF(6);
+  @$pb.TagNumber(7)
+  set googleSlides($core.bool value) => $_setBool(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasGoogleSlides() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearGoogleSlides() => $_clearField(7);
 }
 
 class GetPresentation extends $pb.GeneratedMessage {
