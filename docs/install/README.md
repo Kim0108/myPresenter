@@ -273,10 +273,15 @@ the evidence `staged.py` and `publish.sh` check.
 
 #### Stable, with a personal release Mac
 
-1. Use a clean checkout of the current `main` commit. Run `tools/check.sh`
-   first. Set `VERSION` to a stable version higher than the one on the public
-   download page, then run `tools/package/vm-build.sh --stage "$VERSION"`.
-   The VM builds Windows and Web side by side. It packs the release without a
+1. Use a clean checkout of a commit that follows the current `main`. Set
+   `VERSION` to a stable version higher than the one on the public download page.
+   Start these three at the same time: `tools/check.sh` with
+   `tools/check.sh qa` after it, `tools/package/vm-build.sh --stage "$VERSION"`
+   and the Mac build (step 2). None of them waits for another.
+   The server builds the Web app (`tools/package/web.sh`). At the same time the VM
+   builds Rust and the operator app. When every check has passed, push the commit
+   to `main`. If one check fails, delete the packages.
+   `staged.py` seals only the current `main` commit. The VM packs the release without a
    signature, plus a lower-version bootstrap, and installs neither. The run
    keeps `windows.tar` for the signing host. The archive holds Setup, the Web
    app and the bootstrap's hash. `staged.py` trusts nothing in it before its
