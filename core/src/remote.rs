@@ -92,6 +92,8 @@ fn save(path: &Path, profile: &Profile) -> std::io::Result<()> {
 struct GatewayStatus {
     sync: plan_sync::Status,
     connected: bool,
+    /// A signed-in PIC paired this booth with myPlan.
+    paired: bool,
     access_id: Option<String>,
     devices: Vec<pb::BoothDevice>,
     sources: std::collections::BTreeMap<String, String>,
@@ -99,6 +101,13 @@ struct GatewayStatus {
     speakers: std::collections::BTreeMap<(String, String), String>,
     phones: Option<(String, tokio::sync::mpsc::Sender<api::PhoneRelay>)>,
     entries: Vec<pb::BoothAccessEntry>,
+}
+
+impl GatewayStatus {
+    /// Only myPlan uses a booth's files, so they wait on this computer until a PIC paired it.
+    fn serves(&self, service: &str) -> bool {
+        self.connected && (self.paired || service != "plan-files")
+    }
 }
 
 type ShutdownAck = std::sync::mpsc::Sender<()>;
@@ -197,7 +206,7 @@ impl Access {
 
     pub(crate) fn agent_endpoint(&self, service: &str) -> Option<(Url, String)> {
         let profile = self.profile.borrow();
-        if !profile.enabled || !self.gateway.read().ok()?.connected { return None; }
+        if !profile.enabled || !self.gateway.read().ok()?.serves(service) { return None; }
         let mut url = self.gateway_config()?.0;
         url.set_scheme(if url.scheme() == "wss" { "https" } else { "http" }).ok()?;
         url.path_segments_mut().ok()?.clear().extend(["agent", service, &profile.access_id]);
@@ -345,6 +354,7 @@ impl Access {
                     {
                         let mut status = state.write().expect("gateway status");
                         status.connected = false;
+                        status.paired = false;
                         status.devices.clear();
                         status.phones = None;
                         status.addresses.clear();
@@ -743,8 +753,10 @@ async fn connect_gateway(
                                 id: d.id, source: d.source, name: d.name, device: d.device, time: d.time,
                             }).collect();
                         }
-                        if !current.connected {
-                            current.connected = true;
+                        current.connected = true;
+                        // Only a paired booth gets this flag. A waiting one also gets a state.
+                        if supported && !current.paired {
+                            current.paired = true;
                             edits.notify();
                         }
                         if let Some(links) = speakers {
@@ -1320,6 +1332,42 @@ mod tests {
         }).await.unwrap();
         assert!(result.is_some() && shutdown.is_closed());
         std::fs::remove_file(path).unwrap();
+    }
+
+    /// A public copy of the app waits at our gateway without a myPlan account. Its files stay on its computer.
+    #[tokio::test(flavor = "current_thread")]
+    async fn files_leave_the_computer_only_after_a_pic_paired_the_booth() {
+        use super::{Duration, Message, SinkExt};
+        let path = std::env::temp_dir().join(format!("mp-paired-{}.json", api::new_token()));
+        let access = super::Access::load(path.clone()).unwrap();
+        access.profile.send_modify(|p| p.enabled = true);
+        let (wake, woken) = std::sync::mpsc::sync_channel(1);
+        access.edits.wake.set(wake).unwrap();
+        let (_stop, mut shutdown) = tokio::sync::mpsc::channel(1);
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("ws://{}", listener.local_addr().unwrap()).parse().unwrap();
+        let peer = async {
+            let stream = listener.accept().await.unwrap().0;
+            let mut ws = tokio_tungstenite::accept_async(stream).await.unwrap();
+            ws.send(Message::text(r#"{"event":"state","entries":[]}"#)).await.unwrap();
+            while !access.gateway.read().unwrap().connected { tokio::task::yield_now().await; }
+            assert!(!access.gateway.read().unwrap().serves("plan-files"));
+            assert!(access.gateway.read().unwrap().serves("canva-preview"));
+            assert!(woken.try_recv().is_err());
+            ws.send(Message::text(r#"{"event":"state","entries":[],"planNotifications":true}"#)).await.unwrap();
+            while !access.gateway.read().unwrap().paired { tokio::task::yield_now().await; }
+            assert!(access.gateway.read().unwrap().serves("plan-files"));
+            // An edit saved before the pairing goes out now.
+            woken.try_recv().unwrap();
+        };
+        let client = super::connect_gateway(&url, "", access.profile.subscribe(), access.endpoint.subscribe(),
+            access.gateway.clone(), &path, Default::default(), access.browser_operating.clone(),
+            access.live_rundown.subscribe(), access.speaker_video.subscribe(), access.service.subscribe(),
+            &access.edits, &mut shutdown);
+        tokio::time::timeout(Duration::from_secs(4), async {
+            tokio::select! { () = peer => {}, _ = client => panic!("the gateway connection ended") }
+        }).await.unwrap();
+        let _ = std::fs::remove_file(path);
     }
 
     #[test]

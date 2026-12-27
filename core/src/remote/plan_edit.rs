@@ -15,7 +15,7 @@ use url::Url;
 
 #[derive(Default)]
 pub(super) struct Queue {
-    wake: OnceLock<mpsc::SyncSender<()>>,
+    pub(super) wake: OnceLock<mpsc::SyncSender<()>>,
     writer: Mutex<()>,
 }
 
