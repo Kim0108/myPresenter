@@ -506,8 +506,8 @@ impl Settings {
         };
         let operator = match &s.operator {
             None => self.operator.clone(),
-            Some(o) if !matches!(o.language.as_str(), "en" | "id") => {
-                return Err(format!("operator.language \"{}\": en or id", o.language));
+            Some(o) if !matches!(o.language.as_str(), "en" | "id" | "zh-TW") => {
+                return Err(format!("operator.language \"{}\": en, id or zh-TW", o.language));
             }
             Some(o) if !matches!(o.text_percent, None | Some(100 | 115 | 130)) => {
                 return Err("operator.text_percent: 100, 115 or 130".into());
@@ -981,7 +981,7 @@ mod tests {
         (older.auto, older.operator) = (None, None);
         assert_eq!(set.from_pb(&older).unwrap().operator, set.operator);
         odd.operator.as_mut().unwrap().language = "fr".into();
-        assert!(set.from_pb(&odd).unwrap_err().contains("en or id"));
+        assert!(set.from_pb(&odd).unwrap_err().contains("en, id or zh-TW"));
         odd = asked.clone();
         odd.auto.as_mut().unwrap().choices[0].kind = 0;
         assert!(set.from_pb(&odd).unwrap_err().contains("content kind"));
