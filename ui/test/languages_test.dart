@@ -1,6 +1,9 @@
 // What a new language of the operator app needs before and after its first texts.
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mypresenter_ui/design/icons.dart';
+import 'package:mypresenter_ui/design/theme.dart';
+import 'package:mypresenter_ui/design/widgets.dart';
 import 'package:mypresenter_ui/help/guide.dart';
 import 'package:mypresenter_ui/l10n/languages.dart';
 import 'package:mypresenter_ui/l10n/strings.dart';
@@ -35,4 +38,20 @@ void main() {
       expect(operatorDate(day), date);
     }
   });
+
+  for (final (tip, name) in [
+    ('Add song. Opens a list. Nothing is added.', 'Add song'),
+    ('加入歌曲。開啟清單。什麼都不會加入。', '加入歌曲'),
+  ]) {
+    testWidgets('a button is called by the first sentence of its tooltip: $name', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(WidgetsApp(color: const Color(0xff232323), builder: (_, _) => MpTheme(
+        reducedMotion: true, textScale: 1, highContrast: false,
+        child: Center(child: MpButton(icon: MpIcons.arrowRight, tooltip: tip, keys: 'F9', onPressed: () {})))));
+      expect(find.bySemanticsLabel(name), findsOneWidget);
+      final tooltip = tester.widget<MpTooltip>(find.byType(MpTooltip));
+      expect(tooltip.message, startsWith('$name (F9)'));
+      semantics.dispose();
+    });
+  }
 }

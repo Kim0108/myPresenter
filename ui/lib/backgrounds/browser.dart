@@ -440,7 +440,7 @@ class _BackgroundBrowserState extends State<BackgroundBrowser> {
     if (rule.value == widget.selected) Text(s.bgInUse, style: t.caption),
     const SizedBox(height: MpSpace.s2),
     // The tooltip of a narrow window names the choice first. Here the title does.
-    Text(rule.tip.substring(rule.tip.indexOf('. ') + 2), style: t.body),
+    Text(rule.tip.substring(tooltipNameEnd.firstMatch(rule.tip)?.end ?? 0), style: t.body),
   ]));
 
   Widget _details(S s, MpTheme t, BackgroundCatalog c, List<BackgroundChoice> church, String path, bool can) {

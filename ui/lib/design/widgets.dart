@@ -310,6 +310,9 @@ class _MpPanelListState extends State<MpPanelList> {
 /// Standard controls have a fill. Quiet controls use an outline. Ghost controls have neither.
 enum ButtonKind { standard, primary, ghost, quiet }
 
+/// A tooltip is "Name. What happens. Undo.": this ends the name. Chinese has a stop of its own, without a space.
+final tooltipNameEnd = RegExp(r'\. |。');
+
 /// Buttons: 32 epx (40 for live controls), fill steps for hover and press, focus
 /// visual, disabled in text-4 and still focusable. [busy] holds the pressed fill until the core confirms.
 class MpButton extends StatelessWidget {
@@ -381,7 +384,7 @@ class MpButton extends StatelessWidget {
       focusNode: focusNode,
       selected: selected ? true : null,
       // The tooltip's first sentence is the name; the rest says what happens (docs/ui/copy.md#tooltips).
-      semanticLabel: semanticLabel ?? (label == null ? tooltip?.split('. ').first : null),
+      semanticLabel: semanticLabel ?? (label == null ? tooltip?.split(tooltipNameEnd).first : null),
       builder: (context, s) {
         final enabled = onPressed != null;
         final Color fill;
@@ -495,11 +498,11 @@ class MpButton extends StatelessWidget {
     final control = expanded == null ? button : Semantics(expanded: expanded, child: button);
     final name = tooltip ?? semanticLabel ?? label;
     // A tooltip is "Name. What happens. Undo.": the key goes right after the name.
-    final end = name?.indexOf('. ') ?? -1;
+    final end = name?.indexOf(tooltipNameEnd) ?? -1;
     final tip = keys == null || keyCap || name == null || name.contains(keys!) ? tooltip
         : end > 0 ? '${name.substring(0, end)} (${keys!})${name.substring(end)}' : '$name (${keys!})';
     return tip == null ? control : MpTooltip(
-      message: tip, excludeFromSemantics: tip == (semanticLabel ?? label ?? tooltip?.split('. ').first), child: control,
+      message: tip, excludeFromSemantics: tip == (semanticLabel ?? label ?? tooltip?.split(tooltipNameEnd).first), child: control,
     );
   }
 }
@@ -1092,10 +1095,10 @@ class _MpTooltipState extends State<MpTooltip> {
     final message = widget.message;
     String? help = widget.excludeFromSemantics || label == message ? null : message;
     if (help != null && label != null) {
-      final end = message.indexOf('. ');
-      if (end > 0) {
-        final title = message.substring(0, end);
-        if (label == title || label.startsWith('$title · ')) help = message.substring(end + 2);
+      final end = tooltipNameEnd.firstMatch(message);
+      if (end != null) {
+        final title = message.substring(0, end.start);
+        if (label == title || label.startsWith('$title · ')) help = message.substring(end.end);
       }
     }
     return Semantics(
