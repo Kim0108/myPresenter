@@ -474,7 +474,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
           label: s.setLanguage,
           maxWidth: double.infinity, minControlWidth: 336,
           child: Segmented<String>(
-            values: const [('en', 'English'), ('id', 'Bahasa Indonesia')],
+            values: const [('en', 'English'), ('id', 'Bahasa Indonesia'), ('zh-TW', '繁體中文（台灣）')],
             selected: o.language.isEmpty ? 'en' : o.language,
             onSelect: (v) => _preference((x) => x.language = v),
           ),
