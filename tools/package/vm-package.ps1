@@ -45,7 +45,7 @@ if ($Mode -eq 'stage') {
   $env:WINDOWS_SIGN_THUMBPRINT = '' # no Authenticode certificate yet
   if ($Version -cnotmatch '^\d+\.\d+\.\d+$') { throw 'A stable stage needs a stable version' }
   $env:STABLE_STAGE = 'true'; $env:STAGE_ONLY = 'true'
-  $env:MYPRESENTER_UPDATE_FEED = 'https://mypresenter.gkbj.org/download/'
+  $env:MYPRESENTER_UPDATE_FEED = 'https://mypresenter.app/download/'
 }
 "version $Version, mode $Mode, channel $Channel, run $RunNumber, commit $commit"
 function Step([string]$Name) { Write-Host "step $(Get-Date -Format HH:mm:ss) $Name" }

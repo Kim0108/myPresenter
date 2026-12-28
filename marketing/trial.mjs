@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { icon } from './icons.mjs'
+import { preview } from './preview.mjs'
 
 const css = readFileSync(new URL('./trial.css', import.meta.url), 'utf8')
 const script = readFileSync(new URL('./assets/trial.js', import.meta.url))
@@ -38,7 +39,7 @@ export function renderTrial({lang, pages, origin, app, brand}) {
   const setup = t('Panduan', 'Guide')
   const steps = [
     [t('Pasang di PC booth', 'Install on the booth PC'),
-      t('Minta installer Windows dari tim multimedia gereja. Pasang sebelum hari ibadah.', 'Ask your church media team for the Windows installer. Install it before the service.')],
+      t(`Buka <a href="${pages[lang][3]}">halaman unduhan</a> untuk Windows atau Mac. Pasang sebelum hari ibadah.`, `Open the <a href="${pages[lang][3]}">download page</a> for Windows or Mac. Install the app before the service.`)],
     [t('Hubungkan proyektor', 'Connect a projector'),
       t('Perluas desktop Windows ke proyektor. Pilih Operator untuk monitor di booth dan Audience untuk proyektor.',
         'Extend the Windows desktop to the projector. Assign Operator to the booth monitor and Audience to the projector.')],
@@ -57,10 +58,7 @@ export function renderTrial({lang, pages, origin, app, brand}) {
   <meta name="theme-color" content="#0b0c10">
   <link rel="canonical" href="${origin}${path}">
   ${['id','en','x-default'].map(code => `<link rel="alternate" hreflang="${code}" href="${origin}${pages[code === 'id' ? 'id' : 'en'][2]}">`).join('\n  ')}
-  <meta property="og:title" content="${title}">
-  <meta property="og:description" content="${description}">
-  <meta property="og:image" content="${origin}/assets/social-${lang}.jpg">
-  <meta property="og:url" content="${origin}${path}">
+  ${preview({ lang, path, title, description })}
   <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
   <link rel="apple-touch-icon" href="/assets/icon-256.png">
   <link rel="preload" as="font" type="font/woff2" href="/assets/inter.woff2" crossorigin>

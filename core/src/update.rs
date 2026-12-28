@@ -31,7 +31,7 @@ pub fn feed() -> Option<String> {
     match v {
         "" => None,
         v if v.starts_with("https://") => Some(format!("{v}/")),
-        v => Some(format!("https://mypresenter.gkbj.org/updates/{v}/")),
+        v => Some(format!("https://mypresenter.app/updates/{v}/")),
     }
 }
 
@@ -40,7 +40,7 @@ pub fn test_library_feed() -> Option<String> {
 }
 
 fn internal_feed(url: &str) -> bool {
-    url.strip_prefix("https://mypresenter.gkbj.org/updates/")
+    url.strip_prefix("https://mypresenter.app/updates/")
         .and_then(|s| s.strip_suffix('/'))
         .is_some_and(|s| !s.is_empty() && s != "." && s != ".." && !s.contains(['/', '?', '#']))
 }
@@ -487,11 +487,11 @@ pub fn fetch_test_library(feed: &str, dir: &std::path::Path) -> Result<std::path
 mod tests {
     #[test]
     fn only_an_internal_feed_can_supply_the_church_library() {
-        assert!(super::internal_feed("https://mypresenter.gkbj.org/updates/example/"));
+        assert!(super::internal_feed("https://mypresenter.app/updates/example/"));
         for url in [
-            "https://mypresenter.gkbj.org/download/",
-            "https://mypresenter.gkbj.org/updates/",
-            "https://mypresenter.gkbj.org/updates/../",
+            "https://mypresenter.app/download/",
+            "https://mypresenter.app/updates/",
+            "https://mypresenter.app/updates/../",
             "https://example.org/updates/example/",
         ] {
             assert!(!super::internal_feed(url));

@@ -29,7 +29,7 @@ KEYS = Path('/srv/gkbj-group/mypresenter-signing')
 # vm-build.sh keeps each Windows VM run here, root only: result.json, log and a stage's windows.tar.
 RUNS = Path('/var/lib/mypresenter-build/runs')
 CONTRACT = 'api/proto/mypresenter/api/v1/api.proto'
-PUBLIC_URL = b'https://mypresenter.gkbj.org/download/'
+PUBLIC_URL = b'https://mypresenter.app/download/'
 
 
 def check_run(run, commit, mode):

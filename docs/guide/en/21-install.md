@@ -6,16 +6,16 @@ The booth computer sends the pictures and sound to the room. A browser can conne
 
 An installation during a service can stop the outputs.
 
-1. Download the Windows installer from mypresenter.gkbj.org/download.
+1. Download the Windows installer from mypresenter.app/download.
 2. Sign in to Windows with the account for the operator.
 3. Open the installer.
 4. Wait for the setup window.
 
-If Windows shows “Unknown publisher”, make sure that the file came from mypresenter.gkbj.org.
+If Windows shows “Unknown publisher”, make sure that the file came from mypresenter.app.
 
 ## Install on Mac
 
-1. Download the Mac package from mypresenter.gkbj.org/download.
+1. Download the Mac package from mypresenter.app/download.
 2. Open the package before the service.
 3. Follow the instructions in Installer.
 4. Open myPresenter in Applications.

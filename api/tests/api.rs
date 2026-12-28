@@ -175,7 +175,7 @@ async fn browser_origin_requires_the_access_gateway_even_on_loopback() {
 
     let (_, server) = start(64 * 1024);
     let mut request = format!("ws://{}/api", server.addr).into_client_request().unwrap();
-    request.headers_mut().insert("origin", "https://mypresenter.gkbj.org".parse().unwrap());
+    request.headers_mut().insert("origin", "https://mypresenter.app".parse().unwrap());
     let error = tokio_tungstenite::connect_async(request).await.unwrap_err();
     assert!(matches!(error, Error::Http(response) if response.status().as_u16() == 403));
 }

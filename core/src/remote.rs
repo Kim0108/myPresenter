@@ -494,7 +494,7 @@ impl api::BoothAccess for Access {
 }
 
 fn installed_gateway(feed: Option<&str>, profile: &Path) -> Option<Url> {
-    if feed != Some("https://mypresenter.gkbj.org/download/")
+    if feed != Some("https://mypresenter.app/download/")
         || profile != crate::settings::data_dir().join("settings.access.json") {
         return None;
     }
@@ -1386,10 +1386,10 @@ mod tests {
     #[test]
     fn only_the_installed_profile_gets_the_public_gateway() {
         let path = crate::settings::data_dir().join("settings.access.json");
-        let feed = Some("https://mypresenter.gkbj.org/download/");
+        let feed = Some("https://mypresenter.app/download/");
         assert_eq!(super::installed_gateway(feed, &path).unwrap().as_str(), "wss://presenter.gkbj.org/");
         assert!(super::installed_gateway(None, &path).is_none());
-        assert!(super::installed_gateway(Some("https://mypresenter.gkbj.org/updates/test/"), &path).is_none());
+        assert!(super::installed_gateway(Some("https://mypresenter.app/updates/test/"), &path).is_none());
         assert!(super::installed_gateway(feed, &path.with_file_name("test.access.json")).is_none());
     }
 

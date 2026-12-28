@@ -24,7 +24,7 @@ case "$MAC_DISTRIBUTION" in
     : "${MYPRESENTER_UPDATE_FEED:?}"
     if [[ $MAC_EXTERNAL_SEAL != 1 ]]; then [[ -f ${MAC_UPDATE_KEY:?Use the persistent signing seed} ]]; fi
     if [[ $CHANNEL == stable ]]; then
-      [[ $VERSION != *-* && $MYPRESENTER_UPDATE_FEED == https://mypresenter.gkbj.org/download/ ]] ||
+      [[ $VERSION != *-* && $MYPRESENTER_UPDATE_FEED == https://mypresenter.app/download/ ]] ||
         { echo 'Stable requires a stable version and the public download feed' >&2; exit 1; }
     fi
     : "${NDI_DYLIB:?Supply the approved Universal NDI SDK library}" "${NDI_NOTICES:?Use the matching third-party notices}"

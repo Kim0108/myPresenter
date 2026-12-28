@@ -468,7 +468,7 @@ class WebAccessTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_root_bundle_uses_the_presenter_host(self):
         for host, body in (("presenter.gkbj.org", "fixture for myPresenter Web"),
-                           ("plan.gkbj.org", "other site"), ("mypresenter.gkbj.org", "other site")):
+                           ("plan.gkbj.org", "other site"), ("mypresenter.app", "other site")):
             async with self.client.get("/", headers={"Host": host}) as response:
                 self.assertEqual(await response.text(), body)
                 self.assertEqual(response.headers.get("Cross-Origin-Embedder-Policy"),

@@ -6,16 +6,16 @@ Komputer di booth mengirim gambar dan suara ke ruang ibadah. Browser bisa terhub
 
 Lakukan sebelum ibadah. Pemasangan ulang bisa menutup aplikasi yang sedang berjalan dan menghentikan output.
 
-1. Unduh pemasang untuk Windows dari mypresenter.gkbj.org/id/download.
+1. Unduh pemasang untuk Windows dari mypresenter.app/id/download.
 2. Masuk ke Windows dengan akun operator.
 3. Buka pemasang itu.
 4. Tunggu sampai jendela pengaturan muncul.
 
-Jika Windows menulis “Unknown publisher”, pastikan file berasal dari mypresenter.gkbj.org.
+Jika Windows menulis “Unknown publisher”, pastikan file berasal dari mypresenter.app.
 
 ## Memasang di Mac
 
-1. Unduh paket untuk Mac dari mypresenter.gkbj.org/id/download.
+1. Unduh paket untuk Mac dari mypresenter.app/id/download.
 2. Buka paket sebelum ibadah.
 3. Ikuti petunjuk pemasangan.
 4. Buka myPresenter di folder Aplikasi.

@@ -1,6 +1,6 @@
 # companion-module-gkbj-mypresenter
 
-The [Bitfocus Companion](https://bitfocus.io/companion) module for [myPresenter](https://mypresenter.gkbj.org/), free presentation software for churches. [HELP.md](companion/HELP.md) says how to connect and what the buttons do.
+The [Bitfocus Companion](https://bitfocus.io/companion) module for [myPresenter](https://mypresenter.app/), free presentation software for churches. [HELP.md](companion/HELP.md) says how to connect and what the buttons do.
 
 This module is under the [MIT licence](LICENSE). myPresenter itself is under the GPL-3.0 licence.
 

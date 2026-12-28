@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 pub const USER_AGENT: &str =
-    "myPresenter-lyricref/0.1 (church lyrics check; https://mypresenter.gkbj.org)";
+    "myPresenter-lyricref/0.1 (church lyrics check; https://mypresenter.app)";
 
 pub struct Reference {
     pub label: String,

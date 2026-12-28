@@ -423,7 +423,7 @@ class _ShowScreenState extends State<ShowScreen> {
       if (act && ready) {
         unawaited(engine.install());
       } else if (act) {
-        failed ? unawaited(openSite('https://mypresenter.gkbj.org/download/')) : log();
+        failed ? unawaited(openSite('https://mypresenter.app/download/')) : log();
       }
       if (mounted) _rescue(); // the state can have changed while the question was open
     });

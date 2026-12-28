@@ -57,7 +57,7 @@ function Initialize-PresenterSigning {
   $seal = "$env:CARGO_TARGET_DIR\release\mypresenter-seal.exe"
   if ($env:RELEASE -eq 'true') {
     if ($env:CHANNEL -eq 'stable' -and ($env:VERSION.Contains('-') -or
-        $env:MYPRESENTER_UPDATE_FEED -cne 'https://mypresenter.gkbj.org/download/')) {
+        $env:MYPRESENTER_UPDATE_FEED -cne 'https://mypresenter.app/download/')) {
       throw 'Stable requires a stable version and the public download feed'
     }
     # In a staged release only the pinned public key reaches the booth.

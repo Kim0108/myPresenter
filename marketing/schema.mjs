@@ -1,7 +1,8 @@
 // Facts about the app for search engines, in schema.org terms. They repeat what the page shows and add nothing to it.
 import { repository } from './features-page.mjs'
+import { origin } from './preview.mjs'
 
-const origin = 'https://mypresenter.gkbj.org', licence = 'https://www.gnu.org/licenses/gpl-3.0.html'
+const licence = 'https://www.gnu.org/licenses/gpl-3.0.html'
 export const organization = { '@type': 'Organization', '@id': origin + '/#gkbj', name: 'GKBJ Taman Kencana', url: origin + '/mission/', logo: origin + '/assets/icon-256.png' }
 
 export const appSchema = ({ lang, description, home, download, version, help, features }) => ({

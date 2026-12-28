@@ -79,10 +79,10 @@ END
 manifest defaultLocale "$id.locale.en-US.yaml" <<END
 PackageLocale: en-US
 Publisher: GKBJ Taman Kencana
-PublisherUrl: https://mypresenter.gkbj.org/
+PublisherUrl: https://mypresenter.app/
 PublisherSupportUrl: $repo/issues
 PackageName: myPresenter
-PackageUrl: https://mypresenter.gkbj.org/
+PackageUrl: https://mypresenter.app/
 License: GPL-3.0-only
 LicenseUrl: $repo/blob/main/LICENSE
 ShortDescription: Presentation software for churches, with lyrics, Bible, slides, video and NDI

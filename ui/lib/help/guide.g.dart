@@ -2450,16 +2450,16 @@ The booth computer sends the pictures and sound to the room. A browser can conne
 
 An installation during a service can stop the outputs.
 
-1. Download the Windows installer from mypresenter.gkbj.org/download.
+1. Download the Windows installer from mypresenter.app/download.
 2. Sign in to Windows with the account for the operator.
 3. Open the installer.
 4. Wait for the setup window.
 
-If Windows shows “Unknown publisher”, make sure that the file came from mypresenter.gkbj.org.
+If Windows shows “Unknown publisher”, make sure that the file came from mypresenter.app.
 
 ## Install on Mac
 
-1. Download the Mac package from mypresenter.gkbj.org/download.
+1. Download the Mac package from mypresenter.app/download.
 2. Open the package before the service.
 3. Follow the instructions in Installer.
 4. Open myPresenter in Applications.
@@ -5231,16 +5231,16 @@ Komputer di booth mengirim gambar dan suara ke ruang ibadah. Browser bisa terhub
 
 Lakukan sebelum ibadah. Pemasangan ulang bisa menutup aplikasi yang sedang berjalan dan menghentikan output.
 
-1. Unduh pemasang untuk Windows dari mypresenter.gkbj.org/id/download.
+1. Unduh pemasang untuk Windows dari mypresenter.app/id/download.
 2. Masuk ke Windows dengan akun operator.
 3. Buka pemasang itu.
 4. Tunggu sampai jendela pengaturan muncul.
 
-Jika Windows menulis “Unknown publisher”, pastikan file berasal dari mypresenter.gkbj.org.
+Jika Windows menulis “Unknown publisher”, pastikan file berasal dari mypresenter.app.
 
 ## Memasang di Mac
 
-1. Unduh paket untuk Mac dari mypresenter.gkbj.org/id/download.
+1. Unduh paket untuk Mac dari mypresenter.app/id/download.
 2. Buka paket sebelum ibadah.
 3. Ikuti petunjuk pemasangan.
 4. Buka myPresenter di folder Aplikasi.

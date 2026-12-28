@@ -1,9 +1,12 @@
 // Public help and data handling for the companion app. No account or JavaScript required.
 import { remoteLinks } from './features-page.mjs'
+import { origin, preview } from './preview.mjs'
 export function remotePage(lang) {
   const id = lang === 'id'
   const t = (indonesian, english) => id ? indonesian : english
   const title = t('Bantuan dan privasi', 'Help and privacy')
+  const path = t('/id/remote/', '/remote/')
+  const description = t('Cara memakai myPresenter Remote di Android, iPhone, dan browser: masuk dengan kode, mengirim materi, dan mengganti slide saat giliran Anda. Juga privasi data Anda.','How to use myPresenter Remote on Android, iPhone and in the browser: enter your code, send your slides and move them on your turn. And how it treats your data.')
   const contact = '<a href="mailto:privacy@gerejaku.org?subject=myPresenter%20Remote">privacy@gerejaku.org</a>'
   return `<!doctype html>
 <html lang="${lang}">
@@ -11,10 +14,14 @@ export function remotePage(lang) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>${title} · myPresenter Remote</title>
-  <meta name="description" content="${t('Cara memakai myPresenter Remote di Android, iPhone, dan browser: masuk dengan kode, mengirim materi, dan mengganti slide saat giliran Anda. Juga privasi data Anda.','How to use myPresenter Remote on Android, iPhone and in the browser: enter your code, send your slides and move them on your turn. And how it treats your data.')}">
-  <link rel="canonical" href="https://mypresenter.gkbj.org${t('/id/remote/','/remote/')}">
-  <link rel="alternate" hreflang="id" href="https://mypresenter.gkbj.org/id/remote/">
-  <link rel="alternate" hreflang="en" href="https://mypresenter.gkbj.org/remote/">
+  <meta name="description" content="${description}">
+  <link rel="canonical" href="${origin}${path}">
+  <link rel="alternate" hreflang="id" href="${origin}/id/remote/">
+  <link rel="alternate" hreflang="en" href="${origin}/remote/">
+  <link rel="alternate" hreflang="x-default" href="${origin}/remote/">
+  <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
+  <link rel="apple-touch-icon" href="/assets/icon-256.png">
+  ${preview({ lang, path, title: `${title} · myPresenter Remote`, description })}
   <style>
     @font-face{font-family:Inter;src:url(/assets/inter.woff2) format("woff2");font-display:swap}
     *{box-sizing:border-box}

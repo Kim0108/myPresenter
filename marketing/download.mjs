@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { icon } from './icons.mjs'
+import { preview } from './preview.mjs'
 
 export function readDownloads(path) {
   const data = JSON.parse(readFileSync(path, 'utf8'))
@@ -61,9 +62,9 @@ export function renderDownload({ lang, pages, origin, app, brand, downloads }) {
   <link rel="canonical" href="${origin}${pages[lang][3]}">
   <link rel="alternate" hreflang="id" href="${origin}${pages.id[3]}">
   <link rel="alternate" hreflang="en" href="${origin}${pages.en[3]}">
+  <link rel="alternate" hreflang="x-default" href="${origin}${pages.en[3]}">
   <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
-  <meta property="og:title" content="${title}">
-  <meta property="og:image" content="${origin}/assets/social-${lang}.jpg">
+  ${preview({ lang, path: pages[lang][3], title: t('Unduh myPresenter gratis untuk Windows dan Mac', 'Download myPresenter free for Windows and Mac'), description })}
   <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin>
   <style>${css}</style>
   <script src="/assets/download.js" defer></script>

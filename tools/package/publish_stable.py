@@ -206,7 +206,7 @@ def publish(artifact, web):
     output = Path(tempfile.mkdtemp(dir=site, prefix='.switch-'))
     prepare(artifact, web, site / 'public/download', output, repo)
     activate(output, site, service)
-    print(f"Published {proof['version']} at https://mypresenter.gkbj.org/download/; rollback in {output}")
+    print(f"Published {proof['version']} at https://mypresenter.app/download/; rollback in {output}")
     announce(site / 'public')
 
 
@@ -215,7 +215,7 @@ def announce(public):
     try:
         key = next(file.stem for file in public.glob('*.txt') if re.fullmatch(r'[0-9a-f]{32}', file.stem))
         pages = re.findall(r'<loc>(.*?)</loc>', (public / 'sitemap.xml').read_text())
-        body = json.dumps(dict(host='mypresenter.gkbj.org', key=key, urlList=pages)).encode()
+        body = json.dumps(dict(host='mypresenter.app', key=key, urlList=pages)).encode()
         request = urllib.request.Request('https://api.indexnow.org/indexnow', body, {'Content-Type': 'application/json; charset=utf-8'})
         with urllib.request.urlopen(request, timeout=20) as answer:
             print(f'IndexNow received {len(pages)} addresses ({answer.status})')

@@ -31,7 +31,7 @@ fs.writeFileSync(path.join(docs, 'FEATURES.md'), lines.join('\n'))
 // One button for each system, with its own margin, because GitHub allows no spacing. Windows gets the installer of the release page. The Mac package is only on our site.
 const systems = [
   ['windows', 'Windows', 'Windows 10 or 11', 'screen', `https://github.com/blackshrub/myPresenter/releases/download/v${released}/myPresenter-${released}-Windows-x64.exe`],
-  ['mac', 'Mac', 'macOS 13 or later', 'laptop', `https://mypresenter.gkbj.org/download/myPresenter-${released}-macOS-Universal.pkg`]
+  ['mac', 'Mac', 'macOS 13 or later', 'laptop', `https://mypresenter.app/download/myPresenter-${released}-macOS-Universal.pkg`]
 ]
 for (const [file, name, needs, picture] of systems) {
   fs.writeFileSync(path.join(docs, `readme/download-${file}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 296 76" width="296" height="76" role="img" aria-label="Download for ${name}, ${needs}" font-family="-apple-system,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif" fill="#fff"><rect width="284" height="64" rx="12" fill="#4a61b8"/>${

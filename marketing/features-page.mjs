@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { icon } from './icons.mjs'
 import { beforeAfter, charts, number, rangeText } from './charts.mjs'
 import { chapters, featureCount } from './features.mjs'
+import { preview } from './preview.mjs'
 import { upcoming } from './upcoming.mjs'
 
 export const featurePages = { id: '/id/fitur/', en: '/features/' }
@@ -128,14 +129,7 @@ export function renderFeatures({ lang, pages, origin, app, plan, brand, download
   <link rel="alternate" hreflang="x-default" href="${origin}${featurePages.en}">
   <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
   <link rel="apple-touch-icon" href="/assets/icon-256.png">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="${url}">
-  <meta property="og:title" content="${title}">
-  <meta property="og:description" content="${description}">
-  <meta property="og:image" content="${origin}/assets/features/social-${lang}.jpg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta name="twitter:card" content="summary_large_image">
+  ${preview({ lang, path: featurePages[lang], title, description, picture: 'features/social', alt: 'myPlan, myPresenter, myPresenter Remote' })}
   <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/features/cue-${lang}.webp" as="image" fetchpriority="high">
   <style>${css}</style>

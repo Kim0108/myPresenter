@@ -13,9 +13,9 @@ import { guidePages } from './guide-page.mjs'
 import { comparePage } from './compare-page.mjs'
 import { appSchema, faqSchema, organization } from './schema.mjs'
 import { announce } from './discovery.mjs'
+import { origin, preview } from './preview.mjs'
 import { benchmarks, boothViews, demos, formats, methods, ministryApps, questions, specs } from './content.mjs'
 
-const origin = 'https://mypresenter.gkbj.org'
 const app = 'https://presenter.gkbj.org/'
 const plan = 'https://plan.gkbj.org/'
 const source = fileURLToPath(new URL('.', import.meta.url))
@@ -176,17 +176,7 @@ function render(lang, standalone) {
   <link rel="alternate" hreflang="x-default" href="${origin}${pages.en[route]}">
   <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
   <link rel="apple-touch-icon" href="/assets/icon-256.png">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="${siteName}">
-  <meta property="og:locale" content="${t('id_ID','en_US')}">
-  <meta property="og:url" content="${origin}${url}">
-  <meta property="og:title" content="${title}">
-  <meta property="og:description" content="${description}">
-  <meta property="og:image" content="${origin}/assets/${standalone ? 'mission' : 'social'}-${lang}.jpg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="${standalone ? 'myGKBJ, myPastoral, myLapor, myPresenter' : t('Lirik di layar Audience', 'Lyrics on the Audience screen')}">
-  <meta name="twitter:card" content="summary_large_image">
+  ${preview({ lang, path: url, title, description, ...(standalone && { picture: 'mission', alt: 'myGKBJ, myPastoral, myLapor, myPresenter' }) })}
   <link rel="preload" as="font" type="font/woff2" href="/assets/inter.woff2" crossorigin>
   ${standalone ? '' : '<link rel="preload" as="image" href="/assets/audience.webp" fetchpriority="high">'}
   <style>${css}</style>
@@ -590,6 +580,7 @@ const kinds = [
 ]
 announce(out, origin, [
   ...Object.values(pages).flatMap(paths => paths.map((path, i) => ({ path, sources: kinds[i][0], title: kinds[i][1], summary: kinds[i][2] }))),
+  ...['/id/remote/', '/remote/'].map(path => ({ path, sources: ['marketing/remote.mjs'], title: 'myPresenter Remote', summary: 'Help and privacy of the speaker remote for Android, iPhone and the browser' })),
   ...Object.values(featurePages).map(path => ({ path, sources: ['marketing/features.mjs', 'marketing/features-page.mjs'], title: 'All features', summary: `${featureCount} features in the order of a service` })),
   ...reading.map(({ source, ...page }) => ({ ...page, sources: [source] }))
 ], downloads?.version)

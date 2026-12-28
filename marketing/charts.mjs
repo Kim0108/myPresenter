@@ -1,4 +1,4 @@
-// The measurements shown in the README and on the feature page of mypresenter.gkbj.org, as data and as SVG.
+// The measurements shown in the README and on the feature page of mypresenter.app, as data and as SVG.
 // A number changes here once, with the test it came from in `source`. marketing/readme.mjs writes the README's files.
 
 export const themes = {

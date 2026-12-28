@@ -2,12 +2,13 @@
 import { readFileSync } from 'node:fs'
 import { icon } from './icons.mjs'
 import { comparePages, featurePages, guideHome, repository } from './features-page.mjs'
+import { preview } from './preview.mjs'
 
 const css = ['features.css', 'reading.css'].map(name => readFileSync(new URL('./' + name, import.meta.url), 'utf8')).join('\n')
 export const attr = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 
 // `trail` is the way back: [name, path] of each page above this one. `paths` holds this page's address in both languages.
-export function frame({ lang, pages, origin, brand, download, paths, title, description, picture, trail = [], schema = [], body }) {
+export function frame({ lang, pages, origin, brand, download, paths, title, description, trail = [], schema = [], body }) {
   const t = (id, en) => lang === 'id' ? id : en, other = t('en', 'id'), url = origin + paths[lang]
   const steps = [['myPresenter', pages[lang][0]], ...trail]
   const graph = [{ '@type': 'BreadcrumbList', itemListElement: [...steps, [title, paths[lang]]].map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: origin + path })) }, ...schema]
@@ -23,13 +24,7 @@ export function frame({ lang, pages, origin, brand, download, paths, title, desc
   ${['id', 'en', 'x-default'].map(code => `<link rel="alternate" hreflang="${code}" href="${origin}${paths[code === 'id' ? 'id' : 'en']}">`).join('\n  ')}
   <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
   <link rel="apple-touch-icon" href="/assets/icon-256.png">
-  <meta property="og:type" content="article">
-  <meta property="og:site_name" content="myPresenter">
-  <meta property="og:url" content="${url}">
-  <meta property="og:title" content="${attr(title)}">
-  <meta property="og:description" content="${attr(description)}">
-  <meta property="og:image" content="${origin}${picture ?? `/assets/social-${lang}.jpg`}">
-  <meta name="twitter:card" content="summary_large_image">
+  ${preview({ lang, path: paths[lang], title, description, type: 'article' })}
   <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin>
   <style>${css}</style>
   <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>

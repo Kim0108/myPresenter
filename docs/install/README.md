@@ -5,7 +5,7 @@ Wait until the service ends before you install or restart. A restart stops all o
 
 ## Install on a computer
 
-Use the [myPresenter download page](https://mypresenter.gkbj.org/download/).
+Use the [myPresenter download page](https://mypresenter.app/download/).
 The page lists the version, file size and SHA-256 digest for each installer.
 Use **Verify files** to check a download. If the system blocks the file or
 the publisher differs from the one you expect, stop and contact the release team.
@@ -147,7 +147,7 @@ NDI receivers on other computers (vMix on the streaming PC, NDI monitors) need W
 
 ## Updates
 
-A public build checks `https://mypresenter.gkbj.org/download/` automatically.
+A public build checks `https://mypresenter.app/download/` automatically.
 Version 0.4.6 waits 20 seconds before the first check. It checks again every
 10 minutes. To check now, select **Settings → Updates → Check for updates**.
 
@@ -247,7 +247,7 @@ Every release carries the newest yt-dlp, because YouTube changes often (owner, 1
 1. Run `tools/package/yt-dlp.sh check`.
 2. If it names a newer version, run `tools/package/yt-dlp.sh update`, run `tools/check.sh`, and commit `tools/package/yt-dlp.txt`.
 `vm-build.sh --stage` and the stable Mac build stop when the commit has an older yt-dlp.
-The public URL is `https://mypresenter.gkbj.org/download/`. The Mac feed uses
+The public URL is `https://mypresenter.app/download/`. The Mac feed uses
 `osx-universal-stable`. The Windows feed uses `stable`. The public builds do
 not contain the internal feed path or offer the church test library.
 
@@ -291,7 +291,7 @@ the evidence `staged.py` and `publish.sh` check.
    Supply `GITHUB_SHA` (the commit), `GITHUB_RUN_NUMBER` (the stage run),
    `VERSION`, `CHANNEL=stable`, `MAC_BUILD_DIR`, `MAC_NOTARY_PROFILE`,
    `NDI_DYLIB`, `NDI_NOTICES`, `MAC_DISTRIBUTION=1`, `MAC_EXTERNAL_SEAL=1` and
-   `MYPRESENTER_UPDATE_FEED=https://mypresenter.gkbj.org/download/`.
+   `MYPRESENTER_UPDATE_FEED=https://mypresenter.app/download/`.
    Use the signed Universal NDI runtime and its matching notices.
    Apple checks both the app and the installer. Transfer the output to
    a private directory on the signing host through an authenticated channel.

@@ -1,6 +1,6 @@
 # The myPresenter site
 
-Static pages for [mypresenter.gkbj.org](https://mypresenter.gkbj.org/): English at `/`, Indonesian at `/id/`. Preview them from the root of the repository with Node.js and Python 3:
+Static pages for [mypresenter.app](https://mypresenter.app/): English at `/`, Indonesian at `/id/`. Preview them from the root of the repository with Node.js and Python 3:
 
 ```sh
 node marketing/build.mjs
@@ -11,7 +11,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory marketing/dist
 
 ## Download page
 
-Use `https://mypresenter.gkbj.org/download/` in promotion, or `/id/download/` for Indonesian. The addresses from before 24 December 2026 (`/en/…`, `/misi/`, `/coba/`) still show their pages. Both pages come from `download.mjs`. They offer the Windows x64 installer and one Universal package for Apple silicon and Intel Macs, mark the one for the visitor's computer, and work without JavaScript.
+Use `https://mypresenter.app/download/` in promotion, or `/id/download/` for Indonesian. The addresses from before 24 December 2026 (`/en/…`, `/misi/`, `/coba/`) still show their pages. Both pages come from `download.mjs`. They offer the Windows x64 installer and one Universal package for Apple silicon and Intel Macs, mark the one for the visitor's computer, and work without JavaScript.
 
 Without a release manifest the preview has no download data. To see it, add an output folder and a `release.json`: `node marketing/build.mjs marketing/dist /path/to/release.json`. This only makes pages. The installers and the update feed come from the release process, which also publishes the site. Do not copy a preview over the live site: that can remove the version people download.
 

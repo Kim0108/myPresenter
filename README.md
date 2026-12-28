@@ -10,14 +10,14 @@
 <!-- download -->
 <p align="center">
   <a href="https://github.com/blackshrub/myPresenter/releases/download/v0.4.32/myPresenter-0.4.32-Windows-x64.exe"><img src="docs/readme/download-windows.svg" alt="Download for Windows, Windows 10 or 11" width="296" height="76"></a>
-  <a href="https://mypresenter.gkbj.org/download/myPresenter-0.4.32-macOS-Universal.pkg"><img src="docs/readme/download-mac.svg" alt="Download for Mac, macOS 13 or later" width="296" height="76"></a>
+  <a href="https://mypresenter.app/download/myPresenter-0.4.32-macOS-Universal.pkg"><img src="docs/readme/download-mac.svg" alt="Download for Mac, macOS 13 or later" width="296" height="76"></a>
 </p>
 <!-- /download -->
 
 <p align="center">
-  <a href="https://mypresenter.gkbj.org/try/">Try it in the browser</a> ·
-  <a href="https://mypresenter.gkbj.org/features/">All features</a> ·
-  <a href="https://mypresenter.gkbj.org/guide/">Guide</a> ·
+  <a href="https://mypresenter.app/try/">Try it in the browser</a> ·
+  <a href="https://mypresenter.app/features/">All features</a> ·
+  <a href="https://mypresenter.app/guide/">Guide</a> ·
   <a href="#compared-with-propresenter-easyworship-freeshow-and-openlp">Compare</a> ·
   <a href="#run-it-from-source">Run from source</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
@@ -113,13 +113,13 @@ The buttons and the help are in English and Indonesian. The spelling correction 
 | PowerPoint and PDF | Slides |
 | Canva and Google Slides, by link | Slides with their animations, transitions, videos and sounds |
 
-The song import skips a song that you already have, so you can run it again. [How to bring your songs](https://mypresenter.gkbj.org/guide/import-songs-and-bibles/).
+The song import skips a song that you already have, so you can run it again. [How to bring your songs](https://mypresenter.app/guide/import-songs-and-bibles/).
 
 ## Use the equipment you have
 
-- **Cameras.** A USB camera, an HDMI capture device or an NDI source can be the background of a song. [How to add a camera](https://mypresenter.gkbj.org/guide/camera-behind-lyrics/).
-- **Video switchers.** Send the lyrics on green or black over HDMI to a switcher such as an ATEM Mini, or with key and fill over SDI through a DeckLink or UltraStudio card. [The steps](https://mypresenter.gkbj.org/guide/lyrics-in-obs-and-vmix/).
-- **MIDI and OSC.** A pedal, a pad, QLab or TouchOSC changes the slides, goes to the chorus or clears the screens. [How to connect them](https://mypresenter.gkbj.org/guide/midi-and-osc/).
+- **Cameras.** A USB camera, an HDMI capture device or an NDI source can be the background of a song. [How to add a camera](https://mypresenter.app/guide/camera-behind-lyrics/).
+- **Video switchers.** Send the lyrics on green or black over HDMI to a switcher such as an ATEM Mini, or with key and fill over SDI through a DeckLink or UltraStudio card. [The steps](https://mypresenter.app/guide/lyrics-in-obs-and-vmix/).
+- **MIDI and OSC.** A pedal, a pad, QLab or TouchOSC changes the slides, goes to the chorus or clears the screens. [How to connect them](https://mypresenter.app/guide/midi-and-osc/).
 - **Stream Deck.** Our module for Bitfocus Companion puts the live controls on its keys, and the keys show what is on air. The module is on the [release page](https://github.com/blackshrub/myPresenter/releases/latest).
 
 Cameras, MIDI and OSC wait in **Settings**, under **More connections**. Nothing of this shows in the workspace until you set it up.
@@ -151,7 +151,7 @@ Give a speaker a code of four characters or a QR. They open it in the app for [A
 
 A guest who brings a laptop can show it on your screens too, from Chrome or Edge, with a code and no cable.
 
-**[See all 310 features with pictures](https://mypresenter.gkbj.org/features/)**, or read [the plain list](docs/FEATURES.md).
+**[See all 310 features with pictures](https://mypresenter.app/features/)**, or read [the plain list](docs/FEATURES.md).
 
 ## A high-performance engine of our own
 
@@ -189,8 +189,8 @@ The longest run on a Windows booth computer took eight hours, with OBS, vMix and
 
 | System | What you get |
 | --- | --- |
-| Windows 10 or 11, x64 | [Installer](https://mypresenter.gkbj.org/download/) with updates that install only when you restart the app. The same program is on the [release page](https://github.com/blackshrub/myPresenter/releases/latest), with the King James and Chinese Union Bibles |
-| macOS 13 or later | [One package](https://mypresenter.gkbj.org/download/) for Apple silicon and Intel |
+| Windows 10 or 11, x64 | [Installer](https://mypresenter.app/download/) with updates that install only when you restart the app. The same program is on the [release page](https://github.com/blackshrub/myPresenter/releases/latest), with the King James and Chinese Union Bibles |
+| macOS 13 or later | [One package](https://mypresenter.app/download/) for Apple silicon and Intel |
 | Browser | A second operator can work in Chrome or Edge, connected to the booth computer |
 | myPlan | [Google Play](https://play.google.com/store/apps/details?id=org.gkbj.myplan), [App Store](https://apps.apple.com/app/id6847911756) or [the browser](https://plan.gkbj.org/) |
 | myPresenter Remote | [Google Play](https://play.google.com/store/apps/details?id=org.gkbj.presenter.remote), [App Store](https://apps.apple.com/app/id6848158462), or the browser of any phone |
@@ -222,17 +222,17 @@ myPresenter is free with every feature, on as many computers as you need. Five y
 | Runs on | Windows, macOS | Windows, macOS, Linux | Windows, macOS, Linux, FreeBSD | Windows, macOS | Windows, macOS |
 | SDI and MIDI | Both | Both | Not listed | Both | MIDI, and ATEM with key and fill |
 
-Checked on 24 December 2026. "Not listed" means that we did not find it in the feature list of that app. [What we do better, with the sources](https://mypresenter.gkbj.org/compare/).
+Checked on 24 December 2026. "Not listed" means that we did not find it in the feature list of that app. [What we do better, with the sources](https://mypresenter.app/compare/).
 
 ## Common questions
 
-**Can I move from ProPresenter, EasyWorship, OpenLP or FreeShow?** Yes. The app imports the songs, presentations, looks and playlists of a ProPresenter 7 library, and adds single `.pro` and `.pro6` files. F1 to F6 still clear the screens. [What stays the same and what is different](https://mypresenter.gkbj.org/guide/from-propresenter/). It also imports the songs of the other three, and reads OpenSong, OpenLyrics and ChordPro. [How to bring your songs](https://mypresenter.gkbj.org/guide/import-songs-and-bibles/).
+**Can I move from ProPresenter, EasyWorship, OpenLP or FreeShow?** Yes. The app imports the songs, presentations, looks and playlists of a ProPresenter 7 library, and adds single `.pro` and `.pro6` files. F1 to F6 still clear the screens. [What stays the same and what is different](https://mypresenter.app/guide/from-propresenter/). It also imports the songs of the other three, and reads OpenSong, OpenLyrics and ChordPro. [How to bring your songs](https://mypresenter.app/guide/import-songs-and-bibles/).
 
 **Can we sing in Chinese, Spanish or another language?** Yes, in [101 languages](#songs-and-bibles-in-your-language), with a translation under each line. The Chinese Union Version is included in both scripts.
 
 **Can speakers move the slides from their own phone?** Yes, with [myPresenter Remote](#mypresenter-remote-the-speaker-holds-the-slides), on Android, iPhone or in the browser. Each speaker moves only their own slides, on their turn.
 
-**How do I put lyrics over the camera in OBS or vMix?** Add an NDI output with a transparent background in myPresenter, and add that NDI source in OBS or vMix. The app also sends the lyrics to a video switcher: on green or black over HDMI, or as key and fill over SDI. [The steps](https://mypresenter.gkbj.org/guide/lyrics-in-obs-and-vmix/).
+**How do I put lyrics over the camera in OBS or vMix?** Add an NDI output with a transparent background in myPresenter, and add that NDI source in OBS or vMix. The app also sends the lyrics to a video switcher: on green or black over HDMI, or as key and fill over SDI. [The steps](https://mypresenter.app/guide/lyrics-in-obs-and-vmix/).
 
 **Does it need the internet during a service?** No. The engine, the songs, the Bibles and the backgrounds are on the booth computer.
 
