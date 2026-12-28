@@ -381,8 +381,8 @@ class _FirstRunSheetState extends State<FirstRunSheet> {
           FieldRow(label: s.setLanguage, labelWidth: 128, child: ValueListenableBuilder(
             valueListenable: setup.language,
             builder: (context, lang, _) => Segmented<String>(
-              values: const [('en', 'English'), ('id', 'Bahasa Indonesia')],
-              selected: lang ?? Localizations.localeOf(context).languageCode,
+              values: const [('en', 'English'), ('id', 'Bahasa Indonesia'), ('zh-TW', '繁體中文（台灣）')],
+              selected: lang ?? (Localizations.localeOf(context).languageCode == 'zh' ? 'zh-TW' : Localizations.localeOf(context).languageCode),
               onSelect: (v) => setup.language.value = v,
             ),
           )),

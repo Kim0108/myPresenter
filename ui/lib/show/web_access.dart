@@ -14,7 +14,7 @@ import '../l10n/strings.dart';
 import '../platform/windows.dart' show browserLanguage, saveBrowserLanguage;
 
 /// The browser's preference is separate from the operator language on the booth PC.
-final browserLocale = ValueNotifier(Locale(browserLanguage()));
+final browserLocale = ValueNotifier(browserLanguage() == 'zh-TW' ? const Locale('zh', 'TW') : Locale(browserLanguage()));
 
 class BrowserLanguagePicker extends StatelessWidget {
   const BrowserLanguagePicker({super.key, this.onSelected});
@@ -25,11 +25,11 @@ class BrowserLanguagePicker extends StatelessWidget {
     label: S.of(context).setLanguage,
     container: true,
     child: Segmented<String>(
-      values: const [('en', 'English'), ('id', 'Bahasa Indonesia')],
-      selected: Localizations.localeOf(context).languageCode,
+      values: const [('en', 'English'), ('id', 'Bahasa Indonesia'), ('zh-TW', '繁體中文（台灣）')],
+      selected: Localizations.localeOf(context).languageCode == 'zh' ? 'zh-TW' : Localizations.localeOf(context).languageCode,
       onSelect: (language) {
         onSelected?.call();
-        browserLocale.value = Locale(language);
+        browserLocale.value = language == 'zh-TW' ? const Locale('zh', 'TW') : Locale(language);
         saveBrowserLanguage(language);
       },
     ),
