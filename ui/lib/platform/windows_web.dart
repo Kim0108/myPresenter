@@ -31,7 +31,8 @@ const _languageKey = 'myPresenter.language';
 
 String browserLanguage() {
   try {
-    return web.window.localStorage.getItem(_languageKey) == 'id' ? 'id' : 'en';
+    final saved = web.window.localStorage.getItem(_languageKey);
+    return saved == 'id' || saved == 'zh-TW' ? saved! : 'en';
   } catch (_) {
     return 'en';
   }

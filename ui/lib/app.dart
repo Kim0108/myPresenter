@@ -36,7 +36,7 @@ class MpApp extends StatefulWidget {
   final Future<bool> Function()? stopCore;
   final Future<void> Function()? beforeExitDialog;
 
-  /// English by default (owner); Indonesian is complete.
+  /// English by default (owner); Indonesian is complete, Traditional Chinese (Taiwan) is in progress.
   final Locale locale;
 
   /// Reads Windows "Animation effects"; replaceable in tests.
@@ -118,7 +118,7 @@ class _MpAppState extends State<MpApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<String?>(
     valueListenable: _setup.language,
-    builder: (context, language, _) => _app(kIsWeb || language == null ? widget.locale : Locale(language)),
+    builder: (context, language, _) => _app(kIsWeb || language == null ? widget.locale : language == 'zh-TW' ? const Locale('zh', 'TW') : Locale(language)),
   );
 
   Widget _show(BuildContext context) {
