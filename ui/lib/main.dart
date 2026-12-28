@@ -9,6 +9,7 @@ import 'package:web_socket/web_socket.dart';
 import 'api/client.dart';
 import 'app.dart';
 import 'backgrounds/catalog.dart' show BackgroundCatalog;
+import 'design/theme.dart' show ensureEditorFont;
 import 'design/widgets.dart' show fieldNames;
 import 'platform/desktop.dart';
 import 'platform/window_frame.dart' show windowsUpdate;
@@ -45,7 +46,10 @@ void main(List<String> args) {
 
 Widget _localizedBrowser(Widget Function(Locale) build) => ValueListenableBuilder<Locale>(
   valueListenable: browserLocale,
-  builder: (_, locale, _) => build(locale),
+  builder: (_, locale, _) {
+    if (locale.languageCode == 'zh') ensureEditorFont('', mandarin: true);
+    return build(locale);
+  },
 );
 
 void _browser({bool expired = false}) {

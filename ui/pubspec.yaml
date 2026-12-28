@@ -41,6 +41,10 @@ flutter:
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter-latin.ttf
+    # The names in the choice of language (lib/l10n/languages.dart), cut from NotoSansSC-Han: 3 kB, not 4.5 MB.
+    - family: Language names
+      fonts:
+        - asset: assets/fonts/language-names.otf
   assets:
     - assets/formats/
     - assets/designs.json

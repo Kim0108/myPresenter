@@ -6,6 +6,7 @@ import '../design/icons.dart';
 import '../design/logo.dart';
 import '../design/theme.dart';
 import '../design/widgets.dart';
+import '../l10n/languages.dart';
 import '../l10n/strings.dart';
 import '../platform/backup.dart';
 import '../platform/window_frame.dart' show macDesktop;
@@ -378,11 +379,11 @@ class _FirstRunSheetState extends State<FirstRunSheet> {
       _Page.start => SheetPage(
         title: _repeat ? s.frTitle : s.frWelcome,
         children: [
-          FieldRow(label: s.setLanguage, labelWidth: 128, child: ValueListenableBuilder(
+          FieldRow(label: s.setLanguage, labelWidth: 128, minControlWidth: 376, child: ValueListenableBuilder(
             valueListenable: setup.language,
             builder: (context, lang, _) => Segmented<String>(
-              values: const [('en', 'English'), ('id', 'Bahasa Indonesia'), ('zh-TW', '繁體中文（台灣）')],
-              selected: lang ?? (Localizations.localeOf(context).languageCode == 'zh' ? 'zh-TW' : Localizations.localeOf(context).languageCode),
+              values: operatorLanguages,
+              selected: lang ?? Localizations.localeOf(context).toLanguageTag(),
               onSelect: (v) => setup.language.value = v,
             ),
           )),

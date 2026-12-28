@@ -23,8 +23,11 @@ class GuidePage {
   });
 }
 
-/// The pages of one language, in order; the guide's own folder order.
-List<GuidePage> guideIn(String lang) => [for (final p in guidePages) if (p.lang == lang) p];
+/// The pages of one language, in order; the guide's own folder order. A language without a guide gets the English one.
+List<GuidePage> guideIn(String lang) {
+  final known = guidePages.any((p) => p.lang == lang) ? lang : 'en';
+  return [for (final p in guidePages) if (p.lang == known) p];
+}
 
 /// The keys page, which the Keys tab shows.
 GuidePage keysPage(String lang) => guideIn(lang).firstWhere((p) => p.slug.endsWith('-keys'));

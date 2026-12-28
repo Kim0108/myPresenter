@@ -10,6 +10,7 @@ import 'design/dialog.dart';
 import 'design/layout.dart';
 import 'design/logo.dart' show UpdateSurface;
 import 'design/theme.dart';
+import 'l10n/languages.dart';
 import 'l10n/strings.dart';
 import 'platform/windows.dart';
 import 'platform/window_frame.dart';
@@ -118,7 +119,7 @@ class _MpAppState extends State<MpApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<String?>(
     valueListenable: _setup.language,
-    builder: (context, language, _) => _app(kIsWeb || language == null ? widget.locale : language == 'zh-TW' ? const Locale('zh', 'TW') : Locale(language)),
+    builder: (context, language, _) => _app(kIsWeb || language == null ? widget.locale : operatorLocale(language)),
   );
 
   Widget _show(BuildContext context) {

@@ -117,7 +117,7 @@ class MpTheme extends InheritedWidget {
     fontVariations: kIsWeb ? [FontVariation('wght', w.value.toDouble())] : null,
     fontFamilyFallback: [
       ...(display ? MpFont.display : MpFont.text).skip(1),
-      if (kIsWeb) _hanFamily,
+      if (kIsWeb) ...[_hanFamily, 'Language names'],
     ],
     fontSize: size,
     height: line / size,

@@ -11,6 +11,7 @@ import '../design/dialog.dart';
 import '../design/icons.dart';
 import '../design/theme.dart';
 import '../design/widgets.dart';
+import '../l10n/languages.dart';
 import '../l10n/strings.dart';
 import '../platform/window_frame.dart' show macDesktop, loginStatus, openLoginItems;
 import '../show/keys.dart';
@@ -472,9 +473,9 @@ class _SettingsSheetState extends State<SettingsSheet> {
         ...common,
         FieldRow(
           label: s.setLanguage,
-          maxWidth: double.infinity, minControlWidth: 336,
+          maxWidth: double.infinity, minControlWidth: 376,
           child: Segmented<String>(
-            values: const [('en', 'English'), ('id', 'Bahasa Indonesia'), ('zh-TW', '繁體中文（台灣）')],
+            values: operatorLanguages,
             selected: o.language.isEmpty ? 'en' : o.language,
             onSelect: (v) => _preference((x) => x.language = v),
           ),

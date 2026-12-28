@@ -10,26 +10,30 @@ import '../platform/recovery.dart';
 import '../design/logo.dart';
 import '../design/theme.dart';
 import '../design/widgets.dart';
+import '../l10n/languages.dart';
 import '../l10n/strings.dart';
 import '../platform/windows.dart' show browserLanguage, saveBrowserLanguage;
 
 /// The browser's preference is separate from the operator language on the booth PC.
-final browserLocale = ValueNotifier(browserLanguage() == 'zh-TW' ? const Locale('zh', 'TW') : Locale(browserLanguage()));
+final browserLocale = ValueNotifier(operatorLocale(browserLanguage()));
 
 class BrowserLanguagePicker extends StatelessWidget {
   const BrowserLanguagePicker({super.key, this.onSelected});
   final VoidCallback? onSelected;
+
+  /// Three full names do not fit in the menu of the connection.
+  static const _short = {'id': 'Indonesia', 'zh-TW': '繁體中文'};
 
   @override
   Widget build(BuildContext context) => Semantics(
     label: S.of(context).setLanguage,
     container: true,
     child: Segmented<String>(
-      values: const [('en', 'English'), ('id', 'Bahasa Indonesia'), ('zh-TW', '繁體中文（台灣）')],
-      selected: Localizations.localeOf(context).languageCode == 'zh' ? 'zh-TW' : Localizations.localeOf(context).languageCode,
+      values: [for (final (code, name) in operatorLanguages) (code, operatorLanguages.length > 2 ? _short[code] ?? name : name)],
+      selected: Localizations.localeOf(context).toLanguageTag(),
       onSelect: (language) {
         onSelected?.call();
-        browserLocale.value = language == 'zh-TW' ? const Locale('zh', 'TW') : Locale(language);
+        browserLocale.value = operatorLocale(language);
         saveBrowserLanguage(language);
       },
     ),

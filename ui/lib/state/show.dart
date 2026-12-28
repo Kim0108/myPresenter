@@ -171,9 +171,9 @@ void setDateLanguage(String language) {
   _flat = Expando();
 }
 
-/// Day first in both languages, as the church writes it.
-String operatorDate(DateTime d) => '${operatorDay(d)} ${d.year}';
-String operatorDay(DateTime d) => '${d.day} ${_months[d.month - 1]}';
+/// Day first in English and Indonesian, as the church writes it. Chinese starts with the year: 2026年12月28日.
+String operatorDate(DateTime d) => _months == _monthsZh ? '${d.year}年${operatorDay(d)}' : '${operatorDay(d)} ${d.year}';
+String operatorDay(DateTime d) => _months == _monthsZh ? '${_months[d.month - 1]}${d.day}日' : '${d.day} ${_months[d.month - 1]}';
 
 String rundownDate(Rundown r) {
   final d = DateTime.tryParse(r.date);
