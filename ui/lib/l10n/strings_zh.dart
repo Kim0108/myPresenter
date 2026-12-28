@@ -16319,4 +16319,1270 @@ class SZh extends S {
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
 class SZhTw extends SZh {
   SZhTw() : super('zh_TW');
+
+  @override
+  String get plan => '計畫';
+
+  @override
+  String get live => 'Live';
+
+  @override
+  String get liveDuration => 'Live 時長';
+
+  @override
+  String get liveEditBar => '輸入時畫面會即時更新';
+
+  @override
+  String get planPdfUnavailable => '後台無法使用 PDFium。請後台主責人員更新 myPresenter，然後再試一次。';
+
+  @override
+  String get planPdfUnreadable => '後台無法開啟這個 PDF。請重新匯出，並選擇新檔案。';
+
+  @override
+  String get planPdfPassword => '需要密碼。請選擇未上鎖的 PDF。';
+
+  @override
+  String get planDeckEmpty => '找不到投影片。請選擇有投影片的檔案。';
+
+  @override
+  String get liveNextCue => '下一個預備畫面';
+
+  @override
+  String livePrepareSlide(int n) {
+    return '從第 $n 張投影片預備';
+  }
+
+  @override
+  String liveScreensHidden(String screens) {
+    return '已隱藏 · $screens';
+  }
+
+  @override
+  String get livePrepared => '已預備';
+
+  @override
+  String get livePreparedLocal => '已預備 · 畫面未變更';
+
+  @override
+  String get liveSongPointer => '點一下送出畫面。按右鍵預備。';
+
+  @override
+  String get liveStageTimers => '講台計時器';
+
+  @override
+  String get liveStageTimer => '講台計時器';
+
+  @override
+  String get liveAudio => '音訊';
+
+  @override
+  String get liveStartCue => '開始';
+
+  @override
+  String get liveAdvanceCue => '下一張';
+
+  @override
+  String get liveAdvanceInEdit => '推進 Live';
+
+  @override
+  String get liveTextOnly => '只預備文字';
+
+  @override
+  String get liveNoPreview => '沒有預覽';
+
+  @override
+  String liveHiddenCount(int n) {
+    return '已隱藏 $n 個';
+  }
+
+  @override
+  String get liveEnlarge => '放大預覽';
+
+  @override
+  String get liveScreens => '螢幕';
+
+  @override
+  String get livePresets => '預設組合';
+
+  @override
+  String get liveScreensTip => '在每個畫面上顯示或隱藏內容';
+
+  @override
+  String get liveVisibility => '顯示內容於';
+
+  @override
+  String livePresetActive(String name) {
+    return '使用中的預設組合 · $name';
+  }
+
+  @override
+  String get liveCardLayout => '使用這張卡片的版面';
+
+  @override
+  String get liveOutputHidden => '內容已隱藏';
+
+  @override
+  String get liveOutputResume => '在這個畫面上顯示目前的投影片';
+
+  @override
+  String get liveOutputHide => '隱藏這個畫面上的內容';
+
+  @override
+  String get liveClickToCue => '點一下預備。再點一下或按空白鍵送出畫面。';
+
+  @override
+  String get liveSongClick => '選擇段落或投影片，立即顯示';
+
+  @override
+  String liveSectionFromSlide(int n) {
+    return '從第 $n 張投影片顯示這個段落';
+  }
+
+  @override
+  String get liveSending => '傳送中…';
+
+  @override
+  String get liveCancelCue => '取消預備';
+
+  @override
+  String get liveReturnCue => '回到聚會流程順序';
+
+  @override
+  String get liveTimerSet => '設定剩餘時間';
+
+  @override
+  String get liveTimerInput => '剩餘時間（mm:ss）';
+
+  @override
+  String get liveNoTimers => '這個資料庫沒有計時器';
+
+  @override
+  String get liveNoTracks => '這個資料庫沒有音樂';
+
+  @override
+  String get livePrepareNext => '預備這張卡片';
+
+  @override
+  String get liveTools => 'Live 工具';
+
+  @override
+  String get livePrepareMedia => '準備媒體';
+
+  @override
+  String get liveMediaMeta => '圖片或影片';
+
+  @override
+  String get liveMediaChoose => '選擇檔案…';
+
+  @override
+  String get liveMediaPaste => '貼上檔案路徑';
+
+  @override
+  String get liveMediaPreparing => '正在準備檔案…';
+
+  @override
+  String get liveMediaPathError => '選擇圖片或影片，或貼上完整路徑';
+
+  @override
+  String get liveMediaNeedsRundown => '開啟任一個聚會流程才能加入媒體';
+
+  @override
+  String get liveMediaAddAtEnd => '加到最後';
+
+  @override
+  String liveMediaAddAfter(String name) {
+    return '加在 $name 之後';
+  }
+
+  @override
+  String livePartKey(String key) {
+    return '按 $key 立即顯示這個段落';
+  }
+
+  @override
+  String get planLibraries => '資料庫';
+
+  @override
+  String get planAll => '全部';
+
+  @override
+  String get planPlaylists => '聚會流程';
+
+  @override
+  String get planSearchHint => '搜尋標題或歌詞';
+
+  @override
+  String get planSearchField => '從資料庫中搜尋';
+
+  @override
+  String get planName => '名稱';
+
+  @override
+  String get planLibrary => '資料庫';
+
+  @override
+  String get planFirstLine => '第一行';
+
+  @override
+  String get planMatchingLine => '符合的行';
+
+  @override
+  String get planSlides => '投影片';
+
+  @override
+  String get planAdd => '加入';
+
+  @override
+  String planAddTip(String shortcut) {
+    return '加在選取項目之後（$shortcut）';
+  }
+
+  @override
+  String planNoMatch(String q) {
+    return '找不到「$q」的結果。請減少搜尋字詞。';
+  }
+
+  @override
+  String planFirstOf(int n, int total) {
+    return '顯示 $n / $total。加入搜尋字詞可縮小清單。';
+  }
+
+  @override
+  String get planAddSection => '新增段落';
+
+  @override
+  String get planAddNote => '新增講台備註';
+
+  @override
+  String get planCheck => '就緒檢查';
+
+  @override
+  String get planCheckContentTitle => '聚會流程內容';
+
+  @override
+  String get planCheckContent => '檢查內容';
+
+  @override
+  String get planNewSection => '新段落';
+
+  @override
+  String get planSectionField => '段落名稱';
+
+  @override
+  String get planNoteField => '講台備註';
+
+  @override
+  String get planNoteHint => '輸入給講台的提醒';
+
+  @override
+  String planItems(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n 張卡片');
+    return '$_temp0';
+  }
+
+  @override
+  String planHelp(String move, String undo, String add) {
+    return '$move 移動 · Delete 移除 · $undo 復原 · Enter 重新命名段落或編輯備註 · $add 加入結果';
+  }
+
+  @override
+  String planEmpty(String shortcut) {
+    return '在資料庫中找一首歌。選擇「加入」或按 $shortcut。';
+  }
+
+  @override
+  String get planPick => '選擇結果或卡片，預覽其投影片';
+
+  @override
+  String get planArrangement => '歌曲順序';
+
+  @override
+  String planArrangementDefault(String name) {
+    return '$name（歌曲預設）';
+  }
+
+  @override
+  String get planEveryGroup => '不重複的歌詞順序';
+
+  @override
+  String get planPlays => '播放投影片';
+
+  @override
+  String get planPlaysTip => '「下一張」會略過停用的投影片。這會影響所有使用這首歌的聚會流程。';
+
+  @override
+  String get planDrag => '拖曳移動';
+
+  @override
+  String planRemove(String name) {
+    return '移除 $name';
+  }
+
+  @override
+  String get planLiveItem => '這張卡片正在播送中。請先清空，再移除它。';
+
+  @override
+  String get planChanged => '聚會流程已變更。請檢查卡片後再試一次。';
+
+  @override
+  String get planRestoreGone => '無法還原這張卡片。它的段落已被刪除。';
+
+  @override
+  String get planAlreadyRestored => '這張卡片已在聚會流程中';
+
+  @override
+  String planRestored(String segment) {
+    return '卡片已還原到 $segment';
+  }
+
+  @override
+  String planRemoved(String name, String shortcut) {
+    return '已移除 $name。$shortcut 可將它帶回來。';
+  }
+
+  @override
+  String planAdded(String name) {
+    return '已把 $name 加入聚會流程';
+  }
+
+  @override
+  String get planChecking => '正在檢查投影片…';
+
+  @override
+  String get planCheckingFiles => '正在檢查檔案與資料庫…';
+
+  @override
+  String get planFilesClear => '檔案與資料庫項目都找到了';
+
+  @override
+  String get planCheckNoSlides => '沒有投影片';
+
+  @override
+  String planCheckOk(int slides) {
+    String _temp0 = intl.Intl.pluralLogic(slides, locale: localeName, other: '$slides 張投影片');
+    return '已檢查 $_temp0。未發現內容相關問題。';
+  }
+
+  @override
+  String planCheckSummary(int slides, String seconds) {
+    String _temp0 = intl.Intl.pluralLogic(slides, locale: localeName, other: '$slides 張投影片');
+    return '已在 $seconds 秒內檢查 $_temp0';
+  }
+
+  @override
+  String get planCheckFailed => '聚會流程檢查失敗';
+
+  @override
+  String get planCheckNoReply => '控制台沒有回應';
+
+  @override
+  String get planCheckBusy => '另一個檢查正在進行';
+
+  @override
+  String get planCheckOld => '聚會流程已變更。請重新檢查。';
+
+  @override
+  String planReadinessCount(int clear, int total) {
+    String _temp0 = intl.Intl.pluralLogic(total, locale: localeName, other: '$total 張卡片');
+    return '$clear / $_temp0已就緒';
+  }
+
+  @override
+  String planReadinessBlocked(int count) {
+    return '$count 個待修正';
+  }
+
+  @override
+  String planReadinessReview(int count) {
+    return '$count 個待檢視';
+  }
+
+  @override
+  String get planReadinessPrevious => '上次檢查';
+
+  @override
+  String get planReadinessUnavailable => '聚會流程狀態無法取得';
+
+  @override
+  String get planScoreLabel => '內容';
+
+  @override
+  String planReadinessScore(int score) {
+    return '就緒分數 $score / 100';
+  }
+
+  @override
+  String get planReadinessScoreHelp => '就緒的卡片得滿分，待檢視的卡片得一半。有錯誤的卡片不得分。';
+
+  @override
+  String get planFindMediaReview => '對照新背景檢查歌詞';
+
+  @override
+  String get planRecheck => '重新檢查';
+
+  @override
+  String get planFindFile => '尋找檔案…';
+
+  @override
+  String planFindItemMedia(String file) {
+    return '後台電腦找不到「$file」。請檢查檔案位置。';
+  }
+
+  @override
+  String get planFindItemMediaSame => '後台電腦找不到這個檔案。請檢查它的位置。';
+
+  @override
+  String planFindFileFor(String name) {
+    return '尋找檔案 $name';
+  }
+
+  @override
+  String planFileRepaired(String name) {
+    return '已更新檔案 $name ';
+  }
+
+  @override
+  String planNdiReady(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 個畫面有接收端');
+    return '$_temp0';
+  }
+
+  @override
+  String planNdiMissing(String screens) {
+    return '未連接到畫面：$screens。';
+  }
+
+  @override
+  String get planNdiUnknown => '接收端狀態無法取得。';
+
+  @override
+  String planSlide(int n) {
+    return '投影片 $n';
+  }
+
+  @override
+  String planFindWrap(String line, String screen, int lines) {
+    return '「$line」在 $screen 上會換到下一行。這張投影片顯示 $lines 行。';
+  }
+
+  @override
+  String planFindSafe(int px, String screen) {
+    return '文字在 $screen 上超出安全區 $px px。邊緣可能會被裁掉。';
+  }
+
+  @override
+  String planFindMask(int percent, String prop) {
+    return '$prop 遮住 LED 牆上 $percent% 的文字。';
+  }
+
+  @override
+  String planFindContrast(int lc, int min) {
+    return '文字對比為 $lc。大字至少需要 $min。';
+  }
+
+  @override
+  String planFindContrastAt(int lc, String time, int min) {
+    return '在 $time，文字對比為 $lc。大字至少需要 $min。';
+  }
+
+  @override
+  String planFindMedia(String file) {
+    return '後台電腦找不到「$file」。這張投影片會在沒有它的情況下播放。';
+  }
+
+  @override
+  String get planFindMediaList => '後台電腦找不到這些檔案。投影片會在沒有它們的情況下播放。';
+
+  @override
+  String planFindFont(String font) {
+    return '缺少 $font。程式會使用其他字型，並略過換行與對比檢查。';
+  }
+
+  @override
+  String planFindStageScreen(String layout, String screen) {
+    return '缺少輸出。講台版面「$layout」改為顯示 $screen。';
+  }
+
+  @override
+  String planFindStageScreenNone(String layout) {
+    return '缺少輸出。講台版面「$layout」的這個區域會保持空白。';
+  }
+
+  @override
+  String planFindSpelling(String before, String after) {
+    return '「$before」可能是「$after」。';
+  }
+
+  @override
+  String planFindSpellingUnsure(String text) {
+    return '請檢查「$text」的寫法。';
+  }
+
+  @override
+  String planFindPronoun(String before, String after) {
+    return '指神的詞：「$before」依教會規則寫作「$after」。';
+  }
+
+  @override
+  String planFindScripture(String bible) {
+    return '這節經文與 $bible 不同。';
+  }
+
+  @override
+  String planFindMissing(String name) {
+    return '「$name」不在資料庫中。「下一張」會略過它。';
+  }
+
+  @override
+  String planFindEmpty(String name) {
+    return '「$name」沒有啟用的投影片。「下一張」會略過它。';
+  }
+
+  @override
+  String get planImport => '匯入簡報…';
+
+  @override
+  String get planImportTitle => '匯入 PDF 或 PowerPoint';
+
+  @override
+  String get planImportDestination => '匯入會把投影片儲存在「資料庫 › 簡報」。畫面不會改變。';
+
+  @override
+  String get planImportFile => '檔案';
+
+  @override
+  String get planImportFileHint => 'PDF 或 PowerPoint 檔案路徑';
+
+  @override
+  String get planImportChoose => '選擇…';
+
+  @override
+  String get planImportLibrary => '資料庫';
+
+  @override
+  String get planImportGo => '匯入';
+
+  @override
+  String get planImportClose => '關閉';
+
+  @override
+  String get planImporting => '正在匯入投影片…';
+
+  @override
+  String planImportedPdf(int count, String file) {
+    return '$file · 來自 PDF 的 $count 張投影片';
+  }
+
+  @override
+  String planImportedPowerPoint(int count, String file) {
+    return '$file · 來自 PowerPoint 的 $count 張投影片';
+  }
+
+  @override
+  String planImportedRenderer(int count, String file) {
+    return '$file · myPresenter 產生的 $count 張投影片。請與原始檔比對，或使用 PDF 以保留版面。';
+  }
+
+  @override
+  String planImportFont(String font, String slides) {
+    return '缺少字型 $font。投影片 $slides 可能看起來不同。';
+  }
+
+  @override
+  String planImportEmbedded(String fonts) {
+    return '來自檔案的字型，僅在 myPresenter 中使用：$fonts';
+  }
+
+  @override
+  String planImportFailed(String why) {
+    return '簡報匯入失敗。$why';
+  }
+
+  @override
+  String planFindDeckFont(String font, String slides) {
+    return '缺少字型 $font。投影片 $slides 可能看起來不同。';
+  }
+
+  @override
+  String planFindMayDiffer(String file) {
+    return 'myPresenter 已產生「$file」。請對照原始檔檢查投影片。';
+  }
+
+  @override
+  String get frCheckSaving => '正在儲存設定…';
+
+  @override
+  String get frKeepLibrary => '保留這個資料庫';
+
+  @override
+  String get frKeepLibraryHint => '要更換資料庫，請開啟「設定 > 匯入與備份」';
+
+  @override
+  String get frKeepOutputs => '保留目前的輸出';
+
+  @override
+  String get frOutputsReplace => '使用這次設定指定的顯示器。這會取代目前的輸出，也可能影響預設顯示組合。';
+
+  @override
+  String get frCheckKept => '資料庫未變更';
+
+  @override
+  String get frRoleChange => '變更輸出';
+
+  @override
+  String get frCheckPending => '請等匯入完成後再變更設定';
+
+  @override
+  String frRemoveOutput(String name) {
+    return '移除 $name';
+  }
+
+  @override
+  String get frSaveImport => '儲存並匯入';
+
+  @override
+  String get frSave => '儲存設定';
+
+  @override
+  String get frRetrySave => '重新儲存';
+
+  @override
+  String get setLanguage => '語言';
+
+  @override
+  String get frTitle => '設置這台電腦';
+
+  @override
+  String get frStepLanguage => '語言與資料庫';
+
+  @override
+  String get frStepDisplays => '顯示器';
+
+  @override
+  String get frStepOutputs => '輸出';
+
+  @override
+  String get frStepAudio => '音訊';
+
+  @override
+  String get frStepLibrary => '資料庫';
+
+  @override
+  String get frStepCheck => '摘要/確認';
+
+  @override
+  String get frTryTip => '用範例投影片練習。內容不會送到會眾畫面或直播。';
+
+  @override
+  String get frChooseStart => '選擇資料庫';
+
+  @override
+  String get frRoom => '顯示設定';
+
+  @override
+  String get frLocal => '僅限操作人員';
+
+  @override
+  String get frProjector => '操作人員和會眾';
+
+  @override
+  String get frTwoScreens => '操作人員、會眾和講台';
+
+  @override
+  String get frLaptop => '偵測到 1 台顯示器。請設定延伸桌面，才能使用投影機。';
+
+  @override
+  String get frReserve => '保留一台顯示器給操作人員使用';
+
+  @override
+  String frOperatorHere(int n) {
+    return '把顯示器 $n 用於操作人員';
+  }
+
+  @override
+  String get frDisplayTools => 'NDI 與幀率';
+
+  @override
+  String get frDisplayRate => '幀率';
+
+  @override
+  String get frLocalSummary => '準備開始練習。會眾、講台和 NDI 輸出都已關閉。';
+
+  @override
+  String get frFirstService => '在 Live 中選擇「新增聚會流程」。使用大綱，或加入自己的段落。';
+
+  @override
+  String get frReturnSetup => '回到設定';
+
+  @override
+  String get frNdiNameError => '每個 NDI 輸出都要取不同的名稱';
+
+  @override
+  String get frWelcome => '歡迎使用 myPresenter!!';
+
+  @override
+  String get frWelcomeBody => '選擇資料庫。匯入內容包含輸出設定，可在「編輯」中更改。';
+
+  @override
+  String frStepOf(int n, int total) {
+    return '第 $n 步，共 $total 步';
+  }
+
+  @override
+  String frBack(String step) {
+    return '上一步：$step';
+  }
+
+  @override
+  String frNext(String step) {
+    return '下一步：$step';
+  }
+
+  @override
+  String get frStart => '開始使用 myPresenter';
+
+  @override
+  String frDisplaysBody(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: 'myPresenter 找到 $nString 台顯示器。');
+    return '$_temp0 選擇每台顯示器要用作⋯？';
+  }
+
+  @override
+  String get frNoDisplays => '未偵測到顯示器。仍可透過 NDI 輸出。';
+
+  @override
+  String frDisplayN(int n) {
+    return '顯示器 $n';
+  }
+
+  @override
+  String get frMain => '主要顯示器';
+
+  @override
+  String get frRoleOperator => '操作人員';
+
+  @override
+  String get frRoleAudience => '會眾';
+
+  @override
+  String get frRoleStage => '講台';
+
+  @override
+  String get frRoleUnused => '不使用';
+
+  @override
+  String get frIdentify => '識別/偵測顯示器';
+
+  @override
+  String get frIdentifyHint => '顯示顯示器編號 3 秒';
+
+  @override
+  String get frIdentifyLive => '內容正在播出。請先清空輸出，再顯示顯示器編號。';
+
+  @override
+  String get frNdiYes => '已安裝 NDI 執行環境，輸出也能透過網路送到 vMix、OBS 或其他程式';
+
+  @override
+  String get frNdiNo => '這台電腦無法使用 NDI。連接混音器前，請先檢查 NDI 執行環境。';
+
+  @override
+  String get frAddNdi => '新增 NDI 輸出';
+
+  @override
+  String get frMixerRate => '混音器幀率';
+
+  @override
+  String get frNoOutputs => '還沒有輸出。請把一台顯示器指定給會眾或講台，或新增 NDI 輸出。';
+
+  @override
+  String get frImportNote => '匯入將取代輸出設定';
+
+  @override
+  String get frAudioBody => '選擇音樂和影片聲音的播放管道';
+
+  @override
+  String get frToneHint => '先檢查混音器。1 kHz 測試音會持續 2 秒。';
+
+  @override
+  String get frNdiActive => 'NDI 音訊已開啟';
+
+  @override
+  String get frAudioControls => '聲道、增益與延遲';
+
+  @override
+  String get frLibImport => '從 ProPresenter 匯入';
+
+  @override
+  String frLibFound(String path, int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$nString 份簡報');
+    return '在 $path 找到：$_temp0。檔案會留在原處。';
+  }
+
+  @override
+  String get frLibChoose => '選擇包含 Libraries 的 ProPresenter 資料夾。檔案請留在原處。';
+
+  @override
+  String get frLibNotFound => '這台電腦沒有 ProPresenter 資料夾（Documents\\ProPresenter）。';
+
+  @override
+  String get frLibTest => '使用測試專用資料庫';
+
+  @override
+  String get frLibTestBody => '下載一份教會資料庫。你的變更只會留在這台電腦。';
+
+  @override
+  String get frCheckTestLoading => '資料庫下載中。啟動後會繼續下載。';
+
+  @override
+  String get frCheckOutputsTest => '輸出來自教會資料庫。可在「編輯 > 輸出」中更改。';
+
+  @override
+  String get frLibEmpty => '從零開始';
+
+  @override
+  String get frLibEmptyBody => '指定顯示器後，用聚會大綱開始，或在「編輯」中建立自己的內容';
+
+  @override
+  String get frCheckSaved => '設定已儲存在這台電腦';
+
+  @override
+  String frCheckNotSaved(String why) {
+    return '設定尚未儲存：$why';
+  }
+
+  @override
+  String frCheckOutputs(int n, String names) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$nString 個輸出');
+    return '$_temp0：$names';
+  }
+
+  @override
+  String get frCheckNoOutputs => '沒有輸出。請在「編輯 > 輸出」中新增。';
+
+  @override
+  String get frCheckOutputsPP => '輸出來自 ProPresenter。可在「編輯 > 輸出」中更改。';
+
+  @override
+  String frCheckTone(String device) {
+    return '音訊：$device。已播放測試音。';
+  }
+
+  @override
+  String frCheckNoTone(String device) {
+    return '音訊：$device。尚未播放測試音。';
+  }
+
+  @override
+  String get frCheckImporting => 'ProPresenter 匯入中。啟動後會繼續匯入。';
+
+  @override
+  String frCheckImported(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '已匯入 $nString 份簡報');
+    return '資料庫：$_temp0';
+  }
+
+  @override
+  String frCheckImportFailed(String why) {
+    return '資料庫：未匯入。$why';
+  }
+
+  @override
+  String get frCheckEmpty => '資料庫：空白';
+
+  @override
+  String get frCheckLocal => '只有這台電腦能使用這個 API';
+
+  @override
+  String get frCheckNetwork => '其他電腦可用 token 使用 API';
+
+  @override
+  String get frApiSettings => '管理 API 存取權';
+
+  @override
+  String get frApiSettingsTip => '管理 API 存取權。會關閉設定並開啟「設定」中的「本機 API」。存取權限不會改變。';
+
+  @override
+  String get frFinishHint => 'myPresenter 每晚會備份資料庫';
+
+  @override
+  String planReview(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 張卡片待檢視');
+    return 'myPlan · $_temp0';
+  }
+
+  @override
+  String get planMarkReviewed => '標記為已檢視';
+
+  @override
+  String get planReviewed => '已檢視';
+
+  @override
+  String get planReviewLocal => '標記為本次已檢視';
+
+  @override
+  String get planReviewAgain => '再次標記為待檢視';
+
+  @override
+  String get planFindUnchecked => '歌詞未檢查。請連上網路，然後選擇「精修歌詞」。';
+
+  @override
+  String planFindFloor(int n, String screen) {
+    return '文字在 $screen 上以 $n% 顯示時放不下。請拆分投影片或放大文字框。';
+  }
+
+  @override
+  String get planCheckAtBooth => '請在控制台電腦上檢查聚會流程。這個控制台不支援從瀏覽器檢查。';
+
+  @override
+  String get planCheckMonitor => '要檢查聚會流程，請控制台操作人員處理，或取得瀏覽器控制權。';
+
+  @override
+  String get planCheckFilesLive => '檢查檔案';
+
+  @override
+  String get planCheckWaitLive => '播出中只檢查檔案與資料庫項目';
+
+  @override
+  String get planCheckAfterLive => '檔案已檢查。只有投影片版面要等聚會結束後檢查。';
+
+  @override
+  String get planRecheckFiles => '重新檢查檔案';
+
+  @override
+  String liveScreenHide(String screen) {
+    return '隱藏 $screen 上的畫面';
+  }
+
+  @override
+  String liveScreenShow(String screen) {
+    return '在 $screen 上顯示目前畫面';
+  }
+
+  @override
+  String get livePictureOnly => '音訊繼續播放';
+
+  @override
+  String get planSung => '演唱的語言';
+
+  @override
+  String get planSungTip => '演唱語言。把語言儲存在這張卡片上。畫面上的歌詞保持不變。選擇其他語言即可變更。';
+
+  @override
+  String get planSungFor => '這張卡片上給團隊的備註。畫面上的文字保持不變。';
+
+  @override
+  String get planLanguageCheck => '顯示使用不同的主要語言。請檢查歌詞。';
+
+  @override
+  String get planReading => '讀經文字';
+
+  @override
+  String get planPrepareReading => '準備投影片';
+
+  @override
+  String get planUseReading => '儲存到卡片';
+
+  @override
+  String get planReadingChanged => '讀經或卡片已變更。請檢查 myPlan 的最新文字。';
+
+  @override
+  String get planAttachmentAtReference => '插入到指定位置';
+
+  @override
+  String get planAttachmentLockedPosition => '範本位置已鎖定。請選擇其他位置。';
+
+  @override
+  String get planAttachmentSlideUnavailable => '投影片無法使用。請在參照中選擇其他投影片。';
+
+  @override
+  String get planAttachmentSlideOnAir => 'Live 仍在使用這份簡報。插入附件前，請先在 Live 切換到其他卡片。';
+
+  @override
+  String get planAttachmentUse => '用在卡片中';
+
+  @override
+  String get planAttachmentAfter => '加在卡片之後';
+
+  @override
+  String get planAttachmentPlaced => '附件已加入';
+
+  @override
+  String get planPlacementLabel => '放置處';
+
+  @override
+  String get planPlacementBefore => '之前';
+
+  @override
+  String get planPlacementAfter => '之後';
+
+  @override
+  String planPlacementReference(String position, String item, String slide) {
+    return '$position $item$slide';
+  }
+
+  @override
+  String get planPlacementMissing => '放置參照遺失';
+
+  @override
+  String get planPlacementOpen => '開啟參照';
+
+  @override
+  String get planAttachmentCardChanged => '卡片已變更。請重新開啟它以加入檔案。';
+
+  @override
+  String get liveLyricsDraft => '歌詞草稿';
+
+  @override
+  String get liveLyricsProtected => '對 Live 投影片的變更不會出現在畫面上。選擇「套用到 Live」以顯示變更在 Live 畫面。';
+
+  @override
+  String get liveLyricsPending => '這份草稿尚未播送';
+
+  @override
+  String get liveDraftPreview => '草稿，尚未播送';
+
+  @override
+  String get liveLyricsOnAir => '正在播送中';
+
+  @override
+  String get liveLyricsOffAir => '這些歌詞已不在 Live 上';
+
+  @override
+  String get liveLyricsApply => '套用到 Live';
+
+  @override
+  String get liveLyricsDefer => '儲存但不顯示';
+
+  @override
+  String get liveLyricsDeferHint => '畫面保留目前的歌詞。再次選擇這張投影片或推進，就會使用新歌詞。';
+
+  @override
+  String get liveLyricsSave => '儲存變更';
+
+  @override
+  String get liveAddMissing => '原本的段落已不存在。請檢查聚會流程。';
+
+  @override
+  String get liveMediaMoved => '目標卡片已移動或被移除。請關閉這個面板，重新選擇目的地。';
+
+  @override
+  String get liveAddWaiting => '請等檔案傳輸完成';
+
+  @override
+  String get liveAddSong => '加入歌曲';
+
+  @override
+  String get liveAddText => '加入文字';
+
+  @override
+  String get liveInsertAfter => '在這張之後插入投影片';
+
+  @override
+  String liveAddTo(String name) {
+    return '加入 $name';
+  }
+
+  @override
+  String get liveEditNext => '編輯時的下一張投影片';
+
+  @override
+  String get liveAddTitle => '歌名（選填）';
+
+  @override
+  String get liveBackgroundOff => '背景已關閉';
+
+  @override
+  String get liveBackgroundOffTip => '背景已關閉。再次在畫面上顯示背景。按 F3 可再次關閉。';
+
+  @override
+  String get liveStageTimerTip => '講台計時器。開啟講台計時器面板。在你啟動計時器之前，什麼都不會開始。';
+
+  @override
+  String liveScreenShowTip(String screen) {
+    return '在 $screen 上顯示目前畫面。再次在 $screen 上顯示 Live 畫面。「隱藏 $screen 上的畫面」可再次關閉。';
+  }
+
+  @override
+  String liveScreenHideTip(String screen) {
+    return '隱藏 $screen 上的畫面。隱藏 $screen 上的畫面。「在 $screen 上顯示目前畫面」可再次顯示。';
+  }
+
+  @override
+  String get liveMediaAddEndTip => '加到最後。把檔案作為卡片加到聚會流程最後。畫面不會改變。';
+
+  @override
+  String liveMediaAddAfterTip(String name) {
+    return '加在 $name 之後。把檔案作為卡片加在聚會流程的 $name 之後。畫面不會改變。';
+  }
+
+  @override
+  String get liveMediaChooseTip => '選擇檔案…開啟視窗選擇圖片或影片。在你加入之前，什麼都不會加入。';
+
+  @override
+  String get liveMediaPasteTip => '貼上檔案路徑。從剪貼簿取得檔案路徑並準備該檔案。在你加入之前，什麼都不會加入。';
+
+  @override
+  String get liveBackgroundTip => '背景。在這張卡片的投影片旁開啟所有背景。再按一次關閉。畫面不會改變。';
+
+  @override
+  String get liveApplySavedTip => '套用到 Live。用已儲存的變更再次顯示這張投影片。要復原，請再次選擇先前的背景或外觀。';
+
+  @override
+  String get liveCardAppearanceTip => '卡片外觀。開啟這張卡片的外觀設定。畫面不會改變。';
+
+  @override
+  String get liveAddSongTip => '加入歌曲。開啟清單，為這個段落選擇歌曲。在你選擇之前，什麼都不會加入。';
+
+  @override
+  String get liveAddTextTip => '加入文字。開啟面板，把文字卡片加入這個段落。在你確認之前，什麼都不會加入。';
+
+  @override
+  String get frReturnSetupTip => '回到設定。離開練習並回到設定步驟。實際畫面不會改變。';
+
+  @override
+  String get livePrepareNextTip => '預備這張卡片。按空白鍵會接著顯示這張卡片。選擇「取消預備」可恢復先前的順序。';
+
+  @override
+  String livePrepareSlideTip(int n) {
+    return '從第 $n 張投影片預備。按空白鍵會從第 $n 張投影片開始這首歌。選擇「取消預備」可恢復先前的順序。';
+  }
+
+  @override
+  String get liveStartTip => '開始。在畫面上顯示所指的預備內容。「清空全部」可將它移除。';
+
+  @override
+  String get liveAdvanceTip => '下一張。在畫面上顯示下一張投影片。要回去，請選擇較早的投影片。';
+
+  @override
+  String get liveRestoreTip => '再次顯示。在畫面上再次顯示同一張投影片，不會前往下一張。「清空全部」可將它移除。';
+
+  @override
+  String liveEditNextTip(String key) {
+    return '推進 Live（$key）。留在「編輯」中，同時在畫面上顯示下一張投影片。「清空全部」可將它移除。';
+  }
+
+  @override
+  String get liveToolsTip => 'Live 工具。開啟 Live 工具清單。畫面不會改變。';
+
+  @override
+  String get liveMediaToolTip => '準備媒體。開啟面板，把圖片或影片加入聚會流程。畫面不會改變。';
+
+  @override
+  String get liveAudioTip => '音訊。開啟播放音樂的面板。在你選擇播放之前，什麼都不會播放。';
+
+  @override
+  String liveAudioNowTip(String name) {
+    return '音訊 · $name。開啟音訊面板。聲音不會改變。';
+  }
+
+  @override
+  String get liveToolCloseTip => '關閉。關閉這個工具面板。畫面上的內容保持不變。';
+
+  @override
+  String get liveLyricsApplyTip => '套用到 Live。儲存變更並立即更新畫面。要改回來，請再次編輯歌詞。';
+
+  @override
+  String get liveLyricsSaveTip => '儲存變更。把變更儲存到歌曲。畫面不會改變。';
+
+  @override
+  String frBackTip(String step) {
+    return '上一步：$step。回到上一個步驟。你的選擇會保留。';
+  }
+
+  @override
+  String frNextTip(String step) {
+    return '下一步：$step。前往下一個步驟。尚未儲存任何內容。';
+  }
+
+  @override
+  String get frSaveTip => '儲存設定。把你的選擇儲存在這台電腦並前往最後一步。之後可在「設定」中更改。';
+
+  @override
+  String get frSaveImportTip => '儲存並匯入。先儲存設定，再匯入資料庫。你的原始檔案不會改變。';
+
+  @override
+  String get frRetrySaveTip => '重新儲存。再次嘗試儲存設定。你的選擇會留在這一頁。';
+
+  @override
+  String get frStartTip => '開始使用 myPresenter。關閉這份指南並開啟程式。你的設定已儲存。';
+
+  @override
+  String get frIdentifyTip => '識別顯示器。顯示每台顯示器的編號 3 秒。編號會蓋住該顯示器上的畫面。';
+
+  @override
+  String frOperatorHereTip(int n) {
+    return '把顯示器 $n 用於操作人員。把顯示器 $n 設為操作畫面。儲存設定時會一併儲存。';
+  }
+
+  @override
+  String frRemoveOutputTip(String name) {
+    return '移除 $name。把這個 NDI 輸出從清單中拿掉。可用「新增 NDI 輸出」再加回來。';
+  }
+
+  @override
+  String get frAddNdiTip => '新增 NDI 輸出。在清單中再加一個 NDI 輸出。儲存設定時會一併儲存。';
+
+  @override
+  String get planImportTip => '匯入簡報…開啟 PDF、PowerPoint 檔案或連結的匯入面板。在你開始之前，什麼都不會匯入。';
+
+  @override
+  String get planAllTip => '全部。列出每個資料庫的簡報。什麼都不會改變。';
+
+  @override
+  String planLibraryTip(String name) {
+    return '$name。只列出這個資料庫的簡報。什麼都不會改變。';
+  }
+
+  @override
+  String planLibraryMenuTip(String name) {
+    return '$name。開啟資料庫清單。選擇一個來篩選結果。';
+  }
+
+  @override
+  String get planAddHitTip => '加入。把這個項目加到聚會流程中選取卡片之後。畫面不會改變。';
+
+  @override
+  String get planAddSectionTip => '新增段落。開啟一列輸入段落名稱。按 Enter 之前，什麼都不會加入。';
+
+  @override
+  String get planAddNoteTip => '新增講台備註。開啟一列輸入講台畫面的備註。按 Enter 之前，什麼都不會加入。';
+
+  @override
+  String get planCheckTip => '就緒檢查。檢查這個聚會流程是否有遺失檔案與投影片問題。聚會流程不會改變。';
+
+  @override
+  String get planEveryGroupTip => '不重複的歌詞順序。在這張卡片上把歌曲的每個段落播放一次。其他卡片不會改變。';
+
+  @override
+  String planArrangementDefaultTip(String name) {
+    return '$name（歌曲預設）。在這張卡片上使用資料庫中的歌曲順序。其他卡片不會改變。';
+  }
+
+  @override
+  String planArrangementTip(String name) {
+    return '$name。只在這張卡片上使用這個歌曲順序。資料庫中的歌曲不會改變。';
+  }
+
+  @override
+  String get frLibSongs => '從其他程式匯入歌曲';
+
+  @override
+  String get frLibSongsBody => '來自 OpenLP、EasyWorship、FreeShow、OpenSong、OpenLyrics 或 ChordPro。你可以在最後一步匯入。';
+
+  @override
+  String frLibSongsFound(String names) {
+    return '在這台電腦找到：$names。你會在最後一步匯入。';
+  }
 }
