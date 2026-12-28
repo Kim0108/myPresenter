@@ -395,7 +395,7 @@
 
 ### How the engine works
 
-- **Drawn on the GPU.** A Rust engine draws every screen on the GPU through Vulkan, DirectX 12 or Metal, and reuses finished layers.
+- **Drawn on the GPU.** Our own engine draws every screen on the GPU through Vulkan, DirectX 12 or Metal, and reuses finished layers.
 - **Text from curves.** Letters are computed from their outlines on the GPU, so they stay sharp at any size.
 - **Exact frame clock.** Every frame has a fixed due time, so 29.97 fps does not drift during a long service.
 - **Still pictures cost little.** An unchanged screen is not drawn again, and NDI gets it about once per second.

@@ -140,8 +140,8 @@ function render(lang, standalone) {
   const workspaces = boothViews(t)
   const engine = [
     [t('Satu acuan waktu', 'One frame clock'),
-      t('Mesin yang kami tulis dengan Rust menggambar setiap layar di kartu grafis dan menyelaraskan pergantian slide, video, dan audio. Pengiriman NDI berjalan di thread terpisah agar kompresi tidak menahan frame berikutnya.',
-        'The engine that we wrote in Rust draws every screen on the graphics card and coordinates slide changes, video and audio. A separate thread handles NDI so compression stays out of the frame loop.')],
+      t('Mesin yang kami tulis sendiri menggambar setiap layar di kartu grafis dan menyelaraskan pergantian slide, video, dan audio. Pengiriman NDI berjalan di thread terpisah agar kompresi tidak menahan frame berikutnya.',
+        'The engine that we wrote ourselves draws every screen on the graphics card and coordinates slide changes, video and audio. A separate thread handles NDI so compression stays out of the frame loop.')],
     [t('Akselerasi video', 'Hardware video decoding'),
       t('Di Mac, Metal dan VideoToolbox menangani tampilan dan video. Di Windows, myPresenter dapat memakai Vulkan Video atau NVIDIA NVDEC sesuai codec, GPU, dan driver.',
         'On Mac, myPresenter uses Metal for rendering and VideoToolbox for video. On Windows, it can use Vulkan Video or NVIDIA NVDEC depending on the codec, GPU and driver.')],

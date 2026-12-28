@@ -30,7 +30,7 @@
 
 myPresenter shows song lyrics, Bible verses, sermon slides and video during a worship service, on Windows and macOS. One press of Space changes three screens, and each gets its own picture: large lyrics over a moving background for the room, the current and next words for the musicians, and a transparent lower third that OBS or vMix puts over the camera.
 
-Its engine is our own: high-performance Rust that draws every screen on the graphics card. [In 1,551 slide changes at 60 fps it skipped no frame](#a-high-performance-engine-of-our-own).
+The engine is our own, and it draws every screen on the graphics card. [In 1,551 slide changes at 60 fps it skipped no frame](#a-high-performance-engine-of-our-own).
 
 myPresenter is made by GKBJ Taman Kencana, a church in Jakarta, for its own booth. The app is in English and Indonesian, and [your songs can be in 101 languages](#songs-and-bibles-in-your-language). It is free, without a subscription, under the GPL-3.0 licence.
 
@@ -155,7 +155,7 @@ A guest who brings a laptop can show it on your screens too, from Chrome or Edge
 
 ## A high-performance engine of our own
 
-We wrote the engine in Rust for live screens. It draws every screen on the graphics card through Vulkan, DirectX 12 or Metal, and does not draw a screen again when nothing changed. NDI runs on its own threads, so a slow receiver does not hold up a picture. The engine is a separate program: when the operator window crashes, the screens stay on and the window comes back.
+We wrote the engine ourselves, for live screens. It draws every screen on the graphics card through Vulkan, DirectX 12 or Metal, and does not draw a screen again when nothing changed. NDI runs on its own threads, so a slow receiver does not hold up a picture. The engine is a separate program: when the operator window crashes, the screens stay on and the window comes back.
 
 | Tested in December 2026 | Result |
 | --- | --- |
@@ -213,7 +213,7 @@ myPresenter is free with every feature, on as many computers as you need. Five y
 | --- | --- | --- | --- | --- | --- |
 | Price | **Free, with every feature** | Free | Free | $289 a year for each seat | From $210 a year, by attendance |
 | Remote for speakers | **Android, iPhone and browser. Each speaker holds their own slides, from any network** | A remote for the whole presentation and a simple slide controller, on the booth network | One remote for the whole service | One remote app for the whole presentation | One remote app for the whole service |
-| Engine that draws the screens | **Our own, in Rust, on the graphics card** | Chromium, through Electron | Python with Qt | Not listed | Not listed |
+| Engine that draws the screens | **Our own, on the graphics card** | Chromium, through Electron | Python with Qt | Not listed | Not listed |
 | Moving backgrounds included | **262, drawn live, and all can be changed** | 23 effects and an editor | Not listed | 1,000 free media files | 52,100 backgrounds and media, in the Premium plan from $330 a year |
 | Check of the whole rundown before the service | **Text, contrast, files, fonts and verses** | Not listed | Not listed | Not listed | Not listed |
 | Planning from home | **myPlan, free on Android, iPhone and in a browser** | Through Planning Center or ChurchApps | Not listed | Through Planning Center or its Cloud | Planning, in beta |

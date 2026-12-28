@@ -676,8 +676,8 @@ const comfort = [
 ]
 
 const engine = [
-  ['GPU compositor', 'Digambar di GPU', 'Engine Rust menggambar setiap layar di GPU lewat Vulkan, DirectX 12, atau Metal, dan memakai lagi lapisan yang sudah jadi.',
-    'Drawn on the GPU', 'A Rust engine draws every screen on the GPU through Vulkan, DirectX 12 or Metal, and reuses finished layers.'],
+  ['GPU compositor', 'Digambar di GPU', 'Engine buatan kami menggambar setiap layar di GPU lewat Vulkan, DirectX 12, atau Metal, dan memakai lagi lapisan yang sudah jadi.',
+    'Drawn on the GPU', 'Our own engine draws every screen on the GPU through Vulkan, DirectX 12 or Metal, and reuses finished layers.'],
   ['Text from curves', 'Huruf dari kurva', 'Bentuk huruf dihitung dari garis luarnya di GPU, jadi tetap tajam pada ukuran berapa pun.',
     'Text from curves', 'Letters are computed from their outlines on the GPU, so they stay sharp at any size.'],
   ['Exact frame clock', 'Jam frame yang tepat', 'Setiap frame punya waktu tayang yang pasti, jadi 29,97 fps tidak bergeser selama ibadah panjang.',

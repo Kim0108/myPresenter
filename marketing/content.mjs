@@ -270,8 +270,8 @@ export function specs(t) {
     ]],
     ['core', 'chip', t('Arsitektur engine dan kendali Web', 'Engine architecture and web control'), [
       [t('Core lokal', 'Local core'),
-        t('Rust menjalankan satu acuan waktu untuk setiap frame. Decoder media, persiapan materi, penyimpanan, dan pengiriman NDI memiliki tugas terpisah. Pustaka lokal memakai SQLite dengan write-ahead log.',
-          'The Rust core runs a single frame clock. Separate workers handle media decoding, preparation, storage and NDI delivery. The local library uses SQLite with write-ahead logging.')],
+        t('Core menjalankan satu acuan waktu untuk setiap frame. Decoder media, persiapan materi, penyimpanan, dan pengiriman NDI memiliki tugas terpisah. Pustaka lokal memakai SQLite dengan write-ahead log.',
+          'The core runs a single frame clock. Separate workers handle media decoding, preparation, storage and NDI delivery. The local library uses SQLite with write-ahead logging.')],
       [t('Render dan teks', 'Rendering and text'),
         t('wgpu memakai Metal di Mac serta DirectX 12 atau Vulkan di Windows. Parley menyusun teks. Engine menyimpan hasil render lapisan dalam cache dengan batas 48 entri dan 384 MiB.',
           'wgpu uses Metal on Mac and DirectX 12 or Vulkan on Windows. Parley lays out text. The engine caches rendered layers with limits of 48 entries and 384 MiB.')],

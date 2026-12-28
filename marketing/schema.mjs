@@ -11,7 +11,7 @@ export const appSchema = ({ lang, description, home, download, version, help, fe
   operatingSystem: 'Windows 10, Windows 11, macOS 13 or later', isAccessibleForFree: true, offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' }, license: licence,
   ...(download && { downloadUrl: download, softwareVersion: version }), softwareHelp: { '@type': 'CreativeWork', url: help }, featureList: features,
   image: `${origin}/assets/social-${lang}.jpg`, screenshot: `${origin}/assets/features/live-${lang}.webp`, sameAs: repository, publisher: { '@id': organization['@id'] },
-  subjectOf: { '@type': 'SoftwareSourceCode', name: 'myPresenter', codeRepository: repository, license: licence, programmingLanguage: ['Rust', 'Dart', 'Python', 'TypeScript'] }
+  subjectOf: { '@type': 'SoftwareSourceCode', name: 'myPresenter', codeRepository: repository, license: licence }
 })
 
 export const faqSchema = (rows, url) => ({ '@type': 'FAQPage', '@id': url + '#panduan', mainEntity: rows.map(([name, text]) => ({ '@type': 'Question', name,

@@ -6,7 +6,7 @@ const texts = {
     label: 'The operator app talks to the engine on the booth computer. myPlan, the speaker’s phone and laptop and an operator in the browser reach it through the gateway. The engine draws the Audience, Stage and Broadcast screens.',
     app: ['Operator app', 'Flutter, one source for', 'Windows, macOS, browser'], plan: ['myPlan', 'Expo: Android, iOS, web', 'plan before Sunday'], guest: ['Guest speaker', 'phone or laptop', 'in the browser'],
     gateway: ['Gateway', 'Python. The booth calls out to it, so no port is open at church'],
-    local: ['WebSocket', 'Protobuf'], booth: 'Booth computer, in Rust',
+    local: ['WebSocket', 'Protobuf'], booth: 'Booth computer',
     parts: [['api', 'one WebSocket', 'for every client'], ['core', 'live state, checks,', 'recovery, backup'], ['engine', 'songs, Bibles, imports,', 'spelling, SQLite'], ['background', 'backgrounds as', 'data, not video'], ['renderer', 'wgpu: Vulkan, DX12,', 'Metal, NDI, OMT'], ['audio, display', 'sound and windows on', 'the same frame clock']],
     outs: [['Audience', 'LED or projector'], ['Stage', 'this line and the next'], ['Broadcast', 'transparent, OBS or vMix']]
   },
@@ -14,7 +14,7 @@ const texts = {
     label: 'Aplikasi operator berbicara dengan engine di komputer booth. myPlan, ponsel dan laptop pembicara, dan operator di browser masuk lewat gateway. Engine menggambar layar jemaat, Stage, dan siaran.',
     app: ['Aplikasi operator', 'Flutter, satu sumber untuk', 'Windows, macOS, browser'], plan: ['myPlan', 'Expo: Android, iOS, web', 'menyusun sebelum Minggu'], guest: ['Pembicara tamu', 'ponsel atau laptop', 'lewat browser'],
     gateway: ['Gateway', 'Python. Dihubungi oleh booth, tanpa port terbuka di gereja'],
-    local: ['WebSocket', 'Protobuf'], booth: 'Komputer booth, dalam Rust',
+    local: ['WebSocket', 'Protobuf'], booth: 'Komputer booth',
     parts: [['api', 'satu WebSocket', 'untuk semua klien'], ['core', 'status Live, periksa,', 'pemulihan, cadangan'], ['engine', 'lagu, Alkitab, impor,', 'ejaan, SQLite'], ['background', 'latar sebagai data,', 'bukan video'], ['renderer', 'wgpu: Vulkan, DX12,', 'Metal, NDI, OMT'], ['audio, display', 'suara dan jendela di', 'jam frame yang sama']],
     outs: [['Jemaat', 'LED atau proyektor'], ['Stage', 'baris ini dan berikutnya'], ['Siaran', 'transparan, OBS atau vMix']]
   }

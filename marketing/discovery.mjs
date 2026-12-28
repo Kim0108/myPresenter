@@ -32,7 +32,7 @@ ${pages.map(({ path, sources }) => `  <url><loc>${origin}${path}</loc>${day(sour
 
 - Price: free, without a subscription. Licence: GPL-3.0. Source code: ${repository}
 - Systems: Windows 10 or 11 (x64), macOS 13 or later (Apple silicon and Intel). A second operator can work in Chrome or Edge.
-- Engine: our own, written in Rust, draws every screen on the GPU through Vulkan, DirectX 12 or Metal. Tests: ${origin}/#performa
+- Engine: our own, draws every screen on the GPU through Vulkan, DirectX 12 or Metal. Tests: ${origin}/#performa
 - Outputs: displays, NDI with transparency for OBS and vMix, and OMT. ${since('SDI with key and fill', version, 'SDI with key and fill through a Blackmagic card', 'The next version adds SDI with key and fill, MIDI and OSC')}. It has no CCLI report, and it does not stream or record.
 - Equipment: a USB camera, an HDMI capture device or an NDI source behind the lyrics. MIDI, OSC and Stream Deck (through Bitfocus Companion) change the slides.
 - Imports: ProPresenter 7 libraries, songs of OpenLP, EasyWorship, FreeShow, OpenSong, OpenLyrics and ChordPro, PowerPoint, PDF, Canva and Google Slides.${since('Single ProPresenter files', version, ' Single ProPresenter files (.pro and .pro6) add their songs to the library.', ' The next version adds single ProPresenter files (.pro and .pro6).')}
