@@ -7,6 +7,7 @@ import 'package:intl/intl.dart' as intl;
 
 import 'strings_en.dart';
 import 'strings_id.dart';
+import 'strings_zh.dart';
 
 // ignore_for_file: type=lint
 
@@ -87,7 +88,7 @@ abstract class S {
   ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('id')];
+  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('id'), Locale('zh'), Locale('zh', 'TW')];
 
   /// No description provided for @cueReturnStep.
   ///
@@ -27747,19 +27748,33 @@ class _SDelegate extends LocalizationsDelegate<S> {
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['en', 'id'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en', 'id', 'zh'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_SDelegate old) => false;
 }
 
 S lookupS(Locale locale) {
+  // Lookup logic when language+country codes are specified.
+  switch (locale.languageCode) {
+    case 'zh':
+      {
+        switch (locale.countryCode) {
+          case 'TW':
+            return SZhTw();
+        }
+        break;
+      }
+  }
+
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
     case 'en':
       return SEn();
     case 'id':
       return SId();
+    case 'zh':
+      return SZh();
   }
 
   throw FlutterError(
