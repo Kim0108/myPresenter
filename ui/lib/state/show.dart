@@ -160,11 +160,12 @@ var _flat = Expando<FlatRundown>();
 
 const _monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const _monthsId = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const _monthsZh = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
 var _months = _monthsEn;
 
 /// [MpApp] passes the operator's language. [flat] keeps names with a date in them, so it starts again.
 void setDateLanguage(String language) {
-  final months = language == 'id' ? _monthsId : _monthsEn;
+  final months = language == 'id' ? _monthsId : language == 'zh' ? _monthsZh : _monthsEn;
   if (identical(months, _months)) return;
   _months = months;
   _flat = Expando();
