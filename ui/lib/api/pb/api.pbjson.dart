@@ -968,6 +968,15 @@ const ServerMessage$json = {
       '9': 0,
       '10': 'deckProgress'
     },
+    {
+      '1': 'web_scene',
+      '3': 10,
+      '4': 1,
+      '5': 11,
+      '6': '.mypresenter.api.v1.WebScene',
+      '9': 0,
+      '10': 'webScene'
+    },
   ],
   '8': [
     {'1': 'msg'},
@@ -986,7 +995,8 @@ final $typed_data.Uint8List serverMessageDescriptor = $convert.base64Decode(
     'xwGAcgASgLMh4ubXlwcmVzZW50ZXIuYXBpLnYxLkhlbHBBbnN3ZXJIAFIEaGVscBJRChF3ZWJf'
     'cHJldmlld19mcmFtZRgIIAEoCzIjLm15cHJlc2VudGVyLmFwaS52MS5XZWJQcmV2aWV3RnJhbW'
     'VIAFIPd2ViUHJldmlld0ZyYW1lEkcKDWRlY2tfcHJvZ3Jlc3MYCSABKAsyIC5teXByZXNlbnRl'
-    'ci5hcGkudjEuRGVja1Byb2dyZXNzSABSDGRlY2tQcm9ncmVzc0IFCgNtc2c=');
+    'ci5hcGkudjEuRGVja1Byb2dyZXNzSABSDGRlY2tQcm9ncmVzcxI7Cgl3ZWJfc2NlbmUYCiABKA'
+    'syHC5teXByZXNlbnRlci5hcGkudjEuV2ViU2NlbmVIAFIId2ViU2NlbmVCBQoDbXNn');
 
 @$core.Deprecated('Use deckProgressDescriptor instead')
 const DeckProgress$json = {
@@ -2693,6 +2703,7 @@ const PreviewRequest$json = {
     {'1': 'width', '3': 3, '4': 1, '5': 13, '10': 'width'},
     {'1': 'height', '3': 4, '4': 1, '5': 13, '10': 'height'},
     {'1': 'max_fps', '3': 5, '4': 1, '5': 2, '10': 'maxFps'},
+    {'1': 'scene', '3': 6, '4': 1, '5': 13, '10': 'scene'},
   ],
 };
 
@@ -2701,7 +2712,7 @@ final $typed_data.Uint8List previewRequestDescriptor = $convert.base64Decode(
     'Cg5QcmV2aWV3UmVxdWVzdBIbCglzY3JlZW5faWQYASABKAlSCHNjcmVlbklkEjMKBG5leHQYAi'
     'ADKAsyHy5teXByZXNlbnRlci5hcGkudjEuTGl2ZUNvbW1hbmRSBG5leHQSFAoFd2lkdGgYAyAB'
     'KA1SBXdpZHRoEhYKBmhlaWdodBgEIAEoDVIGaGVpZ2h0EhcKB21heF9mcHMYBSABKAJSBm1heE'
-    'Zwcw==');
+    'ZwcxIUCgVzY2VuZRgGIAEoDVIFc2NlbmU=');
 
 @$core.Deprecated('Use previewsInfoDescriptor instead')
 const PreviewsInfo$json = {
@@ -2734,6 +2745,7 @@ const PreviewInfo$json = {
     {'1': 'format', '3': 5, '4': 1, '5': 13, '10': 'format'},
     {'1': 'slots', '3': 6, '4': 1, '5': 13, '10': 'slots'},
     {'1': 'header_bytes', '3': 7, '4': 1, '5': 13, '10': 'headerBytes'},
+    {'1': 'scene', '3': 8, '4': 1, '5': 13, '10': 'scene'},
   ],
 };
 
@@ -2742,7 +2754,7 @@ final $typed_data.Uint8List previewInfoDescriptor = $convert.base64Decode(
     'CgtQcmV2aWV3SW5mbxISCgRuYW1lGAEgASgJUgRuYW1lEhQKBXdpZHRoGAIgASgNUgV3aWR0aB'
     'IWCgZoZWlnaHQYAyABKA1SBmhlaWdodBIWCgZzdHJpZGUYBCABKA1SBnN0cmlkZRIWCgZmb3Jt'
     'YXQYBSABKA1SBmZvcm1hdBIUCgVzbG90cxgGIAEoDVIFc2xvdHMSIQoMaGVhZGVyX2J5dGVzGA'
-    'cgASgNUgtoZWFkZXJCeXRlcw==');
+    'cgASgNUgtoZWFkZXJCeXRlcxIUCgVzY2VuZRgIIAEoDVIFc2NlbmU=');
 
 @$core.Deprecated('Use webPreviewFrameDescriptor instead')
 const WebPreviewFrame$json = {
@@ -2757,6 +2769,21 @@ const WebPreviewFrame$json = {
 final $typed_data.Uint8List webPreviewFrameDescriptor = $convert.base64Decode(
     'Cg9XZWJQcmV2aWV3RnJhbWUSEgoEbmFtZRgBIAEoCVIEbmFtZRISCgRqcGVnGAIgASgMUgRqcG'
     'Vn');
+
+@$core.Deprecated('Use webSceneDescriptor instead')
+const WebScene$json = {
+  '1': 'WebScene',
+  '2': [
+    {'1': 'data', '3': 1, '4': 1, '5': 12, '10': 'data'},
+    {'1': 'stream', '3': 2, '4': 1, '5': 13, '10': 'stream'},
+    {'1': 'more', '3': 3, '4': 1, '5': 8, '10': 'more'},
+  ],
+};
+
+/// Descriptor for `WebScene`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List webSceneDescriptor = $convert.base64Decode(
+    'CghXZWJTY2VuZRISCgRkYXRhGAEgASgMUgRkYXRhEhYKBnN0cmVhbRgCIAEoDVIGc3RyZWFtEh'
+    'IKBG1vcmUYAyABKAhSBG1vcmU=');
 
 @$core.Deprecated('Use listBiblesDescriptor instead')
 const ListBibles$json = {

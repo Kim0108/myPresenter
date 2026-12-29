@@ -69,7 +69,7 @@ try {
   if (!adapter) throw 'no graphics card for a page';
   // A processor that imitates a graphics card is slower than the pictures of the booth.
   if ((adapter.info?.isFallbackAdapter ?? adapter.isFallbackAdapter) && !new URL(self.location).searchParams.has('software')) throw 'only a software graphics card';
-  await init();
+  await init({ module_or_path: new URL('web_bg.wasm', import.meta.url) });
   booth = await Booth.open();
   postMessage({ ready: Booth.format() });
 } catch (e) { fail(e); }

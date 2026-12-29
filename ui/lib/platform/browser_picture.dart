@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
 import 'preview_canvas.dart';
+import 'scene.dart' show WebFeed;
+import 'scene_web.dart' show SceneCanvas;
 
 /// One canvas per stream, outside Flutter's image cache.
 class BrowserPicture extends StatefulWidget {
@@ -21,6 +23,7 @@ class BrowserPicture extends StatefulWidget {
 
 class _BrowserPictureState extends State<BrowserPicture> {
   PreviewCanvas? _surface;
+  SceneCanvas? _scene;
   ui.Image? _frame;
   bool _decoding = false;
 
@@ -61,7 +64,7 @@ class _BrowserPictureState extends State<BrowserPicture> {
   // A monitor has at most one decode in progress. A late decoder skips obsolete frames.
   Future<void> _show() async {
     final surface = _surface;
-    if (surface == null || _decoding) return;
+    if (surface == null || _decoding || widget.jpeg.value.isEmpty) return;
     _decoding = true;
     final bytes = widget.jpeg.value;
     try {
@@ -74,6 +77,8 @@ class _BrowserPictureState extends State<BrowserPicture> {
         }
         _frame?.dispose();
         setState(() => _frame = next);
+        // The booth sends pictures again, such as for a video.
+        _scene?.visible = false;
       }
     } finally {
       _decoding = false;
@@ -81,9 +86,23 @@ class _BrowserPictureState extends State<BrowserPicture> {
     }
   }
 
+  void _drawn(Object element, String preview) {
+    if (!mounted) return;
+    final canvas = element as web.HTMLCanvasElement;
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.style
+      ..width = '100%'
+      ..height = '100%'
+      ..display = 'block'
+      ..pointerEvents = 'none';
+    _scene?.dispose();
+    _scene = SceneCanvas(canvas, preview);
+  }
+
   @override
   void dispose() {
     widget.jpeg.removeListener(_show);
+    _scene?.dispose();
     _frame?.dispose();
     // Flutter may still be displaying the previous frame while the raster
     // worker draws the one without this platform view. Clearing an attached
@@ -100,7 +119,19 @@ class _BrowserPictureState extends State<BrowserPicture> {
     // HTML views detach before the raster worker replaces Live on F12.
     // Paint the monitors and their labels in the same Flutter frame.
     child: widget._monitor
-        ? RepaintBoundary(child: SizedBox.expand(child: RawImage(image: _frame, fit: BoxFit.contain)))
+        ? Stack(fit: StackFit.expand, children: [
+            RepaintBoundary(child: SizedBox.expand(child: RawImage(image: _frame, fit: BoxFit.contain))),
+            if (widget.jpeg case final WebFeed feed) ValueListenableBuilder(valueListenable: feed.scene, builder: (context, preview, _) {
+              if (preview == null) {
+                _scene?.dispose();
+                _scene = null;
+                return const SizedBox.shrink();
+              }
+              _scene?.preview = preview;
+              return HtmlElementView.fromTagName(tagName: 'canvas', onElementCreated: (element) => _drawn(element, feed.scene.value ?? preview),
+                  hitTestBehavior: PlatformViewHitTestBehavior.transparent);
+            }),
+          ])
         : HtmlElementView.fromTagName(tagName: 'canvas', onElementCreated: _created,
             hitTestBehavior: PlatformViewHitTestBehavior.transparent),
   );

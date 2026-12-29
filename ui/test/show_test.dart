@@ -20,6 +20,7 @@ import 'package:mypresenter_ui/app.dart';
 import 'package:mypresenter_ui/show/slide_tile.dart';
 import 'package:mypresenter_ui/show/slides_pane.dart';
 import 'package:mypresenter_ui/show/strip.dart';
+import 'package:mypresenter_ui/platform/scene.dart' show WebFeed;
 import 'package:mypresenter_ui/state/show.dart';
 
 import 'editors_fixture.dart' show editorLooks;
@@ -808,7 +809,7 @@ void main() {
     final fallback = find.bySemanticsLabel(RegExp('No preview'));
     expect(fallback, findsWidgets);
     pane.previews.pictures.value = {
-      for (final id in ['scr', 'bc', 'st']) id: ValueNotifier(image),
+      for (final id in ['scr', 'bc', 'st']) id: WebFeed(image),
     };
     await tester.pump();
     expect(fallback, findsNothing);

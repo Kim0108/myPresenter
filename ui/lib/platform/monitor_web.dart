@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:web/web.dart' as web;
 
 import 'preview_canvas.dart';
+import 'scene_web.dart';
 
 /// The opener owns the subscription. The window only receives the pixels,
 /// never a session token, a booth connection, or an operator action.
@@ -11,6 +12,7 @@ class MonitorWindow {
   static bool get supported => true;
   web.Window? _window;
   PreviewCanvas? _surface;
+  SceneCanvas? _scene;
   web.HTMLElement? _label;
   bool _decoding = false;
   bool _hidden = false;
@@ -62,14 +64,46 @@ class MonitorWindow {
       ..setAttribute('aria-label', title)
       ..style.cssText = 'display:block;visibility:hidden;object-fit:contain;flex:1;min-height:0;width:100%;height:100%';
     canvas.onDoubleClick.listen((_) => toggle());
-    body.appendChild(canvas);
+    // The canvas that the browser draws itself lies on the picture of the booth.
+    final stack = doc.createElement('div') as web.HTMLElement
+      ..style.cssText = 'position:relative;flex:1;min-height:0;display:flex'
+      ..appendChild(canvas);
+    body.appendChild(stack);
     _surface = PreviewCanvas(canvas);
     return true;
   }
 
+  /// The browser draws this preview of the booth itself. Null: only pictures come.
+  void scene(String? preview, [double aspect = 16 / 9]) {
+    final stack = _surface?.canvas.parentElement;
+    if (preview == null || stack == null) {
+      final gone = _scene?..dispose();
+      gone?.canvas.remove();
+      _scene = null;
+      return;
+    }
+    if (_scene case final scene?) {
+      scene.preview = preview;
+      if (_shown) lastFrame = DateTime.now();
+      return;
+    }
+    final canvas = stack.ownerDocument!.createElement('canvas') as web.HTMLCanvasElement
+      ..setAttribute('aria-hidden', 'true')
+      ..style.cssText = 'position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;aspect-ratio:$aspect;width:100%;pointer-events:none';
+    stack.appendChild(canvas);
+    _shown = false;
+    _scene = SceneCanvas(canvas, preview)..onShown = () {
+      _shown = true;
+      lastFrame = DateTime.now();
+    };
+  }
+
+  /// Whether the browser's own canvas covers the pictures.
+  bool _shown = false;
+
   Future<bool> update(int? texture, String title, bool hidden) async {
     final child = _window;
-    if (child == null || child.closed || child.document.body != _surface?.canvas.parentNode) return false;
+    if (child == null || child.closed || !child.document.contains(_surface?.canvas)) return false;
     if (_label!.textContent != title) {
       _label!.textContent = title;
       child.document.title = title;
@@ -82,6 +116,7 @@ class MonitorWindow {
       lastFrame = null;
       _surface!.canvas.style.visibility = 'hidden';
       _surface!.canvas.width = 0;
+      scene(null);
     }
     _hidden = hidden;
     return true;
@@ -102,7 +137,8 @@ class MonitorWindow {
       final jpeg = _queued!;
       _queued = null;
       if (await surface.draw(jpeg, current) && current()) {
-        if (lastFrame == null) surface.canvas.style.visibility = 'visible';
+        surface.canvas.style.visibility = 'visible';
+        _scene?.visible = _shown = false;
         lastFrame = DateTime.now();
       }
     }
@@ -113,6 +149,7 @@ class MonitorWindow {
     _hidden = false;
     lastFrame = null;
     _queued = null;
+    scene(null);
     _surface = null;
     _label = null;
     _window?.close();

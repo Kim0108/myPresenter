@@ -16,6 +16,7 @@ class MonitorWindow {
     return ms >= 0;
   }
 
+  void scene(String? preview, double aspect) {}
   void frame(Uint8List jpeg) {}
   void close() => _channel.invokeMethod<bool>('popout', ['close', -1, '', false]).ignore();
 }

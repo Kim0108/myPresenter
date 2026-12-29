@@ -172,7 +172,7 @@ impl Player {
     /// Draws the screen when something on it changed, and shows it.
     pub fn show(&mut self, name: &str, display: &mut Display) -> bool {
         if self.draw(name).is_none() { return false; }
-        self.r.present(display, &self.screens[name].out, [255, 0, 0]);
+        self.r.present(display, &self.screens[name].out, [0, 0, 0]);
         true
     }
 

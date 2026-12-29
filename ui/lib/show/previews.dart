@@ -8,6 +8,7 @@ import '../api/client.dart' show CoreClient, Link;
 import '../api/pb/api.pb.dart';
 import '../state/show.dart';
 import '../l10n/strings.dart';
+import '../platform/scene.dart';
 import '../platform/monitor_native.dart' if (dart.library.js_interop) '../platform/monitor_web.dart';
 import 'output_status.dart';
 import 'air_pane.dart' show multiviewScreens;
@@ -47,8 +48,8 @@ class Previews {
       if (!await window.open(name, s.monitorFull, s.monitorPinned, s.monitorReturn)) throw StateError('blocked');
       if (_disposed || _window != window) return;
       _detached = screen.id;
-      final jpeg = pictures.value[screen.id]?.value;
-      if (jpeg != null && !show.hiddenOutputs.value.contains(screen.id)) window.frame(jpeg);
+      final feed = pictures.value[screen.id];
+      if (feed != null && feed.value.isNotEmpty && !show.hiddenOutputs.value.contains(screen.id)) window.frame(feed.value);
       _update();
       var sending = false, pending = false;
       Future<void> status() async {
@@ -66,6 +67,7 @@ class Previews {
         // Only a frame actually copied or decoded in the popup counts.
         final at = window.lastFrame;
         final current = show.lib.value.screens.where((v) => v.id == screen.id).firstOrNull;
+        window.scene(connected ? pictures.value[screen.id]?.scene.value : null, aspect(screen.id));
         final available = current != null;
         final String info;
         if (!connected || !available) {
@@ -131,7 +133,7 @@ class Previews {
   final textures = ValueNotifier<Map<String, int>>(const {});
   // The grid listens for outputs being added and removed. Only the corresponding monitor
   // receives a frame, even when several outputs play motion backgrounds at once.
-  final pictures = ValueNotifier<Map<String, ValueNotifier<Uint8List>>>(const {});
+  final pictures = ValueNotifier<Map<String, WebFeed>>(const {});
   final _streamKeys = <String, String>{};
   final _ratios = <String, double>{};
 
@@ -156,7 +158,7 @@ class Previews {
     show.laptop,
     if (!kIsWeb) ...[...show.nextInputs, show.backgroundOff],
     if (kIsWeb) show.hiddenOutputs,
-    if (kIsWeb && show.core is CoreClient) (show.core as CoreClient).previewPacing,
+    if (kIsWeb && show.core is CoreClient) ...[(show.core as CoreClient).previewPacing, SceneEngine.instance.format],
     mode,
     only,
   ]);
@@ -213,11 +215,14 @@ class Previews {
     final pace = (show.core as CoreClient).previewPacing.value;
     // A booth before 1.78 refuses the whole request when the laptop is in it.
     final card = show.core.protocolMinor >= 78 ? laptop : null;
-    return pace.visible([...requests.take(3), ?card],
-      tabHidden: WidgetsBinding.instance.lifecycleState == AppLifecycleState.hidden,
-      detached: pin,
-      hiddenOutputs: show.hiddenOutputs.value,
-    );
+    final tabHidden = WidgetsBinding.instance.lifecycleState == AppLifecycleState.hidden;
+    SceneEngine.instance.behind(tabHidden && pin != null);
+    final visible = pace.visible([...requests.take(3), ?card], tabHidden: tabHidden, detached: pin, hiddenOutputs: show.hiddenOutputs.value);
+    // A booth before 1.95 answers with pictures.
+    for (final (_, request) in visible) {
+      request.scene = SceneEngine.instance.format.value;
+    }
+    return visible;
   }
 
   /// What Space puts on the audience screen, or the card that waits behind a presentation.
@@ -293,7 +298,7 @@ class Previews {
       await _show({
         for (var i = 0; i < want.length && i < info.length; i++)
           if (info[i].name.isNotEmpty) want[i].$1: info[i].name,
-      }, keep: keep);
+      }, keep: keep, drawn: {for (final p in info) if (p.scene > 0) p.name});
     } catch (_) {
       _sent = const [];
       if (!_disposed && show.core.link.value == Link.ok) {
@@ -304,14 +309,23 @@ class Previews {
   }
 
   /// Opens a texture per new name and closes the ones no longer named.
-  Future<void> _show(Map<String, String> names, {Set<String> keep = const {}}) async {
+  Future<void> _show(Map<String, String> names, {Set<String> keep = const {}, Set<String> drawn = const {}}) async {
     if (kIsWeb) {
       if (_disposed) return;
+      SceneEngine.instance.keep([...drawn]);
       final next = Map.of(pictures.value);
       for (final key in pictures.value.keys) {
         if (names[key] == null || names[key] != _names[key] && !keep.contains(key)) next.remove(key)?.dispose();
       }
-      if (next.length != pictures.value.length) pictures.value = next;
+      for (final MapEntry(:key, value: name) in names.entries) {
+        final hidden = show.hiddenOutputs.value.contains(key);
+        if (drawn.contains(name) && !hidden) {
+          (next[key] ??= WebFeed(Uint8List(0))).scene.value = name;
+        } else {
+          next[key]?.scene.value = null;
+        }
+      }
+      if (!mapEquals(next, pictures.value)) pictures.value = next;
       _names
         ..clear()
         ..addAll(names);
@@ -373,7 +387,7 @@ class Previews {
     if (monitor != null) {
       monitor.value = jpeg;
     } else {
-      pictures.value = {...pictures.value, screen: ValueNotifier(jpeg)};
+      pictures.value = {...pictures.value, screen: WebFeed(jpeg)};
     }
   }
 

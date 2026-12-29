@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:protobuf/protobuf.dart' show InvalidProtocolBufferException;
 import 'package:web_socket/web_socket.dart';
 
+import '../platform/scene.dart';
 import '../state/show.dart' show Core;
 import '../state/slides.dart' show SlideRef;
 import 'browser_session.dart';
@@ -252,6 +253,8 @@ class CoreClient implements Core, HelpSource {
         if (!readOnly) webControlTaken = false;
         webPreviews = w.webPreviews;
         if (kIsWeb && webPreviews) {
+          SceneEngine.instance.begin();
+          if (w.protocolMinor >= 95) SceneEngine.instance.start();
           previewPacing.reset();
           _arrival..reset()..start();
         }
@@ -319,6 +322,8 @@ class CoreClient implements Core, HelpSource {
         _help.add(m.help);
       case ServerMessage_Msg.webPreviewFrame:
         if (kIsWeb && webPreviews) _webPreviews.add(m.webPreviewFrame);
+      case ServerMessage_Msg.webScene:
+        SceneEngine.instance.receive(m.webScene);
       case ServerMessage_Msg.authChallenge:
         // Clients on the core's own computer are never asked (api/README.md); remote use is not built.
         _dropped();

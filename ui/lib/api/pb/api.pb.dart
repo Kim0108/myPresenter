@@ -141,6 +141,7 @@ enum ServerMessage_Msg {
   help,
   webPreviewFrame,
   deckProgress,
+  webScene,
   notSet
 }
 
@@ -155,6 +156,7 @@ class ServerMessage extends $pb.GeneratedMessage {
     HelpAnswer? help,
     WebPreviewFrame? webPreviewFrame,
     DeckProgress? deckProgress,
+    WebScene? webScene,
   }) {
     final result = ServerMessage._();
     if (welcome != null) result.welcome = welcome;
@@ -166,6 +168,7 @@ class ServerMessage extends $pb.GeneratedMessage {
     if (help != null) result.help = help;
     if (webPreviewFrame != null) result.webPreviewFrame = webPreviewFrame;
     if (deckProgress != null) result.deckProgress = deckProgress;
+    if (webScene != null) result.webScene = webScene;
     return result;
   }
 
@@ -189,6 +192,7 @@ class ServerMessage extends $pb.GeneratedMessage {
     7: ServerMessage_Msg.help,
     8: ServerMessage_Msg.webPreviewFrame,
     9: ServerMessage_Msg.deckProgress,
+    10: ServerMessage_Msg.webScene,
     0: ServerMessage_Msg.notSet
   };
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
@@ -196,7 +200,7 @@ class ServerMessage extends $pb.GeneratedMessage {
       package:
           const $pb.PackageName(_omitMessageNames ? '' : 'mypresenter.api.v1'),
       createEmptyInstance: ServerMessage.$_createMessage)
-    ..oo(0, [1, 2, 3, 4, 5, 6, 7, 8, 9])
+    ..oo(0, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
     ..aOM<Welcome>(1, _omitFieldNames ? '' : 'welcome',
         subBuilder: Welcome.$_createMessage)
     ..aOM<Response>(2, _omitFieldNames ? '' : 'response',
@@ -215,6 +219,8 @@ class ServerMessage extends $pb.GeneratedMessage {
         subBuilder: WebPreviewFrame.$_createMessage)
     ..aOM<DeckProgress>(9, _omitFieldNames ? '' : 'deckProgress',
         subBuilder: DeckProgress.$_createMessage)
+    ..aOM<WebScene>(10, _omitFieldNames ? '' : 'webScene',
+        subBuilder: WebScene.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -248,6 +254,7 @@ class ServerMessage extends $pb.GeneratedMessage {
   @$pb.TagNumber(7)
   @$pb.TagNumber(8)
   @$pb.TagNumber(9)
+  @$pb.TagNumber(10)
   ServerMessage_Msg whichMsg() => _ServerMessage_MsgByTag[$_whichOneof(0)]!;
   @$pb.TagNumber(1)
   @$pb.TagNumber(2)
@@ -258,6 +265,7 @@ class ServerMessage extends $pb.GeneratedMessage {
   @$pb.TagNumber(7)
   @$pb.TagNumber(8)
   @$pb.TagNumber(9)
+  @$pb.TagNumber(10)
   void clearMsg() => $_clearField($_whichOneof(0));
 
   @$pb.TagNumber(1)
@@ -358,6 +366,17 @@ class ServerMessage extends $pb.GeneratedMessage {
   void clearDeckProgress() => $_clearField(9);
   @$pb.TagNumber(9)
   DeckProgress ensureDeckProgress() => $_ensure(8);
+
+  @$pb.TagNumber(10)
+  WebScene get webScene => $_getN(9);
+  @$pb.TagNumber(10)
+  set webScene(WebScene value) => $_setField(10, value);
+  @$pb.TagNumber(10)
+  $core.bool hasWebScene() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearWebScene() => $_clearField(10);
+  @$pb.TagNumber(10)
+  WebScene ensureWebScene() => $_ensure(9);
 }
 
 class DeckProgress extends $pb.GeneratedMessage {
@@ -4960,6 +4979,7 @@ class PreviewRequest extends $pb.GeneratedMessage {
     $core.int? width,
     $core.int? height,
     $core.double? maxFps,
+    $core.int? scene,
   }) {
     final result = PreviewRequest._();
     if (screenId != null) result.screenId = screenId;
@@ -4967,6 +4987,7 @@ class PreviewRequest extends $pb.GeneratedMessage {
     if (width != null) result.width = width;
     if (height != null) result.height = height;
     if (maxFps != null) result.maxFps = maxFps;
+    if (scene != null) result.scene = scene;
     return result;
   }
 
@@ -4990,6 +5011,7 @@ class PreviewRequest extends $pb.GeneratedMessage {
     ..aI(3, _omitFieldNames ? '' : 'width', fieldType: $pb.PbFieldType.OU3)
     ..aI(4, _omitFieldNames ? '' : 'height', fieldType: $pb.PbFieldType.OU3)
     ..aD(5, _omitFieldNames ? '' : 'maxFps', fieldType: $pb.PbFieldType.OF)
+    ..aI(6, _omitFieldNames ? '' : 'scene', fieldType: $pb.PbFieldType.OU3)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -5052,6 +5074,15 @@ class PreviewRequest extends $pb.GeneratedMessage {
   $core.bool hasMaxFps() => $_has(4);
   @$pb.TagNumber(5)
   void clearMaxFps() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.int get scene => $_getIZ(5);
+  @$pb.TagNumber(6)
+  set scene($core.int value) => $_setUnsignedInt32(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasScene() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearScene() => $_clearField(6);
 }
 
 class PreviewsInfo extends $pb.GeneratedMessage {
@@ -5116,6 +5147,7 @@ class PreviewInfo extends $pb.GeneratedMessage {
     $core.int? format,
     $core.int? slots,
     $core.int? headerBytes,
+    $core.int? scene,
   }) {
     final result = PreviewInfo._();
     if (name != null) result.name = name;
@@ -5125,6 +5157,7 @@ class PreviewInfo extends $pb.GeneratedMessage {
     if (format != null) result.format = format;
     if (slots != null) result.slots = slots;
     if (headerBytes != null) result.headerBytes = headerBytes;
+    if (scene != null) result.scene = scene;
     return result;
   }
 
@@ -5150,6 +5183,7 @@ class PreviewInfo extends $pb.GeneratedMessage {
     ..aI(6, _omitFieldNames ? '' : 'slots', fieldType: $pb.PbFieldType.OU3)
     ..aI(7, _omitFieldNames ? '' : 'headerBytes',
         fieldType: $pb.PbFieldType.OU3)
+    ..aI(8, _omitFieldNames ? '' : 'scene', fieldType: $pb.PbFieldType.OU3)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -5236,6 +5270,15 @@ class PreviewInfo extends $pb.GeneratedMessage {
   $core.bool hasHeaderBytes() => $_has(6);
   @$pb.TagNumber(7)
   void clearHeaderBytes() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.int get scene => $_getIZ(7);
+  @$pb.TagNumber(8)
+  set scene($core.int value) => $_setUnsignedInt32(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasScene() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearScene() => $_clearField(8);
 }
 
 /// Only on a negotiated Web preview connection. Name is the stream id from PreviewInfo.
@@ -5308,6 +5351,91 @@ class WebPreviewFrame extends $pb.GeneratedMessage {
   $core.bool hasJpeg() => $_has(1);
   @$pb.TagNumber(2)
   void clearJpeg() => $_clearField(2);
+}
+
+/// 1.95: what a Web client needs to draw its previews itself: slides laid out by the core, and what
+/// changes on each screen. Only the engine of myPresenter reads the data (renderer/src/wire.rs). A
+/// screen with a video or a camera still comes as WebPreviewFrame, and the data says so. A message in
+/// parts belongs together by its stream. The parts of other streams can come in between.
+class WebScene extends $pb.GeneratedMessage {
+  factory WebScene({
+    $core.List<$core.int>? data,
+    $core.int? stream,
+    $core.bool? more,
+  }) {
+    final result = WebScene._();
+    if (data != null) result.data = data;
+    if (stream != null) result.stream = stream;
+    if (more != null) result.more = more;
+    return result;
+  }
+
+  WebScene._();
+
+  factory WebScene.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WebScene()..mergeFromBuffer(data, registry);
+  factory WebScene.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WebScene()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'WebScene',
+      package:
+          const $pb.PackageName(_omitMessageNames ? '' : 'mypresenter.api.v1'),
+      createEmptyInstance: WebScene.$_createMessage)
+    ..a<$core.List<$core.int>>(
+        1, _omitFieldNames ? '' : 'data', $pb.PbFieldType.OY)
+    ..aI(2, _omitFieldNames ? '' : 'stream', fieldType: $pb.PbFieldType.OU3)
+    ..aOB(3, _omitFieldNames ? '' : 'more')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WebScene clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WebScene copyWith(void Function(WebScene) updates) =>
+      super.copyWith((message) => updates(message as WebScene)) as WebScene;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use WebScene() / WebScene.new instead')
+  static WebScene create() => WebScene._();
+  static $pb.GeneratedMessage $_createMessage() => WebScene._();
+  @$core.override
+  WebScene createEmptyInstance() => WebScene._();
+  @$core.pragma('dart2js:noInline')
+  static WebScene getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<WebScene>(WebScene.$_createMessage);
+  static WebScene? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.List<$core.int> get data => $_getN(0);
+  @$pb.TagNumber(1)
+  set data($core.List<$core.int> value) => $_setBytes(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasData() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearData() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get stream => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set stream($core.int value) => $_setUnsignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasStream() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearStream() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.bool get more => $_getBF(2);
+  @$pb.TagNumber(3)
+  set more($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasMore() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearMore() => $_clearField(3);
 }
 
 class ListBibles extends $pb.GeneratedMessage {
