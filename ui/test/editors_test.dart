@@ -123,9 +123,9 @@ void main() {
   test('Stage samples use the booth time before a card goes live', () {
     final clock = StageElementInfo(rect: [0, 0, 240, 80], link: StageLink(clock: Empty()));
     String? time(int? second) => (stageElementView(clock, 1, StageSamples(boothSecond: second)) as DrawText).text;
-    expect(time(0), '00.00');
-    expect(time(7 * 3600 + 5 * 60), '07.05');
-    expect(time(null), '16.10');
+    expect(time(0), '00:00');
+    expect(time(7 * 3600 + 5 * 60), '07:05');
+    expect(time(null), '16:10');
   });
   setUpAll(() => drawFamily = (_) => 'Segoe UI Variable Display');
 
@@ -829,7 +829,7 @@ void main() {
       expect(find.byWidgetPredicate((w) => w is ChoiceMenu<int> && w.label == s.layoutPrevious), findsNothing);
       expect(find.byWidgetPredicate((w) => w is ChoiceMenu<String> && w.label == s.outputDestinations),
           localHistory ? findsOneWidget : findsNothing);
-      expect(find.text(s.layoutVersionLabel(localHistory ? '14/12/2026 03.16.59' : '13/12/2026 20.16.59 UTC')), findsOneWidget);
+      expect(find.text(s.layoutVersionLabel(localHistory ? '14/12/2026 03:16:59' : '13/12/2026 20:16:59 UTC')), findsOneWidget);
       expect(renders(), hasLength(2));
       expect(renders().last.slide, renders().first.slide);
       expect(renders().last.preset.stage.elements.first.rect.first, monitor.elements.first.rect.first + 85);

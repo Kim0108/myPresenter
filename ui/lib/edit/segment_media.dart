@@ -1366,7 +1366,7 @@ class _SegmentEditorState extends State<SegmentEditor> {
             final now = widget.show.boothSecond;
             final passed = _untilClock == 0;
             return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (now != null) Text(s.segBoothNow(DateFormat('HH.mm').format(clockReading(now))), style: t.caption),
+              if (now != null) Text(s.segBoothNow(DateFormat('HH:mm').format(clockReading(now))), style: t.caption),
               if (_linked) Text(s.segServiceHelp, style: t.caption)
               else if (now == null && !passed) Text(s.segClockHelp, style: t.caption),
               if (passed)

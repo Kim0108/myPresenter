@@ -275,7 +275,7 @@ String _colour(String v, {required bool source}) => v
 
 String _when(String ms) {
   final when = DateTime.fromMillisecondsSinceEpoch(int.tryParse(ms) ?? 0);
-  return '${operatorDate(when)} · ${DateFormat('HH.mm', 'en_US').format(when)}';
+  return '${operatorDate(when)} · ${DateFormat('HH:mm', 'en_US').format(when)}';
 }
 
 /// The terms a technician asks for. The finding itself says it in plain words.

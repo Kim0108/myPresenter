@@ -680,11 +680,10 @@ class _ClockState extends State<_Clock> {
   @override
   Widget build(BuildContext context) {
     final t = MpTheme.of(context);
-    // The church writes times as 09.41 in both languages (copy.md).
     return ValueListenableBuilder(valueListenable: widget.show.boothClock, builder: (_, _, _) {
       final now = clockReading(widget.show.boothSecond);
-      final full = DateFormat('HH.mm.ss').format(now);
-      final text = Text(widget.compact ? DateFormat('HH.mm').format(now) : full,
+      final full = DateFormat('HH:mm:ss').format(now);
+      final text = Text(widget.compact ? DateFormat('HH:mm').format(now) : full,
         style: t.body.copyWith(fontFeatures: const [FontFeature.tabularFigures()]));
       return widget.compact ? MpTooltip(message: full, child: Semantics(label: full, excludeSemantics: true, child: text)) : text;
     });

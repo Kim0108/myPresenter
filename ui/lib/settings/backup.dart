@@ -78,7 +78,7 @@ String _bytes(int count) {
 
 String _date(int seconds) {
   final when = DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
-  return '${operatorDate(when)} · ${DateFormat('HH.mm', 'en_US').format(when)}';
+  return '${operatorDate(when)} · ${DateFormat('HH:mm', 'en_US').format(when)}';
 }
 
 bool cloudBackupFailed(BackupProgress p) => !_full.contains(p.mode) && const {

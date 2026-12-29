@@ -30,6 +30,7 @@ import '../editors/drafts.dart';
 import '../editors/output_picture.dart' show DraftPicture;
 import '../editors/output_preview.dart';
 import '../editors/stage_editor.dart';
+import '../l10n/clock.dart';
 import '../l10n/strings.dart';
 import '../show/canva_transfer.dart';
 import '../show/keys.dart';

@@ -64,7 +64,7 @@ Untuk menampilkan sisa waktu khusus pembicara, gunakan [Timer Stage](06-timers.m
 
 - **Durasi** menghitung waktu sejak hitung mundur dimulai. Untuk 15 menit, ketik 15:00.
 - **Ikuti jam mulai ibadah** mengikuti perubahan jadwal. Jika Anda mengubah jam di sini, **Simpan segmen** juga memperbarui jadwal ibadah.
-- **Jam tertentu** memakai jam booth hari ini. Ketik 09:30 untuk selesai pukul 09.30. Perubahan jadwal ibadah tidak menggeser waktu ini.
+- **Jam tertentu** memakai jam booth hari ini. Ketik 09:30 untuk selesai pukul 09:30. Perubahan jadwal ibadah tidak menggeser waktu ini.
 
 Jam booth muncul di bawah kolom waktu. Jika jam tujuan sudah lewat saat segmen mulai, hitung mundur langsung selesai. Untuk melewati tengah malam, pilih **Durasi**.
 

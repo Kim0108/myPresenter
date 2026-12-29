@@ -4292,7 +4292,7 @@ class SId extends S {
   String get setBackupKeep => 'Cadangan yang disimpan';
 
   @override
-  String get setBackupWhen => 'myPresenter membuat cadangan saat aplikasi dibuka dan setiap malam pukul 00.00';
+  String get setBackupWhen => 'myPresenter membuat cadangan saat aplikasi dibuka dan setiap malam pukul 00:00';
 
   @override
   String get setAutoOn => 'Sesuaikan preset dan tata letak Stage dengan isi slide';

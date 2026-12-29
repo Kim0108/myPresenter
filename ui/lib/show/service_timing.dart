@@ -1,9 +1,9 @@
 part of 'playlist_pane.dart';
 
-/// A booth clock in seconds as the operator reads it, 10.05.
+/// A booth clock in seconds as the operator reads it, 10:05.
 String clockLabel(S s, int value, {bool compact = false}) {
   final minute = (value % 86400) ~/ 60;
-  final clock = '${(minute ~/ 60).toString().padLeft(2, '0')}.${(minute % 60).toString().padLeft(2, '0')}';
+  final clock = clockTime(minute ~/ 60, minute % 60);
   return value >= 86400 ? compact ? '$clock +1' : s.runNextDay(clock) : clock;
 }
 

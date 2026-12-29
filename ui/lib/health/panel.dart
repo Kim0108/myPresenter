@@ -73,7 +73,7 @@ class HealthPanel extends StatelessWidget {
           ];
           final checked = !pending && r != null && r.checkedMs > 0 && r.level != HealthLevel.HEALTH_LEVEL_UNSPECIFIED;
           final time = checked
-              ? DateFormat('HH.mm').format(health.show.boothTimeOfDay(r.checkedMs.toInt()))
+              ? DateFormat('HH:mm').format(health.show.boothTimeOfDay(r.checkedMs.toInt()))
               : '';
           final safe = r == null ? 0 : safeCount(r);
           final details = [
@@ -426,7 +426,7 @@ class _FindingRowState extends State<_FindingRow> {
       _ => (MpIcons.warn, t.c.warn, s.healthWarning),
     };
     final when = f.appliedMs > 0
-        ? DateFormat('HH.mm').format(h.show.boothTimeOfDay(f.appliedMs.toInt()))
+        ? DateFormat('HH:mm').format(h.show.boothTimeOfDay(f.appliedMs.toInt()))
         : '';
     final state = switch (f.state) {
       FixState.FIX_STATE_WAITING => switch (f.app) {
@@ -716,7 +716,7 @@ class _SignalDetailsState extends State<_SignalDetails> {
             orElse: () => rows.first)), style: t.caption),
         // The booth clock ticks even while collapsed. Defer formatting the detailed paths.
         MpReveal(visible: _open, keepInView: true, child: Builder(builder: (_) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (stamp > 0) Text('${s.signalChecked} · ${DateFormat('HH.mm.ss').format(show.boothTimeOfDay(stamp))}', style: t.caption),
+          if (stamp > 0) Text('${s.signalChecked} · ${DateFormat('HH:mm:ss').format(show.boothTimeOfDay(stamp))}', style: t.caption),
           if (expired) Text(s.signalStale, style: t.body)
           else ...[
             for (final p in rows) ...[
@@ -732,7 +732,7 @@ class _SignalDetailsState extends State<_SignalDetails> {
                 if (p.muted) s.signalMuted else if (p.audioDetected) s.signalAudio else s.signalAudioUnknown,
               ].join(' · '), style: t.caption.copyWith(color: t.c.text2)),
               if (p.patternAtMs.toInt() > 0)
-                Semantics(liveRegion: true, child: Text('${s.signalVerified} · ${DateFormat('HH.mm.ss').format(show.boothTimeOfDay(p.patternAtMs.toInt()))}',
+                Semantics(liveRegion: true, child: Text('${s.signalVerified} · ${DateFormat('HH:mm:ss').format(show.boothTimeOfDay(p.patternAtMs.toInt()))}',
                   style: t.caption)),
               if (widget.health.canTestSignal && p.canTest) ...[
                 const SizedBox(height: MpSpace.s1),

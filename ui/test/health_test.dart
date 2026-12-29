@@ -311,7 +311,7 @@ void main() {
       final s = await S.delegate.load(Locale(locale));
       final taken = DateTime(2026, 12, 13, 20, 5).millisecondsSinceEpoch;
       final text = healthText(s, locale, HealthFinding(id: 'library_restored', actual: '$taken'));
-      expect(text.title, contains('2026 · 20.05'));
+      expect(text.title, contains('2026 · 20:05'));
       expect(text.steps, hasLength(2));
       expect(healthText(s, locale, HealthFinding(id: 'library_backup_failed')).title, s.healthNoBackup);
     }
@@ -803,7 +803,7 @@ void main() {
     expect(show.boothSecond, 3 * 3600 + 17 * 60);
     await tester.tap(find.byType(HealthGauge));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Checked at 03.16'), findsOneWidget);
+    expect(find.textContaining('Checked at 03:16'), findsOneWidget);
     expect(find.textContaining('Not connected to a screen: Broadcast.'), findsOneWidget);
     expect(find.text('System 100'), findsOneWidget);
     update(onPreview: true);
@@ -896,7 +896,7 @@ void main() {
     final (show, _) = await loaded(tester);
     await tester.pumpWidget(_board(SizedBox(width: 480, child: TitleTools(show: show, health: h, onHelp: () {}, onSettings: () {}))));
     await tester.pump();
-    final clock = tester.getCenter(find.text('07.30.15'));
+    final clock = tester.getCenter(find.text('07:30:15'));
     final gauge = tester.getCenter(find.byType(HealthGauge));
     expect(gauge.dx, greaterThan(clock.dx));
   });

@@ -40,7 +40,7 @@ Rules for both locales:
 - **The tally tag LIVE stays LIVE** in both. NEXT becomes BERIKUT in Indonesian; the owner may prefer NEXT in both.
 - **Verbs and sentences are translated.** "Clear" becomes "Kosongkan" (empty out). Never "Hapus", which means delete and would make clearing the screen sound like destroying data.
 - **Indonesian follows the Windows Indonesian vocabulary** where Windows has a word: Urungkan (Undo), Tutup (Close), Cari (Search), Simpan (Save).
-- **Numbers and times follow the PC's regional format:** 09.41 and 29,97 in Indonesian, 09.41 and 29.97 in English as the church writes times. The clock uses the Windows short time format (the stage clock already does).
+- **Times use a colon in every language: 09:41** (decided 29 Dec 2026, for users in any country). Numbers follow the language: 29,97 in Indonesian, 29.97 in English. The stage clock uses the short time format of the computer, and every clock its own time zone.
 - **Content is never translated.** Song titles, lyrics, group names ("Verse 1", "Chorus"), look names ("Lirik", "Not Show Broadcast") are the church's data and appear as typed.
 - Built with Flutter `gen-l10n` (ARB files), one key per string; plurals with ICU messages ("{n, plural, =1{1 slide} other{{n} slides}}").
 
@@ -106,7 +106,7 @@ Examples:
 | Stage monitor unplugged | The Stage Screen monitor is not connected. The stage display comes back when it is. | Monitor Stage Screen tidak tersambung. Tampilan stage kembali begitu monitor tersambung. |
 | Removing the live item | This item is on air. Clear it first, then remove it. | Item ini sedang tayang. Kosongkan dulu, lalu hapus dari playlist. |
 | Search finds nothing | No song or reading matches “besar setia mu”. Search looks at titles and every lyric line; try fewer words. | Tidak ada lagu atau bacaan yang cocok dengan “besar setia mu”. Pencarian melihat judul dan setiap baris lirik; coba kata yang lebih sedikit. |
-| Core restarted itself | The core restarted at 09.41 and restored the show. On air now: Besar Setia-Mu, slide 7. | Core dimulai ulang pukul 09.41 dan memulihkan tayangan. Sedang tayang: Besar Setia-Mu, slide 7. |
+| Core restarted itself | The core restarted at 09:41 and restored the show. On air now: Besar Setia-Mu, slide 7. | Core dimulai ulang pukul 09:41 dan memulihkan tayangan. Sedang tayang: Besar Setia-Mu, slide 7. |
 
 ## Confirmations of routine actions (status message line)
 

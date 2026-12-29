@@ -1267,7 +1267,7 @@
   "setBackupFolder": "Folder",
   "setBackupDefault": "Kosongkan folder untuk memakai D:\\mypresenter\\backups jika D: disk tetap. Selain itu, cadangan disimpan di sebelah pustaka.",
   "setBackupKeep": "Cadangan yang disimpan",
-  "setBackupWhen": "myPresenter membuat cadangan saat aplikasi dibuka dan setiap malam pukul 00.00",
+  "setBackupWhen": "myPresenter membuat cadangan saat aplikasi dibuka dan setiap malam pukul 00:00",
   "setAutoOn": "Sesuaikan preset dan tata letak Stage dengan isi slide",
   "setAutoBody": "Preset slide diutamakan, lalu preset di Live. Jika keduanya tidak tersedia, aplikasi memakai preset bawaan sesuai isi slide.",
   "setAutoFromLibrary": "{name} (dari pustaka)",

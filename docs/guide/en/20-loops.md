@@ -64,7 +64,7 @@ For a speaker who needs a timer only on Stage, use [Stage timer](06-timers.md).
 
 - **Duration** counts from the start of the countdown. For 15 minutes, enter 15:00.
 - **Follow the service start time** uses the schedule. If you change the time here, **Save segment** also changes the service schedule.
-- **Specific time** uses the booth clock today. Enter 09:30 to end at 09.30. A change to the service schedule does not change this time.
+- **Specific time** uses the booth clock today. Enter 09:30 to end at 09:30. A change to the service schedule does not change this time.
 
 The booth clock appears below the field. If the time has passed when the segment starts, the countdown ends immediately. To continue past midnight, select **Duration**.
 

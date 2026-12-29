@@ -978,12 +978,12 @@ class _SettingsSheetState extends State<SettingsSheet> {
   }
 }
 
-/// A backup's time, day first as in Indonesia, the time as the church writes it (copy.md: 09.41).
+/// A backup's time, day first as in Indonesia.
 String _when(BackupFile backup) => _whenMs(backup.timeMs.toInt());
 
 String _whenMs(int ms) {
   final when = DateTime.fromMillisecondsSinceEpoch(ms);
-  return '${operatorDate(when)} · ${DateFormat('HH.mm.ss').format(when)}';
+  return '${operatorDate(when)} · ${DateFormat('HH:mm:ss').format(when)}';
 }
 
 class _MacStartup extends StatefulWidget {

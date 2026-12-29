@@ -5,6 +5,7 @@ import '../design/dialog.dart';
 import '../design/icons.dart';
 import '../design/theme.dart';
 import '../design/widgets.dart';
+import '../l10n/clock.dart';
 import '../l10n/strings.dart';
 import '../state/show.dart';
 import 'media_preview.dart';
@@ -152,7 +153,7 @@ class _ReviewState extends State<_Review> {
           const SizedBox(height: MpSpace.s1),
           Text(
             [
-              s.recoveryTime('${time.hour.toString().padLeft(2, '0')}.${time.minute.toString().padLeft(2, '0')}'),
+              s.recoveryTime(clockTime(time.hour, time.minute)),
               if (mark.preset.isNotEmpty) mark.preset,
             ].join(' · '),
             style: t.caption,

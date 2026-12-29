@@ -12,6 +12,7 @@ import '../design/layout.dart';
 import '../design/theme.dart';
 import '../design/widgets.dart';
 import '../edit/rundown_details.dart';
+import '../l10n/clock.dart';
 import '../l10n/strings.dart';
 import '../plan/check.dart' show cardIssueLabels;
 import '../plan/materials.dart';

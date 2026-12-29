@@ -208,7 +208,7 @@ First run (seven steps: language, displays, outputs, audio, library, remote cont
 | Core slow to confirm (> 150 ms) | target tile shows a grey "sent" frame; status bar "Waiting for the core…" with a triangle | | wait; keys still work and queue in order |
 | Core not answering (> 1 s) | banner at the top of the air pane, status bar red icon | "The core is not answering. The outputs hold the last frame. myPresenter tries to reconnect every second." | Restart core (confirmation names the 2 s of black) |
 | A command could not be sent | status message line, red icon | "Not sent. The core is not answering, so the screens still show the previous slide." | |
-| Core restarted by its supervisor | status line | "The core restarted at 09.41 and restored the show. On air now: Besar Setia-Mu, slide 7." | |
+| Core restarted by its supervisor | status line | "The core restarted at 09:41 and restored the show. On air now: Besar Setia-Mu, slide 7." | |
 | An NDI output has no receiver | small monitor label and Screens, amber triangle | "Broadcast: no receiver. vMix is not reading NDI 1." | check vMix |
 | Stage monitor unplugged | Stage Screen monitor label, amber | "Stage Screen monitor not connected. The stage display comes back when it is." | |
 | A video or picture is missing | tile badge, Check playlist, status line when it goes live | "The video Shimmering Symbols … is not on this PC. The previous background stays on air." | find the file |

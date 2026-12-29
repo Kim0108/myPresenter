@@ -2371,7 +2371,7 @@ For a speaker who needs a timer only on Stage, use [Stage timer](06-timers.md).
 
 - **Duration** counts from the start of the countdown. For 15 minutes, enter 15:00.
 - **Follow the service start time** uses the schedule. If you change the time here, **Save segment** also changes the service schedule.
-- **Specific time** uses the booth clock today. Enter 09:30 to end at 09.30. A change to the service schedule does not change this time.
+- **Specific time** uses the booth clock today. Enter 09:30 to end at 09:30. A change to the service schedule does not change this time.
 
 The booth clock appears below the field. If the time has passed when the segment starts, the countdown ends immediately. To continue past midnight, select **Duration**.
 
@@ -5175,7 +5175,7 @@ Untuk menampilkan sisa waktu khusus pembicara, gunakan [Timer Stage](06-timers.m
 
 - **Durasi** menghitung waktu sejak hitung mundur dimulai. Untuk 15 menit, ketik 15:00.
 - **Ikuti jam mulai ibadah** mengikuti perubahan jadwal. Jika Anda mengubah jam di sini, **Simpan segmen** juga memperbarui jadwal ibadah.
-- **Jam tertentu** memakai jam booth hari ini. Ketik 09:30 untuk selesai pukul 09.30. Perubahan jadwal ibadah tidak menggeser waktu ini.
+- **Jam tertentu** memakai jam booth hari ini. Ketik 09:30 untuk selesai pukul 09:30. Perubahan jadwal ibadah tidak menggeser waktu ini.
 
 Jam booth muncul di bawah kolom waktu. Jika jam tujuan sudah lewat saat segmen mulai, hitung mundur langsung selesai. Untuk melewati tengah malam, pilih **Durasi**.
 

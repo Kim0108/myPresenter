@@ -91,7 +91,7 @@ class _CompareLayoutsState extends State<_CompareLayouts> {
       edited.nextPreset.look = edited.preset.look;
     }
     final vertical = bounds.maxWidth < 720 && bounds.maxHeight > bounds.maxWidth * .78;
-    final stamp = DateFormat('dd/MM/yyyy HH.mm.ss');
+    final stamp = DateFormat('dd/MM/yyyy HH:mm:ss');
     String date(PresetVersion entry) {
       final utc = DateTime.fromMillisecondsSinceEpoch(entry.replacedMs.toInt(), isUtc: true);
       if (!entry.hasBoothOffsetMinutes()) return '${stamp.format(utc)} UTC';

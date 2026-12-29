@@ -967,8 +967,7 @@ class _CanvaUpdateState extends State<_CanvaUpdate> {
       final error = (check == _failedAt ? _failure : null) ?? check?.error ?? '';
       final online = c.core.link.value == Link.ok || c.core.link.value == Link.slow;
       final at = c.boothTimeOfDay((check?.checkedAt.toInt() ?? 0) * 1000);
-      String two(int n) => n.toString().padLeft(2, '0');
-      final time = '${two(at.hour)}.${two(at.minute)}';
+      final time = clockTime(at.hour, at.minute);
       final caption = busy ? s.canvaChecking(from) : error == 'Canva: source' ? s.canvaNoLink(from) :
           !online || error.isNotEmpty ? s.canvaRetry(from) : check == null ? s.canvaAuto :
           check.updated ? s.canvaUpdated(time) : s.canvaChecked(time);

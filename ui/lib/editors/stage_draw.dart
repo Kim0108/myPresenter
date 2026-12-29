@@ -86,7 +86,7 @@ Widget stageElementView(StageElementInfo e, double ts, StageSamples x, {Rect? re
     StageLink_Kind.slideText when l.slideText.notes => text((l.slideText.next ? x.next : x.current)?.notes ?? ''),
     StageLink_Kind.slideText => text(x.text(l.slideText.next ? x.next : x.current)),
     StageLink_Kind.timer => text(mmss(x.timers[l.timer] ?? 0)),
-    StageLink_Kind.clock => text(DateFormat('HH.mm').format(clockReading(x.boothSecond))),
+    StageLink_Kind.clock => text(DateFormat('HH:mm').format(clockReading(x.boothSecond))),
     StageLink_Kind.message => x.message ? text(sampleMessage) : const SizedBox.shrink(),
     StageLink_Kind.slideImage => Center(child: AspectRatio(aspectRatio: 16 / 9, child: mini(l.slideImage ? x.next : x.current))),
     StageLink_Kind.outputScreen => Center(child: AspectRatio(aspectRatio: 16 / 9, child: mini(x.current))),

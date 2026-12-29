@@ -210,8 +210,8 @@ void main() {
       await tester.pumpWidget(app(show, locale: Locale(lang)));
       await tester.pumpAndSettle();
       core.sent.clear();
-      final label = id ? 'Selesai sekitar 10.37' : 'Est. finish 10.37';
-      expect(find.text('10.00.00'), findsOneWidget);
+      final label = id ? 'Selesai sekitar 10:37' : 'Est. finish 10:37';
+      expect(find.text('10:00:00'), findsOneWidget);
       final estimate = ServiceTiming.from(show)!;
       expect(estimate.laterSegments, 3);
       expect(estimate.difference, 7 * 60);
@@ -236,7 +236,7 @@ void main() {
       window(tester, const Size(1024, 600));
       show.onTelemetry(status()..boothSecond = 19 * 3600 + 25 * 60);
       await tester.pumpAndSettle();
-      final end = find.text(id ? 'Selesai sekitar 20.02' : 'Est. finish 20.02');
+      final end = find.text(id ? 'Selesai sekitar 20:02' : 'Est. finish 20:02');
       final late = find.text(id ? 'Terlambat 572 menit' : '572 min late');
       expect(tester.renderObject<RenderParagraph>(end).didExceedMaxLines, isFalse);
       expect(tester.getRect(end).overlaps(tester.getRect(late)), isFalse);
@@ -254,7 +254,7 @@ void main() {
       show.onTelemetry(status()..boothSecond = 23 * 3600 + 59 * 60);
       expect(ServiceTiming.from(show)?.difference, 6 * 60);
       await tester.pumpAndSettle();
-      final nextDay = find.text(id ? 'Selesai sekitar 00.36 +1' : 'Est. finish 00.36 +1');
+      final nextDay = find.text(id ? 'Selesai sekitar 00:36 +1' : 'Est. finish 00:36 +1');
       expect(tester.renderObject<RenderParagraph>(nextDay).didExceedMaxLines, isFalse);
       core.link.value = Link.lost;
       await tester.pumpAndSettle();
@@ -1230,7 +1230,7 @@ void main() {
     }
     final field = find.byWidgetPredicate((w) => w is MpTextField && w.name == 'End time today (hh:mm)');
     expect(tester.widget<MpTextField>(field).controller.text, '05:15');
-    expect(find.text('It is now 04.59 at the booth'), findsOneWidget);
+    expect(find.text('It is now 04:59 at the booth'), findsOneWidget);
     await tester.enterText(field, '05:00');
     await tester.pumpAndSettle();
     Future<void> switchModes() async {
@@ -1246,11 +1246,11 @@ void main() {
     show.onTelemetry(before.deepCopy()..boothSecond = 5 * 3600);
     await tester.pump();
     expect(warning, findsOneWidget);
-    expect(find.text('It is now 05.00 at the booth'), findsOneWidget);
+    expect(find.text('It is now 05:00 at the booth'), findsOneWidget);
     core.link.value = Link.lost;
     await tester.pump();
     expect(warning, findsNothing);
-    expect(find.text('It is now 05.00 at the booth'), findsNothing);
+    expect(find.text('It is now 05:00 at the booth'), findsNothing);
     expect(tester.widget<MpTextField>(field).controller.text, '05:00');
     core.link.value = Link.ok;
     show.onTelemetry(before.deepCopy()..boothSecond = 23 * 3600 + 55 * 60);
