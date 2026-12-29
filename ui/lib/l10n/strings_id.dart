@@ -1182,6 +1182,23 @@ class SId extends S {
   String get webAccessPasscode => 'Kode akses';
 
   @override
+  String get boothNewPasscode => 'Kode akses baru';
+
+  @override
+  String get boothNewPasscodeTitle => 'Buat kode akses baru?';
+
+  @override
+  String get boothNewPasscodeBody =>
+      'Semua ponsel dan browser kehilangan akses ke booth ini, lalu menyambung lagi dengan kode akses baru. ID akses, rundown, dan tampilan layar tidak berubah.';
+
+  @override
+  String get boothPlanScan =>
+      'Arahkan kamera ponsel ke kode ini. myPlan terbuka dengan ID dan kode akses yang sudah terisi.';
+
+  @override
+  String get boothPlanQr => 'Kode QR yang membuka myPlan untuk booth ini';
+
+  @override
   String get webAccessAction => 'Hubungkan';
 
   @override
@@ -14459,6 +14476,10 @@ class SId extends S {
 
   @override
   String get boothHidePasscodeTip => 'Sembunyikan. Menyembunyikan kode akses. Kode akses tidak berubah.';
+
+  @override
+  String get boothNewPasscodeTip =>
+      'Kode akses baru. Bertanya dulu, lalu mengganti kode akses dan memutuskan semua ponsel dan browser. Kode akses lama tidak dapat dikembalikan. Layar tidak berubah.';
 
   @override
   String get boothMoreHistoryTip =>

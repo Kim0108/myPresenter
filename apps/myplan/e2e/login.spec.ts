@@ -68,6 +68,16 @@ test("The short ID, the passcode and a name open the booth. A wrong passcode kee
   expect(sends).toBe(2);
 });
 
+test("The QR of the booth fills in its ID and passcode, and leaves the address", async ({ page, origin }) => {
+  await page.goto(`${origin}/#booth=${scenario.shortId}&code=${scenario.shortPasscode}`);
+  await expect(page.getByTestId("access-id")).toHaveValue(scenario.shortId);
+  await expect(page.getByTestId("passcode")).toHaveValue(scenario.shortPasscode);
+  expect(page.url()).not.toContain(scenario.shortPasscode);
+  await page.getByTestId("name").fill(scenario.member);
+  await page.getByTestId("connect-booth").click();
+  await expect(page.getByText(scenario.name, { exact: true }).first()).toBeVisible();
+});
+
 test("Too many wrong passcodes say how long to wait", async ({ page, origin }) => {
   await page.goto(origin);
   await page.getByTestId("access-id").fill(scenario.shortId);

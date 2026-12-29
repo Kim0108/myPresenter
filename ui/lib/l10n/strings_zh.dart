@@ -1184,6 +1184,23 @@ class SZh extends S {
   String get webAccessPasscode => 'Passcode';
 
   @override
+  String get boothNewPasscode => 'New passcode';
+
+  @override
+  String get boothNewPasscodeTitle => 'Make a new passcode?';
+
+  @override
+  String get boothNewPasscodeBody =>
+      'All phones and browsers lose access to this booth. They connect again with the new passcode. The access ID, the rundowns and the screens do not change.';
+
+  @override
+  String get boothPlanScan =>
+      'Point the camera of a phone at this code. myPlan opens with the access ID and the passcode filled in.';
+
+  @override
+  String get boothPlanQr => 'QR code that opens myPlan for this booth';
+
+  @override
   String get webAccessAction => 'Connect';
 
   @override
@@ -14560,6 +14577,10 @@ class SZh extends S {
 
   @override
   String get boothHidePasscodeTip => 'Hide. Hides the passcode. The passcode does not change.';
+
+  @override
+  String get boothNewPasscodeTip =>
+      'New passcode. Asks first, then replaces the passcode and disconnects all phones and browsers. You cannot get the old passcode back. The screens do not change.';
 
   @override
   String get boothMoreHistoryTip => 'Show all sessions. Lists every remote session in the history. Nothing changes.';

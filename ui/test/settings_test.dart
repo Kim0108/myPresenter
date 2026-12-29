@@ -123,6 +123,11 @@ class SetupCore extends FakeCore {
       access = access.deepCopy();
       if (change.hasEnabled()) access.enabled = change.enabled;
       if (change.hasDisconnectDevice()) access.devices.removeWhere((d) => d.id == change.disconnectDevice);
+      if (change.newPasscode) {
+        access.passcode = '7304';
+        access.planLink = 'https://plan.mypresenter.app/#booth=${access.accessId}&code=7304';
+        access.devices.clear();
+      }
       return Response(boothAccess: access);
     }
     if (r.hasSetSettings()) {
@@ -913,7 +918,7 @@ void main() {
       await settle(tester);
       expect(find.text('PA7K2A'), findsOneWidget);
       expect(find.text('••••'), findsOneWidget);
-      expect(find.text(id ? 'Ganti kode akses' : 'Change passcode'), findsNothing);
+      expect(find.text(id ? 'Kode akses baru' : 'New passcode'), findsNothing);
       await tapIn(tester, id ? 'Tampilkan' : 'Show');
       expect(find.text('0012'), findsOneWidget);
       final disconnect = id ? 'Putuskan' : 'Disconnect';
@@ -935,6 +940,42 @@ void main() {
       await done(tester);
     });
   }
+
+  testWidgets('Settings: a new passcode asks first, then shows itself with the QR for myPlan', (tester) async {
+    window(tester, const Size(1366, 768));
+    final (show, core) = await setupLoaded(tester);
+    core.protocolMinor = 94;
+    core.access = BoothAccess(enabled: true, connected: true, name: 'Auditorium', accessId: 'PA7K2A', passcode: '0012',
+      planLink: 'https://plan.mypresenter.app/#booth=PA7K2A&code=0012',
+      devices: [BoothDevice(id: 'ios', name: 'Maria Simanjuntak', source: 'myplan', device: 'iOS', time: Int64(1777224000))]);
+    await tester.pumpWidget(app(show));
+    await settle(tester);
+    await ctrl(tester, LogicalKeyboardKey.comma);
+    await settle(tester);
+    await tapIn(tester, 'Booth access');
+    await settle(tester);
+    final qr = find.bySemanticsLabel('QR code that opens myPlan for this booth');
+    expect(qr, findsNothing);
+    await tapIn(tester, 'New passcode');
+    await settle(tester);
+    expect(find.text('Make a new passcode?'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(tester);
+    expect(core.requests.where((r) => r.hasSetBoothAccess()), isEmpty);
+    await tapIn(tester, 'New passcode');
+    await settle(tester);
+    await tester.tap(find.text('New passcode').last);
+    await settle(tester);
+    expect(core.requests.where((r) => r.hasSetBoothAccess()).single.setBoothAccess, SetBoothAccess(newPasscode: true));
+    expect(find.text('7304'), findsOneWidget);
+    expect(qr, findsOneWidget);
+    expect(find.text('Maria Simanjuntak'), findsNothing);
+    await tapIn(tester, 'Hide');
+    await settle(tester);
+    expect(find.text('7304'), findsNothing);
+    expect(qr, findsNothing);
+    await done(tester);
+  });
 
   testWidgets('Settings during a service: audio is locked until Unlock, then waits for Apply', (tester) async {
     window(tester, const Size(1920, 1032));

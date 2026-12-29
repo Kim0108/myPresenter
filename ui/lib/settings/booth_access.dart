@@ -8,6 +8,7 @@ import '../api/client.dart' show CoreError;
 import '../api/pb/api.pb.dart' hide Align;
 import '../design/dialog.dart';
 import '../design/icons.dart';
+import '../design/qr.dart';
 import '../design/theme.dart';
 import '../design/widgets.dart';
 import '../l10n/strings.dart';
@@ -98,6 +99,8 @@ class _BoothAccessPanelState extends State<BoothAccessPanel> {
           return;
         }
         _readAccess(response.boothAccess);
+        // The operator passes the new code on at once.
+        if (change.newPasscode) _showPasscode = true;
         if (change.hasDisconnectDevice()) {
           _disconnected = !response.boothAccess.devices.any((d) => d.id == change.disconnectDevice);
         }
@@ -119,6 +122,14 @@ class _BoothAccessPanelState extends State<BoothAccessPanel> {
       return;
     }
     await _change(SetBoothAccess(disconnectDevice: device.id));
+  }
+
+  Future<void> _newPasscode() async {
+    final s = S.of(context);
+    final accepted = await confirm(Overlay.of(context), title: s.boothNewPasscodeTitle,
+      body: s.boothNewPasscodeBody, keep: s.helpCancel, act: s.boothNewPasscode, destructive: true);
+    if (!mounted || !accepted || _access?.enabled != true) return;
+    await _change(SetBoothAccess(newPasscode: true));
   }
 
   Widget _device(BoothDevice device) {
@@ -224,6 +235,22 @@ class _BoothAccessPanelState extends State<BoothAccessPanel> {
               style: t.bodyStrong.copyWith(letterSpacing: 1.4, fontFeatures: const [FontFeature.tabularFigures()]))),
             MpButton(tooltip: _showPasscode ? s.boothHidePasscodeTip : s.boothShowPasscodeTip, label: _showPasscode ? s.setHideToken : s.setShowToken, kind: ButtonKind.quiet,
               onPressed: _busy ? null : () => setState(() => _showPasscode = !_showPasscode)),
+            if (widget.core.protocolMinor >= 94)
+              MpButton(tooltip: s.boothNewPasscodeTip, label: s.boothNewPasscode, kind: ButtonKind.quiet, onPressed: _busy ? null : _newPasscode),
+          ],
+        )),
+        // The link holds the passcode, so it shows and hides with it.
+        if (access.planLink.isNotEmpty) MpReveal(visible: _showPasscode, keepInView: true, child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: MpSpace.s2),
+            FieldRow(label: 'myPlan', labelWidth: 128, child: Wrap(
+              spacing: MpSpace.s2, runSpacing: MpSpace.s1, crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                MpQr(link: access.planLink, label: s.boothPlanQr, size: 148),
+                ConstrainedBox(constraints: const BoxConstraints(maxWidth: 240), child: Text(s.boothPlanScan, style: t.caption)),
+              ],
+            )),
           ],
         )),
       ],

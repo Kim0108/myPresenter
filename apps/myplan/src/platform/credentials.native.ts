@@ -36,3 +36,6 @@ export function apiOrigin(): string {
   return url;
 }
 export const streamFetch = expoFetch;
+
+/** The camera of a phone opens the QR of a booth in the browser. */
+export const scannedBooth = { accessId: "", passcode: "" };

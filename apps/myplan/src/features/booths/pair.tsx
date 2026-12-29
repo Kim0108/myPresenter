@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { View } from "react-native";
 import { Button, Notice, styles, Text } from "@/components/controls";
 import { useT } from "@/i18n";
+import { scannedBooth } from "@/platform/credentials";
 import { call, isUnauthorized } from "@/services/api/client";
 import type { Booth } from "@/services/api/routes";
 import { revalidate } from "../auth/session";
@@ -16,7 +17,7 @@ export function Pair({ onPair }: { onPair: (booths: Booth[], id: string) => void
     handleSubmit,
     control,
     formState: { isSubmitting },
-  } = useForm({ defaultValues: { accessId: "", passcode: "" }, resolver: zodResolver(pairSchema) });
+  } = useForm({ defaultValues: scannedBooth, resolver: zodResolver(pairSchema) });
   const submit = handleSubmit(async (body) => {
     setError("");
     try {

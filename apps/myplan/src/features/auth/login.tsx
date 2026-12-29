@@ -8,6 +8,7 @@ import { ArrowRight, Globe } from "@/components/icons";
 import { Landscape } from "@/components/landscape";
 import { useLayout } from "@/components/layout";
 import { language, useLocale, useT } from "@/i18n";
+import { scannedBooth } from "@/platform/credentials";
 import { FormScroll, keyboardSpace } from "@/platform/keyboard";
 import { call } from "@/services/api/client";
 import type { SignIn } from "@/services/api/routes";
@@ -46,7 +47,7 @@ export function Login({ onSignIn }: { onSignIn: (result: SignIn) => Promise<void
     handleSubmit,
     formState: { isDirty },
   } = useForm({
-    defaultValues: { accessId: "", passcode: "", name: "" },
+    defaultValues: { ...scannedBooth, name: "" },
     resolver: zodResolver(schema),
   });
   useHold(isDirty || busy);

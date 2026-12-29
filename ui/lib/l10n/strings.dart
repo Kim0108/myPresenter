@@ -2238,6 +2238,36 @@ abstract class S {
   /// **'Passcode'**
   String get webAccessPasscode;
 
+  /// No description provided for @boothNewPasscode.
+  ///
+  /// In en, this message translates to:
+  /// **'New passcode'**
+  String get boothNewPasscode;
+
+  /// No description provided for @boothNewPasscodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a new passcode?'**
+  String get boothNewPasscodeTitle;
+
+  /// No description provided for @boothNewPasscodeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'All phones and browsers lose access to this booth. They connect again with the new passcode. The access ID, the rundowns and the screens do not change.'**
+  String get boothNewPasscodeBody;
+
+  /// No description provided for @boothPlanScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera of a phone at this code. myPlan opens with the access ID and the passcode filled in.'**
+  String get boothPlanScan;
+
+  /// No description provided for @boothPlanQr.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code that opens myPlan for this booth'**
+  String get boothPlanQr;
+
   /// No description provided for @webAccessAction.
   ///
   /// In en, this message translates to:
@@ -24719,6 +24749,12 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Hide. Hides the passcode. The passcode does not change.'**
   String get boothHidePasscodeTip;
+
+  /// No description provided for @boothNewPasscodeTip.
+  ///
+  /// In en, this message translates to:
+  /// **'New passcode. Asks first, then replaces the passcode and disconnects all phones and browsers. You cannot get the old passcode back. The screens do not change.'**
+  String get boothNewPasscodeTip;
 
   /// No description provided for @boothMoreHistoryTip.
   ///

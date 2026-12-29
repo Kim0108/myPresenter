@@ -3,12 +3,11 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import 'package:qr/qr.dart';
-
 import '../api/client.dart' show CoreError, Link;
 import '../api/pb/api.pb.dart' show DeckPhone, Request;
 import '../design/dialog.dart' show openReview;
 import '../design/icons.dart';
+import '../design/qr.dart';
 import '../design/theme.dart';
 import '../design/widgets.dart';
 import '../l10n/strings.dart';
@@ -423,30 +422,6 @@ class _PhonePairState extends State<_PhonePair> {
   }
 }
 
-class _CodePainter extends CustomPainter {
-  const _CodePainter(this.image);
-  final QrImage image;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final n = image.moduleCount;
-    final unit = size.shortestSide / (n + 8);
-    final paint = Paint()..isAntiAlias = false..color = const Color(0xffffffff);
-    canvas.drawRect(Offset.zero & size, paint);
-    paint.color = const Color(0xff000000);
-    for (var y = 0; y < n; y++) {
-      for (var x = 0; x < n; x++) {
-        if (image.isDark(y, x)) {
-          canvas.drawRect(Rect.fromLTWH((x + 4) * unit, (y + 4) * unit, unit, unit), paint);
-        }
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_CodePainter oldDelegate) => oldDelegate.image != image;
-}
-
 /// The same link works from the import result, the rundown and Live.
 class SpeakerRemote extends StatefulWidget {
   const SpeakerRemote({super.key, required this.show, required this.id, this.inline = false});
@@ -571,23 +546,11 @@ class _PhoneCode extends StatefulWidget {
 
 class _PhoneCodeState extends State<_PhoneCode> {
   bool? _copied;
-  late QrImage _image;
-
-  @override
-  void initState() {
-    super.initState();
-    _image = _encode();
-  }
-
-  QrImage _encode() => QrImage(QrCode(payload: QrPayload.fromString(widget.link), errorCorrectLevel: QrErrorCorrectLevel.medium));
 
   @override
   void didUpdateWidget(_PhoneCode oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.link != oldWidget.link) {
-      _image = _encode();
-      _copied = null;
-    }
+    if (widget.link != oldWidget.link) _copied = null;
   }
 
   Future<void> _copy() async {
@@ -612,9 +575,7 @@ class _PhoneCodeState extends State<_PhoneCode> {
         const SizedBox(height: MpSpace.s1),
       ],
       SizedBox(height: widget.dialog ? MpSpace.s4 : MpSpace.s2),
-      Center(child: Semantics(image: true, label: s.phoneQr, child: ClipRRect(
-        borderRadius: BorderRadius.circular(MpRadius.card),
-        child: CustomPaint(size: Size.square(widget.dialog ? 222 : 185), painter: _CodePainter(_image))))),
+      Center(child: MpQr(link: widget.link, label: s.phoneQr, size: widget.dialog ? 222 : 185)),
       if (short) ...[
         const SizedBox(height: MpSpace.s3),
         Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center,
