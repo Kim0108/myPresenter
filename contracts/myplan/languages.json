@@ -1,5 +1,5 @@
 {
-  "about": "The languages a song can have. node tools/languages.mjs writes them into every client. letters: a script that shows the language, in the order of \"scripts\". words: everyday words that tell it from the others, and own: letters that only this one of them has. For Chinese, own tells the two scripts apart. A text with neither stays zh, the code of songs from before protocol 93, which a newer booth keeps but does not offer. also: other names that people search for. protocol: the booth protocol that knows it, when it is newer than 91.",
+  "about": "The languages a song can have. node tools/languages.mjs writes them into every client. letters: a script that shows the language, in the order of \"scripts\". words: everyday words that tell it from the others, and own: letters that only this one of them has. For Chinese, own tells the two scripts apart. A text with neither stays zh, the code of songs from before protocol 93, which a newer booth keeps but does not offer. also: other names that people search for. protocol: the booth protocol that knows it, when it is newer than 91. A language outside this list is stored under the name that somebody typed, from protocol 93 on. Such a name never starts with a small letter from a to z, so it cannot be taken for a code. names: examples that every client accepts or refuses.",
   "languages": [
     {"code": "id", "en": "Indonesian", "id": "Indonesia", "also": "bahasa", "words": "aku kau di kita kami tuhan yesus yang ku dan kasih nama dari bagi segala hati engkau dalam selalu baris doa puji bapa kuasa setiap ini satu untuk pada dengan akan tak telah ke hidup hanya raja datang bersama penuh bumi surga ada tidak oleh s’mua semua"},
     {"code": "en", "en": "English", "id": "Inggris", "words": "amazing worship great how be name sing blessed savior king faith hope mercy forever way truth spirit come father heart i you in the we your god love through and of praise my is our lord light with every for all holy me are to grace will jesus"},
@@ -155,5 +155,9 @@
     {"text": "Die Here is my herder en ek het niks nodig nie, want U is by my", "code": "af"},
     {"text": "Domnul este Păstorul meu și nu voi duce lipsă de nimic, că Tu ești cu mine", "code": "ro"},
     {"text": "Hospodin je můj pastýř, nic mi nechybí, když jsi se mnou, Bože můj", "code": "cs"}
-  ]
+  ],
+  "names": {
+    "accepted": ["Aceh", "Ga", "Batak Pakpak", "Ma'anyan", "Tonga (Zambia)", "Éwé", "भोजपुरी", "گیلکی"],
+    "refused": ["", "A", "aceh", "xx", " Aceh", "Aceh ", "Batak  Pakpak", "Aceh\nMinang", "Aceh: 2", "{Aceh}", "<b>Aceh", "123", "Nama bahasa yang jauh lebih panjang dari 40 huruf"]
+  }
 }

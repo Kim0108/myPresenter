@@ -1722,6 +1722,8 @@ message Snapshot {
   repeated PlaylistNode audio_playlists = 8;  // read-only; PlayAudio names a track by playlist id and index
   repeated Template templates = 9;
   repeated Rundown rundowns = 10;             // archived ones included
+  // 1.93. The languages recognised in a sample of the songs without lyric pairs. A language menu opens with them.
+  repeated string song_languages = 11;
 }
 
 message ScreenInfo {
@@ -2089,6 +2091,7 @@ message PresentationSummary {
   uint32 slides = 5;
   bool lyrics_unchecked = 6;  // 1.72
   bool google_slides = 7;  // 1.92
+  repeated string languages = 8;  // 1.93. The languages of its lyric pairs. A language menu opens with those of the library.
 }
 
 message GetPresentation {

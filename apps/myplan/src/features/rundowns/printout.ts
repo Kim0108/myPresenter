@@ -1,7 +1,7 @@
 import { locale, t } from "@/i18n";
 import type { Item, LibrarySlides, PlanDoc, Snapshot } from "@/services/api/routes";
 import { receiptLabel, receiptTime } from "../attachments/receipt";
-import { languageNames } from "../library/lyric-lines";
+import { languageName } from "../library/lyric-lines";
 import {
   attachmentsFor,
   categoryOf,
@@ -17,7 +17,7 @@ import {
 } from "./model";
 
 function sung(item: Item) {
-  return item.sungLanguage ? t(languageNames[item.sungLanguage]) : "";
+  return item.sungLanguage ? t(languageName(item.sungLanguage)) : "";
 }
 function at(row?: { time: number | null; uncertain: boolean }) {
   return (row?.uncertain && row.time != null ? "≈ " : "") + clock(row?.time, true);

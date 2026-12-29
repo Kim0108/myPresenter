@@ -51,6 +51,7 @@ class Lib {
     this.looks = const [],
     this.timers = const [],
     this.stageLayouts = const [],
+    this.songLanguages = const [],
   });
   final Map<String, PresentationSummary> presentations;
   final List<PlaylistNode> playlists;
@@ -65,7 +66,7 @@ class Lib {
   /// Keep imported BG Only devices in telemetry, out of content destinations.
   List<ScreenInfo> get contentScreens => screens.where((s) => s.name != 'BG Only').toList();
 
-  final List<String> looks, timers, stageLayouts;
+  final List<String> looks, timers, stageLayouts, songLanguages;
 
   /// Every playlist with items, folders flattened, in library order.
   List<PlaylistNode> get allPlaylists {
@@ -1574,6 +1575,7 @@ class ShowController {
       looks: s.looks,
       timers: s.timers,
       stageLayouts: s.stageLayouts,
+      songLanguages: s.songLanguages,
     );
     // A new web connection must learn the document's image paths again
     // before the first thumbnail request, even when the revision is unchanged.
@@ -1685,6 +1687,7 @@ class ShowController {
     looks: looks ?? l.looks,
     timers: l.timers,
     stageLayouts: stageLayouts ?? l.stageLayouts,
+    songLanguages: l.songLanguages,
   );
 
   Lib _withSummary(Lib l, PresentationSummary s) => _copy(l, presentations: {...l.presentations, s.id: s});

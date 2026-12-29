@@ -279,6 +279,13 @@ Pencarian mengabaikan huruf besar, aksen, tanda hubung dan apostrof. Kata "sgala
 9. Periksa pratinjau untuk tiap layar.
 10. Pilih **Simpan perubahan**.
 
+Daftar ini dibuka dengan bahasa yang dipakai gereja Anda. Untuk memakai bahasa lain:
+
+1. Ketik nama bahasanya.
+2. Pilih bahasa itu di hasil pencarian.
+
+Jika myPresenter tidak mengenal bahasa itu, hasilnya menampilkan nama yang Anda ketik.
+
 Pratinjau menampilkan terjemahan jika jumlah baris sama. Kalimat panjang bisa turun ke baris berikutnya di kolom yang sama. Jumlah slide tetap.
 
 - Tekan Enter untuk mengisi baris berikutnya dalam bahasa yang sama.

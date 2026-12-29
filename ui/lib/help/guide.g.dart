@@ -1222,6 +1222,13 @@ The search ignores capitals, accents, hyphens and apostrophes. A search for "sga
 9. Check the preview for each screen.
 10. Select **Save changes**.
 
+The list opens with the languages that your church uses. To use another language:
+
+1. Type its name.
+2. Select the language in the results.
+
+If myPresenter does not know the language, the result shows the name that you typed.
+
 The preview shows the translation when all columns have the same number of lines. A long line can wrap in the field. The slide count stays the same.
 
 - Press Enter to go to the next line in the same language.
@@ -4022,6 +4029,13 @@ Pencarian mengabaikan huruf besar, aksen, tanda hubung dan apostrof. Kata "sgala
 8. Pilih **1 pasangan per slide** untuk menampilkan satu baris dan terjemahannya.
 9. Periksa pratinjau untuk tiap layar.
 10. Pilih **Simpan perubahan**.
+
+Daftar ini dibuka dengan bahasa yang dipakai gereja Anda. Untuk memakai bahasa lain:
+
+1. Ketik nama bahasanya.
+2. Pilih bahasa itu di hasil pencarian.
+
+Jika myPresenter tidak mengenal bahasa itu, hasilnya menampilkan nama yang Anda ketik.
 
 Pratinjau menampilkan terjemahan jika jumlah baris sama. Kalimat panjang bisa turun ke baris berikutnya di kolom yang sama. Jumlah slide tetap.
 

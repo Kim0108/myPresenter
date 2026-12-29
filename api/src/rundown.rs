@@ -943,6 +943,8 @@ mod tests {
         assert!(lib.apply_rundown(&edit(pb::Rundown { start_minute: Some(24 * 60), ..source })).is_err());
         let mut song = pb::Item { library_category: "Song".into(), sung_language: "en".into(), ..card.clone() };
         assert_eq!(item_back(&song, "song".into()).unwrap().plan.sung_language, "en");
+        song.sung_language = "Aceh".into();
+        assert_eq!(item_back(&song, "song".into()).unwrap().plan.sung_language, "Aceh");
         song.sung_language = "other".into();
         assert!(item_back(&song, "song".into()).is_err());
         let mut reading = pb::Item { liturgy_text: "Pemimpin: Damai\nJemaat: Amin".into(), ..card.clone() };

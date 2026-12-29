@@ -15,13 +15,33 @@ const songLanguageProtocols = {
   'tpi': 92, 'tr': 92, 'tw': 92, 'ur': 92, 'xh': 92,
 };
 
-/// Names that people use for a language beside the one in the list, in small letters.
+/// Every name that people use for a language, in small letters.
 const songLanguageAliases = {
-  'id': 'bahasa', 'zh': 'mandarin cantonese kanton hokkien tionghoa cina china chinese 中文 华语 華語',
-  'zh_Hans': 'mandarin chinese simplified cina china tionghoa 中文 华语 简体',
-  'zh_Hant': 'mandarin chinese traditional cantonese kanton hokkien cina china tionghoa taiwan hong kong 中文 華語 繁體 正體',
-  'fil': 'filipino pilipino tagalog', 'jv': 'jawa', 'ko': 'hangul', 'ms': 'melayu', 'el': 'hellenic',
-  'fa': 'farsi parsi', 'he': 'ivrit', 'km': 'khmer kamboja cambodia', 'my': 'myanmar',
+  'id': "indonesian indonesia bahasa", 'en': "english inggris",
+  'zh': "chinese mandarin cantonese kanton hokkien tionghoa cina china 中文 华语 華語",
+  'zh_Hans': "chinese simplified mandarin sederhana cina china tionghoa 中文 华语 简体",
+  'zh_Hant': "chinese traditional mandarin tradisional cantonese kanton hokkien cina china tionghoa taiwan hong kong 中文 華語 繁體 正體",
+  'af': "afrikaans", 'bbc': "batak toba", 'ceb': "cebuano", 'cs': "czech ceko", 'da': "danish denmark",
+  'de': "german jerman", 'es': "spanish spanyol", 'fi': "finnish finlandia",
+  'fil': "filipino filipina pilipino tagalog", 'fr': "french prancis", 'hi': "hindi", 'hu': "hungarian hungaria",
+  'it': "italian italia", 'ja': "japanese jepang", 'jv': "javanese jawa", 'ko': "korean korea hangul", 'la': "latin",
+  'ms': "malay melayu", 'nia': "nias", 'nl': "dutch belanda", 'no': "norwegian norwegia", 'pl': "polish polandia",
+  'pt': "portuguese portugis", 'ro': "romanian rumania", 'ru': "russian rusia", 'su': "sundanese sunda",
+  'sv': "swedish swedia", 'sw': "swahili", 'ta': "tamil", 'th': "thai", 'uk': "ukrainian ukraina",
+  'vi': "vietnamese vietnam", 'yo': "yoruba", 'zu': "zulu", 'akb': "batak angkola", 'am': "amharic amharik",
+  'ar': "arabic arab", 'ban': "balinese bali", 'bg': "bulgarian bulgaria", 'bn': "bengali", 'bts': "batak simalungun",
+  'btx': "batak karo", 'ca': "catalan katalan", 'cy': "welsh wales", 'ee': "ewe", 'el': "greek yunani hellenic",
+  'et': "estonian estonia", 'fa': "persian persia farsi parsi", 'fj': "fijian fiji", 'gu': "gujarati gujarat",
+  'ha': "hausa", 'haw': "hawaiian hawaii", 'he': "hebrew ibrani ivrit", 'hil': "hiligaynon", 'hr': "croatian kroasia",
+  'ht': "haitian creole kreol haiti", 'hy': "armenian armenia", 'ig': "igbo", 'ilo': "ilocano ilokano",
+  'is': "icelandic islandia", 'ka': "georgian georgia", 'km': "khmer kamboja cambodia", 'kn': "kannada",
+  'lg': "luganda", 'ln': "lingala", 'lo': "lao laos", 'lt': "lithuanian lituania", 'lus': "mizo",
+  'lv': "latvian latvia", 'mg': "malagasy malagasi", 'mi': "māori", 'ml': "malayalam", 'mr': "marathi",
+  'my': "burmese burma myanmar", 'ne': "nepali", 'nij': "dayak ngaju", 'ny': "chichewa", 'om': "oromo",
+  'pa': "punjabi", 'rw': "kinyarwanda", 'sda': "toraja", 'si': "sinhala", 'sk': "slovak slowakia",
+  'sl': "slovenian slovenia", 'sm': "samoan samoa", 'sn': "shona", 'sq': "albanian albania", 'sr': "serbian serbia",
+  'st': "sesotho", 'te': "telugu", 'tet': "tetum tetun", 'tn': "tswana", 'to': "tongan tonga", 'tpi': "tok pisin",
+  'tr': "turkish turki", 'tw': "twi", 'ur': "urdu", 'xh': "xhosa",
 };
 
 /// What shows a language: its script, letters that only this one has, and everyday words.

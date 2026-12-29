@@ -7,7 +7,7 @@ import { Sheet, type SheetExit } from "@/components/sheet";
 import { useT } from "@/i18n";
 import type { Language, Song } from "@/services/api/routes";
 import { color, radius } from "@/theme/tokens";
-import { languageNames } from "./lyric-lines";
+import { languageName } from "./lyric-lines";
 
 type Difference = {
   section?: string;
@@ -139,7 +139,7 @@ export function LyricMerge({
               ? [
                   row.section,
                   t("Slide {{page}}", { page: row.slide }),
-                  row.language && t(languageNames[row.language]),
+                  row.language && t(languageName(row.language)),
                   t("Line {{number}}", { number: row.line ?? 1 }),
                 ]
                   .filter(Boolean)

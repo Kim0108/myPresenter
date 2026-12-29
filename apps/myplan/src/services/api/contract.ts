@@ -880,11 +880,8 @@ export interface components {
         };
         /** @enum {unknown} */
         Kind: "editRundown" | "editTemplate";
-        /**
-         * @description The languages of languages.json. A code other than en, id and zh needs booth protocol 91, or the newer one that languages.json names.
-         * @enum {unknown}
-         */
-        Language: "id" | "en" | "zh" | "zh_Hans" | "zh_Hant" | "af" | "bbc" | "ceb" | "cs" | "da" | "de" | "es" | "fi" | "fil" | "fr" | "hi" | "hu" | "it" | "ja" | "jv" | "ko" | "la" | "ms" | "nia" | "nl" | "no" | "pl" | "pt" | "ro" | "ru" | "su" | "sv" | "sw" | "ta" | "th" | "uk" | "vi" | "yo" | "zu" | "akb" | "am" | "ar" | "ban" | "bg" | "bn" | "bts" | "btx" | "ca" | "cy" | "ee" | "el" | "et" | "fa" | "fj" | "gu" | "ha" | "haw" | "he" | "hil" | "hr" | "ht" | "hy" | "ig" | "ilo" | "is" | "ka" | "km" | "kn" | "lg" | "ln" | "lo" | "lt" | "lus" | "lv" | "mg" | "mi" | "ml" | "mr" | "my" | "ne" | "nij" | "ny" | "om" | "pa" | "rw" | "sda" | "si" | "sk" | "sl" | "sm" | "sn" | "sq" | "sr" | "st" | "te" | "tet" | "tn" | "to" | "tpi" | "tr" | "tw" | "ur" | "xh";
+        /** @description The languages of languages.json. A code other than en, id and zh needs booth protocol 91, or the newer one that languages.json names. The name of any other language needs 93. */
+        Language: ("id" | "en" | "zh" | "zh_Hans" | "zh_Hant" | "af" | "bbc" | "ceb" | "cs" | "da" | "de" | "es" | "fi" | "fil" | "fr" | "hi" | "hu" | "it" | "ja" | "jv" | "ko" | "la" | "ms" | "nia" | "nl" | "no" | "pl" | "pt" | "ro" | "ru" | "su" | "sv" | "sw" | "ta" | "th" | "uk" | "vi" | "yo" | "zu" | "akb" | "am" | "ar" | "ban" | "bg" | "bn" | "bts" | "btx" | "ca" | "cy" | "ee" | "el" | "et" | "fa" | "fj" | "gu" | "ha" | "haw" | "he" | "hil" | "hr" | "ht" | "hy" | "ig" | "ilo" | "is" | "ka" | "km" | "kn" | "lg" | "ln" | "lo" | "lt" | "lus" | "lv" | "mg" | "mi" | "ml" | "mr" | "my" | "ne" | "nij" | "ny" | "om" | "pa" | "rw" | "sda" | "si" | "sk" | "sl" | "sm" | "sn" | "sq" | "sr" | "st" | "te" | "tet" | "tn" | "to" | "tpi" | "tr" | "tw" | "ur" | "xh") | string;
         /** @enum {unknown} */
         Category: "Song" | "Liturgi" | "Ayat" | "PPT" | "Media" | "Teks rundown";
         Choices: {
@@ -1039,6 +1036,8 @@ export interface components {
             original?: components["schemas"]["Original"];
             /** @description Prepared from a Google Slides link. A deck of Canva has the same kind of id. */
             googleSlides?: boolean;
+            /** @description The languages of its lyric pairs. A language menu opens with those of the library. */
+            languages?: components["schemas"]["Language"][];
             /** @description A text preview and sections are available for this exact copy. */
             savedSlides?: boolean;
             /** @description The PIC can open the text editor without a booth connection. */
@@ -1115,8 +1114,7 @@ export interface components {
             laptop?: string;
             operatorNote?: string;
             liturgyText?: string;
-            /** @enum {unknown} */
-            sungLanguage?: "id" | "en" | "zh" | "zh_Hans" | "zh_Hant" | "af" | "bbc" | "ceb" | "cs" | "da" | "de" | "es" | "fi" | "fil" | "fr" | "hi" | "hu" | "it" | "ja" | "jv" | "ko" | "la" | "ms" | "nia" | "nl" | "no" | "pl" | "pt" | "ro" | "ru" | "su" | "sv" | "sw" | "ta" | "th" | "uk" | "vi" | "yo" | "zu" | "akb" | "am" | "ar" | "ban" | "bg" | "bn" | "bts" | "btx" | "ca" | "cy" | "ee" | "el" | "et" | "fa" | "fj" | "gu" | "ha" | "haw" | "he" | "hil" | "hr" | "ht" | "hy" | "ig" | "ilo" | "is" | "ka" | "km" | "kn" | "lg" | "ln" | "lo" | "lt" | "lus" | "lv" | "mg" | "mi" | "ml" | "mr" | "my" | "ne" | "nij" | "ny" | "om" | "pa" | "rw" | "sda" | "si" | "sk" | "sl" | "sm" | "sn" | "sq" | "sr" | "st" | "te" | "tet" | "tn" | "to" | "tpi" | "tr" | "tw" | "ur" | "xh" | "";
+            sungLanguage?: components["schemas"]["Language"] | "";
             durationSeconds?: number | null;
             placement?: components["schemas"]["Placement"] | null;
             /** @enum {unknown} */
@@ -1518,6 +1516,8 @@ export interface components {
             rundowns: components["schemas"]["PlanDoc"][];
             templates: components["schemas"]["PlanDoc"][];
             presentations: components["schemas"]["Presentation"][];
+            /** @description Recognised in a sample of the songs without lyric pairs. A language menu opens with them. */
+            songLanguages?: components["schemas"]["Language"][];
             attachments: components["schemas"]["Attachment"][];
             placements?: components["schemas"]["FileChoice"][];
             mediaCatalog?: components["schemas"]["MaterialAsset"][];

@@ -10430,6 +10430,14 @@ class SZh extends S {
   }
 
   @override
+  String get songLanguageFind => 'Find or type a language';
+
+  @override
+  String songLanguageTyped(String name) {
+    return 'Use “$name”';
+  }
+
+  @override
   String get lyricNoSave => 'Save after the song leaves the screen';
 
   @override

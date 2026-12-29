@@ -288,12 +288,23 @@ Future<void> importBible(WidgetTester tester, FakeCore core, {String language = 
         matching: find.byType(EditableText)), text);
     await tester.pump();
   }
+  core.protocolMinor = 93;
   await type(s.bibleName, 'Terjemahan Baru Edisi 2');
   await type(s.bibleShort, 'TB2');
   await type(s.bibleCopyright, 'LAI 2023');
+  // The file does not tell its language. Any name will do, also one outside the list.
   await tester.tap(find.text(s.bibleOtherLanguage));
   await settle(tester);
+  await type(s.songLanguageFind, 'aceh');
+  await settle(tester);
+  await tester.tap(find.text(s.songLanguageTyped('Aceh')));
+  await settle(tester);
+  await tester.tap(find.text('Aceh'));
+  await settle(tester);
+  await type(s.songLanguageFind, 'indones');
+  await settle(tester);
   await tester.tap(find.text(s.songLanguage('id')).last);
+  core.protocolMinor = 87;
   await settle(tester);
   await shot?.call(tester, 'bible-names');
   await press(tester, s.bibleAdd);

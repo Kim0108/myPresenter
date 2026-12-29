@@ -1038,6 +1038,9 @@ pub fn summary(p: &m::Presentation, revision: u64) -> pb::PresentationSummary {
         slides: p.groups.iter().map(|g| g.slides.len() as u32).sum(),
         lyrics_unchecked: p.lyrics_unchecked,
         google_slides: p.deck.as_ref().is_some_and(|d| d.google_slides),
+        languages: p.groups.iter().flat_map(|g| &g.slides).filter_map(|s| s.lyric_languages.as_ref())
+            .flat_map(|l| std::iter::once(&l.source).chain(l.translations.iter().map(|t| &t.language)))
+            .fold(Vec::new(), |mut all, code| { if !all.contains(code) { all.push(code.clone()); } all }),
     }
 }
 

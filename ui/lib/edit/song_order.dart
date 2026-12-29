@@ -19,7 +19,7 @@ import '../show/slide_tile.dart' show OnAirTag;
 import '../state/show.dart';
 import '../state/slides.dart';
 import 'edit_controller.dart';
-import 'lyric_languages.dart' show songLanguages;
+import 'lyric_languages.dart' show isSongLanguage;
 import 'lyrics.dart';
 
 bool _sameOrder(PresentationItem a, PresentationItem b) =>
@@ -72,7 +72,7 @@ class SongCard {
     final segments = lib.rundown(planId)?.segments ?? lib.template(planId)?.segments;
     final card = segments?.expand((g) => g.items).where((i) =>
         i.id == itemId && i.hasPresentation() && i.presentation.presentationId == songId).firstOrNull;
-    return songLanguages.contains(card?.sungLanguage) ? card?.sungLanguage : null;
+    return card != null && isSongLanguage(card.sungLanguage) ? card.sungLanguage : null;
   }
 
   SegmentMedia? get segmentMedia {

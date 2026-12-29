@@ -239,8 +239,13 @@ test("A new translation can be filled in one pair at a time and restored before 
   await expect(button(page, "Discard draft")).toHaveCount(0);
   await button(page, "Add translation").click();
   const third = page.getByRole("dialog", { name: "Translation language" });
+  // The list opens with the languages of this church. Typing finds the others.
+  await expect(third.getByRole("button", { name: "Afrikaans" })).toHaveCount(0);
+  await third.getByRole("searchbox", { name: "Find or type a language" }).fill("chinese");
   await expect(third.getByRole("button", { name: "Chinese (Traditional)" })).toBeVisible();
+  await third.getByRole("searchbox", { name: "Find or type a language" }).fill("english");
   await expect(third.getByRole("button", { name: "English" })).toHaveCount(0);
+  await third.getByRole("searchbox", { name: "Find or type a language" }).fill("");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("lyric-tools")).toBeFocused();
   await page.keyboard.press("Escape");
@@ -313,10 +318,15 @@ test("Song cards record a language on edit, keep a manual choice, and detect a n
   await button(page, "Nyanyian harapan").click();
   await expect.poll(song).toMatchObject({ sungLanguage: "en", presentation: { presentationId: "song" } });
   await field.click();
-  await languages.getByRole("searchbox", { name: "Search languages" }).fill("span");
+  await languages.getByRole("searchbox", { name: "Find or type a language" }).fill("span");
   await languages.getByRole("button", { name: "Spanish", exact: true }).click();
   await expect(field).toContainText("Spanish");
   await expect.poll(song).toMatchObject({ sungLanguage: "es" });
+  await field.click();
+  await languages.getByRole("searchbox", { name: "Find or type a language" }).fill("aceh");
+  await languages.getByRole("button", { name: "Use “Aceh”", exact: true }).click();
+  await expect(field).toContainText("Aceh");
+  await expect.poll(song).toMatchObject({ sungLanguage: "Aceh" });
   await page.keyboard.press("Escape");
   await button(page, "Add card to Pembukaan").click();
   await button(page, "Song").click();

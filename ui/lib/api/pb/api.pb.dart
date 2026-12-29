@@ -20561,6 +20561,7 @@ class Snapshot extends $pb.GeneratedMessage {
     $core.Iterable<PlaylistNode>? audioPlaylists,
     $core.Iterable<Template>? templates,
     $core.Iterable<Rundown>? rundowns,
+    $core.Iterable<$core.String>? songLanguages,
   }) {
     final result = Snapshot._();
     if (seq != null) result.seq = seq;
@@ -20573,6 +20574,7 @@ class Snapshot extends $pb.GeneratedMessage {
     if (audioPlaylists != null) result.audioPlaylists.addAll(audioPlaylists);
     if (templates != null) result.templates.addAll(templates);
     if (rundowns != null) result.rundowns.addAll(rundowns);
+    if (songLanguages != null) result.songLanguages.addAll(songLanguages);
     return result;
   }
 
@@ -20607,6 +20609,7 @@ class Snapshot extends $pb.GeneratedMessage {
         subBuilder: Template.$_createMessage)
     ..pPM<Rundown>(10, _omitFieldNames ? '' : 'rundowns',
         subBuilder: Rundown.$_createMessage)
+    ..pPS(11, _omitFieldNames ? '' : 'songLanguages')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -20664,6 +20667,10 @@ class Snapshot extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(10)
   $pb.PbList<Rundown> get rundowns => $_getList(9);
+
+  /// 1.93. The languages recognised in a sample of the songs without lyric pairs. A language menu opens with them.
+  @$pb.TagNumber(11)
+  $pb.PbList<$core.String> get songLanguages => $_getList(10);
 }
 
 class ScreenInfo extends $pb.GeneratedMessage {
@@ -24668,6 +24675,7 @@ class PresentationSummary extends $pb.GeneratedMessage {
     $core.int? slides,
     $core.bool? lyricsUnchecked,
     $core.bool? googleSlides,
+    $core.Iterable<$core.String>? languages,
   }) {
     final result = PresentationSummary._();
     if (id != null) result.id = id;
@@ -24677,6 +24685,7 @@ class PresentationSummary extends $pb.GeneratedMessage {
     if (slides != null) result.slides = slides;
     if (lyricsUnchecked != null) result.lyricsUnchecked = lyricsUnchecked;
     if (googleSlides != null) result.googleSlides = googleSlides;
+    if (languages != null) result.languages.addAll(languages);
     return result;
   }
 
@@ -24703,6 +24712,7 @@ class PresentationSummary extends $pb.GeneratedMessage {
     ..aI(5, _omitFieldNames ? '' : 'slides', fieldType: $pb.PbFieldType.OU3)
     ..aOB(6, _omitFieldNames ? '' : 'lyricsUnchecked')
     ..aOB(7, _omitFieldNames ? '' : 'googleSlides')
+    ..pPS(8, _omitFieldNames ? '' : 'languages')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -24790,6 +24800,9 @@ class PresentationSummary extends $pb.GeneratedMessage {
   $core.bool hasGoogleSlides() => $_has(6);
   @$pb.TagNumber(7)
   void clearGoogleSlides() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $pb.PbList<$core.String> get languages => $_getList(7);
 }
 
 class GetPresentation extends $pb.GeneratedMessage {

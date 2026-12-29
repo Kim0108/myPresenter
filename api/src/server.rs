@@ -173,6 +173,7 @@ fn snapshot(lib: &Library, seq: u64, preparation: bool) -> Msg {
         audio_playlists: (*lib.audio_playlists).clone(),
         templates: lib.templates(),
         rundowns: lib.rundowns(),
+        song_languages: lib.song_languages(),
     })
 }
 

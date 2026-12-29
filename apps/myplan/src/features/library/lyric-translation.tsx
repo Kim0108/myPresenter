@@ -3,7 +3,7 @@ import { Field, styles } from "@/components/controls";
 import { useLayout } from "@/components/layout";
 import { useT } from "@/i18n";
 import type { Language, SongGroup, SongSlide } from "@/services/api/routes";
-import { type Counts, columns, languageNames, setLine } from "./lyric-lines";
+import { type Counts, columns, languageName, setLine } from "./lyric-lines";
 
 export function PairedSlide({
   group,
@@ -42,7 +42,7 @@ export function PairedSlide({
         return (
           <View key={position} style={{ flexDirection: vertical ? "column" : "row", gap: 8 }}>
             {fields.map((col, i) => {
-              const name = t(languageNames[col.language]);
+              const name = t(languageName(col.language));
               const value = col.rows[n];
               const label = `${name} · ${position}`;
               const id = `pair-${slide.id}-${col.language}-${n}`;

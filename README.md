@@ -91,7 +91,7 @@ The red frame is on air and the green frame comes next. F1 clears everything, fr
 
 ![The Live screen with Psalm 23 in Chinese and an English translation under each line, on the room, the stage and the stream](docs/readme/languages.webp)
 
-- **Songs in 101 languages**, from Afrikaans to Zulu, with Chinese (simplified and traditional), Japanese, Korean, Thai, Hindi, Tamil, Urdu, Sinhala and Arabic among them. The app suggests the language when you paste the words, and starts a section at names such as Coro, Strophe, 副歌, 후렴 or පද 1. Hymn numbers count as verses too.
+- **Songs in 101 languages**, from Afrikaans to Zulu, with Chinese (simplified and traditional), Japanese, Korean, Thai, Hindi, Tamil, Urdu, Sinhala and Arabic among them. Type the name of any other language to use it too. The app suggests the language when you paste the words, and starts a section at names such as Coro, Strophe, 副歌, 후렴 or පද 1. Hymn numbers count as verses too.
 - **Slide breaks between words** in every script. A long line in Chinese, Japanese, Thai, Khmer, Lao or Burmese has no spaces, and still goes on to the next slide between two words.
 - **A translation under each line.** Each language has its own font, size and colour on each screen, and the translation goes above or below.
 - **The Chinese Union Version (和合本, 1919)** is included in traditional and simplified characters, next to the King James Version.

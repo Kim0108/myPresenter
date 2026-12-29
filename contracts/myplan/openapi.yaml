@@ -1560,13 +1560,15 @@ components:
         publicKey: {type: string}
     Kind: {enum: [editRundown, editTemplate]}
     Language:
-      description: The languages of languages.json. A code other than en, id and zh needs booth protocol 91, or the newer one that languages.json names.
-      enum: [
-        id, en, zh, zh_Hans, zh_Hant, af, bbc, ceb, cs, da, de, es, fi, fil, fr, hi, hu, it, ja, jv, ko, la, ms, nia,
-        nl, 'no', pl, pt, ro, ru, su, sv, sw, ta, th, uk, vi, yo, zu, akb, am, ar, ban, bg, bn, bts, btx, ca, cy, ee,
-        el, et, fa, fj, gu, ha, haw, he, hil, hr, ht, hy, ig, ilo, is, ka, km, kn, lg, ln, lo, lt, lus, lv, mg, mi,
-        ml, mr, my, ne, nij, ny, om, pa, rw, sda, si, sk, sl, sm, sn, sq, sr, st, te, tet, tn, to, tpi, tr, tw, ur,
-        xh]
+      description: The languages of languages.json. A code other than en, id and zh needs booth protocol 91, or the newer one that languages.json names. The name of any other language needs 93.
+      anyOf:
+        - enum: [
+            id, en, zh, zh_Hans, zh_Hant, af, bbc, ceb, cs, da, de, es, fi, fil, fr, hi, hu, it, ja, jv, ko, la, ms,
+            nia, nl, 'no', pl, pt, ro, ru, su, sv, sw, ta, th, uk, vi, yo, zu, akb, am, ar, ban, bg, bn, bts, btx, ca,
+            cy, ee, el, et, fa, fj, gu, ha, haw, he, hil, hr, ht, hy, ig, ilo, is, ka, km, kn, lg, ln, lo, lt, lus,
+            lv, mg, mi, ml, mr, my, ne, nij, ny, om, pa, rw, sda, si, sk, sl, sm, sn, sq, sr, st, te, tet, tn, to,
+            tpi, tr, tw, ur, xh]
+        - {type: string, minLength: 2, maxLength: 40, pattern: '^[^\x00-@\[-\x7f](?:[^\x00-&*-,./:-@\[-`{-\x7f]| (?! |$))+$'}
     Category: {enum: [Song, Liturgi, Ayat, PPT, Media, Teks rundown]}
     Choices: {type: object, additionalProperties: {enum: [booth, draft]}}
     Revision:
@@ -1773,6 +1775,10 @@ components:
         googleSlides:
           type: boolean
           description: Prepared from a Google Slides link. A deck of Canva has the same kind of id.
+        languages:
+          type: array
+          items: {$ref: '#/components/schemas/Language'}
+          description: The languages of its lyric pairs. A language menu opens with those of the library.
         savedSlides:
           type: boolean
           description: A text preview and sections are available for this exact copy.
@@ -1867,12 +1873,7 @@ components:
         laptop: {type: string, maxLength: 160}
         operatorNote: {type: string}
         liturgyText: {type: string}
-        sungLanguage: {enum: [
-          id, en, zh, zh_Hans, zh_Hant, af, bbc, ceb, cs, da, de, es, fi, fil, fr, hi, hu, it, ja, jv, ko, la, ms,
-          nia, nl, 'no', pl, pt, ro, ru, su, sv, sw, ta, th, uk, vi, yo, zu, akb, am, ar, ban, bg, bn, bts, btx, ca,
-          cy, ee, el, et, fa, fj, gu, ha, haw, he, hil, hr, ht, hy, ig, ilo, is, ka, km, kn, lg, ln, lo, lt, lus, lv,
-          mg, mi, ml, mr, my, ne, nij, ny, om, pa, rw, sda, si, sk, sl, sm, sn, sq, sr, st, te, tet, tn, to, tpi, tr,
-          tw, ur, xh, '']}
+        sungLanguage: {anyOf: [{$ref: '#/components/schemas/Language'}, {enum: ['']}]}
         durationSeconds: {anyOf: [{type: integer, minimum: 0, maximum: 86400}, {type: 'null'}]}
         placement: {anyOf: [{$ref: '#/components/schemas/Placement'}, {type: 'null'}]}
         libraryCategory: {enum: [Song, Liturgi, Ayat, PPT, Media, Teks rundown, '']}
@@ -2357,6 +2358,10 @@ components:
         rundowns: {type: array, items: {$ref: '#/components/schemas/PlanDoc'}}
         templates: {type: array, items: {$ref: '#/components/schemas/PlanDoc'}}
         presentations: {type: array, items: {$ref: '#/components/schemas/Presentation'}}
+        songLanguages:
+          type: array
+          items: {$ref: '#/components/schemas/Language'}
+          description: Recognised in a sample of the songs without lyric pairs. A language menu opens with them.
         attachments: {type: array, items: {$ref: '#/components/schemas/Attachment'}}
         placements: {type: array, items: {$ref: '#/components/schemas/FileChoice'}}
         mediaCatalog: {type: array, items: {$ref: '#/components/schemas/MaterialAsset'}}

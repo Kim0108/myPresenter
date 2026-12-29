@@ -423,7 +423,7 @@ class VisualChoice extends StatelessWidget {
 /// A button that shows the chosen value and opens the choices under it (a Windows combo box).
 class ChoiceMenu<T> extends StatefulWidget {
   const ChoiceMenu({super.key, required this.label, required this.values, required this.selected, this.onSelect, this.onVisibilityChanged,
-    this.width, this.icon, this.iconFor, this.placeholder = '', this.selectedLabel, this.searchable = true, this.searchHint, this.emptySearch, this.aliases, this.details,
+    this.width, this.icon, this.iconFor, this.placeholder = '', this.selectedLabel, this.searchable = true, this.searchHint, this.emptySearch, this.aliases, this.rest = const [], this.another, this.details,
     this.rowHeading, this.rowDetail, this.beside = false, this.kind = ButtonKind.standard, this.onPreview, this.previewLabel,
     this.tileBuilder, this.searchActions, this.tooltip, this.disclosure = false, this.flush = false, this.group,
     this.footer, this.controller, this.focusNode});
@@ -460,6 +460,10 @@ class ChoiceMenu<T> extends StatefulWidget {
   final String? searchHint, emptySearch;
   /// Other words that find a value, in small letters.
   final String? Function(T value)? aliases;
+  /// Values that only typing finds, so that a long list opens with the few that matter here.
+  final List<(T, String)> rest;
+  /// The last row for typed words that the list does not have: a value of its own and the words of that row.
+  final (T, String)? Function(String typed)? another;
   final String Function(T)? details;
   // Long slide lists need context while choosing, but only the position
   // belongs on the trigger. Resolve each line when the menu needs it.
@@ -474,6 +478,9 @@ class ChoiceMenu<T> extends StatefulWidget {
   double _width(MpTheme t) => (tileBuilder != null ? 556 : !_twoLines ? 380 : 468) * t.textScale;
 
   double _searchHeight(MpTheme t, double available) {
+    if (rest.isNotEmpty) {
+      return t.height(MpHeight.control) + 3 * MpSpace.s1 + 2 + _rowHeight(t) * (6 + (footer == null ? 0 : 1));
+    }
     if (!_twoLines && tileBuilder == null) return 326 * t.textScale;
     // When scrolling to a repeat, keep its neighbours' numbers with their text.
     final field = t.height(MpHeight.control) + 3 * MpSpace.s1 + 2 + (previewLabel == null ? 0 : t.height(32)) +
@@ -577,7 +584,7 @@ class _ChoiceMenuState<T> extends State<ChoiceMenu<T>> {
         widget.onVisibilityChanged?.call(false);
       },
       overlayBuilder: (context, info) {
-        final search = widget.tileBuilder != null || widget.onPreview != null || widget.searchable && widget.values.length > (widget.searchHint != null ? 8 : 10);
+        final search = widget.tileBuilder != null || widget.onPreview != null || widget.rest.isNotEmpty || widget.searchable && widget.values.length > (widget.searchHint != null ? 8 : 10);
         final t = MpTheme.of(context);
         final above = (info.anchorRect.top - MpSpace.s0).clamp(0.0, info.overlaySize.height);
         // F1 and Next stay in reach under an open menu.
@@ -620,7 +627,9 @@ class _ChoiceMenuState<T> extends State<ChoiceMenu<T>> {
                   consumeOutsideTaps: true,
                   onTapOutside: (_) => _close(),
                   child: MpArrive(origin: origin, animate: widget.tileBuilder == null,
-                    child: _SearchChoices<T>(menu: widget, close: _close, height: height)),
+                    child: _SearchChoices<T>(menu: widget, close: _close,
+                      // Opened upwards, the search field would move while the list grows.
+                      height: widget.rest.isNotEmpty && opensDown && !side ? null : height)),
                 ),
               ) : MpMenu(anchor: info, controller: _menu, origin: origin, maxWidth: menuWidth, children: [
                   for (final (i, (v, name)) in widget.values.indexed)
@@ -646,7 +655,8 @@ Widget _menuLine(MpTheme t) => Container(height: 1, color: t.c.stroke, margin: c
 /// Large libraries stay inside the choice popup. Build only the visible rows.
 class _SearchChoices<T> extends StatefulWidget {
   const _SearchChoices({required this.menu, required this.close, required this.height});
-  final double height;
+  /// None: as high as the rows that show.
+  final double? height;
   final ChoiceMenu<T> menu;
   final VoidCallback close;
 
@@ -770,7 +780,7 @@ class _SearchChoicesState<T> extends State<_SearchChoices<T>> {
           final query = field.text.trim().toLowerCase();
           final words = query.split(RegExp(r'\s+'));
           final values = _values;
-          final matches = query.isEmpty ? values : values.where((v) {
+          final matches = query.isEmpty ? values : [...values, ...menu.rest].where((v) {
             final label = '${v.$2.toLowerCase()} ${menu.aliases?.call(v.$1) ?? ''}';
             if (words.every(label.contains)) return true;
             if (menu.details == null) return false;
@@ -784,6 +794,7 @@ class _SearchChoicesState<T> extends State<_SearchChoices<T>> {
             final first = exact >= 0 ? exact : matches.indexWhere((v) => v.$2.trimLeft().toLowerCase().startsWith(query));
             if (first > 0) matches.insert(0, matches.removeAt(first));
           }
+          if ((query.isEmpty ? null : menu.another?.call(field.text)) case final own?) matches.add(own);
           final height = menu._rowHeight(t);
           final hint = menu.searchHint ?? S.of(context).search;
           if (_filtered && menu.onPreview != null) {
@@ -792,7 +803,9 @@ class _SearchChoicesState<T> extends State<_SearchChoices<T>> {
               if (mounted && field.text == _text.text) menu.onPreview?.call(matches.elementAtOrNull(_pick)?.$1);
             });
           }
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Widget room(Widget list) => widget.height != null ? Expanded(child: list) : Flexible(child: MpResize(
+            child: matches.isEmpty ? list : SizedBox(height: height * matches.length.clamp(1, 6), child: list)));
+          return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (menu.group case final group?) ...[
               Segmented<String>(
                 values: [for (final name in menu.values.map((v) => group(v.$1)).toSet()) (name, name)],
@@ -843,7 +856,7 @@ class _SearchChoicesState<T> extends State<_SearchChoices<T>> {
               if (menu.searchActions != null) menu.searchActions!(_choose),
             ]),
             const SizedBox(height: MpSpace.s1),
-            Expanded(child: matches.isEmpty
+            room(matches.isEmpty
                 ? Semantics(liveRegion: true, child: Text(menu.emptySearch ?? (words.length > 1 ? S.of(context).noMatch : S.of(context).noMatchWord)(field.text.trim()),
                     style: t.caption, maxLines: 2, overflow: TextOverflow.ellipsis))
                 : RawScrollbar(

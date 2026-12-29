@@ -68,7 +68,8 @@ class TestBooth:
         self.snapshot = {"planProtocol": EXAMPLE["protocol"], "planCategories": True, "rundowns": [document],
                          "templates": [{"id": "template", "name": "Minggu pagi", "revision": "1",
                                         "segments": copy.deepcopy(document["segments"])}],
-                         "presentations": [{"id": "song", "name": self.songs["song"]["name"], "library": "Song", "revision": "1"}]}
+                         "presentations": [{"id": "song", "name": self.songs["song"]["name"], "library": "Song", "revision": "1"}],
+                         "songLanguages": ["id"]}
         with gateway.db:
             gateway.db.execute("INSERT INTO booths VALUES (?,?,?,?,1,?)", (
                 BOOTH, "test", gateway.digest("code", BOOTH, EXAMPLE["passcode"]), EXAMPLE["booth"], int(time.time())))

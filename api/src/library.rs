@@ -206,6 +206,30 @@ impl Library {
         self.presentations.values().map(|e| convert::summary(&e.doc, e.revision)).collect()
     }
 
+    /// The languages of the songs without lyric pairs, the most used one first. Recognising takes 0.15 ms a song, so this
+    /// looks at 16 of them, and leaves out a language that hardly any has.
+    pub fn song_languages(&self) -> Vec<String> {
+        let songs: Vec<_> = self.presentations.values().map(|e| &e.doc)
+            .filter(|p| matches!(p.library.as_str(), "Song" | "SING"))
+            .filter(|p| !p.groups.iter().flat_map(|g| &g.slides).any(|s| s.lyric_languages.is_some())).collect();
+        let mut found: Vec<(&str, usize)> = Vec::new();
+        for song in songs.iter().step_by(songs.len().div_ceil(16).max(1)) {
+            let words = song.groups.iter().flat_map(|g| &g.slides).flat_map(|s| &s.elements).filter_map(|e| match e {
+                m::Element::Text(t) => Some(t.text.as_str()),
+                _ => None,
+            }).take(4).collect::<Vec<_>>().join("\n");
+            let Some(code) = engine::languages::recognise(&words) else { continue };
+            match found.iter_mut().find(|f| f.0 == code) {
+                Some(f) => f.1 += 1,
+                None => found.push((code, 1)),
+            }
+        }
+        let all: usize = found.iter().map(|f| f.1).sum();
+        found.retain(|f| f.1 * 8 >= all);
+        found.sort_by_key(|f| std::cmp::Reverse(f.1));
+        found.into_iter().map(|f| f.0.into()).collect()
+    }
+
     pub fn playlist_tree(&self) -> Vec<pb::PlaylistNode> {
         self.playlists.iter().map(|n| convert::playlist(n, &|id| self.playlist_revision(id))).collect()
     }
@@ -628,4 +652,36 @@ fn apply_op(doc: &mut m::Presentation, op: &pb::presentation_op::Op) -> Result<(
         Op::Delete(_) => return Err(error(ErrorCode::BadRequest, "delete must be the only op")),
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn song(id: &str, words: &str, pair: Option<(&str, &str)>) -> m::Presentation {
+        let text = m::TextBox { text: words.into(), ..Default::default() };
+        let lyric_languages = pair.map(|(source, language)| Box::new(m::LyricLanguages {
+            source: source.into(),
+            translations: vec![m::LyricTranslation { language: language.into(), ..Default::default() }],
+            ..Default::default()
+        }));
+        let slide = m::Slide { elements: vec![m::Element::Text(text)], lyric_languages, ..Default::default() };
+        m::Presentation {
+            id: id.into(), library: "Song".into(),
+            groups: vec![m::Group { slides: vec![slide], ..Default::default() }],
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_library_tells_the_languages_of_its_songs() {
+        let indonesian = "Tuhan Yesus Kau yang kusembah\nHanya Engkau yang layak";
+        let mut presentations: Vec<_> = (0..40).map(|i| song(&format!("s{i}"), indonesian, None)).collect();
+        presentations.push(song("pair", indonesian, Some(("id", "Aceh"))));
+        let lib = Library::from_model(&m::Library { presentations, ..Default::default() });
+        assert_eq!(lib.song_languages(), ["id"]);
+        let pair = lib.summaries().into_iter().find(|p| p.id == "pair").unwrap();
+        assert_eq!(pair.languages, ["id", "Aceh"]);
+        assert!(Library::from_model(&m::Library::default()).song_languages().is_empty());
+    }
 }

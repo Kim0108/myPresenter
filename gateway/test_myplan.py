@@ -12,7 +12,7 @@ from aiohttp.test_utils import TestClient, TestServer
 
 from access import Gateway
 from myplan import MyPlan
-from plan_languages import LANGUAGES, lyric_codes, supported
+from plan_languages import LANGUAGES, lyric_codes, song_language, supported
 from plan_preparation import Preparation
 
 
@@ -170,7 +170,10 @@ class PreparationEdits(unittest.TestCase):
         self.assertFalse(supported({"planProtocol": 91}, "es", "ur"))
         self.assertTrue(supported({"planProtocol": 92}, "es", "ur", "si"))
         self.assertFalse(supported({"planProtocol": 92}, "zh", "zh_Hant"))
-        self.assertTrue(supported({"planProtocol": 93}, "zh", "zh_Hans", "zh_Hant"))
+        self.assertTrue(supported({"planProtocol": 93}, "zh", "zh_Hans", "zh_Hant", "Aceh"))
+        self.assertFalse(supported({"planProtocol": 92}, "id", "Aceh"))
+        for name in shared["names"]["accepted"]: self.assertTrue(song_language(name), name)
+        for name in shared["names"]["refused"]: self.assertFalse(song_language(name), name)
 
     def test_speaker_and_title_travel_with_the_card_and_conflict_per_field(self):
         base = copy.deepcopy(self.original)

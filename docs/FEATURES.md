@@ -171,7 +171,7 @@
 - **Song order per service.** Drag, repeat or remove sections for this service. The order in the library stays the same.
 - **Saved arrangements.** Switch a card to another saved arrangement of the song.
 - **Two or more languages.** Put a translation under each line. The app suggests the language and finds the empty line.
-- **Songs in 101 languages.** Choose the language of a song from 101, with Urdu, Sinhala and Tamil among them. Section names such as Coro, Strophe, 副歌 or පද 1 start a section too.
+- **Songs in 101 languages.** Choose the language of a song from 101, with Urdu, Sinhala and Tamil among them, or type the name of another one. Section names such as Coro, Strophe, 副歌 or පද 1 start a section too.
 - **Slide breaks in every script.** A long line in Chinese, Japanese, Thai, Khmer, Lao or Burmese goes on to the next slide between two words.
 - **Saves by itself.** Lyrics save as you type. A draft stays on the device for up to three days.
 - **Suggested splits.** Get a proposed slide break where the lyrics do not fit a screen.

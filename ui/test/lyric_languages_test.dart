@@ -18,6 +18,7 @@ import 'package:mypresenter_ui/editors/output_picture.dart' show DraftPicture;
 import 'package:mypresenter_ui/edit/edit_screen.dart' show LyricsEditor;
 import 'package:mypresenter_ui/show/playlist_pane.dart' show MpMenu;
 import 'package:mypresenter_ui/state/slides.dart';
+import 'package:mypresenter_ui/l10n/strings.dart' show S;
 import 'package:mypresenter_ui/state/show.dart' show ShowController;
 
 import 'support.dart';
@@ -103,10 +104,52 @@ void main() {
     expect(songLanguageChoices(SEn(), 93, current: 'zh').take(5).map((c) => c.$1), ['id', 'en', 'zh', 'zh_Hans', 'zh_Hant']);
     expect(songLanguageChoices(SEn(), 90, current: 'es').last, ('es', 'Spanish'));
     expect(songLanguageChoices(SId(), 91).take(5).map((c) => c.$2), ['Indonesia', 'Inggris', 'Mandarin', 'Afrikaans', 'Batak Toba']);
+    String? typed(String text, [int protocol = 93]) =>
+        LanguageMenu(SId(), ShowController(FakeCore()..protocolMinor = protocol)).typed(text)?.$1;
+    for (final name in shared['names']['accepted']) {
+      expect((typed(name), isSongLanguage(name)), (name, true));
+    }
+    for (final name in shared['names']['refused']) {
+      expect(isSongLanguage(name), isFalse, reason: name);
+    }
+    expect((typed(' aceh  besar '), typed('Aceh', 92), typed('Aceh: 2')), ('Aceh besar', null, null));
+    // A name of the list is never offered as a new language, in either language of the app.
+    expect(['span', 'Spanyol', 'spanish', 'mandarin', 'batak', 'sederhana'].map(typed), everyElement(isNull));
     expect(detectLyricLanguage(english.join('\n')), 'en');
     expect(detectLyricLanguage(indo.join('\n')), 'id');
     expect(detectLyricLanguage('Alleluia'), isNull);
     expect(detectLyricLanguage('我爱你 In the morning'), isNull);
+  });
+
+  test('A language menu opens with the languages of this church only', () {
+    final computer = TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher;
+    computer.localesTestValue = const [Locale('en', 'US')];
+    addTearDown(computer.clearLocalesTestValue);
+    LanguageMenu menu(S s, List<List<String>> songs, {String? current, bool bible = false}) {
+      final snap = sundayRundownSnapshot();
+      snap.presentations.clear();
+      snap.presentations.addAll([for (final (i, codes) in songs.indexed) PresentationSummary(id: '$i', library: 'Song', languages: codes)]);
+      return LanguageMenu(s, ShowController(FakeCore()..protocolMinor = 93)..onSnapshot(snap), current: current, bible: bible);
+    }
+    List<String> codes(LanguageMenu m) => [for (final (code, _) in m.values) code];
+    // The computer of this test is English. A new church sees that and the language of the app.
+    expect(codes(menu(SId(), [])), ['id', 'en']);
+    expect(codes(menu(SEn(), [['es', 'en']])), ['en', 'es']);
+    expect(codes(menu(SId(), [['id', 'Aceh'], ['id', 'zh_Hant']])), ['id', 'en', 'zh_Hans', 'zh_Hant', 'Aceh']);
+    expect(codes(menu(SId(), [], current: 'jv')), ['id', 'en', 'jv']);
+    expect(codes(menu(SId(), [['id', 'zh_Hant']], bible: true)), ['id', 'en', 'zh']);
+    // Songs in many languages: the six most used ones.
+    expect(codes(menu(SEn(), [['es', 'fr', 'de', 'nl', 'pt', 'it', 'sw'], ['es', 'fr', 'de', 'nl', 'pt', 'it']])), isNot(contains('sw')));
+    // Songs in one language tell theirs in the snapshot.
+    final church = ShowController(FakeCore()..protocolMinor = 93)..onSnapshot(sundayRundownSnapshot()..songLanguages.add('id'));
+    expect(codes(LanguageMenu(SEn(), church)), ['id', 'en']);
+    // The second language of the computer.
+    computer.localesTestValue = const [Locale('en', 'US'), Locale('ko', 'KR')];
+    expect(codes(menu(SEn(), [])), ['en', 'ko']);
+    computer.localesTestValue = const [Locale('en', 'US')];
+    // Typing still finds every language.
+    final m = menu(SId(), []);
+    expect((m.values.length + m.rest.length, m.typed('aceh')?.$1, m.typed('spanyol')), (102, 'Aceh', null));
   });
 
   test('Both scripts of Chinese show on one slide', () {
@@ -154,6 +197,17 @@ void main() {
     final sample = tester.widget<DraftPicture>(find.byType(DraftPicture).first).request!.slide;
     expect([for (final t in sample.lyricLanguages.translations) (t.language, t.text)],
         [('zh_Hans', '主耶稣，我赞美祢'), ('zh_Hant', '奇妙恩典')]);
+    // A language outside the list: type its name. Words that look Indonesian stay in its column.
+    await tap('Chinese (Traditional)');
+    await tester.enterText(find.descendant(of: field('Find or type a language'), matching: find.byType(EditableText)), 'aceh');
+    await tester.pumpAndSettle();
+    await tap('Use “Aceh”');
+    expect(field('Aceh line 2'), findsOneWidget);
+    await paste('Paste lyrics · Aceh', ['Tuhan Yesus Kau yang kusembah', 'Amin']);
+    expect(field('Aceh line 2'), findsOneWidget);
+    final named = tester.widget<DraftPicture>(find.byType(DraftPicture).first).request!.slide;
+    expect((named.lyricLanguages.translations.last.language, named.lyricLanguages.translations.last.text),
+        ('Aceh', 'Tuhan Yesus Kau yang kusembah'));
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
   });

@@ -5,7 +5,7 @@ import { Sheet, type SheetExit } from "@/components/sheet";
 import { useT } from "@/i18n";
 import type { Song } from "@/services/api/routes";
 import { color } from "@/theme/tokens";
-import { languageNames } from "./lyric-lines";
+import { languageName } from "./lyric-lines";
 
 export function LyricChanges({ rows }: { rows: { before: string; after: string }[] }) {
   const t = useT();
@@ -118,7 +118,7 @@ export function LibraryChanges({
       });
       for (const col of slide.lyricLanguages?.translations ?? []) {
         const prev = original?.lyricLanguages?.translations.find((v) => v.language === col.language);
-        add([label, t(languageNames[col.language])].join(" · "), prev?.text, col.text);
+        add([label, t(languageName(col.language))].join(" · "), prev?.text, col.text);
       }
     });
   });

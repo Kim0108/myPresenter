@@ -72,7 +72,7 @@ import {
   content,
   gap,
   guess,
-  languageNames,
+  languageName,
   lyricsText,
   pairLines,
   pairOptions,
@@ -1785,7 +1785,7 @@ function LyricEditor({
           exitRef={optionsExit}
           title={
             removeTranslation
-              ? t("Remove {{language}} translation", { language: t(languageNames[removeTranslation]) })
+              ? t("Remove {{language}} translation", { language: t(languageName(removeTranslation)) })
               : t(
                   pairing
                     ? "Translation language"
@@ -1847,6 +1847,7 @@ function LyricEditor({
               options={songLanguages(data.planProtocol).filter(
                 (code) => code !== translation.original && !translation.used.has(code),
               )}
+              used={new Set([translation.original, ...translation.used])}
               select={(target) =>
                 finishTool(() => {
                   const { original, pair: existing } = translation;
@@ -1877,14 +1878,14 @@ function LyricEditor({
               {translation.pair?.translations.map(({ language }) => (
                 <View key={language} style={[styles.row, { paddingLeft: 10, minHeight: 48 }]}>
                   <Text variant="label" style={styles.fill}>
-                    {t(languageNames[language])}
+                    {t(languageName(language))}
                   </Text>
                   {removable.some((c) => c.language === language) && (
                     <Button
                       onlyIcon
                       icon={Trash}
                       tone="quiet"
-                      label={t("Remove {{language}} translation", { language: t(languageNames[language]) })}
+                      label={t("Remove {{language}} translation", { language: t(languageName(language)) })}
                       testID={`remove-${language}`}
                       onPress={() => showMenu({ remove: language })}
                     />
@@ -1911,7 +1912,7 @@ function LyricEditor({
                       label={t("Manage translations")}
                       icon={Globe}
                       hint={translation?.pair?.translations
-                        .map((c) => t(languageNames[c.language]))
+                        .map((c) => t(languageName(c.language)))
                         .join(" · ")}
                       action={() => showMenu("manage")}
                     />

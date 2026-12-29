@@ -7286,6 +7286,7 @@ const Snapshot$json = {
       '6': '.mypresenter.api.v1.Rundown',
       '10': 'rundowns'
     },
+    {'1': 'song_languages', '3': 11, '4': 3, '5': 9, '10': 'songLanguages'},
   ],
 };
 
@@ -7300,7 +7301,7 @@ final $typed_data.Uint8List snapshotDescriptor = $convert.base64Decode(
     'IAMoCzIgLm15cHJlc2VudGVyLmFwaS52MS5QbGF5bGlzdE5vZGVSDmF1ZGlvUGxheWxpc3RzEj'
     'oKCXRlbXBsYXRlcxgJIAMoCzIcLm15cHJlc2VudGVyLmFwaS52MS5UZW1wbGF0ZVIJdGVtcGxh'
     'dGVzEjcKCHJ1bmRvd25zGAogAygLMhsubXlwcmVzZW50ZXIuYXBpLnYxLlJ1bmRvd25SCHJ1bm'
-    'Rvd25z');
+    'Rvd25zEiUKDnNvbmdfbGFuZ3VhZ2VzGAsgAygJUg1zb25nTGFuZ3VhZ2Vz');
 
 @$core.Deprecated('Use screenInfoDescriptor instead')
 const ScreenInfo$json = {
@@ -8598,6 +8599,7 @@ const PresentationSummary$json = {
     {'1': 'slides', '3': 5, '4': 1, '5': 13, '10': 'slides'},
     {'1': 'lyrics_unchecked', '3': 6, '4': 1, '5': 8, '10': 'lyricsUnchecked'},
     {'1': 'google_slides', '3': 7, '4': 1, '5': 8, '10': 'googleSlides'},
+    {'1': 'languages', '3': 8, '4': 3, '5': 9, '10': 'languages'},
   ],
 };
 
@@ -8606,7 +8608,8 @@ final $typed_data.Uint8List presentationSummaryDescriptor = $convert.base64Decod
     'ChNQcmVzZW50YXRpb25TdW1tYXJ5Eg4KAmlkGAEgASgJUgJpZBISCgRuYW1lGAIgASgJUgRuYW'
     '1lEhgKB2xpYnJhcnkYAyABKAlSB2xpYnJhcnkSGgoIcmV2aXNpb24YBCABKARSCHJldmlzaW9u'
     'EhYKBnNsaWRlcxgFIAEoDVIGc2xpZGVzEikKEGx5cmljc191bmNoZWNrZWQYBiABKAhSD2x5cm'
-    'ljc1VuY2hlY2tlZBIjCg1nb29nbGVfc2xpZGVzGAcgASgIUgxnb29nbGVTbGlkZXM=');
+    'ljc1VuY2hlY2tlZBIjCg1nb29nbGVfc2xpZGVzGAcgASgIUgxnb29nbGVTbGlkZXMSHAoJbGFu'
+    'Z3VhZ2VzGAggAygJUglsYW5ndWFnZXM=');
 
 @$core.Deprecated('Use getPresentationDescriptor instead')
 const GetPresentation$json = {

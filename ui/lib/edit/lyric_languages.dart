@@ -22,7 +22,7 @@ import '../settings/setup.dart';
 import '../show/air_pane.dart' show liveOutputName, multiviewScreens;
 import '../show/keys.dart';
 import '../show/playlist_pane.dart' show Watch;
-import '../state/show.dart' show Doc;
+import '../state/show.dart' show Doc, ShowController;
 import '../state/slides.dart';
 import 'edit_screen.dart' show LyricsEditor, PaneHead, lyricLayoutAction;
 import 'lyrics.dart' show lyricBox, newId, textBox, textSlides;
@@ -52,6 +52,71 @@ List<(String, String)> songLanguageChoices(S s, int protocol, {String? current, 
 }
 
 bool isChinese(String code) => code.startsWith('zh');
+
+/// A language outside the list goes by the name that somebody typed, as `typed` in engine/src/languages.rs.
+final _typedName = RegExp(r"^(?=.{2,40}$)(?![a-z])\p{L}[\p{L}\p{M}\p{N}()'’-]*(?: [\p{L}\p{M}\p{N}()'’-]+)*$", unicode: true);
+const _typedProtocol = 93;
+
+bool _isTyped(String code) => !songLanguageProtocols.containsKey(code) && _typedName.hasMatch(code);
+bool isSongLanguage(String code) => songLanguageProtocols.containsKey(code) || _typedName.hasMatch(code);
+
+/// The languages that matter here, and nobody sets them: those of the songs, the rundowns and the added Bibles, then
+/// those of the computer, and English.
+List<String> nearLanguages(ShowController show) {
+  final lib = show.lib.value, count = <String, int>{};
+  void use(String code) => count[code] = (count[code] ?? 0) + 1;
+  for (final p in lib.presentations.values) {
+    p.languages.forEach(use);
+  }
+  for (final item in [...lib.rundowns.expand((r) => r.segments), ...lib.templates.expand((t) => t.segments)].expand((g) => g.items)) {
+    if (item.sungLanguage.isNotEmpty) use(item.sungLanguage);
+  }
+  for (final b in show.bibles.value) {
+    if (b.added && isSongLanguage(b.language)) use(b.language);
+  }
+  return {
+    ...lib.songLanguages,
+    ...(count.keys.toList()..sort((a, b) => count[b]!.compareTo(count[a]!))).take(6),
+    for (final l in WidgetsBinding.instance.platformDispatcher.locales) const {'nb': 'no', 'nn': 'no'}[l.languageCode] ?? l.languageCode,
+    'en',
+  }.toList();
+}
+
+/// A person cares about their own languages, not about the hundred that we know. A language menu opens with those of
+/// [nearLanguages] and of the app. Typing finds every other one, and takes a name that is not in the list.
+class LanguageMenu {
+  LanguageMenu(this.s, ShowController show, {String? current, bool bible = false, this.taken}) : protocol = show.core.protocolMinor {
+    final near = {...nearLanguages(show), s.localeName.split('_').first, ?current};
+    final chinese = near.any(isChinese);
+    final all = songLanguageChoices(s, protocol, current: current, bible: bible);
+    for (final choice in [...all, for (final code in near) if (protocol >= _typedProtocol && _isTyped(code) && code != current) (code, code)]) {
+      if (taken?.call(choice.$1) == true) continue;
+      (near.contains(choice.$1) || chinese && isChinese(choice.$1) ? values : rest).add(choice);
+    }
+  }
+  final S s;
+  final int protocol;
+  /// A language that another column has.
+  final bool Function(String code)? taken;
+  final List<(String, String)> values = [], rest = [];
+
+  static String? aliases(String code) => songLanguageAliases[code];
+  String? get hint => protocol < _typedProtocol ? null : s.songLanguageFind;
+
+  /// The last row: use the typed name, when no language of the list starts like it.
+  (String, String)? typed(String text) {
+    final words = text.trim().split(RegExp(r'\s+'));
+    bool named(String names) => words.every((w) => names.split(' ').any((name) => name.startsWith(w.toLowerCase())));
+    final typed = words.join(' ');
+    if (protocol < _typedProtocol || typed.isEmpty) return null;
+    final name = typed[0].toUpperCase() + typed.substring(1);
+    if (!_isTyped(name) || taken?.call(name) == true || values.any((v) => v.$1 == name) ||
+        songLanguageAliases.entries.any((l) => named('${l.value} ${s.songLanguage(l.key).toLowerCase()}'))) {
+      return null;
+    }
+    return (name, s.songLanguageTyped(name));
+  }
+}
 
 bool hasLyricLanguages(Presentation p) => p.groups.expand((g) => g.slides).any((s) => s.hasLyricLanguages());
 
@@ -233,8 +298,9 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
     return code != null && isChinese(code) && songLanguageProtocols[code]! > widget.setup.core.protocolMinor ? 'zh' : code;
   }
 
-  List<(String, String)> _choices(S s, [String? current]) =>
-      songLanguageChoices(s, widget.setup.core.protocolMinor, current: current);
+  /// The menu of one column.
+  LanguageMenu _menu(S s, _Column? column, {String? current, bool taken = false}) => LanguageMenu(s, widget.setup.show, current: current,
+    taken: taken ? (code) => _columns.any((c) => c != column && c.code == code) : null);
   int get _lines => _columns.first.fields.length;
   List<_Column> get _order {
     final order = [..._columns];
@@ -288,7 +354,11 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
       _add(entry.key, entry.value);
     }
     _hasTranslations = translations.isNotEmpty;
-    if (_columns.length == 1) _add(source == 'en' ? 'id' : 'en', List.filled(words.length, ''));
+    if (_columns.length == 1) {
+      final own = nearLanguages(widget.setup.show).where((code) => code != 'en' && code != 'zh' &&
+          isSongLanguage(code) && (songLanguageProtocols[code] ?? _typedProtocol) <= widget.setup.core.protocolMinor);
+      _add(source == 'en' ? own.firstOrNull ?? 'id' : 'en', List.filled(words.length, ''));
+    }
     _lead = _columns.where((c) => c.code == saved?.primary).firstOrNull ?? _columns.first;
     _savedLimit = saved?.pairsPerSlide ?? 0;
     _limit = _savedLimit;
@@ -591,7 +661,8 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
     setState(() {
       _pasting = c;
       _pendingCode = c.code;
-      _manualCode = false;
+      // The words of Javanese or a typed language can look like another one. Somebody chose it, so it stays.
+      _manualCode = !isChinese(c.code) && _signs.every((l) => l.code != c.code);
       _detected = null;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -647,6 +718,7 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
   Widget _pastePanel(S s, MpTheme t, _Column column) {
     final lines = _pastedLines;
     final conflict = _languageConflict;
+    final menu = _menu(s, column, current: _pendingCode, taken: true);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -659,11 +731,12 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
             ChoiceMenu<String>(
               label: s.lyricCheckLanguage,
               width: 210 * t.textScale,
-              values: [
-                for (final choice in _choices(s, _pendingCode))
-                  if (!_columns.any((c) => c != column && c.code == choice.$1)) choice,
-              ],
+              values: menu.values,
+              rest: menu.rest,
               selected: _pendingCode!,
+              aliases: LanguageMenu.aliases,
+              searchHint: menu.hint,
+              another: menu.typed,
               onSelect: (v) => setState(() {
                 if (isChinese(v)) ensureEditorFont('', mandarin: true);
                 _manualCode = true;
@@ -782,6 +855,7 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
         }
         _rowTops = tops;
         Widget columnHead(_Column c) {
+          final menu = _menu(s, c, current: c.code);
           final label = c == _lead ? s.lyricLead : s.lyricTranslate;
           return Row(
             children: [
@@ -790,10 +864,14 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
                   label: s.lyricCheckLanguage,
                   iconFor: (code) => code == '@remove' ? MpIcons.trash : null,
                   values: [
-                    ..._choices(s, c.code),
+                    ...menu.values,
                     if (c != _columns.first) ('@remove', s.lyricRemove),
                   ],
                   selected: c.code,
+                  rest: menu.rest,
+                  aliases: LanguageMenu.aliases,
+                  searchHint: menu.hint,
+                  another: menu.typed,
                   selectedLabel: fitsChoice(context, '${c.label(s)} · $label', box.maxWidth) ? '${c.label(s)} · $label' : c.label(s),
                   kind: ButtonKind.ghost,
                   onSelect: (code) {
@@ -1146,7 +1224,8 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
             kind: ButtonKind.ghost,
             icon: MpIcons.plus,
             onPressed: () {
-              final code = songLanguages.firstWhere((k) => _columns.every((c) => c.code != k));
+              final menu = _menu(s, null, taken: true);
+              final code = [...menu.values, ...menu.rest].first.$1;
               setState(() => _add(code, List.filled(_lines, '')));
               _provisional = _columns.last;
               _pasteInto(_columns.last);

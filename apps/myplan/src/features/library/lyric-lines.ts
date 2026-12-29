@@ -1,7 +1,9 @@
-import type { Correction, Language, Song, SongGroup, SongSlide } from "@/services/api/routes";
-import { languageNames, languageProtocols, languageSigns } from "./song-languages";
+import type { Correction, Language, Snapshot, Song, SongGroup, SongSlide } from "@/services/api/routes";
+import { languageAliases, languageNames, languageProtocols, languageSigns } from "./song-languages";
 
 export { languageNames };
+/** A language outside the list goes by the name that somebody typed. */
+export const languageName = (code: Language) => languageNames[code] ?? code;
 
 export const languages = Object.keys(languageNames) as Language[];
 export type Counts = Record<string, number>;
@@ -41,7 +43,7 @@ export function lyricsText(song: Song, customOrder?: string[]) {
       const text = group.slides.map((s) =>
         s.lyricLanguages
           ? columns(s)
-              .map((c) => `${languageNames[c.language]}\n${c.text}`)
+              .map((c) => `${languageName(c.language)}\n${c.text}`)
               .join("\n")
           : s.elements.map((e) => e.text?.text ?? "").join("\n"),
       );
@@ -234,6 +236,36 @@ export function setLine(
 export function songLanguages(protocol = 0) {
   const scripts = languageProtocols.zh_Hans <= protocol;
   return languages.filter((code) => languageProtocols[code] <= protocol && !(scripts && code === "zh"));
+}
+/** The languages that matter to this church. A picker shows only these until someone types. */
+export function nearLanguages(
+  data: Pick<Snapshot, "presentations" | "rundowns" | "templates" | "songLanguages">,
+  app: string,
+) {
+  const count = new Map<Language, number>();
+  const use = (code?: Language | "") => code && count.set(code, (count.get(code) ?? 0) + 1);
+  for (const p of data.presentations) p.languages?.forEach(use);
+  for (const plan of [...data.rundowns, ...data.templates])
+    for (const segment of plan.segments ?? []) for (const item of segment.items ?? []) use(item.sungLanguage);
+  const used = [...count].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  return new Set<Language>([
+    ...(data.songLanguages ?? []),
+    ...used.map(([code]) => code),
+    app.split("-")[0],
+    "en",
+  ]);
+}
+const typedName = /^(?=.{2,40}$)(?![a-z])\p{L}[\p{L}\p{M}\p{N}()'’-]*(?: [\p{L}\p{M}\p{N}()'’-]+)*$/u;
+export const takesTypedLanguage = (protocol = 0) => protocol >= 93;
+/** The typed text as a language of its own, when no language of the list starts like it. As in the operator's editor. */
+export function typedLanguage(text: string): Language | undefined {
+  const words = text.trim().split(/\s+/);
+  const typed = words.join(" ");
+  const name = typed.charAt(0).toUpperCase() + typed.slice(1);
+  const named = (names: string) =>
+    words.every((w) => names.split(" ").some((known) => known.startsWith(w.toLowerCase())));
+  if (!typedName.test(name) || Object.values(languageAliases).some(named)) return undefined;
+  return name;
 }
 const signs = languageSigns.map(([code, letters, own, words]) => ({
   code,

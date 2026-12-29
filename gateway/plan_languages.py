@@ -1,4 +1,6 @@
 """The languages a song can have (contracts/myplan/languages.json)."""
+import unicodedata
+
 from aiohttp import web
 
 LANGUAGES = {
@@ -35,13 +37,19 @@ NEWER = {
 
 
 def song_language(code):
-    return isinstance(code, str) and code in LANGUAGES
+    return isinstance(code, str) and (code in LANGUAGES or typed(code))
+
+
+def typed(name):
+    """A language outside the list goes by the name that somebody typed. It never starts like a code."""
+    return (2 <= len(name) <= 40 and name[0].isalpha() and not "a" <= name[0] <= "z" and all(name.split(" "))
+            and all(c.isalnum() or c in " ()'’-" or unicodedata.category(c)[0] == "M" for c in name))
 
 
 def supported(snapshot, *codes):
     """A booth before protocol 91 knows three languages, and each later one those of its time."""
     booth = snapshot.get("planProtocol", 0)
-    return all(code in ("", "en", "id", "zh") or booth >= NEWER.get(code, 91) for code in codes)
+    return all(code in ("", "en", "id", "zh") or booth >= NEWER.get(code, 91 if code in LANGUAGES else 93) for code in codes)
 
 
 def check_booth(snapshot, *codes):

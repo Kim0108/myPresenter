@@ -279,6 +279,13 @@ The search ignores capitals, accents, hyphens and apostrophes. A search for "sga
 9. Check the preview for each screen.
 10. Select **Save changes**.
 
+The list opens with the languages that your church uses. To use another language:
+
+1. Type its name.
+2. Select the language in the results.
+
+If myPresenter does not know the language, the result shows the name that you typed.
+
 The preview shows the translation when all columns have the same number of lines. A long line can wrap in the field. The slide count stays the same.
 
 - Press Enter to go to the next line in the same language.

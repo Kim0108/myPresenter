@@ -174,6 +174,19 @@ class Traffic:
         same([{"language": "zh_Hans", "text": "主耶稣，我赞美祢"}, {"language": "zh_Hant", "text": "主耶穌，我愛祢"}],
              kept["groups"][0]["slides"][0]["lyricLanguages"]["translations"])
 
+        # A language outside the list goes by its name, for the operator and for the PIC.
+        named = {**fixture("chinese-scripts"), "id": "named"}
+        named["groups"][0]["slides"][0]["lyricLanguages"]["translations"][0] = {"language": "Aceh", "text": "Ya Tuhan"}
+        await self.operator({"editPresentation": {"id": "named", "baseRevision": "0", "ops": [{"replace": named}]}})
+        typed = await self.request("GET", route, song="named")
+        assert typed["editable"]
+        typed["presentation"]["groups"][0]["slides"][0]["lyricLanguages"]["translations"][0]["text"] = "Ya Tuhan Yesus"
+        await self.request("PUT", route, {"presentation": typed["presentation"], "epoch": typed["epoch"],
+                           "baseRevision": typed["revision"], "source": typed["source"]}, song="named")
+        kept = (await self.operator({"getPresentation": {"id": "named"}}))["presentation"]["presentation"]
+        same({"language": "Aceh", "text": "Ya Tuhan Yesus"},
+             kept["groups"][0]["slides"][0]["lyricLanguages"]["translations"][0])
+
         # A deliberate merge keeps the first slide and all repeated visits.
         merge = fixture("lyric-merge")
         song_id = merge["before"]["id"]
@@ -258,7 +271,7 @@ class Traffic:
         doc["revision"] = "2"
         same(doc, saved(await self.operator()))
         doc["segments"][0]["items"][0]["clarification"]["answer"] = "Operator"
-        singing["sungLanguage"] = "zh_Hant"
+        singing["sungLanguage"] = "Aceh"
         reading["liturgyText"] = "Revisi operator\nAmin"
         await self.operator({"editRundown": {"id": doc["id"], "baseRevision": "2", "replace": doc}})
         doc["revision"] = "3"

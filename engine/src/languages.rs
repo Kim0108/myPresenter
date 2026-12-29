@@ -62,7 +62,15 @@ pub fn codes() -> impl Iterator<Item = &'static str> {
 }
 
 pub fn known(code: &str) -> bool {
-    codes().any(|c| c == code)
+    codes().any(|c| c == code) || typed(code)
+}
+
+/// A language outside the list goes by the name that somebody typed. It never starts like a code.
+fn typed(name: &str) -> bool {
+    (2..=40).contains(&name.chars().count())
+        && name.starts_with(|c: char| c.is_alphabetic() && !c.is_ascii_lowercase())
+        && name.chars().all(|c| c.is_alphanumeric() || crate::fold::is_mark(c) || " ()'’-".contains(c))
+        && name.split(' ').all(|word| !word.is_empty())
 }
 
 /// The words of a text in small letters. A mark on a letter belongs to its word, also in Devanagari and Burmese.
@@ -123,6 +131,8 @@ mod tests {
             assert_eq!((text, super::recognise(text)), (text, Some(code)));
             assert!(super::known(code));
         }
+        for name in shared["names"]["accepted"].as_array().unwrap() { assert!(super::known(name.as_str().unwrap()), "{name}"); }
+        for name in shared["names"]["refused"].as_array().unwrap() { assert!(!super::known(name.as_str().unwrap()), "{name}"); }
         for text in ["Alleluia", "我爱你 In the morning", ""] { assert_eq!(super::recognise(text), None, "{text}"); }
     }
 }

@@ -76,7 +76,7 @@ class PlanLibrary:
 
     def remember(self, booth, snapshot, epoch):
         """Both a foreground read and a background read replace the same catalogue."""
-        data = {key: snapshot.get(key, []) for key in ("templates", "rundowns", "presentations")}
+        data = {key: snapshot.get(key, []) for key in ("templates", "rundowns", "presentations", "songLanguages")}
         data.update(epoch=epoch, planProtocol=snapshot.get("planProtocol", 0),
                     planCategories=snapshot.get("planCategories", False),
                     features=sorted(self.gateway.plan_features.get(booth, ())))

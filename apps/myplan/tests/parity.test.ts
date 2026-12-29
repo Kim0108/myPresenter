@@ -1,4 +1,12 @@
-import { guess, languageNames, recognised, songLanguages } from "@/features/library/lyric-lines";
+import {
+  guess,
+  languageName,
+  languageNames,
+  nearLanguages,
+  recognised,
+  songLanguages,
+  typedLanguage,
+} from "@/features/library/lyric-lines";
 import {
   appendLyric,
   breakAt,
@@ -134,6 +142,23 @@ it("offers and recognises the same song languages as myPresenter", () => {
   expect(songLanguages(90)).toEqual(["id", "en", "zh"]);
   expect([91, 92, 93].map((booth) => songLanguages(booth).length)).toEqual([37, 101, 102]);
   expect(songLanguages(93).slice(0, 4)).toEqual(["id", "en", "zh_Hans", "zh_Hant"]);
+  for (const name of shared.names.accepted) expect(typedLanguage(name)).toBe(name);
+  for (const name of shared.names.refused.filter((n) => n !== n.trim() || n === "xx" || n === "aceh"))
+    expect(typedLanguage(name)).toBe(name.trim().replace(/^./, (c) => c.toUpperCase()));
+  for (const name of ["Aceh: 2", "{Aceh}", "<b>Aceh", "123", "A", ""])
+    expect(typedLanguage(name)).toBeUndefined();
+  for (const name of ["span", "Spanyol", "spanish", "mandarin", "Batak", "sederhana"])
+    expect(typedLanguage(name)).toBeUndefined();
+  expect([languageName("es"), languageName("Aceh")]).toEqual(["Spanish", "Aceh"]);
+  const card = (sungLanguage: string) => [{ segments: [{ items: [{ sungLanguage }] }] }];
+  const near = (songs: string[][], plans: unknown[], app = "id-ID") => [
+    ...nearLanguages(
+      { presentations: songs.map((languages) => ({ languages })), rundowns: plans, templates: [] } as never,
+      app,
+    ),
+  ];
+  expect(near([], [])).toEqual(["id", "en"]);
+  expect(near([["es", "en"], ["es"]], card("Aceh"), "en-GB")).toEqual(["es", "en", "Aceh"]);
   expect([guess("거룩 거룩 거룩", 90), guess("거룩 거룩 거룩", 91)]).toEqual(["id", "ko"]);
   expect([92, 93].map((booth) => guess("主耶穌，我讚美祢", booth))).toEqual(["zh", "zh_Hant"]);
 });

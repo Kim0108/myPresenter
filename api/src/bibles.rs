@@ -315,7 +315,9 @@ mod tests {
         assert_eq!(save(&found).unwrap().len(), 2);
         assert_eq!(save(&found).unwrap().len(), 2, "the same short name replaces it");
         assert_eq!(bibles.find("alc").unwrap().books[0].name, "Yohanes");
-        assert!(info(&dir.join("own/alc.json")).is_ok(), "the next start finds it");
+        found.language = "Aceh".into();
+        save(&found).unwrap();
+        assert_eq!(info(&dir.join("own/alc.json")).unwrap().language, "Aceh", "any language, and the next start finds it");
         let remove = |name: &str| bibles.import(pb::ImportBible { remove: name.into(), ..Default::default() });
         assert!(remove("KJV").is_err(), "a Bible of the program stays");
         assert_eq!(remove("ALC").unwrap().len(), 1);

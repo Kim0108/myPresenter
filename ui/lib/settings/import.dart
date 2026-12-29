@@ -8,7 +8,7 @@ import '../design/dialog.dart';
 import '../design/icons.dart';
 import '../design/theme.dart';
 import '../design/widgets.dart';
-import '../edit/lyric_languages.dart' show songLanguageChoices, songLanguages;
+import '../edit/lyric_languages.dart' show LanguageMenu, isSongLanguage;
 import '../l10n/strings.dart';
 import '../platform/backup.dart';
 import '../plan/import.dart' show DeckProgressBar;
@@ -256,6 +256,7 @@ class _BibleImportState extends State<_BibleImport> {
   Widget build(BuildContext context) {
     final t = MpTheme.of(context), s = S.of(context);
     final read = _read, same = _same;
+    final languages = LanguageMenu(s, widget.setup.show, bible: true, current: isSongLanguage(_language) ? _language : null);
     final pick = _Places(files: s.bibleFile, filesTip: s.bibleFileTip, folderTip: s.bibleFolderTip, primary: read == null && !_free,
       onFiles: () => _open(s, chooseFiles(s.bibleAdd).then((paths) => paths.firstOrNull)),
       onFolder: () => _open(s, Future.value(backupPort?.folder(s.bibleAdd))));
@@ -302,9 +303,15 @@ class _BibleImportState extends State<_BibleImport> {
               style: same?.added == false ? t.caption.copyWith(color: t.c.err) : t.caption))),
           (s.bibleLanguage, ChoiceMenu<String>(label: s.bibleLanguage, selected: _language,
             values: [
-              ...songLanguageChoices(s, widget.setup.core.protocolMinor, bible: true),
-              (songLanguages.contains(read.language) ? '' : read.language, s.bibleOtherLanguage),
-            ], onSelect: (v) => setState(() => _language = v)), null),
+              ...languages.values,
+              // The file names a language that we do not know, or none.
+              if (!isSongLanguage(read.language)) (read.language, s.bibleOtherLanguage),
+            ],
+            rest: languages.rest,
+            aliases: LanguageMenu.aliases,
+            searchHint: languages.hint,
+            another: languages.typed,
+            onSelect: (v) => setState(() => _language = v)), null),
           (s.bibleCopyright, MpTextField(controller: _copyright, focusNode: _copyrightFocus, name: s.bibleCopyright,
             onSubmitted: (_) => _save(s)), null),
         ]) ...[

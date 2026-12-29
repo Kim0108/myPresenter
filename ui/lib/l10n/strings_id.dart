@@ -10303,6 +10303,14 @@ class SId extends S {
   }
 
   @override
+  String get songLanguageFind => 'Cari atau ketik bahasa';
+
+  @override
+  String songLanguageTyped(String name) {
+    return 'Pakai “$name”';
+  }
+
+  @override
   String get lyricNoSave => 'Simpan setelah lagu selesai tayang';
 
   @override

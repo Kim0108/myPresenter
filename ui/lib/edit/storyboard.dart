@@ -12,8 +12,7 @@ import 'package:flutter/widgets.dart';
 import '../api/client.dart' show CoreError, DeckRequests, Link;
 import '../api/saved.dart' show sameSavedValue;
 import '../show/output_status.dart' show liveOutputName, screenLabel;
-import 'lyric_languages.dart' show songLanguageChoices;
-import 'song_languages.g.dart' show songLanguageAliases;
+import 'lyric_languages.dart' show LanguageMenu;
 import '../platform/recovery.dart';
 import '../api/pb/api.pb.dart' hide Align, Image;
 import '../api/pb/api.pb.dart' as media_pb show Image, Element;
@@ -3474,6 +3473,7 @@ class _PlanMaterialsState extends State<_PlanMaterials> {
       }
       final files = inbox.files(widget.document, widget.card);
       final s = S.of(context);
+      final languages = LanguageMenu(s, materials.view.show, current: sung.isEmpty ? null : sung);
       final t = MpTheme.of(context);
       final optional = widget.optional;
       final action = widget.atReference ? s.planAttachmentAtReference : widget.fill ? s.planAttachmentUse : s.planAttachmentAfter;
@@ -3503,8 +3503,11 @@ class _PlanMaterialsState extends State<_PlanMaterials> {
                 selectedLabel: sung.isEmpty ? null : optional ? s.songLanguage(sung) : '${s.planSung} · ${s.songLanguage(sung)}',
                 icon: optional ? MpIcons.song : null,
                 kind: ButtonKind.quiet,
-                values: songLanguageChoices(s, materials.view.show.core.protocolMinor, current: sung),
-                aliases: (code) => songLanguageAliases[code],
+                values: languages.values,
+                rest: languages.rest,
+                aliases: LanguageMenu.aliases,
+                searchHint: languages.hint,
+                another: languages.typed,
                 onSelect: (code) {
                   if (sung != code) _chooseLanguage(s, code);
                 },

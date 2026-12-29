@@ -4,11 +4,18 @@ import { Field, Row, styles, Text } from "@/components/controls";
 import { CaretRight, Check, MicrophoneStage } from "@/components/icons";
 import { Sheet, type SheetExit } from "@/components/sheet";
 import { useBooth } from "@/features/booths/workspace";
-import { useT } from "@/i18n";
+import { useLocale, useT } from "@/i18n";
 import { focusAction } from "@/platform/focus";
 import type { Language } from "@/services/api/routes";
 import { color } from "@/theme/tokens";
-import { isChinese, languageNames, songLanguages } from "./lyric-lines";
+import {
+  isChinese,
+  languageName,
+  nearLanguages,
+  songLanguages,
+  takesTypedLanguage,
+  typedLanguage,
+} from "./lyric-lines";
 import { languageAliases } from "./song-languages";
 
 export function LanguagePicker({
@@ -39,37 +46,49 @@ export function LanguagePicker({
 export function LanguageOptions({
   options,
   value,
+  used,
   select,
 }: {
   options: Language[];
   value?: Language;
+  /** Languages that this song has already. */
+  used?: Set<Language>;
   select: (code: Language) => void;
 }) {
   const t = useT();
+  const { data } = useBooth();
   const [q, find] = useState("");
   const wanted = q.trim().toLowerCase();
-  // A song keeps a language that is no longer offered. Indonesian, English and Chinese come first, the others by name.
-  const named = (value && !options.includes(value) ? [...options, value] : options).map((code) => ({
-    code,
-    name: t(languageNames[code]),
-    first: code === "id" || code === "en" || isChinese(code),
-  }));
-  named.sort((a, b) => Number(b.first) - Number(a.first) || (a.first ? 0 : a.name.localeCompare(b.name)));
-  const found = named.filter(({ code, name }) =>
-    `${name.toLowerCase()} ${languageAliases[code] ?? ""}`.includes(wanted),
+  const typing = takesTypedLanguage(data.planProtocol);
+  // People care about their own languages. The list opens with those, and typing finds every other one.
+  const near = nearLanguages(data, useLocale());
+  const chinese = [...near].some(isChinese);
+  const mine = [...near].filter(
+    (code) => typing && !options.includes(code) && !used?.has(code) && typedLanguage(code) === code,
   );
+  const named = [...new Set([...options, ...mine, ...(value ? [value] : [])])].map((code) => ({
+    code,
+    name: t(languageName(code)),
+    near: code === value || near.has(code) || (chinese && isChinese(code)),
+  }));
+  named.sort((a, b) => Number(b.near) - Number(a.near) || (a.near ? 0 : a.name.localeCompare(b.name)));
+  const found = named.filter(({ code, name, near }) =>
+    wanted ? `${name.toLowerCase()} ${languageAliases[code] ?? ""}`.includes(wanted) : near,
+  );
+  const typed = typing ? typedLanguage(q) : undefined;
+  const own = typed && typed !== value && !used?.has(typed) ? typed : undefined;
   return (
     <View style={{ gap: 2 }}>
       {options.length > 12 && (
         <Field
-          label={t("Search languages")}
+          label={typing ? t("Find or type a language") : t("Search languages")}
           inputMode="search"
           value={q}
           onChangeText={find}
           style={{ marginBottom: 8 }}
         />
       )}
-      {!found.length && <Text muted>{t("No matching languages.")}</Text>}
+      {!!wanted && !found.length && !own && <Text muted>{t("No matching languages.")}</Text>}
       {found.map(({ code, name }) => {
         const active = value === code;
         return (
@@ -87,6 +106,13 @@ export function LanguageOptions({
           </Row>
         );
       })}
+      {own && (
+        <Row label={t("Use “{{name}}”", { name: own })} onPress={() => select(own)} style={{ minHeight: 50 }}>
+          <Text style={styles.fill} variant="item">
+            {t("Use “{{name}}”", { name: own })}
+          </Text>
+        </Row>
+      )}
     </View>
   );
 }
@@ -104,7 +130,7 @@ export function SungLanguage({
   const t = useT();
   const { data } = useBooth();
   const title = t("Sung language");
-  const current = t(languageNames[value]);
+  const current = t(languageName(value));
   const content = (
     <>
       <MicrophoneStage size={20} color={color.body} />
