@@ -324,7 +324,7 @@ class Devices(PlanDeviceCase):
         async with self.client.ws_connect("/agent/control/"+FRESH, headers=AGENT) as desktop:
             await desktop.send_json(PROFILE)
             await desktop.receive_json(timeout=2)
-            for bad, status in (({"passcode": "12345678"}, 401), ({"accessId": "ZZZZ-2345-EFGH-6789-JKLM"}, 401),
+            for bad, status in (({"passcode": "12345678"}, 401), ({"accessId": "ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ"}, 401),
                                 ({"name": "  "}, 400)):
                 self.assertEqual((await self.client.post(API+"/join", headers=NATIVE,
                                   json=PAIR | {"name": "Ana"} | bad)).status, status)
