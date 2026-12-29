@@ -11,12 +11,18 @@ import 'draw.dart';
 /// Applies: Undo after an Apply puts the looks and stage layouts on the screens back as they were, and
 /// the changes wait for Apply again (the prototype's history).
 class Drafts extends ChangeNotifier {
-  Drafts(this.setup, {this.cardLook, this.cardStage, this.cardSample, this.presetEditor = false});
+  Drafts(this.setup, {this.cardLook, this.cardStage, this.cardSample, this.cardFile = '', this.presetEditor = false});
   final bool presetEditor;
   final SetupController setup;
   final LookInfo? cardLook;
   final StageLayoutInfo? cardStage;
   final Slide? cardSample;
+
+  /// The card's own background covers every choice of its layout. A new choice takes it away with [ownFile],
+  /// in the same step, so Undo brings both back.
+  final String cardFile;
+  bool ownFile = true;
+
   List<VerseBreaks> verseBreaks = const [];
   void Function(String screen, int page)? rememberPage;
 
@@ -33,6 +39,7 @@ class Drafts extends ChangeNotifier {
       if (lookRenames[base.id] != null) 'rename': lookRenames[base.id],
       if (stageRenames[original.stage.name] != null) 'stageName': stageRenames[original.stage.name],
       if (cardLook != null) 'breaks': verseBreaks,
+      if (!ownFile) 'ownFile': false,
     };
   }
 
@@ -55,6 +62,7 @@ class Drafts extends ChangeNotifier {
     if (look != null) looks[base.id] = look;
     if (stage != null) stages[stage.id] = stage;
     if (pages != null) verseBreaks = pages.cast<VerseBreaks>();
+    ownFile = data['ownFile'] != false;
     if (data['rename'] case String name) lookRenames[base.id] = name;
     if (data['stageName'] case String name) stageRenames[before.stage.name] = name;
     return true;
@@ -123,6 +131,7 @@ class Drafts extends ChangeNotifier {
   _Snap _snap({bool library = false}) => _Snap(
     original: _original,
     verseBreaks: verseBreaks,
+    ownFile: ownFile,
     looks: {for (final e in looks.entries) e.key: e.value.deepCopy()},
     stages: {for (final e in stages.entries) e.key: e.value.deepCopy()},
     lookRenames: Map.of(lookRenames),
@@ -148,9 +157,10 @@ class Drafts extends ChangeNotifier {
     _mergedAt = now;
   }
 
-  void editLook(LookInfo base, void Function(LookInfo) edit, {String? merge}) {
+  void editLook(LookInfo base, void Function(LookInfo) edit, {String? merge, bool ownFile = true}) {
     remember(merge: merge);
     _capture(base);
+    if (!ownFile && cardFile.isNotEmpty) this.ownFile = false;
     final next = (looks[base.id] ?? base).deepCopy();
     edit(next);
     next == base ? looks.remove(base.id) : looks[base.id] = next;
@@ -223,6 +233,7 @@ class Drafts extends ChangeNotifier {
     stageRenames.clear();
     screens = null;
     rate = null;
+    ownFile = true;
     notifyListeners();
   }
 
@@ -318,6 +329,7 @@ class Drafts extends ChangeNotifier {
       ..addAll(target.stageRenames);
     screens = target.screens;
     verseBreaks = target.verseBreaks;
+    ownFile = target.ownFile;
     rate = target.rate;
     var sent = false;
     if (target.apply) {
@@ -348,7 +360,7 @@ class Drafts extends ChangeNotifier {
   /// A visual change (including style, shape, opacity or ordering) always
   /// enables Save, even when there is no individual sentence for it.
   bool get hasChanges => looks.isNotEmpty || stages.isNotEmpty || lookRenames.isNotEmpty ||
-      stageRenames.isNotEmpty || screens != null || rate != null;
+      stageRenames.isNotEmpty || screens != null || rate != null || !ownFile;
 
   int get pending =>
       (screens == null ? 0 : 1) +
@@ -472,6 +484,7 @@ class _Snap {
   _Snap({
     required this.original,
     required this.verseBreaks,
+    this.ownFile = true,
     required this.looks,
     required this.stages,
     required this.lookRenames,
@@ -483,6 +496,7 @@ class _Snap {
   });
   final Map<String, LookInfo> looks;
   final List<VerseBreaks> verseBreaks;
+  final bool ownFile;
   final Map<String, StageLayoutInfo> stages;
   final Map<String, String> lookRenames, stageRenames;
   final List<OutputScreen>? screens;

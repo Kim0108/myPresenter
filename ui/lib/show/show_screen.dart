@@ -2174,7 +2174,7 @@ class _ShowScreenState extends State<ShowScreen> {
                 _ev.cardStyle.value = null;
                 if (_ev.kind.value == EditKind.lyrics) { focusLyrics(); } else { _root.requestFocus(); }
               },
-              save: (style, breaks) => _ev.setCardStyle(card, style, breaks, S.of(context)),
+              save: (style, breaks, ownFile) => _ev.setCardStyle(card, style, breaks, ownFile, S.of(context)),
             ));
           }
           final paste = _ev.paste.value;

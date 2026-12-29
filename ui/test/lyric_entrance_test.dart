@@ -13,12 +13,16 @@ import 'package:mypresenter_ui/api/pb/api.pb.dart'
         DisplayPreset,
         Done,
         Entrance,
+        Event,
         GeneratedMessageGenericExtensions,
         LookInfo,
         MotionAmount,
+        RenderOutput,
         Request,
         Response,
-        RevealDirection;
+        RevealDirection,
+        RundownChanged,
+        SegmentMedia;
 import 'package:mypresenter_ui/design/theme.dart' show MpTheme;
 import 'package:mypresenter_ui/l10n/strings.dart' show S;
 import 'package:mypresenter_ui/design/widgets.dart' show MpButton, MpTooltip;
@@ -274,6 +278,10 @@ void main() {
     await songDynamics(t);
   });
 
+  for (final segment in [false, true]) {
+    testWidgets('A background chosen in Edit layout replaces the one of the ${segment ? 'segment' : 'card'}', (t) => ownBackground(t, segment: segment));
+  }
+
   testWidgets('Vertical scroll is chosen for a card, saved, reopened and never offered for Stage', (t) async {
     await scrollingLyrics(t);
   });
@@ -446,6 +454,83 @@ Future<List<Request>> lyricMotion(WidgetTester t) async {
   expect(core.sent, isEmpty);
   await done(t);
   return requests;
+}
+
+/// A song card that brings a background, or stands in a segment that does, must show the background
+/// that the operator chooses, on the Edit page, in Edit layout and with Undo.
+Future<void> ownBackground(WidgetTester t, {required bool segment}) async {
+  final (show, core, edits) = await live(t, rundownTelemetry(slide: 0), fake: FakeCore()..protocolMinor = 85);
+  const old = 'latar:garis-fajar', cross = 'latar:jumat-agung-salib-di-tirai';
+  final previous = core.answer;
+  final looks = editorLooks();
+  looks.looks.firstWhere((l) => l.name == 'Lirik')
+    ..id = 'mypresenter-preset-Lirik'
+    ..entrance = Entrance.ENTRANCE_NONE
+    ..screens.firstWhere((r) => r.screenId == 'scr').background = true;
+  RenderOutput? drawn;
+  core.answer = (r) {
+    if (r.hasGetLooks()) return Response(looks: looks);
+    if (r.hasRenderOutput() && r.renderOutput.screenId == 'scr') drawn = r.renderOutput.deepCopy();
+    return previous?.call(r);
+  };
+  final plan = show.lib.value.rundown('r1')!.deepCopy();
+  if (segment) {
+    plan.segments[2].media = SegmentMedia(backgroundPath: old);
+  } else {
+    plan.segments[2].items.first.presentation.backgroundPath = old;
+  }
+  show.onEvent(Event(rundownChanged: RundownChanged(id: plan.id, revision: plan.revision, rundown: plan)));
+  Future<void> press(Finder f) async {
+    if (f.hitTestable().evaluate().isEmpty) await t.ensureVisible(f);
+    await t.pumpAndSettle();
+    await t.tap(f);
+    await t.pumpAndSettle();
+  }
+  final field = find.byType(BackgroundField), library = find.byType(BackgroundBrowser);
+  Future<void> pick() async {
+    await press(field);
+    expect(t.widget<BackgroundBrowser>(library).selected, segment ? '' : old);
+    await t.enterText(find.descendant(of: library, matching: find.byType(EditableText)), 'curtain cross');
+    await t.pumpAndSettle();
+    await press(find.byWidgetPredicate((w) => w is BackgroundTile && w.name == 'Cross on the curtain'));
+    expect(library, findsNothing);
+  }
+  /// What the screen shows: the choice of the layout, unless something covers it.
+  String shown(LookInfo look, String file, SegmentMedia media) {
+    final own = look.screens.where((r) => r.screenId == 'scr').firstOrNull?.design.backgroundPath ?? '';
+    return [own, file, media.backgroundPath, look.directions.where((d) => d.screenId == 'scr' && d.slideId.isEmpty).firstOrNull?.scene ?? '']
+        .firstWhere((v) => v.isNotEmpty, orElse: () => '');
+  }
+  String preview() => shown(drawn!.preset.look, drawn!.backgroundPath, drawn!.segment);
+  String saved() {
+    final at = edits.last.replace.segments[2], card = at.items.first.presentation;
+    expect(card.backgroundPath, isEmpty);
+    return shown(card.displayOverride.look, card.backgroundPath, at.media);
+  }
+
+  await key(t, LogicalKeyboardKey.f12);
+  await press(find.descendant(of: find.byType(Storyboard), matching: find.text('Lagu Pembuka')).first);
+  await press(find.byType(CardLayoutLink));
+  expect(find.byType(LookEditor), findsOneWidget);
+  expect(preview(), old);
+  await pick();
+  expect(preview(), cross);
+  expect(find.text('Cross on the curtain'), findsOneWidget);
+  expect(find.textContaining('takes priority over'), findsNothing);
+  await press(find.byWidgetPredicate((w) => w is MpButton && tipNamed(w.tooltip, 'Undo display change')));
+  expect(preview(), old);
+  expect(edits, isEmpty);
+  await pick();
+  await press(find.text('Save to card'));
+  expect(saved(), cross);
+  // The Edit page does the same in one step.
+  show.onEvent(Event(rundownChanged: RundownChanged(id: plan.id, revision: plan.revision + 9, rundown: plan.deepCopy()..revision = plan.revision + 9)));
+  await t.pumpAndSettle();
+  edits.clear();
+  await pick();
+  expect(saved(), cross);
+  expect(core.sent, isEmpty);
+  await done(t);
 }
 
 Future<List<Request>> songDynamics(WidgetTester t) async {

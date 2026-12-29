@@ -25,7 +25,7 @@ import '../design/widgets.dart';
 import '../editors/canvas.dart' show CanvasFrame, CanvasItem, EditCanvas, EditCanvasState, CanvasChange;
 import '../editors/draw.dart' show BackgroundStandIn, listOf, rectOf, modelColor;
 import '../editors/fields.dart' show NumberField, SlidePager;
-import '../editors/look_editor.dart' show songPreviewPage, songLyrics, songBackgroundMenu, setSongBackground, songBackgroundState, OutputColourWell, OutputBoxFields, LookEditor, LookEditorState, PresetExample, OutputCue, outputCue, audience, cardPreset, ownLayout, slideOutput, mediaSlide, mediaStyle, presetLabel, screenLayers;
+import '../editors/look_editor.dart' show coversScene, songPreviewPage, songLyrics, songBackgroundMenu, setSongBackground, songBackgroundState, OutputColourWell, OutputBoxFields, LookEditor, LookEditorState, PresetExample, OutputCue, outputCue, audience, cardPreset, ownLayout, slideOutput, mediaSlide, mediaStyle, presetLabel, screenLayers;
 import '../editors/drafts.dart';
 import '../editors/output_picture.dart' show DraftPicture;
 import '../editors/output_preview.dart';
@@ -353,14 +353,15 @@ class EditView {
 
   /// A song card with this background on one screen. Only the background becomes the card's own: the
   /// rest keeps following its preset, or stays the layout the card has.
-  DisplayPreset _cardBackground(String id, PresentationItem card, Doc doc, LookInfo? look, String screen, String value) {
+  DisplayPreset _cardBackground(String id, PresentationItem card, Doc doc, LookInfo? look, SegmentMedia? segment, String screen, String value) {
+    final over = coversScene(look, segment, doc.orderForItem(card).map((v) => v.slide));
     if (show.core.protocolMinor < 84 || ownLayout(card)) {
       final draft = _cardLook('card:$id', card, doc, look);
-      setSongBackground(draft, screen, value);
+      setSongBackground(draft, screen, value, over: over);
       return DisplayPreset(look: draft, stage: card.displayOverride.hasStage() ? card.displayOverride.stage : null);
     }
     final own = card.hasDisplayOverride() ? card.displayOverride.deepCopy() : DisplayPreset(look: LookInfo(id: 'card:$id'), own: CardOwn());
-    setSongBackground(own.look, screen, value);
+    setSongBackground(own.look, screen, value, over: over);
     own.own.backgrounds.remove(screen);
     if (value.isNotEmpty) own.own.backgrounds.add(screen);
     if (value.isEmpty) own.look.screens.removeWhere((row) => row.screenId == screen && !row.design.hasMotion());
@@ -1254,8 +1255,9 @@ class EditView {
     if (_disposed) return;
     if (doc == null || slide == null) { show.say(const StatusNote(Note.planChanged)); return; }
     final style = slideOutput(setup, doc.presentation, card, slide, room.id);
+    final segment = at.segments.where((g) => g.items.any((i) => i.id == id)).firstOrNull?.media;
     await setDisplayPreset({id}, card.hasDisplayPresetId() ? card.displayPresetId : null, s, expected: at, done: s.bgSongChanged(doc.presentation.name),
-      layout: _cardBackground(id, card, doc, style.look, room.id, path));
+      ownFile: false, layout: _cardBackground(id, card, doc, style.look, segment, room.id, path));
   }
 
   bool _hintLiveDisplay(S s, String? planId, Set<String> items, {StatusNote? undo}) {
@@ -1273,7 +1275,7 @@ class EditView {
     }
   }
 
-  Future<void> setCardStyle(CardStyleDraft draft, DisplayPreset? style, List<VerseBreaks> breaks, S s) async {
+  Future<void> setCardStyle(CardStyleDraft draft, DisplayPreset? style, List<VerseBreaks> breaks, bool ownFile, S s) async {
     if (draft.media case final media?) {
       if (style == null) return;
       await _changeMedia(draft.item, media, s, (m) {
@@ -1294,6 +1296,7 @@ class EditView {
         if (show.core.protocolMinor < 84) item.presentation.clearDisplayPresetId();
         item.presentation.displayOverride = style;
       }
+      if (!ownFile) item.presentation.clearBackgroundPath();
       if (!listEquals(breaks, draft.original.slideRange.verses)) {
         if (breaks.isEmpty) {
           item.presentation.clearSlideRange();
@@ -2995,7 +2998,7 @@ class CardDisplayPane extends StatefulWidget {
   final SetupController setup;
   final CardStyleDraft style;
   final VoidCallback onClose;
-  final Future<void> Function(DisplayPreset?, List<VerseBreaks>) save;
+  final Future<void> Function(DisplayPreset?, List<VerseBreaks>, bool ownFile) save;
 
   @override
   State<CardDisplayPane> createState() => CardDisplayPaneState();
@@ -3003,7 +3006,8 @@ class CardDisplayPane extends StatefulWidget {
 
 class CardDisplayPaneState extends State<CardDisplayPane> {
   final _workspaceFocus = FocusNode(debugLabel: 'card layout');
-  late final _drafts = Drafts(widget.setup, cardLook: widget.style.look, cardStage: widget.style.stage, cardSample: widget.style.sample)
+  late final _drafts = Drafts(widget.setup, cardLook: widget.style.look, cardStage: widget.style.stage, cardSample: widget.style.sample,
+      cardFile: widget.style.background)
     ..verseBreaks = List.of(widget.style.original.slideRange.verses);
   late bool _stage = widget.style.stage != null && widget.setup.show.lib.value.screens.any((x) => x.stage && x.id == widget.style.screen);
   bool _saving = false, _discard = false;
@@ -3012,7 +3016,7 @@ class CardDisplayPaneState extends State<CardDisplayPane> {
 
   bool get _styleChanged => _drafts.looks.isNotEmpty || _drafts.stages.isNotEmpty;
   bool get _breaksChanged => !listEquals(_drafts.verseBreaks, widget.style.original.slideRange.verses);
-  bool get _dirty => _styleChanged || _breaksChanged;
+  bool get _dirty => _styleChanged || _breaksChanged || !_drafts.ownFile;
   late String _screen = widget.style.screen ?? programScreen(widget.setup.show.lib.value)?.id ?? '';
   late int _page = widget.style.start;
 
@@ -3082,7 +3086,7 @@ class CardDisplayPaneState extends State<CardDisplayPane> {
       final layout = stage == null ? null : _drafts.stage(stage.id)?.deepCopy();
       if (layout != null) layout.name = 'card-stage:${look.id}';
       await widget.save(_styleChanged || widget.setup.core.protocolMinor < 23
-          ? DisplayPreset(look: look, stage: layout) : null, _drafts.verseBreaks);
+          ? DisplayPreset(look: look, stage: layout) : null, _drafts.verseBreaks, _drafts.ownFile);
       if (mounted) widget.onClose();
     } on CoreError catch (e) {
       if (mounted) setState(() => _failure = e.message);
@@ -4223,7 +4227,7 @@ class _ItemTab extends StatelessWidget {
               return;
             }
             await view.setDisplayPreset({location.itemId}, styleSource.hasDisplayPresetId() ? styleSource.displayPresetId : null, s, expected: activeRundown, done: s.bgSongChanged(doc.presentation.name), ownFile: false,
-              layout: view._cardBackground(location.itemId, styleSource, doc, style.look, room.id, value));
+              layout: view._cardBackground(location.itemId, styleSource, doc, style.look, section?.media, room.id, value));
           }
           final state = songBackgroundState(s, setup, room, style.look, styleSource, section?.media, order, page);
           Widget menu() => songBackgroundMenu(s, setup, open: open, file: styleSource.backgroundPath, direct: true, screen: room.id, look: styleSource.hasDisplayOverride() ? styleSource.displayOverride.look : null,

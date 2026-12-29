@@ -70,13 +70,15 @@ const _solid = '@color', _file = '@file';
 
 /// A file, solid fill and black screen override a scene in the renderer.
 /// Replace the old choice in the same edit. Never change a different output.
-void setSongBackground(LookInfo look, String id, String value, {String slide = ''}) {
+/// [over]: the segment, a slide or the preset brings a background that covers a scene ([coversScene]).
+/// The choice then stands in front of it.
+void setSongBackground(LookInfo look, String id, String value, {String slide = '', bool over = false}) {
   if (slide.isEmpty) {
     final row = _rowForEdit(look, id);
     row.background = value != 'off';
     if (row.hasDesign()) row.design..clearBackgroundPath()..backgroundColor.clear();
     if (value == _solid) row.ensureDesign().backgroundColor.addAll([.08, .15, .25, 1]);
-    if (value.isNotEmpty && value != 'off' && value != _solid && !inLibrary(value)) {
+    if (value.isNotEmpty && value != 'off' && value != _solid && (over || !inLibrary(value))) {
       row.ensureDesign().backgroundPath = value;
     }
   }
@@ -84,6 +86,21 @@ void setSongBackground(LookInfo look, String id, String value, {String slide = '
   _SongOptions(look, null, slide, 0).change(look, scope, (d) {
     d.scene = inLibrary(value) || slide.isNotEmpty && value == 'off' ? value : '';
   });
+}
+
+/// Something besides the card's own file covers a background from the library on this song.
+bool coversScene(LookInfo? look, SegmentMedia? segment, Iterable<Slide> slides) =>
+    look?.background.isNotEmpty == true || segment?.backgroundPath.isNotEmpty == true ||
+    slides.any((v) => v.actions.any((a) => a.hasMedia() && !a.media.foreground && a.media.path.isNotEmpty));
+
+/// Both layouts choose the same background for a whole song on this screen.
+bool _sameBackground(LookInfo a, LookInfo b, String id) {
+  (bool, String, String, String) of(LookInfo look) {
+    final row = look.screens.where((v) => v.screenId == id).firstOrNull;
+    return (row?.background != false, row?.design.backgroundPath ?? '', row?.design.backgroundColor.join(',') ?? '',
+      _SongOptions(look, null, '', 0).entry((_MotionLevel.card, id))?.scene ?? '');
+  }
+  return of(a) == of(b);
 }
 
 /// The background of a card or slide on one screen, chosen from the library that every screen shares.

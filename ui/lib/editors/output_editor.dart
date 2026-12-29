@@ -50,6 +50,9 @@ class _OutputEditorState extends State<_OutputEditor> {
   MediaPoster? _poster;
   _PresetSample? _chosen;
   bool get _original => _chosen == null && widget.pick == 'typical';
+  /// The background of the card or the example itself, until a choice in the draft takes it away.
+  String get _ownFile => _chosen?.background.isNotEmpty == true ? _chosen!.background :
+      _original && (d.ownFile || !widget.after) ? widget.editor.background : '';
   MediaItem? get _media => _original ? widget.editor.media : _chosen?.media;
   bool get _scripturePreset => widget.base.name == 'Ayat' || widget.usage?.autoKind == ContentKind.CONTENT_KIND_SCRIPTURE ||
       widget.base.screens.any((r) => r.template.elements.any((e) =>
@@ -768,15 +771,19 @@ class _OutputEditorState extends State<_OutputEditor> {
     final cue = next == null ? upcoming : null;
     final nextLook = cue?.look;
     final samePreset = nextLook != null && nextLook.id.isNotEmpty && nextLook.id == look.id;
-    final segment = _original ? widget.editor.segment : _chosen?.segment;
+    // An example song must not hide the background that the operator just gave the preset.
+    final bare = !card && _songMotion && !_sameBackground(widget.base, look, id);
+    final around = _original ? widget.editor.segment : _chosen?.segment;
+    final segment = bare && around?.backgroundPath.isNotEmpty == true ? (around!.deepCopy()..clearBackgroundPath()) : around;
     final canTryTimer = onStage && sel >= 0 && monitor.elements[sel].link.hasCountdown() &&
         selected?.hidden == false && segment?.hasCountdown() != true;
     // This example belongs only to the selected element on the editor canvas.
     // Never put an invented time in a multiview, a saved preset or a card.
     final tryingTimer = canTryTimer && _exampleTimer && widget.after && !_clean && !_overview;
-    final cardFile = _chosen?.background.isNotEmpty == true ? _chosen!.background : _original ? widget.editor.background : '';
+    final cardFile = bare ? '' : _ownFile;
+    final shown = bare ? (sample.deepCopy()..actions.removeWhere((a) => a.hasMedia() && !a.media.foreground)) : sample;
     final request = RenderOutput(
-      screenId: id, slide: withCardBackground(sample, cardFile), next: next ?? cue?.slide, nextPlayback: cue?.playback,
+      screenId: id, slide: withCardBackground(shown, cardFile), next: next ?? cue?.slide, nextPlayback: cue?.playback,
       speakerPosition: setup.core.protocolMinor < 56 || !presentation || sample.id == 'empty-poster' ? null :
           speakerPosition(order, index, s, deck: true) ?? SpeakerPosition(page: index+1, pages: slides.length,
             step: 1, steps: 1, indonesian: s.localeName == 'id'),
@@ -787,7 +794,7 @@ class _OutputEditorState extends State<_OutputEditor> {
       nextSection: cue?.section ?? following?.group.name ?? (next == null ? '' : _scripturePreset ? s.presetVerse : s.outputDefaultChorus),
       preset: DisplayPreset(look: look, stage: allStages),
       backgroundPath: cardFile.isNotEmpty ? cardFile :
-          segment?.backgroundPath.isNotEmpty == true ? null : sample.actions.where((a) => a.hasMedia() && !a.media.foreground).lastOrNull?.media.path,
+          segment?.backgroundPath.isNotEmpty == true ? null : shown.actions.where((a) => a.hasMedia() && !a.media.foreground).lastOrNull?.media.path,
       backgroundSample: _original && index == widget.editor.startSlide && id == widget.editor.previewScreen
           ? widget.editor.backgroundSample : null,
       segment: segment,
@@ -1727,6 +1734,10 @@ class _OutputEditorState extends State<_OutputEditor> {
     });
   }
 
+  /// The background of the whole song on one screen. It takes the card's own file away in the same step.
+  void _setBackground(String id, String value) => d.editLook(widget.base, ownFile: false, (l) => setSongBackground(l, id, value,
+      over: coversScene(l, card ? widget.editor.segment : null, card ? widget.editor.sourceSlides?.map((v) => v.slide) ?? const [] : const [])));
+
   Widget? _motionSection(BuildContext context, ScreenInfo screen, Slide sample, String slideId,
       RenderOutput request, List<SlideRef>? order, List<Slide> slides, {required bool hasStageLayout, required bool backgroundOnly, required bool textOnly}) {
     final t = MpTheme.of(context);
@@ -1853,7 +1864,7 @@ class _OutputEditorState extends State<_OutputEditor> {
     final row = look.screens.where((r) => r.screenId == target.id).firstOrNull;
     final songScreen = dynamicSong && !stage && !broadcast;
     final file = [row?.design.backgroundPath, request.backgroundPath, request.segment.backgroundPath,
-      sample.actions.where((a) => a.hasMedia() && !a.media.foreground).lastOrNull?.media.path, look.background]
+      request.slide.actions.where((a) => a.hasMedia() && !a.media.foreground).lastOrNull?.media.path, look.background]
         .whereType<String>().where((path) => path.isNotEmpty).firstOrNull;
     final solid = row?.design.backgroundColor.isNotEmpty == true;
     final fixed = row?.background == false || solid || file != null;
@@ -2001,13 +2012,18 @@ class _OutputEditorState extends State<_OutputEditor> {
           Text(s.songFixed(backgroundNow), style: t.caption)
         else
           songBackgroundMenu(s, setup, look: look, screen: id, label: backgroundNow, slide: oneSlide ? slideId : '',
+            file: card ? _ownFile : '',
             notice: file != null && row?.design.backgroundPath.isNotEmpty != true && !solid && row?.background != false
                 ? s.songFilePriority(backgroundNow)
                 : fixed ? null : !oneSlide && sceneChoice?.slideId.isNotEmpty == true ? s.songSlidePriority : null,
             color: !oneSlide, onFile: oneSlide ? null : () => _openAssets(_AssetUse.background),
             onSelect: locked ? null : (value) {
               _motionScope = scope;
-              d.editLook(widget.base, (l) => setSongBackground(l, id, value, slide: oneSlide ? slideId : ''));
+              if (oneSlide) {
+                d.editLook(widget.base, (l) => setSongBackground(l, id, value, slide: slideId));
+              } else {
+                _setBackground(id, value);
+              }
             }),
         if (!oneSlide && solid && row?.background == true)
           OutputColourWell(color: row!.design.backgroundColor,
@@ -3076,7 +3092,7 @@ class _OutputEditorState extends State<_OutputEditor> {
   Future<void> _chooseArt(String id, Slide source, StageLayoutInfo? stage, String path, _AssetUse use, int sel) async {
     if (use == _AssetUse.background) {
       if (_songMotion && setup.core.protocolMinor >= 81) {
-        d.editLook(widget.base, (l) => setSongBackground(l, id, path));
+        _setBackground(id, path);
       } else {
         _change(id,(r) {
           r.background = true;
