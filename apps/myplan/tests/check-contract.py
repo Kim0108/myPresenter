@@ -348,7 +348,7 @@ class Traffic:
         doc["revision"] = "8"
         same(doc, saved(await self.request("GET", B+"plans")))
         await pic("editRundown", doc | {"deleteRequestedBy": "Somebody else"}, "8")
-        doc |= {"revision": "9", "deleteRequestedBy": EXAMPLE["member"]}
+        doc |= {"revision": "9", "deleteRequestedBy": self.name}
         same(doc, saved(await self.operator()))
         # A PIC deletes only a rundown that the operator never changed.
         mistake = {"id": "mistake", "name": "Wrong date", "date": "2026-12-27", "segments": [], "revision": "0"}
@@ -384,7 +384,8 @@ class Traffic:
         self.auth["X-MyPlan-Account"] = identity["account"]
         assert identity["name"] == EXAMPLE["member"] and identity["needsGuidelines"]
         await post("/guidelines", {"version": 1})
-        assert (await self.request("PATCH", "/me", {"name": "Dewi Lestari"}))["name"] == "Dewi Lestari"
+        self.name = "Dewi Lestari"
+        assert (await self.request("PATCH", "/me", {"name": self.name}))["name"] == self.name
         prefs = "/me/notifications"
         assert not (await get(prefs))["enabled"]
         subscription = {"endpoint": "ExpoPushToken[local-fixture-only]", "language": "id"}
