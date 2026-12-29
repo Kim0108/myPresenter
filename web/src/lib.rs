@@ -1,6 +1,6 @@
 //! The booth's own drawing engine in a browser. It runs in a worker (`worker.js`), takes what the booth
 //! sends, and draws each preview on the canvases of the page.
-use renderer::{Display, Renderer, player::{Player, Told, files}};
+use renderer::{Display, Fill, Renderer, Transition, player::{Player, Told, files}, wire::{self, Packet, State}};
 use std::collections::HashMap;
 use wasm_bindgen::prelude::*;
 
@@ -68,6 +68,7 @@ impl Booth {
     /// Draws what changed, once per frame. Returns the canvases that are complete for the first time.
     pub fn draw(&mut self, now: f64) -> Result<Vec<String>, String> {
         if self.player.renderer().lost() { return Err("the graphics card went away".into()); }
+        if let Some(what) = self.refused() { return Err(what); }
         self.player.tick(now);
         let mut ready = Vec::new();
         self.drawn.clear();
@@ -77,6 +78,18 @@ impl Booth {
             if drew && c.told { self.drawn.push(id.clone()); }
         }
         Ok(ready)
+    }
+
+    /// What the graphics card refused. Another try would end the same.
+    pub fn refused(&mut self) -> Option<String> { self.player.renderer().refused() }
+
+    /// The backgrounds of the app, and a message that puts one of them on the preview `name`: a check draws them all.
+    pub fn backgrounds() -> Vec<String> { background::CATALOG.ready.iter().map(|r| r.id.clone()).collect() }
+    pub fn background(name: String, id: &str, number: u32, now: f64) -> Vec<u8> {
+        let recipe = &background::ready(id).expect("a background of the app").recipe;
+        let state = State { time: now, width: 1920, height: 1080, background: Some(Fill::Living(number as usize, [0.; 2])), media: Vec::new(), current: None, previous: None,
+            progress: 1., transition: Transition::Cut, props: None, message: None, backdrop: None, scrim: [0.; 4], backdrop_slides: None, column: Vec::new(), opacity: 1., views: Vec::new() };
+        wire::pack(&[Packet::Made(number as usize, serde_json::to_string(recipe).expect("recipe"), 0., Vec::new()), Packet::Screen(name, Box::new(state))])
     }
 
     /// The complete canvases that the last [`Booth::draw`] painted.

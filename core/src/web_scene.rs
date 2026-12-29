@@ -270,10 +270,13 @@ impl Sent {
     fn add(&mut self, name: &str, moment: &Moment, packets: &mut Vec<Packet>, pictures: &mut Vec<Arc<Content>>) {
         let Some(state) = &moment.state else { packets.push(Packet::Pictures(name.into())); return };
         if self.slides.len() > KEEP_SLIDES {
-            let now: HashSet<SlideKey> = moment.needs.iter().filter_map(|c| match &**c { Content::Slide { key, .. } => Some(*key), _ => None }).collect();
+            // The other screens of this browser still show theirs.
+            let now: HashSet<SlideKey> = self.last.values().flat_map(|m| &m.needs).chain(&moment.needs)
+                .filter_map(|c| match &**c { Content::Slide { key, .. } => Some(*key), _ => None }).collect();
             let gone: Vec<SlideKey> = self.slides.iter().filter(|k| !now.contains(*k)).copied().collect();
             for key in &gone { self.slides.remove(key); }
-            self.entrances.retain(|k| now.contains(&k.0));
+            // As the browser does: an entrance goes with its slide and with the slide before it.
+            self.entrances.retain(|&(key, before, ..)| now.contains(&key) && before.is_none_or(|id| now.contains(&(id, key.1, key.2))));
             packets.push(Packet::Forget(gone));
         }
         // First what the slides refer to
@@ -456,6 +459,68 @@ mod tests {
         let mirror = Frame { previews: vec![StagePreview { screen_id: "led".into(), rect: [100., 60., 640., 360.], overlay: Some(words(17, "Over it")) }], ..frame(Some(words(18, "Stage")), None, Cut, 1.) };
         let (most, mean, _) = same.compare(&mirror, Some(&cases[1].1), 0.5);
         assert!(mean < 0.4, "another screen inside: {most} {mean:.3}");
+    }
+
+    /// A slide change as the booth sends it, 60 frames a second, and the browser's own frames next to the booth's.
+    /// The words before leave early, and that is not the end of the words that come.
+    #[test]
+    fn words_come_in_the_same_forward_and_back() {
+        let (a, b) = (words(1, "Joy to the world, the Lord is come"), words(2, "Let earth receive her King"));
+        for t in [Transition::Reveal(TextGroup::Word, TextOrder::Start), Transition::Enter(18.)] {
+            let mut booth = Booth::new((640, 360));
+            let mut stream = Stream::open(&format!("forward-and-back-{t:?}"));
+            let slot = Slot::subscribe(&format!("forward-and-back-{t:?}"), &Arc::new(tokio::sync::Notify::new())).unwrap();
+            let (mut seen, mut clock, mut past) = (0, 20., std::collections::VecDeque::new());
+            let mut worst = (0f64, String::new());
+            // From the first slide to the second, back, and there again
+            for (n, (new, old)) in [(&a, None), (&b, Some(&a)), (&a, Some(&b)), (&b, Some(&a))].into_iter().enumerate() {
+                for step in 0..72 {
+                    clock += 1. / 60.;
+                    let p = (step as f32 / 54.).min(1.);
+                    let f = frame(Some(new.clone()), old.filter(|_| t.outgoing_opacity(p) > 0.).cloned(), t, p);
+                    booth.r.update(clock);
+                    stream.show(booth.x.state(&f, SIZE, clock, 1., &|_| None, &|_| None, &mut booth.r));
+                    if let Some((at, moment)) = slot.after(seen) {
+                        seen = at;
+                        booth.there.receive(&booth.sent.message("a", moment).bytes, clock).unwrap();
+                    }
+                    booth.r.render(&mut booth.out, &f.scene());
+                    let lit = |px: Vec<u8>| px.iter().skip(1).step_by(28).map(|&v| f64::from(v)).sum::<f64>() / (px.len() / 28) as f64;
+                    past.push_back(lit(booth.r.read_rgba(&booth.out, AlphaMode::Opaque)));
+                    if past.len() > 14 { past.pop_front(); }
+                    booth.there.tick(clock);
+                    booth.there.draw("a");
+                    if n == 0 { continue; }
+                    // The browser runs a few frames behind: its light lies between the booth's lately.
+                    let there = lit(booth.there.read("a"));
+                    let (low, high) = past.iter().fold((f64::MAX, f64::MIN), |(l, h), v| (l.min(*v), h.max(*v)));
+                    let off = (there - high).max(low - there);
+                    if off > worst.0 { worst = (off, format!("change {n}, frame {step}: {there:.2}, the booth {low:.2} to {high:.2}")); }
+                }
+            }
+            println!("{t:?}: {:.3} {}", worst.0, worst.1);
+            assert!(worst.0 < 0.6, "{t:?}: {}", worst.1);
+        }
+    }
+
+    /// After many slides a browser lets the old ones go, but not those on its other screens.
+    #[test]
+    fn a_browser_keeps_what_its_other_screens_show() {
+        let (mut x, mut r, mut sent, mut there) = (Exporter::default(), engine(), Sent::default(), Player::new(engine()));
+        for name in ["a", "b"] { there.place(name, 320, 180); }
+        let mut show = |name: &str, t: f64, f: &Frame, there: &mut Player| {
+            let (state, needs) = x.state(f, SIZE, t, 1., &|_| None, &|_| None, &mut r).unwrap();
+            there.receive(&sent.message(name, Arc::new(Moment { state: Some(state), needs })).bytes, t).unwrap();
+            there.tick(t + 0.0501);
+            for name in ["a", "b"] { there.draw(name); }
+            there.read("b")
+        };
+        let first = show("b", 1., &frame(Some(words(1, "This one stays")), None, Transition::Cut, 1.), &mut there);
+        let word = Transition::Reveal(TextGroup::Word, TextOrder::Start);
+        for n in 0..KEEP_SLIDES as u64 * 2 {
+            let f = frame(Some(words(10 + n % 90, "Another")), Some(words(10 + (n + 1) % 90, "One before")), word, 0.2);
+            assert!(show("a", 2. + n as f64, &f, &mut there) == first, "after {n} slides");
+        }
     }
 
     #[test]

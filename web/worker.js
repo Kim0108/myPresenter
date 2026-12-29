@@ -11,9 +11,14 @@ let work = 0, slow = 0, waiting = false; // how long the graphics card takes for
 const begun = []; // frames that it still works on
 const now = () => (performance.timeOrigin + performance.now()) / 1000;
 
-function fail(e, tooSlow) {
+/** After a crash the engine answers nothing any more. */
+const refused = () => { try { return !!booth?.refused(); } catch { return false; } };
+
+/** The pictures of the booth come instead. `ends`: another try would go the same way. */
+function fail(e, ends = refused()) {
   booth = undefined;
-  postMessage({ failed: String(e?.message ?? e), slow: !!tooSlow });
+  console.warn(`The booth's pictures come instead: ${e?.message ?? e}`);
+  postMessage({ failed: String(e?.message ?? e), ends });
   close();
 }
 

@@ -326,27 +326,28 @@ impl State {
             _ if a == b => a,
             _ => return None,
         });
-        let ends = b.previous.is_none() && self.previous.is_some() && self.progress < 1.;
+        // The old slide leaves the screen: at the end of the change, or earlier when the new words come in for longer.
+        let gone = b.previous.is_none() && self.previous.is_some() && self.progress < 1.;
+        let ends = gone && b.progress >= 1.;
         if (self.width, self.height, self.backdrop) != (b.width, b.height, b.backdrop) || self.media.len() != b.media.len()
             || self.column.len() != b.column.len() || self.views.len() != b.views.len()
             || self.media.iter().zip(&b.media).any(|(a, b)| a.0 != b.0)
-            // the transition ends between the two: the old slide stays until then
-            || (!ends && (self.transition != b.transition || b.progress < self.progress)) { return None; }
+            || b.progress < self.progress || (!ends && self.transition != b.transition) { return None; }
         Some(State {
             time: self.time + (b.time - self.time) * f64::from(u),
             width: self.width, height: self.height,
             background: both(self.background, b.background, fill)?,
             media: self.media.iter().zip(&b.media).map(|(a, b)| (a.0, lerps(a.1, b.1, u), lerp(a.2, b.2, u))).collect(),
             current: shown(self.current, b.current)?,
-            previous: if ends { self.previous } else { shown(self.previous, b.previous)? },
-            progress: lerp(self.progress, if ends { 1. } else { b.progress }, u),
+            previous: if gone { self.previous } else { shown(self.previous, b.previous)? },
+            progress: lerp(self.progress, b.progress, u),
             transition: self.transition,
             props: shown(self.props, b.props)?,
             message: shown(self.message, b.message)?,
             backdrop: self.backdrop, scrim: lerps(self.scrim, b.scrim, u),
             backdrop_slides: match (self.backdrop_slides, b.backdrop_slides) {
                 (None, None) => None,
-                (Some(a), Some(b)) => Some((shown(a.0, b.0)?, if ends { a.1 } else { shown(a.1, b.1)? })),
+                (Some(a), Some(b)) => Some((shown(a.0, b.0)?, if gone { a.1 } else { shown(a.1, b.1)? })),
                 _ => return None,
             },
             column: self.column.iter().zip(&b.column).map(|(a, b)| Some(Row {

@@ -796,6 +796,9 @@ struct Timing {
 
 #[cfg(target_arch = "wasm32")]
 static LOST: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// What the graphics card of a browser refused. It then leaves out the whole picture and shows the one before.
+#[cfg(target_arch = "wasm32")]
+static REFUSED: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
 impl Drop for Renderer {
     fn drop(&mut self) {
@@ -911,6 +914,10 @@ impl Renderer {
     #[cfg(target_arch = "wasm32")]
     pub fn lost(&self) -> bool { LOST.load(std::sync::atomic::Ordering::Relaxed) }
 
+    /// The first thing that the graphics card refused, if any: the pictures here are not those of the booth any more.
+    #[cfg(target_arch = "wasm32")]
+    pub fn refused(&self) -> Option<String> { REFUSED.lock().unwrap().clone() }
+
     /// In a browser the graphics card answers later, so the caller waits.
     #[cfg(target_arch = "wasm32")]
     pub async fn new_web() -> Result<Self, String> {
@@ -919,6 +926,8 @@ impl Renderer {
         let (device, queue) = adapter.request_device(&Default::default()).await.map_err(|e| e.to_string())?;
         LOST.store(false, std::sync::atomic::Ordering::Relaxed);
         device.set_device_lost_callback(|_, _| LOST.store(true, std::sync::atomic::Ordering::Relaxed));
+        REFUSED.lock().unwrap().take();
+        device.on_uncaptured_error(std::sync::Arc::new(|e: wgpu::Error| { REFUSED.lock().unwrap().get_or_insert_with(|| e.to_string()); }));
         Ok(Self::build(instance, adapter, device, queue, None, Text::empty()))
     }
 

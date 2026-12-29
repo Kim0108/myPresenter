@@ -89,7 +89,10 @@ impl Works {
     }
 
     pub(super) fn pipeline(&self, device: &wgpu::Device, style: &str) -> wgpu::RenderPipeline {
+        #[cfg(not(target_arch = "wasm32"))]
         let shader = wgpu::ShaderSource::Glsl { shader: source(style).into(), stage: wgpu::naga::ShaderStage::Fragment, defines: &[] };
+        #[cfg(target_arch = "wasm32")]
+        let shader = wgpu::ShaderSource::Wgsl(for_browser(&source(style)).into());
         let fragment = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some(style), source: shader });
         pipeline(device, &self.layout, &self.vertex, &fragment, "main", RAW)
     }
@@ -117,6 +120,16 @@ fn source(style: &str) -> String {
         out.push_str(line);
     }
     out
+}
+
+/// The shader in the language of browsers. They refuse a whole shader when only some of its pixels ask how fast a value
+/// changes (`fwidth`). The drivers of a booth take that, so here it is allowed too.
+#[cfg(target_arch = "wasm32")]
+fn for_browser(glsl: &str) -> String {
+    use wgpu::naga::{back::wgsl, front::glsl, valid, ShaderStage};
+    let module = glsl::Frontend::default().parse(&glsl::Options::from(ShaderStage::Fragment), glsl).expect("a shader of the program");
+    let info = valid::Validator::new(valid::ValidationFlags::all(), valid::Capabilities::all()).validate(&module).expect("a shader of the program");
+    format!("diagnostic(off, derivative_uniformity);\n{}", wgsl::write_string(&module, &info, wgsl::WriterFlags::empty()).expect("a shader of the program"))
 }
 
 /// Grain with little in it that is larger than a pixel, the same as on the page of the prototype.

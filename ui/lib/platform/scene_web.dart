@@ -38,7 +38,7 @@ class SceneEngine {
         if (said.ready case final f?) format.value = f;
         if (said.shown case final id?) _shown.add(id);
         if (said.copyOf case final id?) _copies[id]?.call(said.copy!.toDart, said.width!, said.height!);
-        if (said.slow ?? false) _tries = 3;
+        if (said.ends ?? false) _tries = 3;
         if (said.failed != null) _stopped(worker);
       }).toJS;
       // The build has no engine, or the browser cannot run it.
@@ -150,7 +150,7 @@ extension type _Said._(JSObject _) implements JSObject {
   external int? get ready;
   external String? get shown;
   external String? get failed;
-  external bool? get slow;
+  external bool? get ends;
   external String? get copyOf;
   external JSUint8ClampedArray? get copy;
   external int? get width;

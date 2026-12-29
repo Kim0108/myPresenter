@@ -1,6 +1,7 @@
 // Web QA for tools/qa/run: Chrome without a screen drives the shared Web build against a real core.
-//   node qa.mjs run [task...]   run the operator tasks in tasks.mjs and check each against its step budget. The last
-//                               task, `screens`, compares the screens that the browser draws with the booth's pictures
+//   node qa.mjs run [task...]   run the operator tasks in tasks.mjs and check each against its step budget. Then `screens`
+//                               compares the screens that the browser draws with the booth's pictures, and `backgrounds`
+//                               has the browser draw every background of the app
 //   node qa.mjs serve           keep Chrome open for hand steps (DevTools port QA_CDP, default 9333)
 //   node qa.mjs drive STEP...   run steps in the Chrome of `serve`
 // Steps: open URL | size W H | shot NAME [X Y W H] | click X Y | rclick X Y | dbl X Y | move X Y
@@ -125,12 +126,12 @@ async function steps(page, list, log = console.log) {
 
 // The screens in Live, first drawn by the browser itself, then as the pictures that the booth sends: both show the same.
 // Chrome has no graphics card here, so a processor imitates one, and it draws only a few frames in a second.
+const webgpu = ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--ignore-gpu-blocklist', '--use-angle=gl-egl', '--no-sandbox', '--disable-gpu-sandbox'];
+// tools/check.sh gives the core a software graphics driver. Chrome brings its own and does not start with that one.
+const { VK_DRIVER_FILES: _, ...settings } = env;
 async function screens() {
-  const webgpu = ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--ignore-gpu-blocklist', '--use-angle=gl-egl', '--no-sandbox', '--disable-gpu-sandbox'];
   let places, own;
   const open = async (drawn, work) => {
-    // tools/check.sh gives the core a software graphics driver. Chrome brings its own and does not start with that one.
-    const { VK_DRIVER_FILES: _, ...settings } = env;
     const browser = await chromium.launch({ executablePath: env.CHROME, env: settings, chromiumSandbox: false, args: [...args, '--no-sandbox', ...(drawn ? webgpu : [])] });
     try {
       const context = await browser.newContext({ viewport });
@@ -196,10 +197,52 @@ async function screens() {
   });
 }
 
+// A browser is stricter with a shader than the graphics drivers of a booth. It leaves out the whole picture then, words included.
+async function backgrounds() {
+  const parts = 4;
+  const bad = (await Promise.all(Array.from({ length: parts }, async (_, part) => {
+    const browser = await chromium.launch({ executablePath: env.CHROME, env: settings, chromiumSandbox: false, args: [...args, ...webgpu] });
+    try {
+      const page = await browser.newPage();
+      await page.goto(`${app}scene/web.js`);
+      return await page.evaluate(async ({ part, parts }) => {
+        const { default: init, Booth } = await import(location.href);
+        await init({ module_or_path: new URL('web_bg.wasm', location.href) });
+        const files = new Map(), bad = [], now = () => performance.now() / 1000 + 100;
+        const file = async (name) => {
+          if (!files.has(name)) files.set(name, new Uint8Array(await (await fetch(new URL(name, location.href))).arrayBuffer()));
+          return files.get(name);
+        };
+        let booth = await Booth.open();
+        for (const [number, id] of Booth.backgrounds().entries()) {
+          if (number % parts !== part) continue;
+          try {
+            booth.place(id, id, new OffscreenCanvas(160, 90));
+            booth.receive(Booth.background(id, id, number + 1, now()), now());
+            for (const end = Date.now() + 20000; !booth.draw(now()).includes(id); await new Promise((r) => setTimeout(r, 15))) {
+              if (Date.now() > end) throw 'it never appeared';
+              for (const name of booth.wants()) booth.give(name, await file(name));
+            }
+            // The graphics card says what it refused before it says that it finished.
+            await new Promise((finished) => { self.drawn = finished; booth.finish(1); });
+            await new Promise((r) => setTimeout(r));
+            if (booth.refused()) throw booth.refused();
+            booth.remove(id);
+            booth.keep([]);
+          } catch (e) { bad.push(`${id}: ${e}`); booth.free(); booth = await Booth.open(); }
+        }
+        return bad;
+      }, { part, parts });
+    } finally { await browser.close(); }
+  }))).flat();
+  if (bad.length) { console.log(bad.join('\n')); throw new Error(`${bad.length} backgrounds do not appear in a browser`); }
+}
+
+const checks = { screens, backgrounds };
 const [mode, ...rest] = process.argv.slice(2);
 if (mode === 'run') {
   const tasks = (await import('./tasks.mjs')).default;
-  const unknown = rest.filter((name) => name !== 'screens' && !tasks.some((t) => t.name === name));
+  const unknown = rest.filter((name) => !checks[name] && !tasks.some((t) => t.name === name));
   if (unknown.length) { console.error(`unknown task: ${unknown.join(' ')}`); process.exit(2); }
   const browser = await chromium.launch({ executablePath: env.CHROME, args });
   const context = await browser.newContext({ viewport });
@@ -225,10 +268,10 @@ if (mode === 'run') {
     rows.push(row);
   }
   await browser.close();
-  if (!rest.length || rest.includes('screens')) {
+  for (const [name, check] of Object.entries(checks).filter(([name]) => !rest.length || rest.includes(name))) {
     const began = Date.now();
-    const said = await screens().then(() => 'ok', (e) => { failed++; return `FAIL: ${e.message.split('\n')[0]}`; });
-    rows.push(['screens', '-', '-', Date.now() - began, '-', '-', said]);
+    const said = await check().then(() => 'ok', (e) => { failed++; return `FAIL: ${e.message.split('\n')[0]}`; });
+    rows.push([name, '-', '-', Date.now() - began, '-', '-', said]);
   }
   const width = rows[0].map((_, i) => Math.max(...rows.map((r) => String(r[i]).length)));
   const table = rows.map((r) => r.map((v, i) => (i ? String(v).padStart(width[i]) : String(v).padEnd(width[i]))).join('  ')).join('\n');
