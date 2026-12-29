@@ -53,6 +53,26 @@ If you select a template, the rundown includes its segments and cards.
 
 **Add content** opens for this segment. Press Esc before you save to cancel the new segment.
 
+## Connect a phone or a browser to myPlan
+
+1. In **Settings**, open **Booth access**.
+2. Make sure that **Allow remote access** is on.
+3. Select **Show** beside **Passcode**.
+4. Point the camera of the phone at the QR code. myPlan opens in the browser of the phone, with the access ID and the passcode filled in.
+5. Enter the name of the person.
+6. Connect the booth with the button below the name.
+
+In the myPlan app, or on a different computer, enter the access ID and the passcode yourself. The address in a browser is plan.mypresenter.app.
+
+## Change the passcode of the booth
+
+1. In **Settings**, open **Booth access**.
+2. Select **New passcode**.
+3. In the question, select **New passcode** again.
+4. Give the new passcode to your team.
+
+All phones and browsers lose access until they connect again with the new passcode. The access ID, the rundowns and the screens do not change. To remove only one device, select **Disconnect** beside it.
+
 ## Prepare a reading from myPlan
 
 1. In **Edit**, select the liturgy card.

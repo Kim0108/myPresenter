@@ -53,6 +53,26 @@ Jika Anda memilih templat, rundown memuat segmen dan kartu dari templat itu.
 
 **Tambah isi** terbuka untuk segmen itu. Tekan Esc sebelum menyimpan untuk membatalkan penambahan segmen.
 
+## Menyambungkan ponsel atau browser ke myPlan
+
+1. Di **Pengaturan**, buka **Akses booth**.
+2. Pastikan **Izinkan akses jarak jauh** menyala.
+3. Pilih **Tampilkan** di samping **Kode akses**.
+4. Arahkan kamera ponsel ke kode QR. myPlan terbuka di browser ponsel dengan ID dan kode akses yang sudah terisi.
+5. Ketik nama orangnya.
+6. Hubungkan booth dengan tombol di bawah nama.
+
+Di aplikasi myPlan atau di komputer lain, ketik sendiri ID dan kode aksesnya. Alamatnya di browser adalah plan.mypresenter.app.
+
+## Mengganti kode akses booth
+
+1. Di **Pengaturan**, buka **Akses booth**.
+2. Pilih **Kode akses baru**.
+3. Pada pertanyaannya, pilih **Kode akses baru** sekali lagi.
+4. Beri tahu tim Anda kode akses yang baru.
+
+Semua ponsel dan browser kehilangan akses sampai menyambung lagi dengan kode akses baru. ID akses, rundown, dan tampilan layar tidak berubah. Untuk melepas satu perangkat saja, pilih **Putuskan** di sampingnya.
+
 ## Menyiapkan liturgi dari myPlan
 
 1. Di **Edit**, pilih kartu liturgi.
