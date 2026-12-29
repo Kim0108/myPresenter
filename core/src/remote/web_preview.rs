@@ -48,7 +48,7 @@ impl Scene {
         use std::sync::atomic::Ordering::Relaxed;
         let (n, moment) = self.slot.after(self.seen.load(Relaxed))?;
         self.seen.store(n, Relaxed);
-        Some(sent.lock().ok()?.message(&self.tag, &moment))
+        Some(sent.lock().ok()?.message(&self.tag, moment))
     }
 }
 

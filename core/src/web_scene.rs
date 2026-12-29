@@ -229,6 +229,9 @@ pub struct Sent {
     pictures: HashSet<MediaId>,
     made: HashMap<MediaId, u32>,
     files: HashSet<String>,
+    /// The browser starts empty, and keeps nothing of a connection before this one.
+    begun: bool,
+    last: HashMap<String, Arc<Moment>>,
 }
 
 /// A message, and the pictures that go after it.
@@ -239,13 +242,24 @@ const KEEP_GLYPHS: usize = 24 << 20;
 const KEEP_PICTURES: usize = 32;
 
 impl Sent {
-    pub fn message(&mut self, name: &str, moment: &Moment) -> Message {
-        let Some(state) = &moment.state else { return Message { bytes: wire::pack(&[Packet::Pictures(name.into())]), pictures: Vec::new() } };
+    /// Other previews than before.
+    pub fn renew(&mut self) { self.last.clear(); }
+
+    pub fn message(&mut self, name: &str, moment: Arc<Moment>) -> Message {
         let (mut packets, mut pictures) = (Vec::new(), Vec::new());
         if self.glyph_bytes > KEEP_GLYPHS || self.pictures.len() + self.made.len() > KEEP_PICTURES {
-            *self = Self::default();
-            packets.push(Packet::Clear);
+            *self = Self { last: std::mem::take(&mut self.last), ..Self::default() };
         }
+        let again = if self.begun { HashMap::new() } else { packets.push(Packet::Clear); self.last.clone() };
+        self.begun = true;
+        for (name, moment) in again.iter().filter(|m| *m.0 != name) { self.add(name, moment, &mut packets, &mut pictures); }
+        self.add(name, &moment, &mut packets, &mut pictures);
+        self.last.insert(name.into(), moment);
+        Message { bytes: wire::pack(&packets), pictures }
+    }
+
+    fn add(&mut self, name: &str, moment: &Moment, packets: &mut Vec<Packet>, pictures: &mut Vec<Arc<Content>>) {
+        let Some(state) = &moment.state else { packets.push(Packet::Pictures(name.into())); return };
         if self.slides.len() > KEEP_SLIDES {
             let now: HashSet<SlideKey> = moment.needs.iter().filter_map(|c| match &**c { Content::Slide { key, .. } => Some(*key), _ => None }).collect();
             let gone: Vec<SlideKey> = self.slides.iter().filter(|k| !now.contains(*k)).copied().collect();
@@ -282,7 +296,6 @@ impl Sent {
             }
         }
         packets.push(Packet::Screen(name.into(), Box::new(state.clone())));
-        Message { bytes: wire::pack(&packets), pictures }
     }
 }
 
@@ -358,11 +371,11 @@ mod tests {
                 self.r.draw_previews(&mut self.out, &views);
             }
             self.r.fade_output(&self.out, opacity);
-            let message = self.sent.message("a", &Moment { state: Some(state), needs });
-            for bytes in message.pictures.iter().filter_map(|p| super::picture(p)).chain([message.bytes.clone()]) { self.there.receive(&bytes, self.now).unwrap(); }
+            let message = self.sent.message("a", Arc::new(Moment { state: Some(state), needs }));
+            for bytes in [message.bytes.clone()].into_iter().chain(message.pictures.iter().filter_map(|p| super::picture(p))) { self.there.receive(&bytes, self.now).unwrap(); }
             // The browser is 50 ms behind: this is the same moment
             self.there.tick(self.now + 0.0501);
-            if let Some(m) = self.there.media_here(self.made.as_ref().map_or(usize::MAX, |m| m.0)) { self.there.renderer().finish_made(m); }
+            if let Some(m) = &self.made { self.there.renderer().finish_made(m.0); }
             let there = self.there.draw("a").map(|o| (o.width, o.height)).expect("drawn");
             let theirs = self.there.read("a");
             let ours = self.r.read_rgba(&self.out, AlphaMode::Opaque);

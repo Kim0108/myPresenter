@@ -1124,8 +1124,9 @@ async fn relay(url: Url, session: String, addr: SocketAddr, mut profiles: watch:
                 let (sources, scenes, sent) = (previews.sources.clone(), previews.scenes.clone(), previews.sent.clone());
                 let version = previews.version;
                 jobs.spawn_blocking(move || {
-                    let messages: Vec<_> = scenes.iter().filter_map(|scene| scene.read(&sent)).collect();
-                    (version, messages, sources.iter().filter_map(|source| source.read()).collect::<Vec<_>>())
+                    // Pictures first: one that arrives after a scene means that the scene ended.
+                    let frames: Vec<_> = sources.iter().filter_map(|source| source.read()).collect();
+                    (version, scenes.iter().filter_map(|scene| scene.read(&sent)).collect::<Vec<_>>(), frames)
                 });
             }
             picture = pictures.join_next(), if !pictures.is_empty() => {
@@ -1136,12 +1137,13 @@ async fn relay(url: Url, session: String, addr: SocketAddr, mut profiles: watch:
             }
             frame = jobs.join_next(), if !jobs.is_empty() => {
                 let Some(Ok((version, messages, frames))) = frame else { continue; };
+                if version == previews.version {
+                    outbound_previews.extend(frames.into_iter().map(|f| pb::ServerMessage { msg: Some(pb::server_message::Msg::WebPreviewFrame(f)) }));
+                }
                 for message in messages {
                     outbound_previews.extend(web_preview::parts(&message.bytes, 0));
                     for content in message.pictures { pictures.spawn_blocking(move || crate::web_scene::picture(&content)); }
                 }
-                if version != previews.version { continue; }
-                outbound_previews.extend(frames.into_iter().map(|f| pb::ServerMessage { msg: Some(pb::server_message::Msg::WebPreviewFrame(f)) }));
             }
             _ = std::future::ready(()), if flushing.is_none() && !(outbound_previews.is_empty() && picture_parts.is_empty()) => {
                 let message = outbound_previews.pop_front().or_else(|| picture_parts.pop_front())?;
@@ -1202,6 +1204,7 @@ impl WebPreviews {
         self.version += 1;
         self.sources.clear();
         self.scenes.clear();
+        if let Ok(mut sent) = self.sent.lock() { sent.renew(); }
         true
     }
 }
@@ -1619,7 +1622,7 @@ mod tests {
     #[test]
     fn the_web_sees_three_screens_and_the_laptop_card_but_cannot_send_a_command() {
         use pb::live_command::Cmd;
-        let view = |next: Option<Cmd>| pb::PreviewRequest {
+        let view = |next: Option<Cmd>| pb::PreviewRequest { scene: 0,
             screen_id: "A".into(), width: 480, height: 270, max_fps: 15.,
             next: next.map(|cmd| pb::LiveCommand { cmd: Some(cmd), ..Default::default() }).into_iter().collect(),
         };

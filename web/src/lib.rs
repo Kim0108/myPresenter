@@ -1,5 +1,5 @@
 //! The booth's own drawing engine in a browser. It runs in a worker (`worker.js`), takes what the booth
-//! sends, and draws each preview on the canvas of the page.
+//! sends, and draws each preview on the canvases of the page.
 use renderer::{Display, Renderer, player::{Player, Told, files}};
 use std::collections::HashMap;
 use wasm_bindgen::prelude::*;
@@ -7,7 +7,7 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen]
 pub struct Booth { player: Player, canvases: HashMap<String, Canvas> }
 
-struct Canvas { display: Display, size: (u32, u32), told: bool }
+struct Canvas { display: Display, preview: String, size: (u32, u32), told: bool }
 
 #[wasm_bindgen]
 impl Booth {
@@ -19,53 +19,62 @@ impl Booth {
     /// The scene format this engine reads: the booth has to send the same.
     pub fn format() -> u32 { renderer::wire::SCENE_FORMAT }
 
-    /// A message of the booth. Returns the previews that come as pictures from now on.
-    pub fn receive(&mut self, bytes: &[u8], now: f64) -> Result<Vec<String>, String> {
-        Ok(self.player.receive(bytes, now)?.into_iter().filter_map(|told| match told {
-            Told::Pictures(name) => {
-                if let Some(c) = self.canvases.get_mut(&name) { c.told = false; }
-                Some(name)
-            }
-            Told::Drawn(_) => None,
-        }).collect())
-    }
-
-    /// Draws the preview `name` on this canvas.
-    pub fn place(&mut self, name: String, canvas: web_sys::OffscreenCanvas) -> Result<(), String> {
-        let (w, h) = (canvas.width().max(16), canvas.height().max(16));
-        // SAFETY: the display keeps the canvas itself.
-        let display = unsafe { self.player.renderer().display(canvas, w, h) }?;
-        self.player.place(&name, w, h);
-        self.canvases.insert(name, Canvas { display, size: (w, h), told: false });
+    /// A message of the booth.
+    pub fn receive(&mut self, bytes: &[u8], now: f64) -> Result<(), String> {
+        for told in self.player.receive(bytes, now)? {
+            // Pictures of the booth cover the canvas now.
+            if let Told::Pictures(name) = told { for c in self.canvases.values_mut().filter(|c| c.preview == name) { c.told = false; } }
+        }
         Ok(())
     }
 
+    /// The previews that the booth still sends.
+    pub fn keep(&mut self, previews: Vec<String>) { self.player.keep(&previews); }
+
+    /// Draws the preview `preview` on this canvas.
+    pub fn place(&mut self, id: String, preview: &str, canvas: web_sys::OffscreenCanvas) -> Result<(), String> {
+        let (w, h) = (canvas.width().max(16), canvas.height().max(16));
+        // SAFETY: the display keeps the canvas itself.
+        let display = unsafe { self.player.renderer().display(canvas, w, h) }?;
+        self.player.place(&id, w, h);
+        self.canvases.insert(id.clone(), Canvas { display, preview: String::new(), size: (w, h), told: false });
+        self.follow(&id, preview);
+        Ok(())
+    }
+
+    /// The canvas shows another preview.
+    pub fn follow(&mut self, id: &str, preview: &str) {
+        self.player.follow(id, preview);
+        if let Some(c) = self.canvases.get_mut(id) { (c.preview, c.told) = (preview.into(), false); }
+    }
+
     /// The canvas has another size on the page now.
-    pub fn resize(&mut self, name: &str, w: u32, h: u32) {
-        let Some(c) = self.canvases.get_mut(name) else { return };
+    pub fn resize(&mut self, id: &str, w: u32, h: u32) {
+        let Some(c) = self.canvases.get_mut(id) else { return };
         if c.size == (w, h) || w < 16 || h < 16 { return; }
         c.size = (w, h);
         self.player.renderer().resize_display(&mut c.display, w, h);
-        self.player.place(name, w, h);
+        self.player.place(id, w, h);
     }
 
-    pub fn remove(&mut self, name: &str) {
-        self.canvases.remove(name);
-        self.player.remove(name);
+    pub fn remove(&mut self, id: &str) {
+        self.canvases.remove(id);
+        self.player.remove(id);
     }
 
-    /// Draws what changed, once per frame. Returns the previews that are complete for the first time.
-    pub fn draw(&mut self, now: f64) -> Vec<String> {
+    /// Draws what changed, once per frame. Returns the canvases that are complete for the first time.
+    pub fn draw(&mut self, now: f64) -> Result<Vec<String>, String> {
+        if self.player.renderer().lost() { return Err("the graphics card went away".into()); }
         self.player.tick(now);
         let mut ready = Vec::new();
-        for (name, c) in &mut self.canvases {
-            if !self.player.show(name, &mut c.display) { continue; }
-            if !c.told && self.player.complete(name) { c.told = true; ready.push(name.clone()); }
+        for (id, c) in &mut self.canvases {
+            self.player.show(id, &mut c.display);
+            if !c.told && self.player.complete(id) { c.told = true; ready.push(id.clone()); }
         }
-        ready
+        Ok(ready)
     }
 
-    /// Files that a background needs, by the name under this program's folder.
+    /// Files that a background needs, by their name beside this program.
     pub fn wants(&self) -> Vec<String> { files::wanted() }
     pub fn give(&self, name: String, bytes: Vec<u8>) { files::give(name, bytes); }
 }

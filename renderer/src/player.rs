@@ -40,9 +40,13 @@ impl Clock {
     }
 }
 
+/// What a preview of the booth shows, and what it shows next.
+#[derive(Default)]
+struct Feed { coming: VecDeque<State>, now: Option<State> }
+
+/// A picture in the page. Two can follow the same preview, such as one in a window of its own.
 struct Screen {
-    coming: VecDeque<State>,
-    now: Option<State>,
+    feed: String,
     out: Output,
     views: Vec<Output>,
     /// The last background that was ready, while the next one is on its way.
@@ -53,7 +57,7 @@ struct Screen {
 pub struct Player {
     r: Renderer,
     glyphs: HashMap<u32, u32>,
-    media: HashMap<MediaId, MediaId>,
+    feeds: HashMap<String, Feed>,
     screens: HashMap<String, Screen>,
     clock: Clock,
     time: f64,
@@ -66,8 +70,10 @@ pub struct Player {
 pub enum Told { Drawn(String), Pictures(String) }
 
 impl Player {
-    pub fn new(r: Renderer) -> Self {
-        Player { r, glyphs: HashMap::new(), media: HashMap::new(), screens: HashMap::new(), clock: Clock::default(), time: 0., fresh: false }
+    pub fn new(mut r: Renderer) -> Self {
+        // Media keep the number they have at the booth. The renderer counts its own from far above.
+        r.next_media = 1 << 30;
+        Player { r, glyphs: HashMap::new(), feeds: HashMap::new(), screens: HashMap::new(), clock: Clock::default(), time: 0., fresh: false }
     }
 
     pub fn renderer(&mut self) -> &mut Renderer { &mut self.r }
@@ -81,35 +87,37 @@ impl Player {
                 Packet::Clear => {
                     self.r.forget_all();
                     self.glyphs.clear();
-                    self.media.clear();
+                    self.feeds.clear();
                 }
                 Packet::Forget(keys) => self.r.forget_slides(&keys),
                 Packet::Glyph(id, curves) => { let at = self.r.add_curves(curves); self.glyphs.insert(id, at); }
-                Packet::Slide(key, slide) => self.r.add_slide(key, slide, |g| self.glyphs.get(&g).copied(), |m| self.media.get(&m).copied()),
-                Packet::Entrance(key, entrance) => self.r.add_entrance(key, entrance, |g| self.glyphs.get(&g).copied(), |m| self.media.get(&m).copied()),
+                Packet::Slide(key, slide) => self.r.add_slide(key, slide, |g| self.glyphs.get(&g).copied()),
+                Packet::Entrance(key, entrance) => self.r.add_entrance(key, entrance, |g| self.glyphs.get(&g).copied()),
                 Packet::Made(id, recipe, clock, phases) => {
                     let recipe = std::sync::Arc::new(::background::Recipe::parse(&recipe)?);
-                    let known = self.media.get(&id).copied().filter(|own| matches!(self.r.media.get(own), Some(Media::Made(_))));
-                    let made = known.unwrap_or_else(|| self.r.add_made(recipe.clone()));
-                    self.r.set_made(made, recipe);
-                    self.r.set_made_clock(made, clock, &phases);
-                    if known.is_none() { self.replace(id, made); }
+                    if matches!(self.r.media.get(&id), Some(Media::Made(_))) { self.r.set_made(id, recipe); } else {
+                        let made = self.r.add_made(recipe);
+                        self.replace(id, made);
+                    }
+                    self.r.set_made_clock(id, clock, &phases);
                 }
                 Packet::Image(id, file) => {
                     let image = image::load_from_memory(&file).map_err(|e| e.to_string())?.into_rgba8();
                     let image = self.r.upload_image(image.width(), image.height(), &image);
                     self.replace(id, image);
+                    // Slides that were drawn without it
+                    self.r.discard_layers();
                 }
                 Packet::File(name, bytes) => files::give(name, bytes),
                 Packet::Screen(name, state) => {
                     self.clock.heard(state.time, now);
                     told.push(Told::Drawn(name.clone()));
-                    let Some(screen) = self.screens.get_mut(&name) else { continue };
-                    if screen.coming.len() >= COMING { screen.coming.pop_front(); }
-                    screen.coming.push_back(*state);
+                    let feed = self.feeds.entry(name).or_default();
+                    if feed.coming.len() >= COMING { feed.coming.pop_front(); }
+                    feed.coming.push_back(*state);
                 }
                 Packet::Pictures(name) => {
-                    if let Some(screen) = self.screens.get_mut(&name) { (screen.now, screen.drawn) = (None, None); screen.coming.clear(); }
+                    self.feeds.remove(&name);
                     told.push(Told::Pictures(name));
                 }
             }
@@ -118,17 +126,26 @@ impl Player {
     }
 
     fn replace(&mut self, id: MediaId, own: MediaId) {
-        if let Some(old) = self.media.insert(id, own) { self.r.unload(old); }
+        self.r.unload(id);
+        if let Some(media) = self.r.media.remove(&own) { self.r.media.insert(id, media); }
     }
 
-    /// A screen drawn at this size from now on.
+    /// The picture `name` has this size from now on.
     pub fn place(&mut self, name: &str, width: u32, height: u32) {
         let out = self.r.output(width.max(16), height.max(16));
         match self.screens.get_mut(name) {
             Some(screen) => { screen.out = out; screen.views.clear(); screen.drawn = None; }
-            None => { self.screens.insert(name.into(), Screen { coming: VecDeque::new(), now: None, out, views: Vec::new(), background: None, drawn: None }); }
+            None => { self.screens.insert(name.into(), Screen { feed: name.into(), out, views: Vec::new(), background: None, drawn: None }); }
         }
     }
+
+    /// The picture `name` shows the preview `feed`. It keeps what it shows until that one arrives.
+    pub fn follow(&mut self, name: &str, feed: &str) {
+        if let Some(screen) = self.screens.get_mut(name) && screen.feed != feed { screen.feed = feed.into(); screen.drawn = None; }
+    }
+
+    /// The previews that the booth still sends.
+    pub fn keep(&mut self, feeds: &[String]) { self.feeds.retain(|name, _| feeds.contains(name)); }
 
     pub fn remove(&mut self, name: &str) { self.screens.remove(name); }
 
@@ -138,10 +155,10 @@ impl Player {
         self.r.update(self.time);
         self.r.begin_cache_frame();
         let fresh = std::mem::take(&mut self.fresh);
-        for screen in self.screens.values_mut() {
-            while screen.coming.front().is_some_and(|s| s.time <= self.time) || (screen.now.is_none() && !screen.coming.is_empty()) { screen.now = screen.coming.pop_front(); }
-            if fresh { screen.drawn = None; }
+        for feed in self.feeds.values_mut() {
+            while feed.coming.front().is_some_and(|s| s.time <= self.time) || (feed.now.is_none() && !feed.coming.is_empty()) { feed.now = feed.coming.pop_front(); }
         }
+        if fresh { for screen in self.screens.values_mut() { screen.drawn = None; } }
     }
 
     /// The screen at this moment, or None while nothing on it changed.
@@ -161,23 +178,21 @@ impl Player {
 
     /// Whether every background and picture of the screen is here.
     pub fn complete(&self, name: &str) -> bool {
-        let Some(state) = self.screens.get(name).and_then(|s| s.now.as_ref()) else { return false };
+        let Some(state) = self.screens.get(name).and_then(|s| self.feeds.get(&s.feed)?.now.as_ref()) else { return false };
         fn all(p: &Player, s: &State) -> bool {
             s.background.is_none_or(|b| p.fill_ready(b)) && s.media.iter().all(|m| p.here(m.0)) && s.views.iter().all(|v| v.source.as_ref().is_none_or(|s| all(p, s)))
         }
         all(self, state)
     }
 
-    /// The renderer's own id of a medium of the booth.
-    pub fn media_here(&self, id: MediaId) -> Option<MediaId> { self.media.get(&id).copied() }
 
     /// The pixels of a screen, for checks.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn read(&self, name: &str) -> Vec<u8> { self.r.read_rgba(&self.screens[name].out, AlphaMode::Opaque) }
 
     fn draw_screen(&mut self, screen: &mut Screen) -> bool {
-        let Some(now) = &screen.now else { return false };
-        let next = screen.coming.front();
+        let Some(Feed { now: Some(now), coming }) = self.feeds.get(&screen.feed) else { return false };
+        let next = coming.front();
         let state = next.and_then(|n| now.toward(n, (((self.time - now.time) / (n.time - now.time).max(1e-6)).clamp(0., 1.)) as f32)).unwrap_or_else(|| now.clone());
         if !self.moving(&state) && screen.drawn.as_ref().is_some_and(|d| d.same(&state)) { return false; }
         if let Some(b) = state.background && self.fill_ready(b) { screen.background = Some(b); }
@@ -189,7 +204,7 @@ impl Player {
     }
 
     fn here(&self, id: MediaId) -> bool {
-        self.media.get(&id).is_some_and(|id| match self.r.media.get(id) { Some(Media::Made(_)) => self.r.made_ready(*id), Some(_) => true, None => false })
+        match self.r.media.get(&id) { Some(Media::Made(_)) => self.r.made_ready(id), found => found.is_some() }
     }
 
     fn fill_ready(&self, fill: Fill) -> bool {
@@ -201,9 +216,8 @@ impl Player {
     }
 
     fn moving(&self, state: &State) -> bool {
-        let moves = |id| self.media.get(id).is_some_and(|own| self.r.is_moving(*own));
         matches!(&state.background, Some(Fill::Living(..) | Fill::Blend(..)))
-            || matches!(&state.background, Some(Fill::Media(id)) if moves(id))
+            || matches!(&state.background, Some(Fill::Media(id)) if self.r.is_moving(*id))
             || state.views.iter().any(|v| v.source.as_ref().is_some_and(|s| self.moving(s)))
     }
 
@@ -227,7 +241,6 @@ impl Player {
             views.swap(n, last);
             sources.push(true);
         }
-        let media = |id: MediaId| self.media.get(&id).copied().unwrap_or(MediaId::MAX);
         let slide = |s: Option<wire::Shown>| s.map(|s| s.slide());
         let (current, previous, props, message) = (slide(state.current), slide(state.previous), slide(state.props), slide(state.message));
         let behind = state.backdrop_slides.map(|(c, p)| (slide(c), slide(p)));
@@ -235,14 +248,9 @@ impl Player {
             slide: v.slide.slide(), rect: area(v.rect), rows: v.rows.map(|r| r * k), opacity: v.opacity,
             window: v.window.map(|r| r * k), feather: v.feather * k, beyond: v.beyond,
         }).collect();
-        let slide_media: Vec<_> = state.media.iter().map(|m| (media(m.0), area(m.1), m.2)).collect();
+        let slide_media: Vec<_> = state.media.iter().map(|m| (m.0, area(m.1), m.2)).collect();
         let scene = Scene {
-            background: state.background.map(|b| match b {
-                Fill::Media(id) => Fill::Media(media(id)),
-                Fill::Living(id, parts) => Fill::Living(media(id), parts),
-                Fill::Blend(from, to, t, parts) => Fill::Blend(media(from), media(to), t, parts),
-                color => color,
-            }),
+            background: state.background,
             slide_media: &slide_media,
             slide: SlideState {
                 current: current.as_ref(), previous: previous.as_ref(), progress: state.progress,

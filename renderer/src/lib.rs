@@ -792,6 +792,9 @@ struct Timing {
     read: wgpu::Buffer,
 }
 
+#[cfg(target_arch = "wasm32")]
+static LOST: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 impl Drop for Renderer {
     fn drop(&mut self) {
         // A driver query and its adapter must finish before the device and
@@ -902,12 +905,18 @@ impl Renderer {
         Self::open(font, system_fonts, false)
     }
 
+    /// A browser took the graphics card away: a computer that slept, or a driver that started again.
+    #[cfg(target_arch = "wasm32")]
+    pub fn lost(&self) -> bool { LOST.load(std::sync::atomic::Ordering::Relaxed) }
+
     /// In a browser the graphics card answers later, so the caller waits.
     #[cfg(target_arch = "wasm32")]
     pub async fn new_web() -> Result<Self, String> {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let adapter = instance.request_adapter(&Default::default()).await.map_err(|e| e.to_string())?;
         let (device, queue) = adapter.request_device(&Default::default()).await.map_err(|e| e.to_string())?;
+        LOST.store(false, std::sync::atomic::Ordering::Relaxed);
+        device.set_device_lost_callback(|_, _| LOST.store(true, std::sync::atomic::Ordering::Relaxed));
         Ok(Self::build(instance, adapter, device, queue, None, Text::empty()))
     }
 

@@ -133,16 +133,12 @@ impl Drawing {
     }
 
     /// Ids of the booth become ids of this renderer.
-    fn translate(&mut self, glyph: &impl Fn(u32) -> Option<u32>, media: &impl Fn(MediaId) -> Option<MediaId>) {
+    fn translate(&mut self, glyph: &impl Fn(u32) -> Option<u32>) {
         for list in [&mut self.slugs, &mut self.shadows] {
             for g in list { match glyph(g.glyph[0]) { Some(at) => g.glyph[0] = at, None => g.color = [0.; 4] } }
         }
         for (source, _) in &mut self.quads {
-            match source {
-                Source::Media(id) => *id = media(*id).unwrap_or(MediaId::MAX),
-                Source::Layer(key) => key.0 = local(*key),
-                _ => {}
-            }
+            if let Source::Layer(key) = source { key.0 = local(*key); }
         }
     }
 }
@@ -221,14 +217,14 @@ impl Renderer {
         start
     }
 
-    pub(super) fn add_slide(&mut self, key: SlideKey, mut b: Baked, glyph: impl Fn(u32) -> Option<u32>, media: impl Fn(MediaId) -> Option<MediaId>) {
-        b.drawing.translate(&glyph, &media);
+    pub(super) fn add_slide(&mut self, key: SlideKey, mut b: Baked, glyph: impl Fn(u32) -> Option<u32>) {
+        b.drawing.translate(&glyph);
         self.ready.slides.insert(local(key), b);
     }
 
-    pub(super) fn add_entrance(&mut self, (key, before, group, order): EntranceKey, mut e: Entrance, glyph: impl Fn(u32) -> Option<u32>, media: impl Fn(MediaId) -> Option<MediaId>) {
-        e.current.translate(&glyph, &media);
-        if let Some(d) = &mut e.previous { d.translate(&glyph, &media); }
+    pub(super) fn add_entrance(&mut self, (key, before, group, order): EntranceKey, mut e: Entrance, glyph: impl Fn(u32) -> Option<u32>) {
+        e.current.translate(&glyph);
+        if let Some(d) = &mut e.previous { d.translate(&glyph); }
         self.ready.entrances.insert((local(key), before.map(|id| local((id, key.1, key.2))), group, order), e);
     }
 
