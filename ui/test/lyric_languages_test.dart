@@ -96,14 +96,66 @@ void main() {
       expect((g['text'], detectLyricLanguage(g['text'])), (g['text'], g['code']));
     }
     expect(songLanguageChoices(SEn(), 90).map((c) => c.$1), ['id', 'en', 'zh']);
-    expect([for (final p in [91, 92]) songLanguageChoices(SEn(), p).length], [37, songLanguages.length]);
+    expect([for (final p in [91, 92, 93]) songLanguageChoices(SEn(), p).length], [37, 101, 102]);
+    expect([for (final (code, _) in songLanguageChoices(SEn(), 93, bible: true)) if (isChinese(code)) code], ['zh']);
+    // A song from before protocol 93 keeps plain Chinese. A newer booth offers the two scripts instead.
+    expect(songLanguageChoices(SEn(), 93).take(4).map((c) => c.$1), ['id', 'en', 'zh_Hans', 'zh_Hant']);
+    expect(songLanguageChoices(SEn(), 93, current: 'zh').take(5).map((c) => c.$1), ['id', 'en', 'zh', 'zh_Hans', 'zh_Hant']);
     expect(songLanguageChoices(SEn(), 90, current: 'es').last, ('es', 'Spanish'));
     expect(songLanguageChoices(SId(), 91).take(5).map((c) => c.$2), ['Indonesia', 'Inggris', 'Mandarin', 'Afrikaans', 'Batak Toba']);
     expect(detectLyricLanguage(english.join('\n')), 'en');
     expect(detectLyricLanguage(indo.join('\n')), 'id');
-    expect(detectLyricLanguage('我爱你'), 'zh');
     expect(detectLyricLanguage('Alleluia'), isNull);
     expect(detectLyricLanguage('我爱你 In the morning'), isNull);
+  });
+
+  test('Both scripts of Chinese show on one slide', () {
+    final song = Presentation()..mergeFromProto3Json(jsonDecode(File('../contracts/myplan/chinese-scripts.json').readAsStringSync()));
+    expect(LyricLanguagesPane.canOpen(song), isTrue);
+    expect(slidesInOrder(song).single.text, '主耶穌，我讚美祢\n(主耶稣，我赞美祢)\n(Lord Jesus, I praise You)');
+  });
+
+  testWidgets('One song holds Simplified and Traditional Chinese', (tester) async {
+    window(tester, const Size(1366, 768));
+    final before = docs['a']!;
+    addTearDown(() => docs['a'] = before);
+    docs['a'] = Presentation(id: 'a', library: 'Song', name: 'Morning', groups: [
+      group('g1', 'Verse', [slide('v0', english.first), slide('v1', 'Amen')]),
+    ]);
+    final (show, core) = await loadedRundown(tester, fake: FakeCore()..protocolMinor = 93);
+    core.answer = (r) => r.hasGetLooks() ? Response(looks: editorLooks()) : null;
+    show.onTelemetry(rundownTelemetry(slide: 0));
+    await tester.pumpWidget(app(show));
+    await tester.pumpAndSettle();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    Future<void> tap(String label) async {
+      await tester.tap(find.byWidgetPredicate((w) => w is MpButton && (w.label == label || tipNamed(w.tooltip, label))).first);
+      await tester.pumpAndSettle();
+    }
+    Future<void> paste(String button, List<String> lines) async {
+      await tap(button);
+      final bulk = find.descendant(of: find.byType(LyricsEditor), matching: find.byType(EditableText));
+      await tester.enterText(bulk, lines.join('\n'));
+      await tester.pumpAndSettle();
+      await tap('Apply');
+    }
+    Finder field(String label) => find.byWidgetPredicate((w) => w is MpTextField && w.name == label);
+    await tap('Add translation');
+    await paste('Paste lyrics · Indonesian', ['主耶稣，我赞美祢', '阿们']);
+    expect(field('Chinese (Simplified) line 2'), findsOneWidget);
+    await paste('Add language', ['主耶穌，我讚美祢', '阿們']);
+    expect(field('Chinese (Traditional) line 2'), findsOneWidget);
+    // Words that both scripts write alike keep the script of their column.
+    await paste('Paste lyrics · Chinese (Traditional)', ['奇妙恩典', '主是我的光']);
+    expect(field('Chinese (Traditional) line 2'), findsOneWidget);
+    final sample = tester.widget<DraftPicture>(find.byType(DraftPicture).first).request!.slide;
+    expect([for (final t in sample.lyricLanguages.translations) (t.language, t.text)],
+        [('zh_Hans', '主耶稣，我赞美祢'), ('zh_Hant', '奇妙恩典')]);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
   });
 
   testWidgets('A new translation uses the language from this myPlan card', (tester) async {

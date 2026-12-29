@@ -160,6 +160,20 @@ class Traffic:
         assert returned["editable"] and returned["revision"] == "4"
         same(draft, returned["presentation"])
 
+        # One song holds both scripts of Chinese. A PIC changes one and leaves the other.
+        scripts = fixture("chinese-scripts")
+        await self.operator({"editPresentation": {"id": "scripts", "baseRevision": "0", "ops": [{"replace": scripts}]}})
+        both = await self.request("GET", route, song="scripts")
+        assert both["editable"]
+        same(scripts["groups"][0]["slides"][0]["lyricLanguages"],
+             both["presentation"]["groups"][0]["slides"][0]["lyricLanguages"])
+        both["presentation"]["groups"][0]["slides"][0]["lyricLanguages"]["translations"][1]["text"] = "主耶穌，我愛祢"
+        await self.request("PUT", route, {"presentation": both["presentation"], "epoch": both["epoch"],
+                           "baseRevision": both["revision"], "source": both["source"]}, song="scripts")
+        kept = (await self.operator({"getPresentation": {"id": "scripts"}}))["presentation"]["presentation"]
+        same([{"language": "zh_Hans", "text": "主耶稣，我赞美祢"}, {"language": "zh_Hant", "text": "主耶穌，我愛祢"}],
+             kept["groups"][0]["slides"][0]["lyricLanguages"]["translations"])
+
         # A deliberate merge keeps the first slide and all repeated visits.
         merge = fixture("lyric-merge")
         song_id = merge["before"]["id"]
@@ -244,7 +258,7 @@ class Traffic:
         doc["revision"] = "2"
         same(doc, saved(await self.operator()))
         doc["segments"][0]["items"][0]["clarification"]["answer"] = "Operator"
-        singing["sungLanguage"] = "ko"
+        singing["sungLanguage"] = "zh_Hant"
         reading["liturgyText"] = "Revisi operator\nAmin"
         await self.operator({"editRundown": {"id": doc["id"], "baseRevision": "2", "replace": doc}})
         doc["revision"] = "3"

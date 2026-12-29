@@ -55,14 +55,19 @@ class SlidePager extends StatelessWidget {
   String _position(BuildContext context, double width) {
     final s = S.of(context);
     final full = label ?? slidePosition(s, order, index, count, compact: compact);
-    final text = TextPainter(text: TextSpan(text: full, style: MpTheme.of(context).body), textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(context))..layout();
-    final fits = text.width <= width - 3 * MpSpace.s1 - 18; // the padding, the gap, the arrow and the border
-    text.dispose();
-    if (fits) return full;
+    if (fitsChoice(context, full, width)) return full;
     final reading = order?.elementAtOrNull(index)?.reading;
     return reading == null ? slidePosition(s, order, index, count, compact: true) : '${reading.page}.${reading.part}';
   }
+}
+
+/// Whether a [ChoiceMenu] of this width shows the whole text.
+bool fitsChoice(BuildContext context, String label, double width) {
+  final text = TextPainter(text: TextSpan(text: label, style: MpTheme.of(context).body), textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context))..layout();
+  final fits = text.width <= width - 3 * MpSpace.s1 - 18; // the padding, the gap, the arrow and the border
+  text.dispose();
+  return fits;
 }
 
 /// The same page picker for output previews and the layout editor. A

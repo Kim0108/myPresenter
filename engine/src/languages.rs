@@ -19,6 +19,8 @@ struct Languages {
     spoken: Vec<Signs>,
     /// Languages that their script shows, the narrow ones first.
     scripts: Vec<Signs>,
+    /// The two scripts of Chinese, by the letters that only one of them has.
+    chinese: Vec<Signs>,
 }
 
 static LANGUAGES: LazyLock<Languages> = LazyLock::new(|| {
@@ -51,6 +53,7 @@ static LANGUAGES: LazyLock<Languages> = LazyLock::new(|| {
         codes: file.languages.iter().map(|l| l.code.clone()).collect(),
         spoken: file.languages.iter().filter(|l| !l.words.is_empty()).map(signs).collect(),
         scripts: file.scripts.iter().filter_map(|c| file.languages.iter().find(|l| l.code == *c)).map(signs).collect(),
+        chinese: file.languages.iter().filter(|l| l.code.starts_with("zh_")).map(signs).collect(),
     }
 });
 
@@ -72,7 +75,8 @@ pub fn words(text: &str) -> HashSet<String> {
         .collect()
 }
 
-/// The language of a text. None when it is unknown or two languages are mixed.
+/// The language of a text. None when it is unknown or two languages are mixed. Chinese whose letters are the same in
+/// both scripts is plain "zh".
 pub fn recognise(text: &str) -> Option<&'static str> {
     let words = words(text);
     let small = text.to_lowercase();
@@ -97,7 +101,13 @@ pub fn recognise(text: &str) -> Option<&'static str> {
     let written = |l: &Signs| text.chars().filter(|c| l.letters.iter().any(|(a, b)| a <= c && c <= b)).take(2).count() == 2;
     if let Some(l) = LANGUAGES.scripts.iter().find(|l| written(l)) { return Some(&l.code); }
     let han = text.chars().filter(|c| ('\u{3400}'..='\u{9fff}').contains(c)).count();
-    if han >= 2 { return (han > words.iter().filter(|w| plain(w)).count()).then_some("zh"); }
+    if han >= 2 {
+        if han <= words.iter().filter(|w| plain(w)).count() { return None; }
+        let own = |l: &Signs| text.chars().filter(|c| l.own.contains(c)).count();
+        let most = LANGUAGES.chinese.iter().map(own).max().unwrap_or(0);
+        let mut script = LANGUAGES.chinese.iter().filter(|l| own(l) == most);
+        return Some(match (script.next(), script.next()) { (Some(l), None) => &l.code, _ => "zh" });
+    }
     if english >= 2 && english > indonesian * 2 { return Some("en"); }
     if indonesian >= 2 && indonesian > english * 2 { return Some(if count("ms") >= 2 { "ms" } else { "id" }); }
     None

@@ -10324,6 +10324,8 @@ class SEn extends S {
       'id': 'Indonesian',
       'en': 'English',
       'zh': 'Chinese',
+      'zh_Hans': 'Chinese (Simplified)',
+      'zh_Hant': 'Chinese (Traditional)',
       'af': 'Afrikaans',
       'bbc': 'Batak Toba',
       'ceb': 'Cebuano',

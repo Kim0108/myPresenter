@@ -16,7 +16,7 @@ import '../editors/draw.dart' show LyricSample;
 import '../editors/look_editor.dart' show outputCue;
 import '../editors/output_preview.dart' show OutputPreview;
 import '../l10n/strings.dart';
-import '../editors/fields.dart' show SlidePager;
+import '../editors/fields.dart' show SlidePager, fitsChoice;
 import '../settings/fields.dart' show ChoiceMenu;
 import '../settings/setup.dart';
 import '../show/air_pane.dart' show liveOutputName, multiviewScreens;
@@ -33,16 +33,25 @@ import 'song_order.dart' show SongCard;
 /// The languages a song can have (contracts/myplan/languages.json).
 final songLanguages = songLanguageProtocols.keys.toList();
 
-/// The first three come first, the rest by name, as far as the booth with this protocol knows them.
-List<(String, String)> songLanguageChoices(S s, int protocol, {String? current}) {
-  final known = songLanguages.where((code) => songLanguageProtocols[code]! <= protocol);
-  final rest = [for (final code in known.skip(3)) (code, s.songLanguage(code))]..sort((a, b) => a.$2.compareTo(b.$2));
+/// Indonesian, English and Chinese come first, the rest by name, as far as the booth with this protocol knows them.
+/// Plain Chinese is for an older booth, for a song that has it already, and for a Bible: its text shows the script.
+List<(String, String)> songLanguageChoices(S s, int protocol, {String? current, bool bible = false}) {
+  bool knows(String code) => songLanguageProtocols[code]! <= protocol;
+  bool first(String code) => code == 'id' || code == 'en' || isChinese(code);
+  final known = songLanguages.where((code) => knows(code) &&
+      (bible ? !code.startsWith('zh_') : code != 'zh' || code == current || !knows('zh_Hans')));
+  final (top, rest) = (<(String, String)>[], <(String, String)>[]);
+  for (final code in known) {
+    (first(code) ? top : rest).add((code, s.songLanguage(code)));
+  }
   return [
-    for (final code in known.take(3)) (code, s.songLanguage(code)),
-    ...rest,
+    ...top,
+    ...rest..sort((a, b) => a.$2.compareTo(b.$2)),
     if (current != null && current.isNotEmpty && !known.contains(current)) (current, s.songLanguage(current)),
   ];
 }
+
+bool isChinese(String code) => code.startsWith('zh');
 
 bool hasLyricLanguages(Presentation p) => p.groups.expand((g) => g.slides).any((s) => s.hasLyricLanguages());
 
@@ -81,7 +90,11 @@ String? detectLyricLanguage(String text) {
     if (seen(l.letters, text)) return l.code;
   }
   final han = RegExp(r'[\u3400-\u9fff]').allMatches(text).length;
-  if (han >= 2) return han > words.where(RegExp(r'^[a-z]+$').hasMatch).length ? 'zh' : null;
+  if (han >= 2) {
+    if (han <= words.where(RegExp(r'^[a-z]+$').hasMatch).length) return null;
+    int own(String code) => _signs.firstWhere((l) => l.code == code).own!.allMatches(text).length;
+    return switch (own('zh_Hans') - own('zh_Hant')) { > 0 => 'zh_Hans', < 0 => 'zh_Hant', _ => 'zh' };
+  }
   if (english >= 2 && english > indonesian * 2) return 'en';
   if (indonesian >= 2 && indonesian > english * 2) return words.intersection(listed('ms')).length >= 2 ? 'ms' : 'id';
   return null;
@@ -214,6 +227,12 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
     return doc;
   }
 
+  /// An older booth knows Chinese without its scripts.
+  String? _detect(String text) {
+    final code = detectLyricLanguage(text);
+    return code != null && isChinese(code) && songLanguageProtocols[code]! > widget.setup.core.protocolMinor ? 'zh' : code;
+  }
+
   List<(String, String)> _choices(S s, [String? current]) =>
       songLanguageChoices(s, widget.setup.core.protocolMinor, current: current);
   int get _lines => _columns.first.fields.length;
@@ -263,7 +282,7 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
     }
     // Only seed a new translation. Another service can use this same song
     // with a different language, so never relabel an existing translation.
-    final source = saved?.source ?? widget.card?.sungLanguage ?? detectLyricLanguage(words.join('\n')) ?? 'id';
+    final source = saved?.source ?? widget.card?.sungLanguage ?? _detect(words.join('\n')) ?? 'id';
     _add(source, words);
     for (final entry in translations.entries) {
       _add(entry.key, entry.value);
@@ -288,7 +307,7 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
   }
 
   void _add(String language, List<String> lines) {
-    if (language == 'zh') ensureEditorFont('', mandarin: true);
+    if (isChinese(language)) ensureEditorFont('', mandarin: true);
     final c = _Column(language, lines);
     _columns.add(c);
     for (final (i, f) in c.fields.indexed) {
@@ -554,7 +573,9 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
     if (column == null || _paste.text == _lastPaste) return;
     _lastPaste = _paste.text;
     _pastedLines = _units(_paste.text).where((l) => !RegExp(r'^\s*\[.+\]\s*$').hasMatch(l)).toList();
-    final guess = detectLyricLanguage(_paste.text);
+    var guess = _detect(_paste.text);
+    // Words that both scripts write alike belong to the Chinese of this column.
+    if (guess == 'zh' && isChinese(column.code)) guess = column.code;
     setState(() {
       _detected = guess;
       if (!_manualCode) {
@@ -617,7 +638,7 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
   }
 
   void _rename(_Column c, String code) {
-    if (code == 'zh') ensureEditorFont('', mandarin: true);
+    if (isChinese(code)) ensureEditorFont('', mandarin: true);
     final other = _columns.where((v) => v.code == code).firstOrNull;
     if (other != null) other.code = c.code;
     c.code = code;
@@ -637,14 +658,14 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
             Text(s.lyricPasteColumn, style: t.bodyStrong),
             ChoiceMenu<String>(
               label: s.lyricCheckLanguage,
-              width: 155 * t.textScale,
+              width: 210 * t.textScale,
               values: [
-                for (final choice in _choices(s))
+                for (final choice in _choices(s, _pendingCode))
                   if (!_columns.any((c) => c != column && c.code == choice.$1)) choice,
               ],
               selected: _pendingCode!,
               onSelect: (v) => setState(() {
-                if (v == 'zh') ensureEditorFont('', mandarin: true);
+                if (isChinese(v)) ensureEditorFont('', mandarin: true);
                 _manualCode = true;
                 _pendingCode = v;
               }),
@@ -765,7 +786,7 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
           return Row(
             children: [
               Expanded(
-                child: ChoiceMenu<String>(
+                child: LayoutBuilder(builder: (context, box) => ChoiceMenu<String>(
                   label: s.lyricCheckLanguage,
                   iconFor: (code) => code == '@remove' ? MpIcons.trash : null,
                   values: [
@@ -773,7 +794,7 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
                     if (c != _columns.first) ('@remove', s.lyricRemove),
                   ],
                   selected: c.code,
-                  selectedLabel: width > 222 * t.textScale ? '${c.label(s)} · $label' : c.label(s),
+                  selectedLabel: fitsChoice(context, '${c.label(s)} · $label', box.maxWidth) ? '${c.label(s)} · $label' : c.label(s),
                   kind: ButtonKind.ghost,
                   onSelect: (code) {
                     if (code == '@remove') {
@@ -782,7 +803,7 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
                       setState(() => _rename(c, code));
                     }
                   },
-                ),
+                )),
               ),
               MpButton(
                 label: width >= 305 * t.textScale ? s.lyricPasteColumn : null,

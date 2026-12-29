@@ -1,9 +1,11 @@
 {
-  "about": "The languages a song can have. node tools/languages.mjs writes them into every client. letters: a script that shows the language, in the order of \"scripts\". words: everyday words that tell it from the others, and own: letters that only this one of them has. also: other names that people search for. protocol: the booth protocol that knows it, when it is newer than 91.",
+  "about": "The languages a song can have. node tools/languages.mjs writes them into every client. letters: a script that shows the language, in the order of \"scripts\". words: everyday words that tell it from the others, and own: letters that only this one of them has. For Chinese, own tells the two scripts apart. A text with neither stays zh, the code of songs from before protocol 93, which a newer booth keeps but does not offer. also: other names that people search for. protocol: the booth protocol that knows it, when it is newer than 91.",
   "languages": [
     {"code": "id", "en": "Indonesian", "id": "Indonesia", "also": "bahasa", "words": "aku kau di kita kami tuhan yesus yang ku dan kasih nama dari bagi segala hati engkau dalam selalu baris doa puji bapa kuasa setiap ini satu untuk pada dengan akan tak telah ke hidup hanya raja datang bersama penuh bumi surga ada tidak oleh s’mua semua"},
     {"code": "en", "en": "English", "id": "Inggris", "words": "amazing worship great how be name sing blessed savior king faith hope mercy forever way truth spirit come father heart i you in the we your god love through and of praise my is our lord light with every for all holy me are to grace will jesus"},
     {"code": "zh", "en": "Chinese", "id": "Mandarin", "also": "mandarin cantonese kanton hokkien tionghoa cina china chinese 中文 华语 華語"},
+    {"code": "zh_Hans", "en": "Chinese (Simplified)", "id": "Mandarin (sederhana)", "also": "mandarin chinese simplified cina china tionghoa 中文 华语 简体", "protocol": 93, "own": "们说为华这来亚从见儿将给约对个样时话众当听罗门稣无长头过发犹圣玛恶卫国离间万亲杀爱还经带愿开领归赐献进孙伦灭两义处声实远应会许边现谁诉书军论击问妇洁坛荣称记兰扫灵敌树临随马属业乐岂银满难烧战预罢备欢传争赎显毁围气脚尽东数弃赶连断谢动细转体营产写报证寻认识设掳宝达坏该悯帐旷礼变请祷结审财坚绝语灾户风惊祸惧夺极几岁选虽赞训饼权诸节晓柜举乌悦怜顺种墙译兽单胜园剑块点帮诚伤萨车穷败凭麦总责讲莲罚颂号宫赛独宽谨谋买脸观顾养铜劳卖办条怀锡隐兴驴诅粮队龙红鸟丢护异诗狮顶场谕乱饥灯纳仑辖网劝废监压忧缘铁摆职盖筑秽贵终飞拣摇坟壮验诫担诈梦顿试谎渐扪饭诡价残绵犊导计聪邻医钱录类卧炼觉关尸扬尘须倾厌阴亵热庄丧迹丰轻吗让泪双绽纵牵静鸣拥创稳奥灿辉闪咏诞婴续恋爷妈"},
+    {"code": "zh_Hant", "en": "Chinese (Traditional)", "id": "Mandarin (tradisional)", "also": "mandarin chinese traditional cantonese kanton hokkien cina china tionghoa taiwan hong kong 中文 華語 繁體 正體", "protocol": 93, "own": "們說為華這來亞裡從見兒將給與約對個樣時麼並話眾沒當聽羅門穌無長頭過猶聖瑪發惡衛國離卻僕間萬親殺愛還經帶願開領歸賜獻進孫倫滅兩義處聲實遠應會許邊現誰訴書軍論別擊問婦潔壇榮稱記蘭掃靈敵樹臨隨馬屬業樂淨內豈銀滿難燒戰預罷備歡傳爭贖顯毀圍脫氣腳東數棄趕連盡斷謝動強細轉體營產寫報證尋認識設擄寶達壞該憫帳曠禮變請禱結審財堅絕語災戶風驚禍懼奪極幾歲選雖讚訓餅權諸節曉櫃舉烏悅憐復順種牆譯獸單勝園劍塊點虛幫誠傷薩車窮敗憑麥總責講蓮罰頌號宮賽獨寬謹謀買臉觀顧養銅勞雲賣辦條懷錫隱興驢詛糧隊龍紅鳥涼丟護異詩獅頂場諭亂燈納誇崙轄網勸廢監壓憂緣鐵擺職蓋築穢貴終飛揀搖墳壯驗臺誡擔詐夢頓試謊漸捫飯詭價殘綿犢導計聰鄰醫錢錄類臥嗎讓淚雙綻縱牽靜鳴擁創穩奧燦輝閃詠誕嬰續戀爺媽"},
     {"code": "af", "en": "Afrikaans", "id": "Afrikaans", "words": "die en is nie het ek jy hy my ons van vir met sy wat u aan om sal hulle word kom gee sing"},
     {"code": "bbc", "en": "Batak Toba", "id": "Batak Toba"},
     {"code": "ceb", "en": "Cebuano", "id": "Cebuano", "words": "sa ang ug mga nga ako ginoo akong imong sila mo kanimo kay ka kanako dili dios ilang na wala iyang tawo siya apan daotan ko ikaw gayod kaaway tungod pa niya gikan matarong sama kon walay tanan pag nila busa ayaw kanila ninyo aron"},
@@ -107,7 +109,10 @@
   "guesses": [
     {"text": "I love you Lord and I praise your holy name", "code": "en"},
     {"text": "Kasih Tuhan setia dan hatiku memuji nama-Mu", "code": "id"},
-    {"text": "我爱你", "code": "zh"},
+    {"text": "我爱你", "code": "zh_Hans"},
+    {"text": "主耶稣，我赞美祢", "code": "zh_Hans"},
+    {"text": "主耶穌，我讚美祢", "code": "zh_Hant"},
+    {"text": "奇妙恩典", "code": "zh"},
     {"text": "主よ、あなたを愛します", "code": "ja"},
     {"text": "주님을 사랑합니다", "code": "ko"},
     {"text": "พระเจ้าทรงรักเรา", "code": "th"},

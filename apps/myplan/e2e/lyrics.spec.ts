@@ -239,7 +239,7 @@ test("A new translation can be filled in one pair at a time and restored before 
   await expect(button(page, "Discard draft")).toHaveCount(0);
   await button(page, "Add translation").click();
   const third = page.getByRole("dialog", { name: "Translation language" });
-  await expect(third.getByRole("button", { name: "Chinese" })).toBeVisible();
+  await expect(third.getByRole("button", { name: "Chinese (Traditional)" })).toBeVisible();
   await expect(third.getByRole("button", { name: "English" })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("lyric-tools")).toBeFocused();
@@ -321,11 +321,11 @@ test("Song cards record a language on edit, keep a manual choice, and detect a n
   await button(page, "Add card to Pembukaan").click();
   await button(page, "Song").click();
   await page.getByTestId("new-card-title").fill("奇異恩典");
-  await expect(page.getByTestId("new-sung-language")).toContainText("Chinese");
+  await expect(page.getByTestId("new-sung-language")).toContainText("Chinese (Traditional)");
   await page.getByTestId("insert").click();
   await expect
     .poll(async () => (await change()).document.segments[0].items.at(-1))
-    .toMatchObject({ sungLanguage: "zh" });
+    .toMatchObject({ sungLanguage: "zh_Hant" });
 });
 
 test("Detect English lyrics and keep the singing language separate from the translation target", async ({

@@ -3,37 +3,40 @@ import type { Language } from "@/services/api/routes";
 
 // biome-ignore format: a table
 export const languageNames: Record<Language, string> = {
-  id: "Indonesian", en: "English", zh: "Chinese", af: "Afrikaans", bbc: "Batak Toba", ceb: "Cebuano", cs: "Czech",
-  da: "Danish", de: "German", es: "Spanish", fi: "Finnish", fil: "Filipino", fr: "French", hi: "Hindi",
-  hu: "Hungarian", it: "Italian", ja: "Japanese", jv: "Javanese", ko: "Korean", la: "Latin", ms: "Malay", nia: "Nias",
-  nl: "Dutch", no: "Norwegian", pl: "Polish", pt: "Portuguese", ro: "Romanian", ru: "Russian", su: "Sundanese",
-  sv: "Swedish", sw: "Swahili", ta: "Tamil", th: "Thai", uk: "Ukrainian", vi: "Vietnamese", yo: "Yoruba", zu: "Zulu",
-  akb: "Batak Angkola", am: "Amharic", ar: "Arabic", ban: "Balinese", bg: "Bulgarian", bn: "Bengali",
-  bts: "Batak Simalungun", btx: "Batak Karo", ca: "Catalan", cy: "Welsh", ee: "Ewe", el: "Greek", et: "Estonian",
-  fa: "Persian", fj: "Fijian", gu: "Gujarati", ha: "Hausa", haw: "Hawaiian", he: "Hebrew", hil: "Hiligaynon",
-  hr: "Croatian", ht: "Haitian Creole", hy: "Armenian", ig: "Igbo", ilo: "Ilocano", is: "Icelandic", ka: "Georgian",
-  km: "Khmer", kn: "Kannada", lg: "Luganda", ln: "Lingala", lo: "Lao", lt: "Lithuanian", lus: "Mizo", lv: "Latvian",
-  mg: "Malagasy", mi: "Māori", ml: "Malayalam", mr: "Marathi", my: "Burmese", ne: "Nepali", nij: "Dayak Ngaju",
-  ny: "Chichewa", om: "Oromo", pa: "Punjabi", rw: "Kinyarwanda", sda: "Toraja", si: "Sinhala", sk: "Slovak",
-  sl: "Slovenian", sm: "Samoan", sn: "Shona", sq: "Albanian", sr: "Serbian", st: "Sesotho", te: "Telugu",
-  tet: "Tetum", tn: "Tswana", to: "Tongan", tpi: "Tok Pisin", tr: "Turkish", tw: "Twi", ur: "Urdu", xh: "Xhosa",
+  id: "Indonesian", en: "English", zh: "Chinese", zh_Hans: "Chinese (Simplified)", zh_Hant: "Chinese (Traditional)",
+  af: "Afrikaans", bbc: "Batak Toba", ceb: "Cebuano", cs: "Czech", da: "Danish", de: "German", es: "Spanish",
+  fi: "Finnish", fil: "Filipino", fr: "French", hi: "Hindi", hu: "Hungarian", it: "Italian", ja: "Japanese",
+  jv: "Javanese", ko: "Korean", la: "Latin", ms: "Malay", nia: "Nias", nl: "Dutch", no: "Norwegian", pl: "Polish",
+  pt: "Portuguese", ro: "Romanian", ru: "Russian", su: "Sundanese", sv: "Swedish", sw: "Swahili", ta: "Tamil",
+  th: "Thai", uk: "Ukrainian", vi: "Vietnamese", yo: "Yoruba", zu: "Zulu", akb: "Batak Angkola", am: "Amharic",
+  ar: "Arabic", ban: "Balinese", bg: "Bulgarian", bn: "Bengali", bts: "Batak Simalungun", btx: "Batak Karo",
+  ca: "Catalan", cy: "Welsh", ee: "Ewe", el: "Greek", et: "Estonian", fa: "Persian", fj: "Fijian", gu: "Gujarati",
+  ha: "Hausa", haw: "Hawaiian", he: "Hebrew", hil: "Hiligaynon", hr: "Croatian", ht: "Haitian Creole", hy: "Armenian",
+  ig: "Igbo", ilo: "Ilocano", is: "Icelandic", ka: "Georgian", km: "Khmer", kn: "Kannada", lg: "Luganda",
+  ln: "Lingala", lo: "Lao", lt: "Lithuanian", lus: "Mizo", lv: "Latvian", mg: "Malagasy", mi: "Māori",
+  ml: "Malayalam", mr: "Marathi", my: "Burmese", ne: "Nepali", nij: "Dayak Ngaju", ny: "Chichewa", om: "Oromo",
+  pa: "Punjabi", rw: "Kinyarwanda", sda: "Toraja", si: "Sinhala", sk: "Slovak", sl: "Slovenian", sm: "Samoan",
+  sn: "Shona", sq: "Albanian", sr: "Serbian", st: "Sesotho", te: "Telugu", tet: "Tetum", tn: "Tswana", to: "Tongan",
+  tpi: "Tok Pisin", tr: "Turkish", tw: "Twi", ur: "Urdu", xh: "Xhosa",
 };
 /** The booth protocol that first knew a language. */
 // biome-ignore format: a table
 export const languageProtocols: Record<Language, number> = {
-  id: 0, en: 0, zh: 0, af: 91, bbc: 91, ceb: 91, cs: 91, da: 91, de: 91, es: 91, fi: 91, fil: 91, fr: 91, hi: 91,
-  hu: 91, it: 91, ja: 91, jv: 91, ko: 91, la: 91, ms: 91, nia: 91, nl: 91, no: 91, pl: 91, pt: 91, ro: 91, ru: 91,
-  su: 91, sv: 91, sw: 91, ta: 91, th: 91, uk: 91, vi: 91, yo: 91, zu: 91, akb: 92, am: 92, ar: 92, ban: 92, bg: 92,
-  bn: 92, bts: 92, btx: 92, ca: 92, cy: 92, ee: 92, el: 92, et: 92, fa: 92, fj: 92, gu: 92, ha: 92, haw: 92, he: 92,
-  hil: 92, hr: 92, ht: 92, hy: 92, ig: 92, ilo: 92, is: 92, ka: 92, km: 92, kn: 92, lg: 92, ln: 92, lo: 92, lt: 92,
-  lus: 92, lv: 92, mg: 92, mi: 92, ml: 92, mr: 92, my: 92, ne: 92, nij: 92, ny: 92, om: 92, pa: 92, rw: 92, sda: 92,
-  si: 92, sk: 92, sl: 92, sm: 92, sn: 92, sq: 92, sr: 92, st: 92, te: 92, tet: 92, tn: 92, to: 92, tpi: 92, tr: 92,
-  tw: 92, ur: 92, xh: 92,
+  id: 0, en: 0, zh: 0, zh_Hans: 93, zh_Hant: 93, af: 91, bbc: 91, ceb: 91, cs: 91, da: 91, de: 91, es: 91, fi: 91,
+  fil: 91, fr: 91, hi: 91, hu: 91, it: 91, ja: 91, jv: 91, ko: 91, la: 91, ms: 91, nia: 91, nl: 91, no: 91, pl: 91,
+  pt: 91, ro: 91, ru: 91, su: 91, sv: 91, sw: 91, ta: 91, th: 91, uk: 91, vi: 91, yo: 91, zu: 91, akb: 92, am: 92,
+  ar: 92, ban: 92, bg: 92, bn: 92, bts: 92, btx: 92, ca: 92, cy: 92, ee: 92, el: 92, et: 92, fa: 92, fj: 92, gu: 92,
+  ha: 92, haw: 92, he: 92, hil: 92, hr: 92, ht: 92, hy: 92, ig: 92, ilo: 92, is: 92, ka: 92, km: 92, kn: 92, lg: 92,
+  ln: 92, lo: 92, lt: 92, lus: 92, lv: 92, mg: 92, mi: 92, ml: 92, mr: 92, my: 92, ne: 92, nij: 92, ny: 92, om: 92,
+  pa: 92, rw: 92, sda: 92, si: 92, sk: 92, sl: 92, sm: 92, sn: 92, sq: 92, sr: 92, st: 92, te: 92, tet: 92, tn: 92,
+  to: 92, tpi: 92, tr: 92, tw: 92, ur: 92, xh: 92,
 };
 /** Names that people use for a language beside the one in the list, in small letters. */
 // biome-ignore format: a table
 export const languageAliases: Partial<Record<Language, string>> = {
   id: "bahasa", zh: "mandarin cantonese kanton hokkien tionghoa cina china chinese 中文 华语 華語",
+  zh_Hans: "mandarin chinese simplified cina china tionghoa 中文 华语 简体",
+  zh_Hant: "mandarin chinese traditional cantonese kanton hokkien cina china tionghoa taiwan hong kong 中文 華語 繁體 正體",
   fil: "filipino pilipino tagalog", jv: "jawa", ko: "hangul", ms: "melayu", el: "hellenic", fa: "farsi parsi",
   he: "ivrit", km: "khmer kamboja cambodia", my: "myanmar",
 };
@@ -42,6 +45,8 @@ export const languageAliases: Partial<Record<Language, string>> = {
 export const languageSigns: [Language, string, string, string][] = [
   ["id", "", "", "aku kau di kita kami tuhan yesus yang ku dan kasih nama dari bagi segala hati engkau dalam selalu baris doa puji bapa kuasa setiap ini satu untuk pada dengan akan tak telah ke hidup hanya raja datang bersama penuh bumi surga ada tidak oleh s’mua semua"],
   ["en", "", "", "amazing worship great how be name sing blessed savior king faith hope mercy forever way truth spirit come father heart i you in the we your god love through and of praise my is our lord light with every for all holy me are to grace will jesus"],
+  ["zh_Hans", "", "们说为华这来亚从见儿将给约对个样时话众当听罗门稣无长头过发犹圣玛恶卫国离间万亲杀爱还经带愿开领归赐献进孙伦灭两义处声实远应会许边现谁诉书军论击问妇洁坛荣称记兰扫灵敌树临随马属业乐岂银满难烧战预罢备欢传争赎显毁围气脚尽东数弃赶连断谢动细转体营产写报证寻认识设掳宝达坏该悯帐旷礼变请祷结审财坚绝语灾户风惊祸惧夺极几岁选虽赞训饼权诸节晓柜举乌悦怜顺种墙译兽单胜园剑块点帮诚伤萨车穷败凭麦总责讲莲罚颂号宫赛独宽谨谋买脸观顾养铜劳卖办条怀锡隐兴驴诅粮队龙红鸟丢护异诗狮顶场谕乱饥灯纳仑辖网劝废监压忧缘铁摆职盖筑秽贵终飞拣摇坟壮验诫担诈梦顿试谎渐扪饭诡价残绵犊导计聪邻医钱录类卧炼觉关尸扬尘须倾厌阴亵热庄丧迹丰轻吗让泪双绽纵牵静鸣拥创稳奥灿辉闪咏诞婴续恋爷妈", ""],
+  ["zh_Hant", "", "們說為華這來亞裡從見兒將給與約對個樣時麼並話眾沒當聽羅門穌無長頭過猶聖瑪發惡衛國離卻僕間萬親殺愛還經帶願開領歸賜獻進孫倫滅兩義處聲實遠應會許邊現誰訴書軍論別擊問婦潔壇榮稱記蘭掃靈敵樹臨隨馬屬業樂淨內豈銀滿難燒戰預罷備歡傳爭贖顯毀圍脫氣腳東數棄趕連盡斷謝動強細轉體營產寫報證尋認識設擄寶達壞該憫帳曠禮變請禱結審財堅絕語災戶風驚禍懼奪極幾歲選雖讚訓餅權諸節曉櫃舉烏悅憐復順種牆譯獸單勝園劍塊點虛幫誠傷薩車窮敗憑麥總責講蓮罰頌號宮賽獨寬謹謀買臉觀顧養銅勞雲賣辦條懷錫隱興驢詛糧隊龍紅鳥涼丟護異詩獅頂場諭亂燈納誇崙轄網勸廢監壓憂緣鐵擺職蓋築穢貴終飛揀搖墳壯驗臺誡擔詐夢頓試謊漸捫飯詭價殘綿犢導計聰鄰醫錢錄類臥嗎讓淚雙綻縱牽靜鳴擁創穩奧燦輝閃詠誕嬰續戀爺媽", ""],
   ["af", "", "", "die en is nie het ek jy hy my ons van vir met sy wat u aan om sal hulle word kom gee sing"],
   ["ceb", "", "", "sa ang ug mga nga ako ginoo akong imong sila mo kanimo kay ka kanako dili dios ilang na wala iyang tawo siya apan daotan ko ikaw gayod kaaway tungod pa niya gikan matarong sama kon walay tanan pag nila busa ayaw kanila ninyo aron"],
   ["cs", "", "ěřů", "se mne jest nebo jsem mé jsi své od můj jako jsou má ty tvé srdce svého budou tobě před mnou mou bože mých ať proti tě mého věky mně pak pro je že když při náš pane pán bůh ježíš"],

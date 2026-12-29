@@ -132,8 +132,10 @@ it("offers and recognises the same song languages as myPresenter", () => {
   for (const l of shared.languages) expect(indonesian[l.en as keyof typeof indonesian]).toBe(l.id);
   for (const { text, code } of shared.guesses) expect([text, recognised(text)]).toEqual([text, code]);
   expect(songLanguages(90)).toEqual(["id", "en", "zh"]);
-  expect([songLanguages(91).length, songLanguages(92).length]).toEqual([37, shared.languages.length]);
+  expect([91, 92, 93].map((booth) => songLanguages(booth).length)).toEqual([37, 101, 102]);
+  expect(songLanguages(93).slice(0, 4)).toEqual(["id", "en", "zh_Hans", "zh_Hant"]);
   expect([guess("거룩 거룩 거룩", 90), guess("거룩 거룩 거룩", 91)]).toEqual(["id", "ko"]);
+  expect([92, 93].map((booth) => guess("主耶穌，我讚美祢", booth))).toEqual(["zh", "zh_Hant"]);
 });
 
 it("preserves Unicode verse cuts across source pages before the next section", () => {

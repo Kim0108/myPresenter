@@ -302,7 +302,7 @@ class _BibleImportState extends State<_BibleImport> {
               style: same?.added == false ? t.caption.copyWith(color: t.c.err) : t.caption))),
           (s.bibleLanguage, ChoiceMenu<String>(label: s.bibleLanguage, selected: _language,
             values: [
-              ...songLanguageChoices(s, widget.setup.core.protocolMinor),
+              ...songLanguageChoices(s, widget.setup.core.protocolMinor, bible: true),
               (songLanguages.contains(read.language) ? '' : read.language, s.bibleOtherLanguage),
             ], onSelect: (v) => setState(() => _language = v)), null),
           (s.bibleCopyright, MpTextField(controller: _copyright, focusNode: _copyrightFocus, name: s.bibleCopyright,

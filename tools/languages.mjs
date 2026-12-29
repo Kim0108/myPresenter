@@ -36,7 +36,7 @@ function swap(text, pattern, value, path) {
 }
 
 const head = 'Made by tools/languages.mjs from contracts/myplan/languages.json. Do not edit.';
-const recognised = [...languages.filter((l) => l.words && !l.letters), ...scripts.map((code) => languages.find((l) => l.code === code))];
+const recognised = [...languages.filter((l) => (l.words || l.own) && !l.letters), ...scripts.map((code) => languages.find((l) => l.code === code))];
 
 put('ui/lib/edit/song_languages.g.dart', () => `// ${head}
 // dart format off

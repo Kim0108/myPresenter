@@ -1,0 +1,10 @@
+{
+  "id": "scripts", "library": "Song", "name": "Praise in two scripts",
+  "arrangements": [], "groups": [
+    {"id": "v", "name": "Verse", "slides": [
+      {"id": "s1", "enabled": true, "elements": [{"text": {"text": "Lord Jesus, I praise You"}}],
+       "lyricLanguages": {"source": "en", "primary": "zh_Hant",
+         "translations": [{"language": "zh_Hans", "text": "主耶稣，我赞美祢"}, {"language": "zh_Hant", "text": "主耶穌，我讚美祢"}]}}
+    ]}
+  ]
+}

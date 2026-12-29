@@ -10197,6 +10197,8 @@ class SId extends S {
       'id': 'Indonesia',
       'en': 'Inggris',
       'zh': 'Mandarin',
+      'zh_Hans': 'Mandarin (sederhana)',
+      'zh_Hant': 'Mandarin (tradisional)',
       'af': 'Afrikaans',
       'bbc': 'Batak Toba',
       'ceb': 'Cebuano',

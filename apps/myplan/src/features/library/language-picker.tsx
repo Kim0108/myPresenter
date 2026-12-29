@@ -8,7 +8,7 @@ import { useT } from "@/i18n";
 import { focusAction } from "@/platform/focus";
 import type { Language } from "@/services/api/routes";
 import { color } from "@/theme/tokens";
-import { languageNames, languages, songLanguages } from "./lyric-lines";
+import { isChinese, languageNames, songLanguages } from "./lyric-lines";
 import { languageAliases } from "./song-languages";
 
 export function LanguagePicker({
@@ -48,11 +48,11 @@ export function LanguageOptions({
   const t = useT();
   const [q, find] = useState("");
   const wanted = q.trim().toLowerCase();
-  // The three languages of the church come first, the others by name.
-  const named = options.map((code) => ({
+  // A song keeps a language that is no longer offered. Indonesian, English and Chinese come first, the others by name.
+  const named = (value && !options.includes(value) ? [...options, value] : options).map((code) => ({
     code,
     name: t(languageNames[code]),
-    first: languages.indexOf(code) < 3,
+    first: code === "id" || code === "en" || isChinese(code),
   }));
   named.sort((a, b) => Number(b.first) - Number(a.first) || (a.first ? 0 : a.name.localeCompare(b.name)));
   const found = named.filter(({ code, name }) =>

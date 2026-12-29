@@ -230,9 +230,10 @@ export function setLine(
     }),
   };
 }
-/** The languages that this booth knows: the first three, the rest by code. */
+/** The languages that this booth knows. Plain Chinese is for a booth that does not know its two scripts. */
 export function songLanguages(protocol = 0) {
-  return languages.filter((code) => languageProtocols[code] <= protocol);
+  const scripts = languageProtocols.zh_Hans <= protocol;
+  return languages.filter((code) => languageProtocols[code] <= protocol && !(scripts && code === "zh"));
 }
 const signs = languageSigns.map(([code, letters, own, words]) => ({
   code,
@@ -241,10 +242,12 @@ const signs = languageSigns.map(([code, letters, own, words]) => ({
   words: new Set(words ? words.split(" ") : []),
 }));
 const wordsOf = (code: Language) => signs.find((l) => l.code === code)?.words ?? new Set<string>();
+export const isChinese = (code: Language) => code.startsWith("zh");
 /** The same conservative guess as the operator's editor. The PIC can correct the suggestion. */
 export function guess(text: string, protocol = 0): Language {
   const code = recognised(text);
-  return code && songLanguages(protocol).includes(code) ? code : "id";
+  if (code && languageProtocols[code] <= protocol) return code;
+  return code && isChinese(code) ? "zh" : "id";
 }
 /** As `recognise` in engine/src/languages.rs. Unknown when two languages are mixed. */
 export function recognised(text: string): Language | undefined {
@@ -268,7 +271,12 @@ export function recognised(text: string): Language | undefined {
   const script = signs.find((l) => seen(l.letters, text));
   if (script) return script.code;
   const han = (text.match(/[\u3400-\u9fff]/g) ?? []).length;
-  if (han >= 2) return han > words.filter((w) => /^[a-z]+$/.test(w)).length ? "zh" : undefined;
+  if (han >= 2) {
+    if (han <= words.filter((w) => /^[a-z]+$/.test(w)).length) return;
+    const own = (code: Language) => text.match(signs.find((l) => l.code === code)?.own ?? /$^/g)?.length ?? 0;
+    const more = own("zh_Hans") - own("zh_Hant");
+    return more > 0 ? "zh_Hans" : more < 0 ? "zh_Hant" : "zh";
+  }
   if (english >= 2 && english > indonesian * 2) return "en";
   if (indonesian >= 2 && indonesian > english * 2) return count(wordsOf("ms")) >= 2 ? "ms" : "id";
 }
