@@ -744,6 +744,8 @@ class Gateway:
                 pin_hash = self.digest("code", access_id, pin) if pin else ""
                 alias = ((waiting and waiting.alias) or self.short_id(access_id)) if pin else ""
                 extra = {"accessId": alias, "devices": []} if alias else {}
+                if alias and self.plan:
+                    extra["planOrigin"] = self.plan.origin
                 if waiting:
                     waiting.name = name
                     waiting.code_hash = code_hash if enabled else ""
@@ -765,9 +767,10 @@ class Gateway:
                 self.db.commit()
                 if prev["enabled"] and (not enabled or prev["passcode"] != code_hash):
                     await self.revoke_booth(access_id)
-                    if self.plan and enabled:
-                        # A new passcode is for everybody: phones and browsers of myPlan enter it as well.
-                        self.plan.disconnect_all(access_id)
+                if self.plan and prev["passcode"] and prev["passcode"] != code_hash:
+                    # A new passcode is for everybody: phones and browsers of myPlan enter it as well.
+                    # A booth that moved to another computer has none here, and its phones stay.
+                    self.plan.disconnect_all(access_id)
                 connected = access_id not in self.controls
                 previous_epoch = self.control_booths.get(access_id)
                 self.online(access_id, ws, enabled, data)

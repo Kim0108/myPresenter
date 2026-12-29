@@ -3139,6 +3139,7 @@ class SetBoothAccess extends $pb.GeneratedMessage {
     $core.String? passcode,
     $core.bool? browserControl,
     $core.String? disconnectDevice,
+    $core.bool? newPasscode,
   }) {
     final result = SetBoothAccess._();
     if (enabled != null) result.enabled = enabled;
@@ -3146,6 +3147,7 @@ class SetBoothAccess extends $pb.GeneratedMessage {
     if (passcode != null) result.passcode = passcode;
     if (browserControl != null) result.browserControl = browserControl;
     if (disconnectDevice != null) result.disconnectDevice = disconnectDevice;
+    if (newPasscode != null) result.newPasscode = newPasscode;
     return result;
   }
 
@@ -3168,6 +3170,7 @@ class SetBoothAccess extends $pb.GeneratedMessage {
     ..aOS(3, _omitFieldNames ? '' : 'passcode')
     ..aOB(4, _omitFieldNames ? '' : 'browserControl')
     ..aOS(5, _omitFieldNames ? '' : 'disconnectDevice')
+    ..aOB(6, _omitFieldNames ? '' : 'newPasscode')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3236,6 +3239,15 @@ class SetBoothAccess extends $pb.GeneratedMessage {
   $core.bool hasDisconnectDevice() => $_has(4);
   @$pb.TagNumber(5)
   void clearDisconnectDevice() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.bool get newPasscode => $_getBF(5);
+  @$pb.TagNumber(6)
+  set newPasscode($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasNewPasscode() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearNewPasscode() => $_clearField(6);
 }
 
 class BoothAccess extends $pb.GeneratedMessage {
@@ -3249,6 +3261,7 @@ class BoothAccess extends $pb.GeneratedMessage {
     $core.bool? browserControl,
     $core.bool? browserOperating,
     $core.Iterable<BoothDevice>? devices,
+    $core.String? planLink,
   }) {
     final result = BoothAccess._();
     if (enabled != null) result.enabled = enabled;
@@ -3260,6 +3273,7 @@ class BoothAccess extends $pb.GeneratedMessage {
     if (browserControl != null) result.browserControl = browserControl;
     if (browserOperating != null) result.browserOperating = browserOperating;
     if (devices != null) result.devices.addAll(devices);
+    if (planLink != null) result.planLink = planLink;
     return result;
   }
 
@@ -3288,6 +3302,7 @@ class BoothAccess extends $pb.GeneratedMessage {
     ..aOB(8, _omitFieldNames ? '' : 'browserOperating')
     ..pPM<BoothDevice>(9, _omitFieldNames ? '' : 'devices',
         subBuilder: BoothDevice.$_createMessage)
+    ..aOS(10, _omitFieldNames ? '' : 'planLink')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3380,6 +3395,15 @@ class BoothAccess extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(9)
   $pb.PbList<BoothDevice> get devices => $_getList(8);
+
+  @$pb.TagNumber(10)
+  $core.String get planLink => $_getSZ(9);
+  @$pb.TagNumber(10)
+  set planLink($core.String value) => $_setString(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasPlanLink() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearPlanLink() => $_clearField(10);
 }
 
 class BoothDevice extends $pb.GeneratedMessage {

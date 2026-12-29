@@ -526,6 +526,9 @@ pub struct SetBoothAccess {
     /// local only, send alone
     #[prost(string, optional, tag = "5")]
     pub disconnect_device: ::core::option::Option<::prost::alloc::string::String>,
+    /// since 1.94, send alone: the core makes the code, and every phone and browser connects again
+    #[prost(bool, tag = "6")]
+    pub new_passcode: bool,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct BoothAccess {
@@ -547,6 +550,9 @@ pub struct BoothAccess {
     pub browser_operating: bool,
     #[prost(message, repeated, tag = "9")]
     pub devices: ::prost::alloc::vec::Vec<BoothDevice>,
+    /// since 1.94: opens the first screen of myPlan with this booth and its passcode
+    #[prost(string, tag = "10")]
+    pub plan_link: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct BoothDevice {
@@ -11270,6 +11276,9 @@ impl serde::Serialize for BoothAccess {
         if !self.devices.is_empty() {
             len += 1;
         }
+        if !self.plan_link.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("mypresenter.api.v1.BoothAccess", len)?;
         if self.enabled {
             struct_ser.serialize_field("enabled", &self.enabled)?;
@@ -11298,6 +11307,9 @@ impl serde::Serialize for BoothAccess {
         if !self.devices.is_empty() {
             struct_ser.serialize_field("devices", &self.devices)?;
         }
+        if !self.plan_link.is_empty() {
+            struct_ser.serialize_field("planLink", &self.plan_link)?;
+        }
         struct_ser.end()
     }
 }
@@ -11320,6 +11332,8 @@ impl<'de> serde::Deserialize<'de> for BoothAccess {
             "browser_operating",
             "browserOperating",
             "devices",
+            "plan_link",
+            "planLink",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -11333,6 +11347,7 @@ impl<'de> serde::Deserialize<'de> for BoothAccess {
             BrowserControl,
             BrowserOperating,
             Devices,
+            PlanLink,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -11363,6 +11378,7 @@ impl<'de> serde::Deserialize<'de> for BoothAccess {
                             "browserControl" | "browser_control" => Ok(GeneratedField::BrowserControl),
                             "browserOperating" | "browser_operating" => Ok(GeneratedField::BrowserOperating),
                             "devices" => Ok(GeneratedField::Devices),
+                            "planLink" | "plan_link" => Ok(GeneratedField::PlanLink),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -11391,6 +11407,7 @@ impl<'de> serde::Deserialize<'de> for BoothAccess {
                 let mut browser_control__ = None;
                 let mut browser_operating__ = None;
                 let mut devices__ = None;
+                let mut plan_link__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Enabled => {
@@ -11447,6 +11464,12 @@ impl<'de> serde::Deserialize<'de> for BoothAccess {
                             }
                             devices__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::PlanLink => {
+                            if plan_link__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("planLink"));
+                            }
+                            plan_link__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(BoothAccess {
@@ -11459,6 +11482,7 @@ impl<'de> serde::Deserialize<'de> for BoothAccess {
                     browser_control: browser_control__.unwrap_or_default(),
                     browser_operating: browser_operating__.unwrap_or_default(),
                     devices: devices__.unwrap_or_default(),
+                    plan_link: plan_link__.unwrap_or_default(),
                 })
             }
         }
@@ -50352,6 +50376,9 @@ impl serde::Serialize for SetBoothAccess {
         if self.disconnect_device.is_some() {
             len += 1;
         }
+        if self.new_passcode {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("mypresenter.api.v1.SetBoothAccess", len)?;
         if let Some(v) = self.enabled.as_ref() {
             struct_ser.serialize_field("enabled", v)?;
@@ -50367,6 +50394,9 @@ impl serde::Serialize for SetBoothAccess {
         }
         if let Some(v) = self.disconnect_device.as_ref() {
             struct_ser.serialize_field("disconnectDevice", v)?;
+        }
+        if self.new_passcode {
+            struct_ser.serialize_field("newPasscode", &self.new_passcode)?;
         }
         struct_ser.end()
     }
@@ -50385,6 +50415,8 @@ impl<'de> serde::Deserialize<'de> for SetBoothAccess {
             "browserControl",
             "disconnect_device",
             "disconnectDevice",
+            "new_passcode",
+            "newPasscode",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -50394,6 +50426,7 @@ impl<'de> serde::Deserialize<'de> for SetBoothAccess {
             Passcode,
             BrowserControl,
             DisconnectDevice,
+            NewPasscode,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -50420,6 +50453,7 @@ impl<'de> serde::Deserialize<'de> for SetBoothAccess {
                             "passcode" => Ok(GeneratedField::Passcode),
                             "browserControl" | "browser_control" => Ok(GeneratedField::BrowserControl),
                             "disconnectDevice" | "disconnect_device" => Ok(GeneratedField::DisconnectDevice),
+                            "newPasscode" | "new_passcode" => Ok(GeneratedField::NewPasscode),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -50444,6 +50478,7 @@ impl<'de> serde::Deserialize<'de> for SetBoothAccess {
                 let mut passcode__ = None;
                 let mut browser_control__ = None;
                 let mut disconnect_device__ = None;
+                let mut new_passcode__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Enabled => {
@@ -50476,6 +50511,12 @@ impl<'de> serde::Deserialize<'de> for SetBoothAccess {
                             }
                             disconnect_device__ = map_.next_value()?;
                         }
+                        GeneratedField::NewPasscode => {
+                            if new_passcode__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("newPasscode"));
+                            }
+                            new_passcode__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(SetBoothAccess {
@@ -50484,6 +50525,7 @@ impl<'de> serde::Deserialize<'de> for SetBoothAccess {
                     passcode: passcode__,
                     browser_control: browser_control__,
                     disconnect_device: disconnect_device__,
+                    new_passcode: new_passcode__.unwrap_or_default(),
                 })
             }
         }

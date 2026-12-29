@@ -218,6 +218,7 @@ message SetBoothAccess {
   optional string passcode = 3; // legacy writes are rejected
   optional bool browser_control = 4; // authorize one explicitly requested browser operator session
   optional string disconnect_device = 5; // local only, send alone
+  bool new_passcode = 6; // since 1.94, send alone: the core makes the code, and every phone and browser connects again
 }
 message BoothAccess {
   bool enabled = 1;
@@ -229,6 +230,7 @@ message BoothAccess {
   bool browser_control = 7;
   bool browser_operating = 8;
   repeated BoothDevice devices = 9;
+  string plan_link = 10; // since 1.94: opens the first screen of myPlan with this booth and its passcode
 }
 message BoothDevice {
   string id = 1; // revocation handle scoped to this booth, never a credential

@@ -177,7 +177,12 @@ and the rundown revision for placement. Never play a queue entry.
 Only the local operator can read `BoothAccess.devices`. To disconnect one device,
 send its opaque ID in `SetBoothAccess.disconnectDevice` without other fields.
 The response confirms removal after the gateway revokes that device for this booth.
-Passcodes are fixed. The server rejects writes to the legacy passcode field.
+The server rejects writes to the legacy passcode field.
+
+From protocol 1.94, `SetBoothAccess.newPasscode` without other fields makes a new
+passcode. The core chooses it. Every phone and browser then has to connect again.
+`BoothAccess.planLink` opens the first screen of myPlan with the booth and its
+passcode filled in. It holds the passcode, so show it only together with it.
 
 ### Test library in protocol 1.66
 

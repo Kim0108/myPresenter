@@ -2261,6 +2261,7 @@ const SetBoothAccess$json = {
       '10': 'disconnectDevice',
       '17': true
     },
+    {'1': 'new_passcode', '3': 6, '4': 1, '5': 8, '10': 'newPasscode'},
   ],
   '8': [
     {'1': '_enabled'},
@@ -2276,9 +2277,9 @@ final $typed_data.Uint8List setBoothAccessDescriptor = $convert.base64Decode(
     'Cg5TZXRCb290aEFjY2VzcxIdCgdlbmFibGVkGAEgASgISABSB2VuYWJsZWSIAQESFwoEbmFtZR'
     'gCIAEoCUgBUgRuYW1liAEBEh8KCHBhc3Njb2RlGAMgASgJSAJSCHBhc3Njb2RliAEBEiwKD2Jy'
     'b3dzZXJfY29udHJvbBgEIAEoCEgDUg5icm93c2VyQ29udHJvbIgBARIwChFkaXNjb25uZWN0X2'
-    'RldmljZRgFIAEoCUgEUhBkaXNjb25uZWN0RGV2aWNliAEBQgoKCF9lbmFibGVkQgcKBV9uYW1l'
-    'QgsKCV9wYXNzY29kZUISChBfYnJvd3Nlcl9jb250cm9sQhQKEl9kaXNjb25uZWN0X2RldmljZQ'
-    '==');
+    'RldmljZRgFIAEoCUgEUhBkaXNjb25uZWN0RGV2aWNliAEBEiEKDG5ld19wYXNzY29kZRgGIAEo'
+    'CFILbmV3UGFzc2NvZGVCCgoIX2VuYWJsZWRCBwoFX25hbWVCCwoJX3Bhc3Njb2RlQhIKEF9icm'
+    '93c2VyX2NvbnRyb2xCFAoSX2Rpc2Nvbm5lY3RfZGV2aWNl');
 
 @$core.Deprecated('Use boothAccessDescriptor instead')
 const BoothAccess$json = {
@@ -2313,6 +2314,7 @@ const BoothAccess$json = {
       '6': '.mypresenter.api.v1.BoothDevice',
       '10': 'devices'
     },
+    {'1': 'plan_link', '3': 10, '4': 1, '5': 9, '10': 'planLink'},
   ],
 };
 
@@ -2324,7 +2326,7 @@ final $typed_data.Uint8List boothAccessDescriptor = $convert.base64Decode(
     '15cHJlc2VudGVyLmFwaS52MS5Cb290aEFjY2Vzc0VudHJ5UgdlbnRyaWVzEicKD2Jyb3dzZXJf'
     'Y29udHJvbBgHIAEoCFIOYnJvd3NlckNvbnRyb2wSKwoRYnJvd3Nlcl9vcGVyYXRpbmcYCCABKA'
     'hSEGJyb3dzZXJPcGVyYXRpbmcSOQoHZGV2aWNlcxgJIAMoCzIfLm15cHJlc2VudGVyLmFwaS52'
-    'MS5Cb290aERldmljZVIHZGV2aWNlcw==');
+    'MS5Cb290aERldmljZVIHZGV2aWNlcxIbCglwbGFuX2xpbmsYCiABKAlSCHBsYW5MaW5r');
 
 @$core.Deprecated('Use boothDeviceDescriptor instead')
 const BoothDevice$json = {

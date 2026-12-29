@@ -366,8 +366,9 @@ class Devices(PlanDeviceCase):
 
     async def test_a_new_passcode_signs_every_phone_and_browser_of_the_booth_out(self):
         async with self.client.ws_connect("/agent/control/"+FRESH, headers=AGENT) as desktop:
-            await desktop.send_json(PROFILE)
-            await desktop.receive_json(timeout=2)
+            await desktop.send_json(PROFILE | {"pairingCode": "1234"})
+            state = await desktop.receive_json(timeout=2)
+            self.assertEqual(state["planOrigin"], self.plan.origin)
             ana = await self.join("Ana")
             await desktop.send_json(PROFILE | {"passcode": "55554444"})
             for _ in range(40):
@@ -381,6 +382,14 @@ class Devices(PlanDeviceCase):
             new = await self.client.post(API+"/booths", headers=ana, json=PAIR | {"passcode": "55554444"})
             self.assertEqual(new.status, 200)
             self.assertEqual(await self.booths(ana), [FRESH])
+            # The booth made this one without a connection, and turned access off before it came back.
+            await desktop.send_json(PROFILE | {"passcode": "66667777", "enabled": False})
+            await desktop.send_json(PROFILE | {"passcode": "66667777"})
+            for _ in range(40):
+                if await self.booths(ana) == []:
+                    break
+                await asyncio.sleep(.025)
+            self.assertEqual(await self.booths(ana), [])
 
     async def test_changes_of_the_time_of_accounts_go_to_the_team_of_the_booth(self):
         await self.client.get(BASE+"/plans", headers=self.headers)

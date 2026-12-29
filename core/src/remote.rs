@@ -95,6 +95,8 @@ struct GatewayStatus {
     /// A signed-in PIC paired this booth with myPlan.
     paired: bool,
     access_id: Option<String>,
+    /// The address of myPlan, when the gateway serves it.
+    plan: Option<Url>,
     devices: Vec<pb::BoothDevice>,
     sources: std::collections::BTreeMap<String, String>,
     addresses: std::collections::BTreeMap<String, String>,
@@ -433,8 +435,17 @@ impl api::BoothAccess for Access {
             None if profile.passcode.len() == 4 => Default::default(),
             None => (profile.access_id.clone(), profile.passcode.clone()),
         };
+        // The part after # never leaves the phone or browser that opens the link.
+        let plan_link = match &gateway.plan {
+            Some(plan) if profile.enabled && gateway.access_id.is_some() => {
+                let mut link = plan.clone();
+                link.set_fragment(Some(&format!("booth={access_id}&code={passcode}")));
+                link.into()
+            }
+            _ => String::new(),
+        };
         pb::BoothAccess {
-            enabled: profile.enabled, name: profile.name.clone(), access_id, passcode,
+            enabled: profile.enabled, name: profile.name.clone(), access_id, passcode, plan_link,
             connected: gateway.connected, entries: gateway.entries.clone(), devices: gateway.devices.clone(),
             browser_control: profile.browser_control, browser_operating: self.browser_operating.load(Ordering::Acquire),
         }
@@ -443,7 +454,7 @@ impl api::BoothAccess for Access {
     fn update(&self, change: pb::SetBoothAccess) -> Result<pb::BoothAccess, pb::Error> {
         let _save = self.save_lock.lock().expect("access profile writer");
         if change.passcode.is_some() {
-            return Err(api::library::error(pb::ErrorCode::BadRequest, "The booth passcode is fixed"));
+            return Err(api::library::error(pb::ErrorCode::BadRequest, "The booth makes its own passcode"));
         }
         let save_profile = change.enabled.is_some() || change.name.is_some() || change.browser_control.is_some();
         if let Some(device) = change.disconnect_device {
@@ -465,6 +476,13 @@ impl api::BoothAccess for Access {
             return Ok(self.status());
         }
         let mut next = self.profile.borrow().clone();
+        if change.new_passcode {
+            if save_profile || !next.enabled {
+                return Err(api::library::error(pb::ErrorCode::BadRequest, "Turn on remote access, then make a new passcode"));
+            }
+            let old = next.pairing_code();
+            while next.pairing_code() == old || next.passcode.len() != 4 { next.passcode = new_passcode(); }
+        }
         let had_control = next.browser_control;
         if let Some(control) = change.browser_control { next.browser_control = control; }
         if let Some(enabled) = change.enabled { next.enabled = enabled; }
@@ -485,7 +503,7 @@ impl api::BoothAccess for Access {
                 current.control_epoch = next.control_epoch;
             });
         }
-        if save_profile {
+        if save_profile || change.new_passcode {
             save(&self.path, &next).map_err(|_| api::library::error(pb::ErrorCode::Rejected, "Booth access settings could not be saved"))?;
         }
         self.replace_profile(next);
@@ -504,7 +522,7 @@ fn installed_gateway(feed: Option<&str>, profile: &Path) -> Option<Url> {
 /// The operator app, and the gateway of every copy of the public app
 pub(crate) const GATEWAY: &str = "https://access.mypresenter.app";
 
-/// The address of the speakers' pages. The gateway names it when it is not the gateway's own.
+/// The address of the speakers' pages or of myPlan, as the gateway names it.
 fn speaker_pages(origin: &str) -> Option<Url> {
     let mut url = gateway_url(origin)?;
     url.set_scheme(if url.scheme() == "wss" { "https" } else { "http" }).ok()?;
@@ -536,6 +554,7 @@ enum GatewayEvent {
         #[serde(default)] devices: Option<Vec<Device>>,
         #[serde(default, rename = "phoneCode")] phone_code: Option<String>,
         #[serde(default, rename = "speakerOrigin")] speaker_origin: Option<String>,
+        #[serde(default, rename = "planOrigin")] plan_origin: Option<String>,
         #[serde(default, rename = "speakerLinks")] speakers: Option<Vec<(String, String, String)>>,
         entries: Vec<AuditEntry>,
         #[serde(default, rename = "planNotifications")]
@@ -753,13 +772,14 @@ async fn connect_gateway(
                             phone = None;
                         }
                     }
-                    GatewayEvent::State { entries, access_id, devices, plan_notifications: supported, phone_code, speaker_origin, speakers } => {
+                    GatewayEvent::State { entries, access_id, devices, plan_notifications: supported, phone_code, speaker_origin, plan_origin, speakers } => {
                         if let Some(pages) = speaker_origin.as_deref().and_then(speaker_pages) { remote = pages; }
                         plan_notifications |= supported;
                         let mut current = state.write().expect("gateway status");
                         if let Some(id) = access_id.filter(|id| id.len() == 6 && id.bytes().all(|b| b.is_ascii_alphanumeric())) {
                             current.access_id = Some(id);
                         }
+                        current.plan = plan_origin.as_deref().and_then(speaker_pages);
                         if let Some(devices) = devices {
                             current.devices = devices.into_iter().map(|d| pb::BoothDevice {
                                 id: d.id, source: d.source, name: d.name, device: d.device, time: d.time,
@@ -1417,7 +1437,7 @@ mod tests {
     }
 
     #[test]
-    fn booth_codes_are_fixed_without_changing_machine_identity_or_legacy_credentials() {
+    fn a_new_passcode_keeps_the_machine_identity_and_nobody_else_can_choose_it() {
         use api::BoothAccess;
         let path = std::env::temp_dir().join(format!("mp-access-{}.json", api::new_token()));
         let access = super::Access::load(path.clone()).unwrap();
@@ -1441,6 +1461,29 @@ mod tests {
         assert_eq!((saved.token.as_str(), saved.access_id.as_str()), (profile.token.as_str(), profile.access_id.as_str()));
         assert_eq!(saved.passcode, old);
         assert_eq!(saved.pairing_code(), pin);
+        drop(saved);
+        let new = || pb::SetBoothAccess { new_passcode: true, ..Default::default() };
+        assert!(reopened.update(pb::SetBoothAccess { name: Some("Other".into()), ..new() }).is_err());
+        reopened.update(pb::SetBoothAccess { enabled: Some(false), ..Default::default() }).unwrap();
+        assert!(reopened.update(new()).is_err());
+        reopened.update(pb::SetBoothAccess { enabled: Some(true), ..Default::default() }).unwrap();
+        {
+            let mut gateway = reopened.gateway.write().unwrap();
+            gateway.access_id = Some("B3CH7K".into());
+            gateway.plan = super::speaker_pages("https://plan.example.org");
+        }
+        let mut before = pin;
+        for _ in 0..20 {
+            let now = reopened.update(new()).unwrap();
+            assert_eq!(now.passcode.len(), 4);
+            assert_ne!(now.passcode, before);
+            assert_eq!(now.plan_link, format!("https://plan.example.org/#booth=B3CH7K&code={}", now.passcode));
+            before = now.passcode;
+        }
+        let again = super::Access::load(path.clone()).unwrap();
+        let kept = again.profile.borrow();
+        assert_eq!((kept.token.as_str(), kept.access_id.as_str(), kept.passcode.as_str()),
+            (profile.token.as_str(), profile.access_id.as_str(), before.as_str()));
         std::fs::remove_file(path).unwrap();
     }
 
