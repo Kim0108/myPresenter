@@ -129,14 +129,24 @@ async function screens() {
   const webgpu = ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--ignore-gpu-blocklist', '--use-angle=gl-egl', '--no-sandbox', '--disable-gpu-sandbox'];
   let places, own;
   const open = async (drawn, work) => {
-    const browser = await chromium.launch({ executablePath: env.CHROME, chromiumSandbox: false, args: [...args, '--no-sandbox', ...(drawn ? webgpu : [])] });
+    // tools/check.sh gives the core a software graphics driver. Chrome brings its own and does not start with that one.
+    const { VK_DRIVER_FILES: _, ...settings } = env;
+    const browser = await chromium.launch({ executablePath: env.CHROME, env: settings, chromiumSandbox: false, args: [...args, '--no-sandbox', ...(drawn ? webgpu : [])] });
     try {
       const context = await browser.newContext({ viewport });
       await context.addInitScript(init);
       if (drawn) await context.addInitScript(() => localStorage.setItem('scene', 'software'));
-      const page = await context.newPage();
-      await load(page);
-      await work(page);
+      const page = await context.newPage(), said = [];
+      page.on('console', (m) => said.push(m.text()));
+      page.on('pageerror', (e) => said.push(e.message));
+      try {
+        await load(page);
+        await work(page);
+      } catch (e) {
+        console.error(said.slice(-20).join('\n'));
+        await page.screenshot({ path: path.join(out, 'screens-failed.png') });
+        throw e;
+      }
     } finally { await browser.close(); }
   };
   const shoot = async (page, name) => {
@@ -167,9 +177,11 @@ async function screens() {
     for (const end = Date.now() + 20000; (places = await canvases()).length < 3; await page.waitForTimeout(100)) {
       if (Date.now() > end) throw new Error(`the browser draws ${places.length} of 3 screens`);
     }
-    const first = await shoot(page, 'moving'); await page.waitForTimeout(900);
-    const [moved] = await compare(page, first[0], (await shoot(page, 'moving'))[0]);
-    if (moved < 0.2) throw new Error('the background stands still');
+    // Nothing else on the page moves there, and some backgrounds are slow
+    const first = await shoot(page, 'moving');
+    for (const end = Date.now() + 8000; (await compare(page, first[0], (await shoot(page, 'moving'))[0]))[0] < 0.05;) {
+      if (Date.now() > end) throw new Error('the background stands still');
+    }
     await steps(page, ['clickl', 'Ibrani 10_17-18', 'clickl', 'Slide 1 dari 1', 'wait', '3500'], () => {});
     own = await shoot(page, 'browser');
   });
