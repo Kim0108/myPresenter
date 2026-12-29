@@ -1,0 +1,36 @@
+[Unit]
+Description=Front of the public demo booth, https://mypresenter.app/try/
+After=network.target
+
+[Service]
+Environment=PORT=8076 ORIGIN=https://mypresenter.app RUN=/run/mypresenter-demo DEMO=/srv/gkbj-group/mypresenter-demo WEB=/srv/gkbj-group/mypresenter-web/current/presenter PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 -B /srv/gkbj-group/mypresenter-demo/bin/front.py
+RootDirectory=/srv/gkbj-group/mypresenter-demo/system
+MountAPIVFS=yes
+BindReadOnlyPaths=/srv/gkbj-group/mypresenter-demo /srv/gkbj-group/mypresenter-web
+BindPaths=/run/mypresenter-demo
+User=mypresenter-demo
+Group=mypresenter-demo
+Slice=mypresenter-demo.slice
+Restart=always
+RestartSec=1
+MemoryMax=1G
+TasksMax=64
+LimitNOFILE=4096
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=localhost
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

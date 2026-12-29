@@ -1,5 +1,5 @@
 // The home page. It reads like the rundown of a week: planning, preparing, the service, the stream, and what comes after.
-import { app, comparePages, featurePages, guideHome, pages, repository } from './addresses.mjs'
+import { app, comparePages, demo, featurePages, guideHome, pages, repository } from './addresses.mjs'
 import { icon } from './icons.mjs'
 import { formats, questions } from './content.mjs'
 import { featureCount } from './features.mjs'
@@ -25,7 +25,7 @@ function opening(lang, download) {
       <p class="lead">${t('myPresenter menayangkan lirik, ayat Alkitab, slide khotbah, dan video di gereja Anda. Aplikasinya gratis untuk Windows dan Mac.',
         'myPresenter shows lyrics, Bible verses, sermon slides and video in your church. It is free for Windows and Mac.')}</p>
       <p class="start"><a class="button" href="${download || app}">${icon(download ? 'download' : 'launch')} ${download ? t('Unduh gratis', 'Free download') : t('Buka di browser', 'Open in the browser')}</a>
-        <span>${t(`Atau <a href="${pages.id[2]}">coba contoh ibadah</a> di browser, tanpa akun.`, `Or <a href="${pages.en[2]}">try a sample service</a> in your browser, without an account.`)}</span></p>
+        <span>${t(`Atau <a href="${demo}">coba aplikasinya</a> di browser dengan contoh ibadah, tanpa akun.`, `Or <a href="${demo}">try the app</a> in your browser with a sample service, without an account.`)}</span></p>
     </div>
   </div>
   <figure class="screens" aria-label="${t('Contoh: satu lagu di tiga layar', 'Example: one song on three screens')}">

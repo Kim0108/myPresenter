@@ -1,5 +1,7 @@
 // Every address of the site and of the apps beside it, in one place.
-export const pages = { id: ['/id/', '/id/misi/', '/id/coba/'], en: ['/', '/mission/', '/try/'] }
+export const pages = { id: ['/id/', '/id/misi/'], en: ['/', '/mission/'] }
+// The real operator app with a real booth and sample data: tools/demo/public. It is not a page of this site.
+export const demo = '/try/'
 export const downloadPages = { id: '/id/download/', en: '/download/' }
 export const featurePages = { id: '/id/fitur/', en: '/features/' }
 export const guideHome = { id: '/id/panduan/', en: '/guide/' }

@@ -1,0 +1,9 @@
+[Unit]
+Description=Public demo booths of myPresenter, below everything else on this server
+
+[Slice]
+CPUWeight=20
+IOWeight=20
+MemoryHigh=14G
+MemoryMax=16G
+CPUQuota=2400%

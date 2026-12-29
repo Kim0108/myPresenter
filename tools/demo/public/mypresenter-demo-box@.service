@@ -1,0 +1,56 @@
+# One demo booth for one visitor. The system inside is read-only and has no network, no graphics card and no file of this
+# server; the visitor's work is memory and goes away with the process. The next visitor gets a new one.
+[Unit]
+Description=Demo booth %i of myPresenter
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/bin/bash /booth/box.sh
+RootDirectory=/srv/gkbj-group/mypresenter-demo/system
+BindReadOnlyPaths=/srv/gkbj-group/mypresenter-demo/releases:/releases /srv/gkbj-group/mypresenter-demo/library:/library /srv/gkbj-group/mypresenter-demo/bin:/booth
+BindPaths=/run/mypresenter-demo/%i:/run/box
+RuntimeDirectory=mypresenter-demo/%i
+RuntimeDirectoryMode=0770
+TemporaryFileSystem=/data:rw,size=400M,mode=1777 /tmp:rw,size=64M,mode=1777
+DynamicUser=yes
+Group=mypresenter-demo
+MountAPIVFS=yes
+Slice=mypresenter-demo.slice
+Restart=always
+RestartSec=0.2
+KillMode=control-group
+TimeoutStopSec=5
+KillSignal=SIGKILL
+MemoryMax=1400M
+MemorySwapMax=0
+TasksMax=300
+CPUQuota=350%
+LimitNOFILE=4096
+LimitCORE=0
+PrivateNetwork=yes
+PrivateDevices=yes
+PrivateIPC=yes
+PrivateUsers=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+ProtectProc=invisible
+ProcSubset=all
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+LockPersonality=yes
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

@@ -20,9 +20,8 @@ There are no npm dependencies. Every page is complete HTML with its styles insid
 | Remote help and privacy, `/remote/` and `/id/remote/` | `remote.mjs` | `reading.css` |
 | Download, `/download/` and `/id/download/` | `download.mjs` | `download.css` |
 | The church's apps, `/mission/` and `/id/misi/` | `mission.mjs` | `mission.css` |
-| Sample service, `/try/` and `/id/coba/` | `trial.mjs` | `trial.css` |
 
-- `page.mjs` and `page.css` hold what all pages share: the head, the header, the footer, colours, type and pictures. The sample service has its own frame.
+- `page.mjs` and `page.css` hold what all pages share: the head, the header, the footer, colours, type and pictures.
 - `addresses.mjs` holds every address in both languages. A new guide page also needs an address in `guide-page.mjs`.
 - `schema.mjs` and `discovery.mjs` write the structured data, `sitemap.xml`, `robots.txt`, `llms.txt` and the IndexNow key.
 - `node marketing/pictures.mjs` draws the pictures with phones and monitors again, for the site and for the README. The icons of file formats are those of [the app](../ui/assets/formats/), and the PDF icon is drawn in [docs/brand/pdf.svg](../docs/brand/pdf.svg).
@@ -38,13 +37,13 @@ There are no npm dependencies. Every page is complete HTML with its styles insid
 
 ## Download page
 
-Use `https://mypresenter.app/download/` in promotion, or `/id/download/` for Indonesian. The addresses from before 24 December 2026 (`/en/…`, `/misi/`, `/coba/`) still show their pages. The page offers the Windows x64 installer and one Universal package for Apple silicon and Intel Macs, marks the one for the visitor's computer, and works without JavaScript.
+Use `https://mypresenter.app/download/` in promotion, or `/id/download/` for Indonesian. The addresses from before 24 December 2026 (`/en/…`, `/misi/`) still show their pages. `/id/coba/`, `/coba/` and `/en/try/` go to `/try/`. The page offers the Windows x64 installer and one Universal package for Apple silicon and Intel Macs, marks the one for the visitor's computer, and works without JavaScript.
 
 Without a release manifest the preview has no download data. To see it, add an output folder and a `release.json`: `node marketing/build.mjs marketing/dist /path/to/release.json`. This only makes pages. The installers and the update feed come from the release process, which also publishes the site. Do not copy a preview over the live site: that can remove the version people download.
 
-## Sample service
+## The demo
 
-The simulation has five sample slides and no connection to a booth. A change of language keeps the slide, the selected screen and the cleared screens in the URL fragment.
+`/try/` is not a page of this site. It opens the real operator app of the live release, with a booth of its own and a sample service for each visitor. [How it works](../tools/demo/public/README.md).
 
 ## Content rules
 
