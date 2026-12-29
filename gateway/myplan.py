@@ -41,6 +41,8 @@ PIC_DEVICE = -1
 ADMIN_COOKIE = "myplan_admin"
 ADMIN_TTL = 3600
 ADMIN_PATH = "/plan/api/admin"
+# Nobody has an account: a phone or browser is a device, and what waits for a booth belongs to its team.
+DEVICE, TEAM = "device:", "team:"
 KEY = re.compile(r"[A-Za-z0-9_-]{1,96}\Z")
 PHONE = re.compile(r"(?:\+62|62|0)8[0-9]{7,12}\Z")
 PLAN_CATEGORIES = frozenset(("Song", "Liturgi", "Ayat", "PPT", "Media", "Teks rundown"))
@@ -63,9 +65,9 @@ class MyPlan:
     library = None
 
     def __init__(self, gateway, origin, faithflow, church, *, asset_root=None, more_origins=()):
-        if not (origin and faithflow and church and KEY.fullmatch(church)):
-            raise ValueError("myPlan needs an origin, a FaithFlow API URL and a church ID")
-        for url in (URL(origin), URL(faithflow), *map(URL, more_origins)):
+        if not (origin and church and KEY.fullmatch(church)):
+            raise ValueError("myPlan needs an origin and a church ID")
+        for url in (URL(origin), *([URL(faithflow)] if faithflow else []), *map(URL, more_origins)):
             if not url.host or url.user or url.query_string or not (
                 url.scheme == "https" or url.scheme == "http" and url.host in ("127.0.0.1", "localhost")
             ):
@@ -99,7 +101,7 @@ class MyPlan:
                 admin.scheme == "https" or admin.scheme == "http" and admin.host in ("127.0.0.1", "localhost")
             ):
                 raise ValueError("MP_PLAN_ADMIN_ORIGIN must be the exact HTTPS origin of myGKBJ admin")
-        self.faithflow = faithflow.rstrip("/")
+        self.faithflow = faithflow and faithflow.rstrip("/")
         self.church = church
         self.db = gateway.db
         self.snapshot_reads = {}
@@ -157,6 +159,8 @@ class MyPlan:
         self.placements = Placements(self)
         self.file_sync = FileSync(self)
         self.preparation = Preparation(self)
+        self.teams = set()
+        self.share_waiting_changes()
 
     async def http_context(self, app):
         # Reuse connections to FaithFlow and Drive without sharing cookies between PICs.
@@ -164,6 +168,8 @@ class MyPlan:
             yield
 
     async def faith(self, method, path, *, data=None, token=None, query=None):
+        if not self.faithflow:
+            raise web.HTTPNotFound()
         headers = {"Accept": "application/json", "Accept-Encoding": "identity"}
         if token:
             headers["Authorization"] = token
@@ -237,8 +243,9 @@ class MyPlan:
             raise web.HTTPNotFound()
         if booth and not self.device_allowed(request, row, booth):
             raise web.HTTPForbidden(text="This device was disconnected from the booth.")
-        if booth and request.method in ("POST", "PUT", "PATCH") and not self.safety.accepted(row):
-            raise web.HTTPPreconditionRequired(text="Review the team guidelines before sharing.")
+        if booth and request.method in ("POST", "PUT", "PATCH"):
+            if not self.safety.accepted(row):
+                raise web.HTTPPreconditionRequired(text="Review the team guidelines before sharing.")
         return row
 
     def device_allowed(self, request, row, booth, *, reconnect=False):
@@ -276,6 +283,14 @@ class MyPlan:
             self.gateway.plans_changed(booth)
         return bool(removed)
 
+    def disconnect_all(self, booth):
+        """Also the devices that have not opened this booth since they were paired: those have no row yet."""
+        team = self.enlist(booth)
+        with self.db:
+            self.db.execute("UPDATE plan_devices SET revoked=1 WHERE booth=? AND revoked=0", (booth,))
+            self.db.execute("DELETE FROM pairings WHERE booth=? AND account<>?", (booth, team))
+        self.gateway.plans_changed(booth)
+
     def remember(self, response, token):
         # Renew the HttpOnly cookie on each online identity check. The browser
         # can still evict its cookies independently of the PIC registration.
@@ -284,6 +299,62 @@ class MyPlan:
 
     def account(self, row):
         return f"{row['church']}:{row['member']}"
+
+    def team(self, row, booth):
+        """The owner of what waits for a booth. A phone and a laptop of one person are two devices, and a device
+        that connects again is a new one: each of them sees and continues the same changes."""
+        if row["member"].startswith(plan_demo.MEMBER):
+            return self.account(row)
+        return self.enlist(booth)
+
+    def enlist(self, booth):
+        member = TEAM + booth
+        account = f"{self.church}:{member}"
+        if booth not in self.teams:
+            with self.db:
+                self.db.execute("INSERT OR IGNORE INTO plan_access VALUES (?,?)", (self.church, member))
+                self.db.execute("INSERT OR IGNORE INTO pairings(account,booth) VALUES (?,?)", (account, booth))
+            self.teams.add(booth)
+        return account
+
+    def share_waiting_changes(self):
+        # Changes from the time of personal accounts go to the team of their booth.
+        for table in ("plan_pending", "plan_placements", "plan_library_queue"):
+            for (booth,) in self.db.execute(f"SELECT DISTINCT booth FROM {table} WHERE account NOT LIKE ? AND booth NOT LIKE ?",
+                                            (f"{self.church}:{TEAM}%", plan_demo.PREFIX.replace("_", "") + "%")).fetchall():
+                account = self.enlist(booth)
+                with self.db:
+                    self.db.execute(f"UPDATE {table} SET account=? WHERE booth=?", (account, booth))
+
+    async def join(self, request):
+        """The ID and passcode of a booth connect this phone or browser. The operator and the team see the name."""
+        self.check(request)
+        data = await object_body(request)
+        name = clean(data.get("name"), 60)
+        if not name:
+            raise web.HTTPBadRequest(text="Enter your name.")
+        client = self.gateway.client(request)
+        if demo := plan_demo.lookup(self, plan_demo.alias(data.get("accessId"))):
+            self.gateway.spend(f"ip:{client[1]}", 30, 600)
+            return self.open_session(request, plan_demo.verify(self, demo, str(data.get("passcode", ""))), "Demo planner")
+        booth, client = await self.gateway.verify(request, client=client, data=data, plan=True)
+        member = DEVICE + secrets.token_hex(16)
+        with self.db:
+            self.db.execute("INSERT INTO plan_access VALUES (?,?)", (self.church, member))
+        await self.gateway.paired(booth, f"{self.church}:{member}", client)
+        return self.open_session(request, member, name)
+
+    def forget(self, row):
+        """Sign a device out for good. Its waiting changes stay with the team of the booth."""
+        account = self.account(row)
+        booths = [booth["id"] for booth in self.gateway.plan_list(account)]
+        with self.db:
+            self.db.execute("DELETE FROM plan_sessions WHERE token=?", (row["token"],))
+            if row["member"].startswith(DEVICE):
+                self.db.execute("DELETE FROM pairings WHERE account=?", (account,))
+                self.db.execute("DELETE FROM plan_access WHERE church=? AND member=?", (self.church, row["member"]))
+        for booth in booths:
+            self.gateway.plans_changed(booth)
 
     async def sign_in(self, request):
         self.check(request)
@@ -356,7 +427,8 @@ class MyPlan:
         native = self.native(request)
         kind = "pic-device" if native else "pic"
         self.db.execute("DELETE FROM plan_sessions WHERE expires BETWEEN 0 AND ?", (now,))
-        self.db.execute("DELETE FROM plan_sessions WHERE token=?", (self.session_key(request),))
+        if previous := self.db.execute("SELECT * FROM plan_sessions WHERE token=?", (self.session_key(request),)).fetchone():
+            self.forget(previous)
         self.db.execute("INSERT INTO plan_sessions VALUES (?,?,?,?,?)",
                         (self.gateway.digest(kind, self.church, token), self.church, member_id, name, expires))
         self.db.commit()
@@ -369,14 +441,22 @@ class MyPlan:
     async def me(self, request):
         row = self.identity(request)
         if request.method == "DELETE":
-            self.db.execute("DELETE FROM plan_sessions WHERE token=?", (row["token"],))
-            self.db.commit()
+            self.forget(row)
             result = json_response({})
             if not self.native(request):
                 result.del_cookie(COOKIE)
-            self.notify_account(self.account(row))
             return result
         demo = row["member"].startswith(plan_demo.MEMBER)
+        if request.method == "PATCH":
+            name = clean((await object_body(request)).get("name"), 60)
+            if not name:
+                raise web.HTTPBadRequest(text="Enter your name.")
+            row = self.identity(request)
+            if not demo:
+                with self.db:
+                    self.db.execute("UPDATE plan_sessions SET name=? WHERE token=?", (name, row["token"]))
+                self.notify_account(self.account(row))
+            row = self.identity(request)
         if not demo and row["expires"] != PIC_DEVICE:
             # Upgrade only a still-valid pre-upgrade session.
             with self.db:
@@ -727,15 +807,18 @@ class MyPlan:
         return json_response(done | ({"draft": draft | {"revision": done["revision"]}} if draft else {}))
 
     async def plans(self, request):
-        account = self.account(self.identity(request))
+        who = self.identity(request)
+        account = self.account(who)
         booth = request.match_info["id"]
         row = self.paired(booth, account)
         client = self.gateway.client(request)
         self.gateway.spend(f"plan-doc:{account}", 80, 60)
         if request.method == "POST":
             data = await object_body(request.clone(client_max_size=PLAN_EDIT_BYTES))
-            return await self.with_receipt(request, account, booth, data, lambda: self.save_plan(
-                request, account, booth, client, row, data))
+            team = self.team(who, booth)
+            return await self.with_receipt(request, team, booth, data, lambda: self.save_plan(
+                request, team, booth, client, row, data))
+        team = self.team(who, booth)
         confirmed = False
         if row["online"]:
             try:
@@ -759,7 +842,7 @@ class MyPlan:
             self.library.mark_saved(booth, result)
         result = self.library.queue.include(booth, result)
         pending = [self.pending_payload(p, result) for p in self.db.execute(
-            "SELECT * FROM plan_pending WHERE booth=? AND account=?", (booth, account),
+            "SELECT * FROM plan_pending WHERE booth=? AND account=?", (booth, team),
         )]
         files = self.assets.shelf(booth)
         self.assets.mark_usage(booth, files, result, pending)
@@ -781,9 +864,10 @@ class MyPlan:
                          *(["canvaMedia"] if self.canva.media_enabled else []),
                          *(["serverCanva"] if self.canva.available(booth, confirmed) else []),
                          *(["googleSlides"] if later else [])],
-            "draftKey": self.gateway.digest("local-draft", booth, account),
+            # Drafts on a phone that signed in before 29 Dec 2026 hang on its own account.
+            "draftKey": self.gateway.digest("local-draft", booth, team if who["member"].startswith(DEVICE) else account),
             "removable": self.removable(booth, result) if confirmed else [],
-            "placements": self.placements.list(booth, account), "mediaCatalog": media,
+            "placements": self.placements.list(booth, team), "mediaCatalog": media,
             "attachments": files,
         })
 
@@ -960,12 +1044,14 @@ class MyPlan:
                 (booth,document,kind,account,base,edit,updated,issue,base_payload) VALUES (?,?,?,?,?,?,?,?,?)""",
                             (booth, checked["id"], kind, account, base_hash, row["edit"],
                              int(time.time()), "", row["base_payload"]))
+        self.gateway.plans_changed(booth)
         return json_response(self.pending_payload(row, snapshot) | {"queued": True}, 202)
 
     async def pending(self, request):
-        account = self.account(self.identity(request))
+        who = self.identity(request)
         booth, kind, identifier = (request.match_info[k] for k in ("id", "kind", "document"))
-        device = self.paired(booth, account)
+        device = self.paired(booth, self.account(who))
+        account = self.team(who, booth)
         key = (booth, kind, identifier)
         if key in self.sending:
             raise web.HTTPConflict(text="The booth is receiving this transfer. Wait for confirmation.")
@@ -1754,7 +1840,7 @@ class MyPlan:
                     raise web.HTTPBadRequest()
             except (AttributeError, TypeError, ValueError):
                 raise web.HTTPBadRequest() from None
-            return json_response(queue.save(booth, account, queued, base=base, prior=pending))
+            return json_response(queue.save(booth, self.team(self.identity(request), booth), queued, base=base, prior=pending))
         response, _ = await self.gateway.plan_exchange(
             booth, self.gateway.client(request), update, expected_epoch=epoch,
         )
@@ -2118,9 +2204,11 @@ class MyPlan:
         for route in ("rundowns", "templates", "account", "admin"):
             app.router.add_get("/" + route, self.asset)
         app.router.add_get(r"/{asset:(?:_expo|assets)/.+|favicon\.ico|privacy\.html}", self.asset)
+        app.router.add_post("/plan/api/join", self.join)
         app.router.add_post("/plan/api/otp/{stage:send|verify|select}", self.sign_in)
         self.safety.register(app)
         app.router.add_get("/plan/api/me", self.me)
+        app.router.add_patch("/plan/api/me", self.me)
         app.router.add_delete("/plan/api/me", self.me)
         for method in ("GET", "POST", "DELETE"):
             app.router.add_route(method, ADMIN_PATH + "/session", self.admin_session)

@@ -442,7 +442,8 @@ class Preparation:
             if queued:
                 if existing and not existing["issue"]:
                     return reply(queue.summary(existing, doc))
-                return reply(queue.save(booth, account, doc, passage=args, prior=existing))
+                return reply(queue.save(booth, self.plan.team(self.plan.identity(request), booth), doc,
+                                        passage=args, prior=existing))
             return reply({"id": doc["id"], "name": doc["name"], "library": "Ayat"})
         slides = slides_of(doc)
         expires = str(int(time.time()) + 3600)

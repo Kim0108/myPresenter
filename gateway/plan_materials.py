@@ -390,11 +390,11 @@ async def materials(prep, request):
             result["screens"] = prep.screens(booth, (await gateway.plan_exchange(booth,client))[0])
         return web.json_response(result, headers={"Cache-Control":"no-store"})
     if queued:
-        return plan.placements.change(booth, account, data)
+        return plan.placements.change(booth, plan.team(plan.identity(request), booth), data)
     check(action in ("view", "move", "insert", "remove", "advance", "attach", "assign", "undo"))
     check(isinstance(data.get("doc"), str) and isinstance(data.get("item"), str))
-    if plan.db.execute("SELECT 1 FROM plan_pending WHERE booth=? AND document=? AND kind=? AND account=?",
-                       (booth, data["doc"], kind, account)).fetchone():
+    if plan.db.execute("SELECT 1 FROM plan_pending WHERE booth=? AND document=? AND kind=?",
+                       (booth, data["doc"], kind)).fetchone():
         raise web.HTTPConflict(text="Wait for the previous transfer to finish.")
 
     def guard():

@@ -421,7 +421,9 @@ class Gateway:
                         (str(epoch) if epoch is not None else None, key))
         self.db.commit()
 
-    async def verify(self, request, account=None, client=None, data=None):
+    async def verify(self, request, account=None, client=None, data=None, *, plan=False):
+        """The ID and passcode of a booth, for the operator app and for myPlan (`plan`). The first correct pair
+        also enrolls a booth that waits."""
         await self.cleanup()
         client = client or (self.client(request) if account is None else self.plan_client(request))
         scope = f"ip:{client[1]}" if account is None else f"plan:{account}"
@@ -447,10 +449,10 @@ class Gateway:
         elif not ID.fullmatch(access_id) or not CODE.fullmatch(code):
             raise web.HTTPUnauthorized()
         booth = self.booth(access_id)
-        # Only MyPlan.booths, after identity() verified the signed-in PIC. Neither
-        # browser login nor the internal service endpoint can enroll a device.
+        # The passcode on the screen of the booth is the proof, in a browser as in myPlan (owner, 29 Dec 2026).
+        # The internal service endpoint does not enroll a booth.
         waiting = None
-        if not booth and account and request.path == "/plan/api/booths":
+        if not booth and not request.path.startswith("/internal/"):
             waiting = self.waiting.get(access_id)
         if waiting:
             if not waiting.code_hash or waiting.socket.closed or time.monotonic() - waiting.seen >= PROFILE_TIMEOUT:
@@ -469,14 +471,15 @@ class Gateway:
         if not hmac.compare_digest(expected, self.digest("code", access_id, code)):
             raise web.HTTPUnauthorized()
         if waiting:
-            self.spend(f"enroll:{account}", 10, 3600)
+            self.spend(f"enroll:{account or client[1]}", 10, 3600)
             # No await from verification to binding the exact live socket. The
             # first pairing and device identity commit together. Never replace a key.
             with self.db:
                 self.db.execute("INSERT INTO booths VALUES (?,?,?,?,1,?)",
                                 (access_id, waiting.agent_hash, waiting.code_hash, waiting.name, int(time.time())))
                 self.store_code(access_id, waiting.alias, waiting.pin_hash)
-                self.db.execute("INSERT INTO pairings(account,booth) VALUES (?,?)", (account, access_id))
+                if account:
+                    self.db.execute("INSERT INTO pairings(account,booth) VALUES (?,?)", (account, access_id))
                 self.store_rate(access_id, waiting.capabilities)
             del self.waiting[access_id]
             self.online(access_id, waiting.socket, True, waiting.capabilities)
@@ -485,7 +488,8 @@ class Gateway:
         self.db.execute("DELETE FROM limits WHERE scope IN (?,?,?)",
                         (f"booth:{access_id}", f"pin:{access_id}", f"pin-day:{access_id}"))
         self.db.commit()
-        if access_id not in self.controls:
+        # A team prepares its service while the booth computer is off. The operator app needs that computer.
+        if access_id not in self.controls and not plan:
             raise web.HTTPServiceUnavailable()
         return booth, client
 
@@ -760,6 +764,9 @@ class Gateway:
                 self.db.commit()
                 if prev["enabled"] and (not enabled or prev["passcode"] != code_hash):
                     await self.revoke_booth(access_id)
+                    if self.plan and enabled:
+                        # A new passcode is for everybody: phones and browsers of myPlan enter it as well.
+                        self.plan.disconnect_all(access_id)
                 connected = access_id not in self.controls
                 previous_epoch = self.control_booths.get(access_id)
                 self.online(access_id, ws, enabled, data)
@@ -935,7 +942,10 @@ class Gateway:
         return web.json_response(self.plan_list(account), headers={"Cache-Control": "no-store"})
 
     async def pair(self, request, account, client):
-        booth, client = await self.verify(request, account, client)
+        booth, client = await self.verify(request, account, client, plan=self.plan is not None)
+        return await self.paired(booth, account, client)
+
+    async def paired(self, booth, account, client):
         self.db.execute("INSERT OR IGNORE INTO pairings(account,booth) VALUES (?,?)", (account, booth["id"]))
         self.record(booth["id"], "myplan", client)
         if self.plan:
@@ -1241,7 +1251,8 @@ def main():
     parser.add_argument("--web-path")
     parser.add_argument("--plan-origin")
     parser.add_argument("--faithflow-api")
-    parser.add_argument("--church-id")
+    # The space of the myPlan sign-ins. Another value on a running server signs everybody out.
+    parser.add_argument("--church-id", default="mypresenter")
     parser.add_argument("--port", type=int, default=8074)
     parser.add_argument("--trusted-proxy")
     args = parser.parse_args()

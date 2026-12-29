@@ -34,6 +34,12 @@ def seal(key, church, login, code=""):
     return hmac.new(key, f"myplan-demo\0{church}\0{login}\0{code}".encode(), hashlib.sha256).hexdigest()
 
 
+def alias(value):
+    """The number of a review account, typed in the field for the booth ID with or without its country code."""
+    digits = re.fullmatch(r"(?:62|0)?(8000[0-9]{9})", re.sub(r"[\s+-]", "", str(value or "")))
+    return "62" + digits[1] if digits else ""
+
+
 def lookup(plan, normalized):
     # The numeric alias fits the existing +62 field. No range grants access.
     if not re.fullmatch(r"628000[0-9]{9}", normalized):

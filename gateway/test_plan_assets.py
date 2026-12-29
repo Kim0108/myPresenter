@@ -36,7 +36,8 @@ class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
         await self.start()
         for booth in (self.booth, self.other):
             self.gateway.db.execute("INSERT INTO booths VALUES (?,?,?,?,?,?)", (
-                booth, self.gateway.digest("agent", booth, self.agent), "", booth, 1, 123,
+                booth, self.gateway.digest("agent", booth, self.agent),
+                self.gateway.digest("code", booth, "05315320"), booth, 1, 123,
             ))
             self.gateway.db.execute("INSERT INTO pairings(account,booth) VALUES (?,?)", ("gkbj:pic", booth))
             self.gateway.db.execute("INSERT INTO plan_snapshots VALUES (?,?,?)", (booth, json.dumps({
@@ -1176,7 +1177,10 @@ class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
         async with self.client.post(f"/plan/api/booths/{self.booth}/materials",
                                     headers=self.pic(), json=data) as r:
             self.assertEqual(r.status, status, await r.text())
-        return self.plan.placements.list(self.booth, "gkbj:pic")
+        return self.choices()
+
+    def choices(self):
+        return self.plan.placements.list(self.booth, "gkbj:team:" + self.booth)
 
     async def test_structure_before_file_and_only_exact_progress_until_placement(self):
         data, _ = self.offline_source()
@@ -1189,7 +1193,7 @@ class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
         with patch.dict(self.gateway.controls, {booth: control}):
             with db:
                 db.execute("""INSERT INTO plan_pending(booth,document,kind,account,base,edit,updated)
-                    VALUES(?, 'service', 'editRundown', 'gkbj:pic', '', '{}', 0)""", (booth,))
+                    VALUES(?, 'service', 'editRundown', 'gkbj:team:'||?, '', '{}', 0)""", (booth, booth))
             await self.plan.assets.kick(booth, control)
             control.send_json.assert_awaited_once_with({"event": "plan_sync", "files": sync.queue(booth)})
             row, = sync.queue(booth)
@@ -1231,13 +1235,14 @@ class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
         await self.choose_file(data | {"action": "cancel", "token": "stale"}, 409)
         new = await self.upload(b"%PDF-1.7\n", "Talk.pdf", method="PUT", status=200,
                                 route=self.base+"/"+file["id"], **{"If-Match": '"'+file["version"]+'"'})
-        self.assertEqual(self.plan.placements.list(self.booth, "gkbj:pic")[0]["issue"], "changed")
+        self.assertEqual(self.choices()[0]["issue"], "changed")
         replacement, = await self.choose_file(data | {"files": [ref | {"version": new["version"]}],
                                                      "token": choice["token"]})
         self.assertNotEqual(choice["token"], replacement["token"])
         with self.plan.db:
             self.plan.db.execute("DELETE FROM plan_access WHERE member='pic'")
-        self.assertEqual(self.plan.placements.list(self.booth, "gkbj:pic"), [])
+        # Somebody who leaves does not take the choice of the team along.
+        self.assertEqual([row["token"] for row in self.choices()], [replacement["token"]])
 
     async def test_cancel_or_live_mid_import_prevents_write_and_operator_keeps_the_card(self):
         data, doc = self.offline_source()
@@ -1263,7 +1268,7 @@ class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
             choice, = await self.choose_file(data)
             self.plan.placements.dispatch({self.booth})
             await self.plan.placements.jobs[self.booth]
-            self.assertEqual(self.plan.placements.list(self.booth, "gkbj:pic"), [] if cancel else [choice])
+            self.assertEqual(self.choices(), [] if cancel else [choice])
         self.assertEqual(self.gateway.plan_call.await_count, 2)
         self.plan.speakers.set_live(self.booth, "")
         card = doc["segments"][0]["items"][0]
@@ -1271,7 +1276,7 @@ class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
         card["presentation"] = {"presentationId": "operator"}
         self.plan.placements.dispatch({self.booth})
         await self.plan.placements.jobs[self.booth]
-        self.assertEqual(self.plan.placements.list(self.booth, "gkbj:pic")[0]["issue"], "changed")
+        self.assertEqual(self.choices()[0]["issue"], "changed")
         self.assertEqual(self.gateway.plan_call.await_count, 2)
 
     async def test_saved_media_selection_uses_only_an_opaque_key_and_revalidates_the_shelf(self):
@@ -1293,7 +1298,7 @@ class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
         self.gateway.plan_exchange = exchange
         self.plan.placements.dispatch({self.booth})
         await self.plan.placements.jobs[self.booth]
-        self.assertEqual(self.plan.placements.list(self.booth, "gkbj:pic")[0]["issue"], "import")
+        self.assertEqual(self.choices()[0]["issue"], "import")
 
     async def test_original_reuses_the_same_verified_booth_attachment_without_a_second_transfer(self):
         self.offline_source()
@@ -1742,8 +1747,10 @@ class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(waiting["attachments"][0]["arrived"])
         self.assertEqual(waiting["presentations"], [])
         keys = (self.booth, "service", "notice")
+        # A colleague of the same booth may add the file, and no card of another booth can get it.
+        await self.plan.assets.verify_card(None, {"online": False}, keys, pic="gkbj:another")
         with self.assertRaises(web.HTTPConflict):
-            await self.plan.assets.verify_card(None, {"online": False}, keys, pic="gkbj:another")
+            await self.plan.assets.verify_card(None, {"online": False}, (self.other, "service", "slides"), pic="gkbj:another")
         row = db.execute("SELECT * FROM plan_pending WHERE booth=?", (self.booth,)).fetchone()
         with self.assertRaises(web.HTTPServiceUnavailable):
             self.plan.authorized_replay(row, snapshot)

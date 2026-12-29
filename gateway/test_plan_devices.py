@@ -39,7 +39,8 @@ class PlanDeviceCase(unittest.IsolatedAsyncioTestCase):
         self.writes = 0
         await self.start()
         with self.db:
-            self.db.execute("INSERT INTO booths VALUES (?, 'test', '', 'Booth', 1, 123)", (BOOTH,))
+            self.db.execute("INSERT INTO booths VALUES (?, 'test', ?, 'Booth', 1, 123)",
+                            (BOOTH, self.gateway.digest("code", BOOTH, PROFILE["passcode"])))
             for who in ("one", "two"):
                 self.db.execute("INSERT INTO plan_access VALUES ('church',?)", (who,))
                 self.db.execute("INSERT INTO plan_guidelines VALUES ('church',?,1,1)", (who,))
@@ -99,7 +100,7 @@ class PlanDeviceCase(unittest.IsolatedAsyncioTestCase):
     async def asyncTearDown(self):
         await self.stop()
 
-    async def test_public_desktop_requires_both_a_live_profile_and_a_signed_in_pic(self):
+    async def test_public_desktop_requires_a_live_profile_and_its_passcode(self):
         url = "/agent/control/" + FRESH
         async with self.client.ws_connect(url, headers=AGENT) as desktop:
             # Events may precede the first profile. None can open a remote or register the booth.
@@ -111,7 +112,7 @@ class PlanDeviceCase(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn(FRESH, self.gateway.plan_features)
             self.assertNotIn(FRESH, self.gateway.control_booths)
             self.assertNotIn(PROFILE["passcode"], repr(self.gateway.waiting[FRESH]))
-            self.assertEqual((await self.client.post("/access/session", json=PAIR,
+            self.assertEqual((await self.client.post("/access/session", json=PAIR | {"passcode": "12345678"},
                 headers={"Origin": self.gateway.origin})).status, 401)
             self.assertEqual((await self.client.post(API+"/booths", headers=self.web, json=PAIR)).status, 401)
             self.gateway.plan_key = "x"*40
@@ -194,8 +195,6 @@ class PlanDeviceCase(unittest.IsolatedAsyncioTestCase):
             for bad in (12, "12", "00012", PROFILE["passcode"]):
                 self.assertEqual((await self.client.post(API+"/booths", headers=self.headers,
                     json=short | {"passcode": bad})).status, 401)
-            self.assertEqual((await self.client.post("/access/session", json=short,
-                headers={"Origin": self.gateway.origin})).status, 401)
             reply = await self.client.post(API+"/booths", headers=self.headers, json=short)
             self.assertEqual(reply.status, 200)
             self.assertEqual([r["id"] for r in await reply.json() if r.get("paired")], [FRESH])
@@ -292,6 +291,119 @@ def catalogue(*songs):
 
 
 class Devices(PlanDeviceCase):
+    async def join(self, name, *, headers=NATIVE, agree=True):
+        async with self.client.post(API+"/join", headers=headers, json=PAIR | {"name": name}) as reply:
+            self.assertEqual(reply.status, 200, await reply.text())
+            data = await reply.json()
+        me = headers | ({"Authorization": "Bearer "+data["token"]} if headers is NATIVE
+                        else {"Cookie": COOKIE+"="+reply.cookies[COOKIE].value})
+        if agree:
+            self.assertEqual((await self.client.post(API+"/guidelines", headers=me, json={"version": 1})).status, 200)
+        return me
+
+    async def booths(self, me):
+        async with self.client.get(API+"/booths", headers=me) as reply:
+            return [row["id"] for row in await reply.json()] if reply.status == 200 else reply.status
+
+    async def plan_of(self, me):
+        async with self.client.get(f"{API}/booths/{FRESH}/plans", headers=me) as reply:
+            self.assertEqual(reply.status, 200, await reply.text())
+            return await reply.json()
+
+    def remember_service(self):
+        with self.db:
+            self.db.execute("INSERT OR REPLACE INTO plan_snapshots VALUES (?,?,123)", (FRESH, json.dumps(
+                {"planProtocol": 60, "planCategories": True, "epoch": "e", "rundowns": [self.doc]})))
+
+    async def test_a_browser_opens_a_new_booth_with_the_id_and_passcode_on_its_screen(self):
+        async with self.client.ws_connect("/agent/control/"+FRESH, headers=AGENT) as desktop:
+            await desktop.send_json(PROFILE)
+            await desktop.receive_json(timeout=2)
+            reply = await self.client.post("/access/session", json=PAIR, headers={"Origin": self.gateway.origin})
+            self.assertEqual(reply.status, 204)
+            self.assertTrue(self.gateway.booth(FRESH)["enabled"])
+            self.assertFalse(self.db.execute("SELECT 1 FROM pairings WHERE booth=?", (FRESH,)).fetchone())
+
+    async def test_a_team_joins_with_the_booth_id_and_passcode_and_shares_what_waits(self):
+        url = f"{API}/booths/{FRESH}/plans"
+        self.plan.faith = None  # Nobody asks another server who this is.
+        async with self.client.ws_connect("/agent/control/"+FRESH, headers=AGENT) as desktop:
+            await desktop.send_json(PROFILE)
+            await desktop.receive_json(timeout=2)
+            for bad, status in (({"passcode": "12345678"}, 401), ({"accessId": "ZZZZ-2345-EFGH-6789-JKLM"}, 401),
+                                ({"name": "  "}, 400)):
+                self.assertEqual((await self.client.post(API+"/join", headers=NATIVE,
+                                  json=PAIR | {"name": "Ana"} | bad)).status, status)
+            self.assertEqual((await self.client.post(API+"/join", json=PAIR | {"name": "Ana"},
+                headers={"Origin": "https://elsewhere.example"})).status, 403)
+            ana = await self.join("Ana", agree=False)
+            self.assertEqual(await self.booths(ana), [FRESH])
+            self.assertEqual([row["name"] for row in self.plan.devices(FRESH)], ["Ana"])
+            self.assertTrue((await (await self.client.get(API+"/me", headers=ana)).json())["needsGuidelines"])
+        for _ in range(40):
+            if FRESH not in self.gateway.controls:
+                break
+            await asyncio.sleep(.025)
+        self.remember_service()
+        self.assertEqual((await self.client.post(url, headers=ana, json=self.edit())).status, 428)
+        self.assertEqual((await self.client.patch(API+"/me", headers=ana, json={"name": "  "})).status, 400)
+        self.assertEqual((await (await self.client.patch(API+"/me", headers=ana,
+            json={"name": "  Ana   Lee "})).json())["name"], "Ana Lee")
+        self.assertEqual((await self.client.post(API+"/guidelines", headers=ana, json={"version": 1})).status, 200)
+        # The booth computer is off: a second person joins in a browser and both see one list of changes.
+        ben = await self.join("Ben", headers=self.web)
+        self.assertEqual((await self.client.post(url, headers=ana, json=self.edit("From Ana"))).status, 202)
+        first, second = await self.plan_of(ana), await self.plan_of(ben)
+        self.assertEqual(len(second["pending"]), 1)
+        self.assertEqual(first["pending"], second["pending"])
+        self.assertEqual(first["draftKey"], second["draftKey"])
+        # Ana leaves the phone: the phone is out, the change stays with the booth.
+        self.assertEqual((await self.client.delete(API+"/me", headers=ana)).status, 200)
+        self.assertEqual(await self.booths(ana), 401)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM plan_access WHERE member LIKE 'device:%'").fetchone()[0], 1)
+        await self.stop()
+        await self.start()
+        ben["Origin"] = self.plan.origin
+        self.assertEqual((await self.plan_of(ben))["pending"], second["pending"])
+        self.gateway.controls[FRESH] = self
+        pending, = self.plan.ready_transfers({FRESH})
+        self.assertTrue(self.plan.authorized_replay(pending, {"planProtocol": 60, "planCategories": True,
+                                                              "rundowns": [self.doc]}))
+
+    async def test_a_new_passcode_signs_every_phone_and_browser_of_the_booth_out(self):
+        async with self.client.ws_connect("/agent/control/"+FRESH, headers=AGENT) as desktop:
+            await desktop.send_json(PROFILE)
+            await desktop.receive_json(timeout=2)
+            ana = await self.join("Ana")
+            await desktop.send_json(PROFILE | {"passcode": "55554444"})
+            for _ in range(40):
+                if await self.booths(ana) == []:
+                    break
+                await asyncio.sleep(.025)
+            self.assertEqual(await self.booths(ana), [])
+            self.assertIn((await self.client.get(f"{API}/booths/{FRESH}/plans", headers=ana)).status, (401, 403, 404))
+            old = await self.client.post(API+"/booths", headers=ana, json=PAIR)
+            self.assertEqual(old.status, 401)
+            new = await self.client.post(API+"/booths", headers=ana, json=PAIR | {"passcode": "55554444"})
+            self.assertEqual(new.status, 200)
+            self.assertEqual(await self.booths(ana), [FRESH])
+
+    async def test_changes_of_the_time_of_accounts_go_to_the_team_of_the_booth(self):
+        await self.client.get(BASE+"/plans", headers=self.headers)
+        self.gateway.controls.clear()
+        self.assertEqual((await self.client.post(BASE+"/plans", headers=self.headers, json=self.edit())).status, 202)
+        with self.db:
+            self.db.execute("UPDATE plan_pending SET account='church:one'")
+        await self.stop()
+        await self.start()
+        self.assertEqual([r[0] for r in self.db.execute("SELECT account FROM plan_pending")], ["church:team:"+BOOTH])
+        self.gateway.controls.clear()
+        for member in ("one", "two"):
+            self.member = member
+            me = await self.login()
+            data = await (await self.client.get(BASE+"/plans", headers=me)).json()
+            self.assertEqual(len(data["pending"]), 1)
+
     async def test_otp_channel_is_chosen_by_pic_and_fallback_is_confirmed_by_faithflow(self):
         sent = []
 

@@ -321,11 +321,10 @@ class PlanAssets:
             snapshot = json.loads(cached["payload"]) if cached else {}
         documents = snapshot.get("templates", []) + snapshot.get("rundowns", [])
         if pic and not device["online"]:
-            # Only the author may attach files to a card that has not reached
-            # the booth yet. Use the validated draft, including removals.
-            queued = self.db.execute(
-                "SELECT edit FROM plan_pending WHERE booth=? AND document=? AND account=? AND issue=''",
-                (booth, document, pic)).fetchone()
+            # The team may attach files to its card that has not reached the
+            # booth yet. Use the validated draft, including removals.
+            queued = self.db.execute("SELECT edit FROM plan_pending WHERE booth=? AND document=? AND issue=''",
+                                     (booth, document)).fetchone()
             if queued:
                 edit = json.loads(queued["edit"])
                 draft = edit.get("preview") or edit.get("replace")

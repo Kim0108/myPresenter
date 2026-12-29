@@ -800,6 +800,7 @@ class PlanTransfers(unittest.IsolatedAsyncioTestCase):
         self.plan.enqueue("booth", "gkbj:pic", "editRundown", edit, "e")
         row = self.plan.ready_transfers({"booth"})[0]
         self.plan.finish_pending(row, "Review changes")
+        self.plan.team = lambda row, booth: "gkbj:pic"
         self.plan.paired = lambda booth, account: {"online": True}
         snapshot["rundowns"][0]["name"] = "Booth"
         request = {"choices": {"name": "draft"}, "conflictToken": self.plan.conflict_token(row, snapshot["rundowns"][0])}
@@ -840,6 +841,7 @@ class PlanTransfers(unittest.IsolatedAsyncioTestCase):
     async def test_undo_after_save_recovers_only_the_original_booth_media(self):
         self.plan.identity = lambda request: {"church": "gkbj", "member": "pic", "name": "PIC"}
         self.plan.paired = lambda booth, account: {"online": True}
+        self.plan.team = lambda row, booth: "gkbj:pic"
         card = {"id": "video", "media": {"name": "Video", "path": "original.mp4"}}
         original = {"id": "doc", "revision": "1", "name": "Sunday",
                     "segments": [{"id": "opening", "name": "Opening", "items": [card]}]}

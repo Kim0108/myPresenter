@@ -72,6 +72,20 @@ class Review(test_plan_devices.PlanDeviceCase):
         self.assertEqual(pending["draft"]["name"], "My service")
         self.assertEqual(self.writes, 0)
 
+    async def test_a_reviewer_types_the_alias_as_the_booth_id(self):
+        apple = self.create("apple")
+        for number in (apple["phone"], "0" + apple["phone"][3:], apple["phone"][3:7] + " " + apple["phone"][7:]):
+            reply = await self.client.post(API+"/join", headers=NATIVE,
+                                           json={"accessId": number, "passcode": apple["otp"], "name": "Reviewer"})
+            self.assertEqual(reply.status, 200)
+            data = await reply.json()
+            me = NATIVE | {"Authorization": "Bearer " + data["token"]}
+            self.assertEqual((await (await self.client.get(API+"/me", headers=me)).json())["name"], "Demo planner")
+            booth, = await (await self.client.get(API+"/booths", headers=me)).json()
+            self.assertEqual(booth["name"], "Hope Chapel · Demo")
+        self.assertEqual((await self.client.post(API+"/join", headers=NATIVE,
+            json={"accessId": apple["phone"], "passcode": "0000", "name": "Reviewer"})).status, 403)
+
     async def test_no_cross_workspace_files_sessions_or_pairing_even_with_correct_credentials(self):
         a, path = await self.enter(self.create("apple"))
         g, other = await self.enter(self.create("google"), False)
