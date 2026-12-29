@@ -14,6 +14,8 @@ use std::{
 const PACE: f64 = 0.045;
 /// Slides kept ready, for all browsers together.
 const SLIDES: usize = 160;
+/// Pictures and moving backgrounds kept ready, for all browsers together.
+const MEDIA: usize = 64;
 /// Longest side of a picture for a browser.
 const PICTURE: u32 = 1600;
 
@@ -91,8 +93,10 @@ pub struct Exporter {
     slides: HashMap<SlideKey, (Arc<Content>, u64)>,
     entrances: HashMap<EntranceKey, (Arc<Content>, u64)>,
     glyphs: HashMap<u32, Arc<Curves>>,
-    pictures: HashMap<MediaId, Arc<Content>>,
-    made: HashMap<MediaId, Arc<Content>>,
+    /// Pictures and moving backgrounds.
+    media: HashMap<MediaId, (Arc<Content>, u64)>,
+    /// Never the same number twice, also when a background was dropped and comes back changed.
+    versions: u32,
     tick: u64,
 }
 
@@ -110,6 +114,10 @@ impl Exporter {
             let old = self.tick.saturating_sub(SLIDES as u64 / 2);
             self.slides.retain(|_, s| s.1 >= old);
             self.entrances.retain(|_, s| s.1 >= old);
+        }
+        if self.media.len() > MEDIA {
+            let old = self.tick.saturating_sub(MEDIA as u64 / 2);
+            self.media.retain(|_, m| m.1 >= old);
         }
         Some((state, needs))
     }
@@ -191,22 +199,23 @@ impl Exporter {
     }
 
     fn medium(&mut self, id: MediaId, media: &dyn Fn(MediaId) -> Option<Known>, r: &Renderer, needs: &mut Vec<Arc<Content>>) -> Option<()> {
-        if let Some(kept) = self.pictures.get(&id) { needs.push(kept.clone()); return Some(()); }
-        needs.push(match media(id)? {
-            Known::Picture(source) => self.pictures.entry(id).or_insert(Arc::new(Content::Picture { id, source, file: OnceLock::new() })).clone(),
-            Known::Made(recipe) => {
-                let version = match self.made.get(&id).map(|c| &**c) {
-                    Some(Content::Made { recipe: sent, .. }) if **sent == *recipe => None,
-                    Some(Content::Made { version, .. }) => Some(version + 1),
-                    _ => Some(0),
-                };
-                if let Some(version) = version {
-                    let (clock, phases) = r.made_clock(id)?;
-                    self.made.insert(id, Arc::new(Content::Made { id, version, recipe, clock, phases }));
-                }
-                self.made[&id].clone()
-            }
-        });
+        let kept = self.media.get(&id).map(|m| m.0.clone());
+        let content = match kept.as_deref() {
+            Some(Content::Picture { .. }) => kept?,
+            before => match media(id)? {
+                Known::Picture(source) => Arc::new(Content::Picture { id, source, file: OnceLock::new() }),
+                Known::Made(recipe) => match before {
+                    Some(Content::Made { recipe: sent, .. }) if **sent == *recipe => kept?,
+                    _ => {
+                        let (clock, phases) = r.made_clock(id)?;
+                        self.versions += 1;
+                        Arc::new(Content::Made { id, version: self.versions, recipe, clock, phases })
+                    }
+                },
+            },
+        };
+        self.media.insert(id, (content.clone(), self.tick));
+        needs.push(content);
         Some(())
     }
 }
@@ -390,6 +399,19 @@ mod tests {
                 sum += u64::from(d);
             } } }
             (most, sum as f64 / (there.0 * there.1 * 3) as f64 * if k > 1 { 5. } else { 1. }, message.bytes.len())
+        }
+    }
+
+    /// A booth runs for days, and a church has thousands of pictures.
+    #[test]
+    fn pictures_of_long_ago_leave_the_memory() {
+        let (mut r, mut x) = (engine(), Exporter::default());
+        let known = |id: MediaId| Some(Known::Picture(Arc::new(Decode::of_file(id.to_string()))));
+        for id in 0..500 {
+            let f = Frame { background: Some(Fill::Media(id)), ..frame(None, None, Transition::Cut, 1.) };
+            let (_, needs) = x.state(&f, SIZE, id as f64, 1., &|_| None, &known, &mut r).expect("a state");
+            assert!(matches!(&*needs[0], Content::Picture { id: own, .. } if *own == id));
+            assert!(x.media.len() <= MEDIA + 1);
         }
     }
 

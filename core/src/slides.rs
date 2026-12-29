@@ -148,7 +148,10 @@ impl Media {
             _ => true,
         });
         let changed = self.images.len() != before;
-        if changed { self.generation += 1; }
+        if changed {
+            self.sources.retain(|key, _| self.images.contains_key(key));
+            self.generation += 1;
+        }
         changed
     }
 
@@ -296,6 +299,7 @@ impl Media {
             && let Some((State::Ready(id, (w, h), ..), _)) = self.images.remove(&path)
         {
             self.bytes -= w as usize * h as usize * 4;
+            self.sources.remove(&path);
             r.unload(id);
             self.generation += 1;
         }
