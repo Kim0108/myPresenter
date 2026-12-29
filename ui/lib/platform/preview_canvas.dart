@@ -8,6 +8,12 @@ import 'package:web/web.dart' as web;
 @JS('globalThis.createImageBitmap')
 external JSFunction? get _createImageBitmap;
 
+Future<ui.Image> imageOf(Uint8ClampedList pixels, int width, int height) {
+  final result = Completer<ui.Image>();
+  ui.decodeImageFromPixels(Uint8List.sublistView(pixels), width, height, ui.PixelFormat.rgba8888, result.complete);
+  return result.future;
+}
+
 /// The inline and detached monitors use the same decoder. A closed window
 /// or a replaced canvas must not receive a frame that was still decoding.
 class PreviewCanvas {
@@ -27,13 +33,8 @@ class PreviewCanvas {
     )) as web.CanvasRenderingContext2D?;
   }
 
-  Future<ui.Image> snapshot() {
-    final pixels = _paint!.getImageData(0, 0, canvas.width, canvas.height).data.toDart;
-    final result = Completer<ui.Image>();
-    ui.decodeImageFromPixels(Uint8List.sublistView(pixels), canvas.width, canvas.height,
-        ui.PixelFormat.rgba8888, result.complete);
-    return result.future;
-  }
+  Future<ui.Image> snapshot() =>
+      imageOf(_paint!.getImageData(0, 0, canvas.width, canvas.height).data.toDart, canvas.width, canvas.height);
 
   final web.HTMLCanvasElement canvas;
   web.ImageBitmapRenderingContext? _bitmap;

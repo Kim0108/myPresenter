@@ -165,6 +165,7 @@ final _alsoSent = {
 // List only capabilities which cannot be performed by an operator. Explain the
 // consumer or the protocol migration. A new command without UI is not internal.
 const _internal = <String, String>{
+  'PreviewRequest.scene': 'The Web app sets it by itself when the browser can draw the screens. tools/qa/run screens compares them with the pictures of the booth.',
   'SetBoothAccess.newPasscode': 'The button New passcode in Settings sends it after a question. settings_test.dart proves both answers.',
   // What an import read from the speaker's presentation. The app only shows it, and playback follows it.
   'DeckImport.googleSlides': 'import::canva::public_deck names the program. The app shows its logo and its name.',

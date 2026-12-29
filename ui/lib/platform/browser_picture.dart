@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+import 'dart:typed_data' show Uint8ClampedList;
 import 'dart:ui' as ui show Image;
 
 import 'package:flutter/foundation.dart' show Uint8List, ValueListenable;
@@ -70,13 +72,7 @@ class _BrowserPictureState extends State<BrowserPicture> {
     try {
       final painted = await surface.draw(bytes, () => mounted && _surface == surface);
       if (painted && mounted && widget._monitor) {
-        final next = await surface.snapshot();
-        if (!mounted) {
-          next.dispose();
-          return;
-        }
-        _frame?.dispose();
-        setState(() => _frame = next);
+        _under(await surface.snapshot());
         // The booth sends pictures again, such as for a video.
         _scene?.visible = false;
       }
@@ -85,6 +81,17 @@ class _BrowserPictureState extends State<BrowserPicture> {
       if (mounted && (_surface != surface || !identical(widget.jpeg.value, bytes))) _show();
     }
   }
+
+  void _under(ui.Image next) {
+    if (!mounted) return next.dispose();
+    _frame?.dispose();
+    setState(() => _frame = next);
+  }
+
+  void _copied(Uint8ClampedList pixels, int width, int height) => unawaited(imageOf(pixels, width, height).then((copy) {
+    // A picture of the booth came meanwhile.
+    if (_scene?.visible ?? false) { _under(copy); } else { copy.dispose(); }
+  }));
 
   void _drawn(Object element, String preview) {
     if (!mounted) return;
@@ -96,7 +103,7 @@ class _BrowserPictureState extends State<BrowserPicture> {
       ..display = 'block'
       ..pointerEvents = 'none';
     _scene?.dispose();
-    _scene = SceneCanvas(canvas, preview);
+    _scene = SceneCanvas(canvas, preview, onCopy: _copied);
   }
 
   @override

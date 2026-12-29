@@ -8,7 +8,7 @@ use wasm_bindgen::prelude::*;
 extern "C" { fn drawn(run: u32); }
 
 #[wasm_bindgen]
-pub struct Booth { player: Player, canvases: HashMap<String, Canvas> }
+pub struct Booth { player: Player, canvases: HashMap<String, Canvas>, drawn: Vec<String> }
 
 struct Canvas { display: Display, preview: String, size: (u32, u32), told: bool }
 
@@ -16,7 +16,7 @@ struct Canvas { display: Display, preview: String, size: (u32, u32), told: bool 
 impl Booth {
     pub async fn open() -> Result<Booth, String> {
         console_error_panic_hook::set_once();
-        Ok(Booth { player: Player::new(Renderer::new_web().await?), canvases: HashMap::new() })
+        Ok(Booth { player: Player::new(Renderer::new_web().await?), canvases: HashMap::new(), drawn: Vec::new() })
     }
 
     /// The scene format this engine reads: the booth has to send the same.
@@ -70,12 +70,20 @@ impl Booth {
         if self.player.renderer().lost() { return Err("the graphics card went away".into()); }
         self.player.tick(now);
         let mut ready = Vec::new();
+        self.drawn.clear();
         for (id, c) in &mut self.canvases {
-            self.player.show(id, &mut c.display);
+            let drew = self.player.show(id, &mut c.display);
             if !c.told && self.player.complete(id) { c.told = true; ready.push(id.clone()); }
+            if drew && c.told { self.drawn.push(id.clone()); }
         }
         Ok(ready)
     }
+
+    /// The complete canvases that the last [`Booth::draw`] painted.
+    pub fn drawn(&self) -> Vec<String> { self.drawn.clone() }
+
+    /// Paints the canvas in the next [`Booth::draw`], also when nothing on it changes.
+    pub fn again(&mut self, id: &str) { self.player.again(id); }
 
     /// Calls `drawn(run)` of the worker once the graphics card has finished what [`Booth::draw`] gave it.
     pub fn finish(&mut self, run: u32) { self.player.renderer().when_done(move || drawn(run)); }

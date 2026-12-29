@@ -5,7 +5,8 @@ import init, { Booth } from './web.js';
 const parts = new Map(); // messages that come in parts, by stream
 const asked = new Set();
 const software = new URL(self.location).searchParams.has('software');
-let booth, canvases = 0, behind = false, loop = 0, frames = 0;
+const canvases = new Map(), changed = new Set(); // the canvases, and those without a copy of what they show now
+let booth, copied = 0, behind = false, loop = 0, frames = 0;
 let work = 0, slow = 0, waiting = false; // how long the graphics card takes for a frame, in milliseconds
 const begun = []; // frames that it still works on
 const now = () => (performance.timeOrigin + performance.now()) / 1000;
@@ -18,13 +19,17 @@ function fail(e, tooSlow) {
 
 const next = (run) => behind ? setTimeout(frame, 25, run) : requestAnimationFrame(() => frame(run));
 /** Starts the loop, also when the page went behind another window and its frames stopped. */
-const start = () => { loop++; waiting = false; if (canvases > 0) next(loop); };
+const start = () => { loop++; waiting = false; if (canvases.size) next(loop); };
 
 function frame(run) {
-  if (run !== loop || !booth || canvases < 1) return;
+  if (run !== loop || !booth || !canvases.size) return;
   begun.push(performance.now());
   try {
+    const copy = performance.now() - copied > 500;
+    if (copy) for (const id of changed) booth.again(id);
     for (const id of booth.draw(now())) postMessage({ shown: id });
+    for (const id of booth.drawn()) if (canvases.get(id)?.copy) changed.add(id);
+    if (copy && changed.size) copyOf([...changed]);
     if (frames++ % 10 === 0) booth.wants().forEach(get);
     booth.finish(run);
   } catch (e) { return fail(e); }
@@ -44,6 +49,29 @@ self.drawn = (run) => {
   waiting = false;
   if (work > 20) setTimeout(next, Math.min(work, 500), run); else next(run);
 };
+
+/** Small copies for the page under the canvases. The page removes a canvas before it paints what comes after it, and
+    the copy fills that moment. A canvas can be read only right after it was drawn. */
+let paper;
+async function copyOf(ids) {
+  copied = performance.now();
+  changed.clear();
+  try {
+    const pictures = await Promise.all(ids.map((id) => {
+      const { width, height } = canvases.get(id).surface, scale = Math.min(1, 480 / width);
+      return createImageBitmap(canvases.get(id).surface, { resizeWidth: Math.round(width * scale), resizeHeight: Math.round(height * scale) });
+    }));
+    paper ??= new OffscreenCanvas(480, 480).getContext('2d', { willReadFrequently: true });
+    for (const [i, picture] of pictures.entries()) {
+      const { width, height } = picture;
+      if (height > paper.canvas.height) paper.canvas.height = height;
+      paper.drawImage(picture, 0, 0);
+      picture.close();
+      const copy = paper.getImageData(0, 0, width, height).data;
+      postMessage({ copyOf: ids[i], copy, width, height }, [copy.buffer]);
+    }
+  } catch { /* the page keeps the copy before it */ }
+}
 
 /** The files of a background. A church's own pictures come from its booth. */
 async function get(name) {
@@ -74,10 +102,10 @@ onmessage = ({ data: m }) => {
       case 'scene': return scene(m);
       case 'begin': return parts.clear();
       case 'keep': return booth.keep(m.previews);
-      case 'place': booth.place(m.id, m.preview, m.canvas); canvases++; return canvases === 1 && start();
+      case 'place': booth.place(m.id, m.preview, m.canvas); canvases.set(m.id, { surface: m.canvas, copy: m.copy }); return canvases.size === 1 && start();
       case 'follow': return booth.follow(m.id, m.preview);
       case 'resize': return booth.resize(m.id, m.width, m.height);
-      case 'remove': booth.remove(m.id); canvases--; return;
+      case 'remove': booth.remove(m.id); canvases.delete(m.id); changed.delete(m.id); return;
       case 'behind': behind = m.on; return start();
     }
   } catch (e) { fail(e); }

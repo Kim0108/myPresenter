@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:js_interop';
 import 'dart:math' as math;
+import 'dart:typed_data' show Uint8ClampedList;
 
 import 'package:flutter/foundation.dart';
 import 'package:web/web.dart' as web;
@@ -20,6 +21,8 @@ class SceneEngine {
   Stream<String> get shown => _shown.stream;
   final _shown = StreamController<String>.broadcast();
 
+  final _copies = <String, void Function(Uint8ClampedList pixels, int width, int height)>{};
+
   web.Worker? _worker;
   int _tries = 0, _next = 0;
 
@@ -34,6 +37,7 @@ class SceneEngine {
         final said = event.data as _Said;
         if (said.ready case final f?) format.value = f;
         if (said.shown case final id?) _shown.add(id);
+        if (said.copyOf case final id?) _copies[id]?.call(said.copy!.toDart, said.width!, said.height!);
         if (said.slow ?? false) _tries = 3;
         if (said.failed != null) _stopped(worker);
       }).toJS;
@@ -83,8 +87,9 @@ class SceneEngine {
 
 /// One canvas that the engine draws a preview on. It follows its size on the page.
 class SceneCanvas {
-  SceneCanvas(this.canvas, String preview) : _preview = preview, id = 'c${SceneEngine.instance._next++}' {
+  SceneCanvas(this.canvas, String preview, {this.onCopy}) : _preview = preview, id = 'c${SceneEngine.instance._next++}' {
     canvas.style.visibility = 'hidden';
+    if (onCopy case final copy?) _engine._copies[id] = (pixels, width, height) { if (visible) copy(pixels, width, height); };
     _heard = _engine.shown.where((name) => name == id).listen((_) {
       visible = true;
       onShown?.call();
@@ -95,12 +100,16 @@ class SceneCanvas {
   final web.HTMLCanvasElement canvas;
   final String id;
   void Function()? onShown;
+
+  /// Gets a small copy of the canvas about twice a second while it changes.
+  final void Function(Uint8ClampedList pixels, int width, int height)? onCopy;
   String _preview;
   bool _placed = false;
   late final StreamSubscription<String> _heard;
   late final web.ResizeObserver _sizes;
   SceneEngine get _engine => SceneEngine.instance;
 
+  bool get visible => canvas.style.visibility == 'visible';
   set visible(bool on) => canvas.style.visibility = on ? 'visible' : 'hidden';
 
   set preview(String name) {
@@ -122,12 +131,13 @@ class SceneCanvas {
       ..width = width
       ..height = height;
     final surface = canvas.transferControlToOffscreen();
-    _engine._send(_Order(what: 'place', id: id, preview: _preview, canvas: surface), surface);
+    _engine._send(_Order(what: 'place', id: id, preview: _preview, canvas: surface, copy: onCopy != null), surface);
   }
 
   void dispose() {
     _sizes.disconnect();
     _heard.cancel();
+    _engine._copies.remove(id);
     if (_placed) _engine._send(_Order(what: 'remove', id: id));
   }
 }
@@ -141,9 +151,13 @@ extension type _Said._(JSObject _) implements JSObject {
   external String? get shown;
   external String? get failed;
   external bool? get slow;
+  external String? get copyOf;
+  external JSUint8ClampedArray? get copy;
+  external int? get width;
+  external int? get height;
 }
 
 extension type _Order._(JSObject _) implements JSObject {
   external factory _Order({@JS('do') String what, JSObject data, int stream, bool more, JSArray<JSString> previews, String id, String preview,
-      web.OffscreenCanvas canvas, int width, int height, bool on});
+      web.OffscreenCanvas canvas, int width, int height, bool on, bool copy});
 }

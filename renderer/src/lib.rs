@@ -3,6 +3,8 @@
 //! rendered once into cached layer textures and composited every frame, so a held slide costs a
 //! few textured quads. Looks and per-screen themes are the engine's job: it hands each output the
 //! slides that output should show. Runs on Vulkan (hardware H.264 through gpu-video) or DX12.
+// The browser has no part for videos and for the checks.
+#![cfg_attr(target_arch = "wasm32", allow(dead_code, unreachable_code))]
 
 mod budget;
 #[cfg(any(windows, all(test, target_os = "linux")))]

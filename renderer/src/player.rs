@@ -144,6 +144,9 @@ impl Player {
         if let Some(screen) = self.screens.get_mut(name) && screen.feed != feed { screen.feed = feed.into(); screen.drawn = None; }
     }
 
+    /// Draws the picture `name` the next time, also when nothing on it changed.
+    pub fn again(&mut self, name: &str) { if let Some(screen) = self.screens.get_mut(name) { screen.drawn = None; } }
+
     /// The previews that the booth still sends.
     pub fn keep(&mut self, feeds: &[String]) { self.feeds.retain(|name, _| feeds.contains(name)); }
 
