@@ -107,7 +107,7 @@ const config: ExpoConfig = {
     : { enabled: false },
   extra: {
     ...(!testing ? { eas: { projectId } } : {}),
-    origin: testing ? testOrigin : "https://plan.gkbj.org",
+    origin: testing ? testOrigin : "https://plan.mypresenter.app",
   },
 };
 export default config;

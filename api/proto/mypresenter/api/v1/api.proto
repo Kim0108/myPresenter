@@ -1816,7 +1816,7 @@ message Telemetry {
 // (WebRTC). Its picture reaches the outputs only while a laptop card is live.
 message LaptopStatus {
   string code = 1;       // four digits for the page; empty until the gateway gives one (Web access off or offline)
-  string url = 2;        // the page with the code, for example https://presenter.gkbj.org/laptop?code=4821
+  string url = 2;        // the page with the code, for example https://remote.mypresenter.app/laptop?code=4821
   LaptopState state = 3;
   uint32 width = 4;      // the decoded picture, while connected
   uint32 height = 5;

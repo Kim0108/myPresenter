@@ -7,7 +7,6 @@ import tempfile
 import time
 from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
-from urllib.parse import urlsplit
 
 from aiohttp import web, WSMsgType
 
@@ -78,7 +77,8 @@ class Demos:
         parent = self.owner.gateway
         root = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="speaker-demo-")))
         gateway = Gateway(root / "demo.db", secrets.token_urlsafe(32), secrets.token_urlsafe(32),
-                          parent.origin, trusted_proxy=parent.trusted_proxy)
+                          parent.origin, trusted_proxy=parent.trusted_proxy,
+                          speaker_origin=parent.speaker_address, more_origins=parent.more_origins)
         stack.callback(gateway.db.close)
         plan = MyPlan(gateway, self.owner.plan.origin, self.owner.plan.faithflow, self.owner.plan.church,
                       asset_root=root / "files")
@@ -101,7 +101,7 @@ class Demos:
     async def material(self, request, action):
         code = request.match_info["code"]
         session = self.sessions.get((self.owner.device(request), code))
-        if not session or request.host.lower() != urlsplit(self.owner.gateway.origin).netloc.lower():
+        if not session or not self.owner.gateway.serves(request):
             raise web.HTTPNotFound()
         if code == LIVE:
             if action == "status":

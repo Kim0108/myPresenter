@@ -5,7 +5,6 @@ import json
 import re
 import secrets
 import time
-from urllib.parse import urlsplit
 
 from aiohttp import web
 from access import object_body
@@ -423,7 +422,7 @@ class Speakers:
             return reply({"closed":True})
         self.card(keys)
         code = self.issue(keys, renew=True)
-        return reply({"code":code, "url":f"{self.gateway.origin}/{code}"})
+        return reply({"code":code, "url":f"{self.gateway.speaker_origin}/{code}"})
 
     def issue(self, keys, *, registered="", renew=False):
         """A rundown card has one invitation, whether shared by the booth or PIC."""
@@ -641,7 +640,7 @@ class Speakers:
         return response, tuple(snapshots) if result else ()
 
     async def events(self, request):
-        if request.host.lower() != urlsplit(self.gateway.origin).netloc.lower():
+        if not self.gateway.serves(request):
             raise web.HTTPNotFound()
         device = self.device(request)
         response, booths = self.event_list(device)
@@ -669,7 +668,7 @@ class Speakers:
         return web.Response(status=304, headers={**NO_STORE, "ETag":tag})
 
     async def pair(self, request):
-        if request.host.lower() != urlsplit(self.gateway.origin).netloc.lower():
+        if not self.gateway.serves(request):
             raise web.HTTPNotFound()
         self.gateway.check_origin(request)
         code, device = request.match_info["code"], self.device(request)
@@ -725,7 +724,7 @@ class Speakers:
 
     def session(self, request):
         code = request.match_info["code"]
-        if request.host.lower() != urlsplit(self.gateway.origin).netloc.lower():
+        if not self.gateway.serves(request):
             raise web.HTTPNotFound()
         if request.method != "GET":
             self.gateway.check_origin(request)

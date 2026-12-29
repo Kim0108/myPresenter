@@ -173,7 +173,7 @@ void main() {
     await tester.pump();
     expect(sent.last, sent.first);
     // The laptop card in Live shows the connected laptop before the operator takes it.
-    LaptopStatus status(LaptopState state) => LaptopStatus(code: '4821', url: 'https://presenter.gkbj.org/laptop', state: state);
+    LaptopStatus status(LaptopState state) => LaptopStatus(code: '4821', url: 'https://remote.mypresenter.app/laptop', state: state);
     show.onTelemetry(telemetry()..laptop = status(LaptopState.LAPTOP_STATE_CONNECTING));
     await tester.pump();
     expect(sent.last, hasLength(3), reason: 'no picture yet: the card would show the slide on air');

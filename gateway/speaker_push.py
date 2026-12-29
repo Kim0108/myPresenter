@@ -3,7 +3,6 @@ import asyncio
 import hashlib
 import logging
 import re
-from urllib.parse import urlsplit
 
 from aiohttp import ClientError, ClientSession, ClientTimeout, web
 
@@ -30,7 +29,7 @@ class ReadyPush:
 
     async def register(self, request):
         gateway = self.speakers.gateway
-        if request.host.lower() != urlsplit(gateway.origin).netloc.lower():
+        if not gateway.serves(request):
             raise web.HTTPNotFound()
         gateway.check_origin(request)
         if "Authorization" not in request.headers:

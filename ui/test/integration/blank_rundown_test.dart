@@ -361,7 +361,8 @@ void main() {
     expect(saved.single.preset.look.id, look.id);
     if (b.client.protocolMinor >= 46) {
       expect(saved.single.hasBoothOffsetMinutes(), isTrue);
-      if (Platform.isLinux) expect(saved.single.boothOffsetMinutes, 420);
+      // The core and this test run on one computer, so they share its time zone.
+      if (Platform.isLinux) expect(saved.single.boothOffsetMinutes, DateTime.now().timeZoneOffset.inMinutes);
     }
     expect(selected(saved.single.preset.look).minimumTextPercent, 0);
     await b.click(find.byWidgetPredicate((w) => w is Pressable && w.semanticLabel == 'Preset options'), 'preset options');

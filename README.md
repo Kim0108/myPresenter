@@ -135,7 +135,7 @@ The planner builds the rundown on a phone, a tablet or in a browser, also when t
 - See what is still a draft, what is on the server, and what the booth has received.
 - If the planner and the operator change the same card, you see both and choose.
 
-Get it for [Android](https://play.google.com/store/apps/details?id=org.gkbj.myplan), [iPhone and iPad](https://apps.apple.com/app/id6847911756), or open it [in the browser](https://plan.gkbj.org/).
+Get it for [Android](https://play.google.com/store/apps/details?id=org.gkbj.myplan), [iPhone and iPad](https://apps.apple.com/app/id6847911756), or open it [in the browser](https://plan.mypresenter.app/).
 
 ## myPresenter Remote: the speaker holds the slides
 
@@ -192,7 +192,7 @@ The longest run on a Windows booth computer took eight hours, with OBS, vMix and
 | Windows 10 or 11, x64 | [Installer](https://mypresenter.app/download/) with updates that install only when you restart the app. The same program is on the [release page](https://github.com/blackshrub/myPresenter/releases/latest), with the King James and Chinese Union Bibles |
 | macOS 13 or later | [One package](https://mypresenter.app/download/) for Apple silicon and Intel |
 | Browser | A second operator can work in Chrome or Edge, connected to the booth computer |
-| myPlan | [Google Play](https://play.google.com/store/apps/details?id=org.gkbj.myplan), [App Store](https://apps.apple.com/app/id6847911756) or [the browser](https://plan.gkbj.org/) |
+| myPlan | [Google Play](https://play.google.com/store/apps/details?id=org.gkbj.myplan), [App Store](https://apps.apple.com/app/id6847911756) or [the browser](https://plan.mypresenter.app/) |
 | myPresenter Remote | [Google Play](https://play.google.com/store/apps/details?id=org.gkbj.presenter.remote), [App Store](https://apps.apple.com/app/id6848158462), or the browser of any phone |
 
 The Windows installer has no paid signing certificate yet, so Windows can show "Unknown publisher". There is no Linux package: the engine builds and runs on Linux, and we test it there, but it plays no sound on that system.

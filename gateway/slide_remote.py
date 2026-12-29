@@ -7,7 +7,6 @@ import secrets
 import time
 from contextlib import suppress
 from dataclasses import dataclass, field
-from urllib.parse import urlsplit
 
 from aiohttp import WSMsgType, web
 
@@ -254,12 +253,12 @@ class SlideRemote:
         index = int(request.match_info["index"])
         if self.speakers and self.speakers.demo:
             from remote_demo import ALBUM, SLIDES
-            if album == ALBUM and index < len(SLIDES) and request.host.lower() == urlsplit(self.gateway.origin).netloc.lower():
+            if album == ALBUM and index < len(SLIDES) and self.gateway.serves(request):
                 return web.Response(body=SLIDES[index], content_type="image/jpeg",
                                     headers={"Cache-Control":"private, max-age=600, immutable"})
         room = next((r for r in self.rooms.values() if r.album == album and r.viewers), None)
         if (room is None or index >= 250 or
-                request.host.lower() != urlsplit(self.gateway.origin).netloc.lower()):
+                not self.gateway.serves(request)):
             raise web.HTTPNotFound()
         if index not in room.images:
             arrived = room.arrivals.setdefault(index, asyncio.Event())
@@ -274,7 +273,7 @@ class SlideRemote:
         })
 
     async def controller(self, request):
-        if request.host.lower() != urlsplit(self.gateway.origin).netloc.lower():
+        if not self.gateway.serves(request):
             raise web.HTTPNotFound()
         script, digest = self.scripts[request.path]
         # The edge may serve the same source with different content encodings.
@@ -284,7 +283,7 @@ class SlideRemote:
         return web.Response(body=script, content_type="text/javascript", charset="utf-8", headers=headers)
 
     async def view(self, request):
-        if request.host.lower() != urlsplit(self.gateway.origin).netloc.lower():
+        if not self.gateway.serves(request):
             raise web.HTTPNotFound()
         page = self.page
         if "code" not in request.match_info:

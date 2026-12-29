@@ -122,7 +122,7 @@ function New-PresenterPackage([string]$Version, [string]$Directory) {
   $ErrorActionPreference = 'Stop'
   $options = @(
     'pack', '--packId', 'myPresenter.App', '--packVersion', $Version,
-    '--packTitle', 'myPresenter', '--packAuthors', 'GKBJ Taman Kencana',
+    '--packTitle', 'myPresenter', '--packAuthors', 'myPresenter',
     '--packDir', "$env:RUNNER_TEMP\app", '--mainExe', 'mypresenter-start.exe',
     '--runtime', 'win-x64', '--channel', $env:CHANNEL, '--delta', 'None',
     '--shortcuts', 'Desktop,StartMenuRoot', '--aumid', 'velopack.myPresenter.App',

@@ -21,7 +21,7 @@ import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { digest, sha, tree } from "./report.mjs";
 
-export const site = "https://plan.gkbj.org";
+export const site = "https://plan.mypresenter.app";
 
 // Only the configured link is exchanged. Both immutable trees survive a
 // rollback. The live gateway pins the target of each request on its own.

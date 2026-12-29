@@ -54,7 +54,7 @@ export async function startDiagnostics() {
     Constants.expoConfig?.scheme === "myplan-test" ||
     client ||
     (Platform.OS === "web" &&
-      (typeof location === "undefined" || location.origin !== "https://plan.gkbj.org"))
+      (typeof location === "undefined" || location.origin !== "https://plan.mypresenter.app"))
   )
     return;
   // Keep the SDK out of the critical path on Web and out of sessions

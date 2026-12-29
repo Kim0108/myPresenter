@@ -201,7 +201,7 @@ void main() {
     core.answer = (r) {
       if (!r.hasDeckPhone()) return null;
       expect(r.deckPhone.token, 'one');
-      return Response(done: Done(id: 'https://presenter.gkbj.org/a123'));
+      return Response(done: Done(id: 'https://remote.mypresenter.app/a123'));
     };
     await tester.pumpAndSettle();
     await tapLabel(tester, '1 / 1');

@@ -129,13 +129,17 @@ def device_name(ua):
 
 
 class Gateway:
-    def __init__(self, db_path, key, enrollment, web_origin, plan_key=None, trusted_proxy=None, lyrics_core=None):
+    def __init__(self, db_path, key, enrollment, web_origin, plan_key=None, trusted_proxy=None, lyrics_core=None,
+                 speaker_origin=None, more_origins=()):
         if len(key) < 32 or len(enrollment) < 32 or plan_key is not None and len(plan_key) < 32:
             raise ValueError("Gateway secrets must contain at least 32 characters")
         self.key = key.encode()
         self.enrollment = enrollment
         self.plan_key = plan_key
         self.origin = web_origin.rstrip("/")
+        # Speakers may have an address of their own. More addresses can serve the same app, each with its own sign-in.
+        self.speaker_address = speaker_origin and speaker_origin.rstrip("/")
+        self.more_origins = tuple(o.rstrip("/") for o in more_origins)
         self.trusted_proxy = trusted_proxy
         if lyrics_core and not re.fullmatch(r"ws://127\.0\.0\.1:[0-9]{1,5}(?:/api)?", lyrics_core):
             raise ValueError("The myPlan lyric core must listen on local loopback")
@@ -240,8 +244,18 @@ class Gateway:
                 )))
         return device_name(request.headers.get("User-Agent", "")), addr, location
 
+    @property
+    def speaker_origin(self):
+        return self.speaker_address or self.origin
+
+    def serves(self, request):
+        return request.host.lower() in {urlsplit(o).netloc.lower() for o in (self.origin, self.speaker_origin, *self.more_origins)}
+
     def check_origin(self, request):
-        if request.headers.get("Origin") != self.origin:
+        """The operator app, or a page of the address that was asked. Our addresses do not trust each other."""
+        origin = request.headers.get("Origin")
+        if origin != self.origin and (origin not in (self.speaker_origin, *self.more_origins)
+                                      or urlsplit(origin).netloc.lower() != request.host.lower()):
             raise web.HTTPForbidden()
 
     def spend(self, scope, cap, seconds):
@@ -679,7 +693,8 @@ class Gateway:
                         continue
                     if isinstance(data, dict) and data.get("event") == "laptop_code":
                         if self.controls.get(access_id) is ws and self.booth(access_id)["enabled"]:
-                            await ws.send_json({"event": "laptop_code", "code": self.laptop.code(access_id)})
+                            await ws.send_json({"event": "laptop_code", "code": self.laptop.code(access_id),
+                                                "speakerOrigin": self.speaker_origin})
                         continue
                     if isinstance(data, dict) and data.get("event") == "laptop_answer":
                         if self.controls.get(access_id) is ws:
@@ -770,6 +785,7 @@ class Gateway:
                 if alias and enabled:
                     extra["devices"] = self.devices(access_id)
                 await ws.send_json({"event": "state", "entries": self.rows(access_id), **extra, "planNotifications": self.plan_notifications,
+                                    "speakerOrigin": self.speaker_origin,
                                     "speakerLinks": self.remote.speakers.links(access_id) if enabled and self.remote.speakers else [],
                                     "phoneCode": self.remote.address(access_id) if enabled else ""})
                 if self.plan and (connected or enabled != bool(prev["enabled"])):
@@ -1159,9 +1175,15 @@ class Gateway:
 
             @web.middleware
             async def presenter_bundle(request, handler):
-                if request.host.lower() != urlsplit(self.origin).netloc.lower():
+                if not self.serves(request):
                     return await handler(request)
                 path = request.path
+                if self.speaker_address and request.host.lower() == urlsplit(self.speaker_address).netloc.lower():
+                    # The speakers' address has their pages only: no operator app, no booth connection
+                    if path == "/" and request.method in ("GET", "HEAD"):
+                        return await self.remote.view(request)
+                    if path != "/favicon.ico" and not path.startswith(("/remote/", "/laptop")) and not re.fullmatch("/[a-zA-Z][0-9]{3}/?", path):
+                        raise web.HTTPNotFound()
                 if request.method not in ("GET", "HEAD") or path.startswith(("/agent/", "/internal/", "/remote/slides/", "/remote/speaker/", "/laptop/")) or path in ("/access/core", "/remote/", "/remote/step", "/remote/controller.js", "/remote/qr.js", "/laptop") or re.fullmatch("/[a-zA-Z][0-9]{3}/?", path):
                     return await handler(request)
                 if path in ("/access/", "/access"):
@@ -1225,11 +1247,13 @@ def main():
     args = parser.parse_args()
     gateway = Gateway(args.database, os.environ["MP_GATEWAY_KEY"], os.environ["MP_ENROLLMENT_KEY"],
                       args.origin, os.environ.get("MP_PLAN_SERVICE_KEY"), args.trusted_proxy,
-                      os.environ.get("MP_PLAN_LYRICS_CORE"))
+                      os.environ.get("MP_PLAN_LYRICS_CORE"), os.environ.get("MP_SPEAKER_ORIGIN"),
+                      os.environ.get("MP_MORE_ORIGINS", "").split())
     plan = None
     if args.plan_origin:
         from myplan import MyPlan
-        plan = MyPlan(gateway, args.plan_origin, args.faithflow_api, args.church_id)
+        plan = MyPlan(gateway, args.plan_origin, args.faithflow_api, args.church_id,
+                      more_origins=os.environ.get("MP_MORE_PLAN_ORIGINS", "").split())
     web.run_app(gateway.app(args.web_path, plan), host="127.0.0.1", port=args.port,
                 access_log=None, shutdown_timeout=4, loop=new_event_loop())
 

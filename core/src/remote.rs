@@ -498,7 +498,17 @@ fn installed_gateway(feed: Option<&str>, profile: &Path) -> Option<Url> {
         || profile != crate::settings::data_dir().join("settings.access.json") {
         return None;
     }
-    gateway_url("https://presenter.gkbj.org")
+    gateway_url(GATEWAY)
+}
+
+/// The operator app, and the gateway of every copy of the public app
+pub(crate) const GATEWAY: &str = "https://access.mypresenter.app";
+
+/// The address of the speakers' pages. The gateway names it when it is not the gateway's own.
+fn speaker_pages(origin: &str) -> Option<Url> {
+    let mut url = gateway_url(origin)?;
+    url.set_scheme(if url.scheme() == "wss" { "https" } else { "http" }).ok()?;
+    Some(url)
 }
 
 pub(crate) fn gateway_url(value: &str) -> Option<Url> {
@@ -525,6 +535,7 @@ enum GatewayEvent {
         #[serde(default, rename = "accessId")] access_id: Option<String>,
         #[serde(default)] devices: Option<Vec<Device>>,
         #[serde(default, rename = "phoneCode")] phone_code: Option<String>,
+        #[serde(default, rename = "speakerOrigin")] speaker_origin: Option<String>,
         #[serde(default, rename = "speakerLinks")] speakers: Option<Vec<(String, String, String)>>,
         entries: Vec<AuditEntry>,
         #[serde(default, rename = "planNotifications")]
@@ -534,7 +545,7 @@ enum GatewayEvent {
     PlanFile { transfer: plan_file::Transfer },
     PlanFilesRemoved { files: Vec<plan_file::Removal> },
     /// The code the speaker types on the gateway's laptop page (laptop.rs).
-    LaptopCode { code: String },
+    LaptopCode { code: String, #[serde(default, rename = "speakerOrigin")] speaker_origin: Option<String> },
     /// A laptop page's WebRTC offer; the answer goes back with the same id. `laptop` names the
     /// page, and `turn` names the gateway's TURN server when it has one.
     LaptopOffer {
@@ -742,7 +753,8 @@ async fn connect_gateway(
                             phone = None;
                         }
                     }
-                    GatewayEvent::State { entries, access_id, devices, plan_notifications: supported, phone_code, speakers } => {
+                    GatewayEvent::State { entries, access_id, devices, plan_notifications: supported, phone_code, speaker_origin, speakers } => {
+                        if let Some(pages) = speaker_origin.as_deref().and_then(speaker_pages) { remote = pages; }
                         plan_notifications |= supported;
                         let mut current = state.write().expect("gateway status");
                         if let Some(id) = access_id.filter(|id| id.len() == 6 && id.bytes().all(|b| b.is_ascii_alphanumeric())) {
@@ -825,7 +837,8 @@ async fn connect_gateway(
                             }).collect::<Vec<String>>())
                         });
                     }
-                    GatewayEvent::LaptopCode { code } if code.len() == 4 && code.bytes().all(|b| b.is_ascii_digit()) => {
+                    GatewayEvent::LaptopCode { code, speaker_origin } if code.len() == 4 && code.bytes().all(|b| b.is_ascii_digit()) => {
+                        if let Some(pages) = speaker_origin.as_deref().and_then(speaker_pages) { remote = pages; }
                         let mut page = remote.join("/laptop").ok()?;
                         page.set_query(Some(&format!("code={code}")));
                         crate::laptop::input().set_code(&code, page.as_str());
@@ -1374,7 +1387,7 @@ mod tests {
     fn the_gateway_events_for_the_speakers_laptop_parse() {
         // The same JSON the gateway's laptop.py sends (gateway/test_laptop.py).
         let code = serde_json::from_str(r#"{"event":"laptop_code","code":"4821"}"#);
-        assert!(matches!(code, Ok(super::GatewayEvent::LaptopCode { code }) if code == "4821"));
+        assert!(matches!(code, Ok(super::GatewayEvent::LaptopCode { code, .. }) if code == "4821"));
         let offer = serde_json::from_str(r#"{"event":"laptop_offer","id":"a1","sdp":"v=0\r\n"}"#);
         assert!(matches!(offer, Ok(super::GatewayEvent::LaptopOffer { id, sdp, laptop, turn: None }) if id == "a1" && sdp == "v=0\r\n" && laptop.is_empty()));
         let relayed = serde_json::from_str(r#"{"event":"laptop_offer","id":"a2","sdp":"v=0\r\n","laptop":"p1",
@@ -1384,10 +1397,20 @@ mod tests {
     }
 
     #[test]
+    fn the_speakers_pages_can_have_an_address_of_their_own() {
+        let page = |origin: &str| super::speaker_pages(origin).map(|url| url.join("/laptop").unwrap().to_string());
+        assert_eq!(page("https://remote.mypresenter.app").as_deref(), Some("https://remote.mypresenter.app/laptop"));
+        assert_eq!(page("http://127.0.0.1:8074").as_deref(), Some("http://127.0.0.1:8074/laptop"));
+        for bad in ["http://remote.mypresenter.app", "https://a:b@127.0.0.1:8074", "javascript:alert(1)", ""] {
+            assert_eq!(page(bad), None, "{bad}");
+        }
+    }
+
+    #[test]
     fn only_the_installed_profile_gets_the_public_gateway() {
         let path = crate::settings::data_dir().join("settings.access.json");
         let feed = Some("https://mypresenter.app/download/");
-        assert_eq!(super::installed_gateway(feed, &path).unwrap().as_str(), "wss://presenter.gkbj.org/");
+        assert_eq!(super::installed_gateway(feed, &path).unwrap().as_str(), "wss://access.mypresenter.app/");
         assert!(super::installed_gateway(None, &path).is_none());
         assert!(super::installed_gateway(Some("https://mypresenter.app/updates/test/"), &path).is_none());
         assert!(super::installed_gateway(feed, &path.with_file_name("test.access.json")).is_none());

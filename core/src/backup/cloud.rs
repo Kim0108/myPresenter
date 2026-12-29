@@ -20,7 +20,7 @@ impl Cloud {
                     || read_json(&base.join("settings.json"))
                         .is_ok_and(|s| s["first_run"] == true) =>
             {
-                "https://presenter.gkbj.org".into()
+                crate::remote::GATEWAY.into()
             }
             Err(_) => return Err("unconfigured".into()),
         };
@@ -271,7 +271,7 @@ impl Cloud {
         job.check()?;
         let profile = read_json(&job.dir.join("incoming/settings.access.json"))?;
         if std::env::var_os("MP_ACCESS_GATEWAY").is_none() {
-            atomic(&job.dir.join("incoming/linked"), b"presenter.gkbj.org")?;
+            atomic(&job.dir.join("incoming/linked"), b"access.mypresenter.app")?;
         }
         let staged = Self::new(&job.dir.join("incoming"), &self.machine)?;
         let mut uncertain = false;

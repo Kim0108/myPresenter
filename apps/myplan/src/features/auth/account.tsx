@@ -33,7 +33,7 @@ export function Account() {
     try {
       await Linking.openURL(`${apiOrigin()}/privacy.html${locale().startsWith("en") ? "#en" : ""}`);
     } catch {
-      setError(t("Open plan.gkbj.org/privacy.html in your browser."));
+      setError(t("Open plan.mypresenter.app/privacy.html in your browser."));
     }
   }
   async function signOutNow() {

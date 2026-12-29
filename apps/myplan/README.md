@@ -28,7 +28,7 @@ the server. It uses a temporary folder and listens on loopback only.
 ## Change the interface in a simulator or on a phone
 
 Set `MYPLAN_LOCAL_TEST=1` and `MYPLAN_TEST_UPDATES=0`. Set `MYPLAN_TEST_UPDATES=1` only to test local over-the-air
-updates. The normal configuration points at `https://plan.gkbj.org`. In an Android test emulator, forward port 18745
+updates. The normal configuration points at `https://plan.mypresenter.app`. In an Android test emulator, forward port 18745
 to the same local port.
 
 ## One place for each change

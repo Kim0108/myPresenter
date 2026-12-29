@@ -6,7 +6,7 @@ import { draftFile, pruneDrafts } from './drafts';
 import { freshDraft, type SlideDraft, type EventInfo, type Frame, type Presentation, type RemoteTarget } from './protocol';
 
 const local = __DEV__ && process.env.EXPO_PUBLIC_LOCAL_GATEWAY === '1';
-export const origin = local ? 'http://127.0.0.1:18371' : 'https://presenter.gkbj.org';
+export const origin = local ? 'http://127.0.0.1:18371' : 'https://remote.mypresenter.app';
 const prefix = local ? 'test.' : 'remote.';
 export type Language = 'en' | 'id';
 export let language: Language = 'en';

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Publishes a stable release on this server: Windows, Mac and the paired Web bundle go to the public download page
-# and presenter.gkbj.org together (tools/package/staged.py publish, docs/install/README.md "Making a release").
+# and access.mypresenter.app together (tools/package/staged.py publish, docs/install/README.md "Making a release").
 # The Windows build and its installer test ran on the Windows VM (tools/package/vm-build.sh); their records in
 # /var/lib/mypresenter-build/runs are the evidence. myPresenter has stable releases only (owner, 18 Dec 2026).
 # Usage: tools/package/publish.sh --staged <sealed folder> <installer run>

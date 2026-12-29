@@ -17,7 +17,7 @@ WebSocket API in protobuf.
 The monitors show the core's previews as textures on Windows and as small images in the browser.
 The monitors show the slide's words when a preview is unavailable.
 
-Serve the Web build at the root of `presenter.gkbj.org`. The access form uses the same origin for `POST /access/session`
+Serve the Web build at the root of `access.mypresenter.app`. The access form uses the same origin for `POST /access/session`
 and the binary WebSocket at `/access/core`. The session endpoint sets the cookie and returns HTTP 204
 when it grants access. The production gateway authorizes each action.
 

@@ -3537,7 +3537,7 @@ pub struct LaptopStatus {
     /// four digits for the page; empty until the gateway gives one (Web access off or offline)
     #[prost(string, tag = "1")]
     pub code: ::prost::alloc::string::String,
-    /// the page with the code, for example <https://presenter.gkbj.org/laptop?code=4821>
+    /// the page with the code, for example <https://remote.mypresenter.app/laptop?code=4821>
     #[prost(string, tag = "2")]
     pub url: ::prost::alloc::string::String,
     #[prost(enumeration = "LaptopState", tag = "3")]

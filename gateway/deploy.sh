@@ -45,13 +45,14 @@ switch() {
   mv -T "$live/current.next" "$live/current"
   systemctl restart "$service"
 }
+answers() { [[ "$(curl -s -o /dev/null -m 2 -w '%{http_code}' -H "Host: $1" "http://127.0.0.1:8074$2")" == "$3" ]]; }
 healthy() {
   local since=$1 try
   for try in $(seq 1 60); do
     if systemctl is-active --quiet "$service" &&
-       [[ "$(curl -s -o /dev/null -m 2 -w '%{http_code}' -H 'Host: plan.gkbj.org' http://127.0.0.1:8074/)" == 200 ]] &&
-       [[ "$(curl -s -o /dev/null -m 2 -w '%{http_code}' -H 'Host: plan.gkbj.org' http://127.0.0.1:8074/plan/api/me)" == 401 ]] &&
-       [[ "$(curl -s -o /dev/null -m 2 -w '%{http_code}' -H 'Host: presenter.gkbj.org' http://127.0.0.1:8074/)" == 200 ]]; then
+       answers plan.mypresenter.app / 200 && answers plan.mypresenter.app /plan/api/me 401 &&
+       answers access.mypresenter.app / 200 && answers remote.mypresenter.app / 200 &&
+       answers "${MP_OLD_HOST:-presenter.gkbj.org}" / 200; then
       ! journalctl -u "$service" --since "$since" --no-pager | grep -q 'Traceback'
       return
     fi

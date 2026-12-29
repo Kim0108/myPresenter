@@ -62,16 +62,17 @@ class MyPlan:
     canva = None
     library = None
 
-    def __init__(self, gateway, origin, faithflow, church, *, asset_root=None):
+    def __init__(self, gateway, origin, faithflow, church, *, asset_root=None, more_origins=()):
         if not (origin and faithflow and church and KEY.fullmatch(church)):
             raise ValueError("myPlan needs an origin, a FaithFlow API URL and a church ID")
-        for url in (URL(origin), URL(faithflow)):
+        for url in (URL(origin), URL(faithflow), *map(URL, more_origins)):
             if not url.host or url.user or url.query_string or not (
                 url.scheme == "https" or url.scheme == "http" and url.host in ("127.0.0.1", "localhost")
             ):
                 raise ValueError("Use HTTPS for the myPlan origin and FaithFlow API")
         self.gateway = gateway
         self.origin = origin.rstrip("/")
+        self.more_origins = tuple(o.rstrip("/") for o in more_origins)
         self.web_root = WEB
         if directory := os.environ.get("MP_PLAN_EXPO_DIR"):
             # Keep the configured link. Operations can replace it atomically
@@ -184,8 +185,12 @@ class MyPlan:
             raise web.HTTPServiceUnavailable() from None
 
     def check_host(self, request):
-        if request.host != URL(self.origin).authority and request.host != URL(self.origin).host:
+        if not any(request.host in (URL(o).authority, URL(o).host) for o in (self.origin, *self.more_origins)):
             raise web.HTTPNotFound()
+
+    def same_site(self, request, origin):
+        """Only a page of the address that was asked. Another address of myPlan is another site."""
+        return origin in (self.origin, *self.more_origins) and request.host in (URL(origin).authority, URL(origin).host)
 
     @staticmethod
     def native(request):
@@ -200,7 +205,7 @@ class MyPlan:
         self.check_host(request)
         if self.native(request):
             return
-        if (request.method not in ("GET", "HEAD") or "Origin" in request.headers) and request.headers.get("Origin") != self.origin:
+        if (request.method not in ("GET", "HEAD") or "Origin" in request.headers) and not self.same_site(request, request.headers.get("Origin")):
             raise web.HTTPForbidden()
 
     def session_key(self, request, *, admin=False):
@@ -390,10 +395,10 @@ class MyPlan:
     async def assignment(self, request):
         self.check_host(request)
         origin = request.headers.get("Origin", "")
-        cross_origin = bool(self.admin_origin and origin == self.admin_origin and origin != self.origin)
+        cross_origin = bool(self.admin_origin and origin == self.admin_origin and origin not in (self.origin, *self.more_origins))
         if not cross_origin:
             self.check(request)
-            if origin and origin != self.origin:
+            if origin and not self.same_site(request, origin):
                 raise web.HTTPForbidden()
         headers = ({"Access-Control-Allow-Origin": origin, "Vary": "Origin"} if cross_origin else {})
         if request.method == "OPTIONS":
@@ -766,7 +771,7 @@ class MyPlan:
         # canva.check_delivery keeps the card here until the connected version can take it.
         later = not confirmed and "googleSlides" not in features and self.canva.available(booth, False)
         return json_response(result | {
-            "speakerOrigin": self.gateway.origin, "speakers": speakers,
+            "speakerOrigin": self.gateway.speaker_origin, "speakers": speakers,
             "liveRundown": self.speakers.live(booth),
             "rehearsals": self.rehearsal.rundowns(booth, result, pending, files, speakers),
             "confirmed": confirmed, "checkedAt": now, "pending": pending,

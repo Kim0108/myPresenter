@@ -205,7 +205,7 @@ Use the existing access gateway and its persistent database. Set
 `MP_ACCESS_GATEWAY` to the HTTPS gateway origin in the booth user's
 environment. Set `MP_ACCESS_ENROLLMENT` on the PC to the gateway's
 `MP_ENROLLMENT_KEY` for initial registration. A new PC that restores by code uses
-`https://presenter.gkbj.org` unless you set a different gateway.
+`https://access.mypresenter.app` unless you set a different gateway.
 Keep the gateway signing key stable. With myPlan enabled, the signed-in
 superadmin can open `/?akses=superadmin` on myPlan and use **Booth recovery
 code**. The operator needs no account.
@@ -313,7 +313,7 @@ the evidence `staged.py` and `publish.sh` check.
 6. On the site host, run `tools/package/publish.sh --staged NEW_FOLDER INSTALL_RUN`.
    The second run must report the exact release digest. The shared verifier
    checks the signatures and Web files again. It switches the public site
-   and `presenter.gkbj.org` together. Check both downloads and update
+   and `access.mypresenter.app` together. Check both downloads and update
    indexes over HTTPS.
 
 The release helper folder on this server automates steps 2 to 6. It starts

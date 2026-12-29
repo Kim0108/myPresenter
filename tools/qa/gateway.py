@@ -1,4 +1,4 @@
-"""Local stand-in for presenter.gkbj.org, for tools/demo/run and tools/qa/run: serves the Web build, accepts any browser
+"""Local stand-in for access.mypresenter.app, for tools/demo/run and tools/qa/run: serves the Web build, accepts any browser
 and plays the gateway's side of the booth tunnel, so the browser takes the real Web path (previews,
 control) to a real core. It has no file uploads, accounts or myPlan.
 usage: python3 gateway.py <data dir> <web build dir> [port]   (env CORE, BIBLES, CORE_API, CORE_AUDIO, CORE_ARGS, HOST, SOCKET)"""

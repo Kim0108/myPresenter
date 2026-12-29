@@ -35,7 +35,7 @@ done
 # vpk adds these itself
 rm "$app/sq.version" "$app/Squirrel.exe" "$app/myPresenter_ExecutionStub.exe"
 DOTNET_ROOT=$work/runtime DOTNET_CLI_TELEMETRY_OPTOUT=1 "$work/runtime/dotnet" "$work/vpk/tools/net10.0/any/vpk.dll" '[win]' pack \
-  --packId myPresenter.App --packVersion "$version" --packTitle myPresenter --packAuthors 'GKBJ Taman Kencana' \
+  --packId myPresenter.App --packVersion "$version" --packTitle myPresenter --packAuthors 'myPresenter' \
   --packDir "$app" --mainExe mypresenter-start.exe --runtime win-x64 --channel stable --delta None \
   --shortcuts Desktop,StartMenuRoot --aumid velopack.myPresenter.App \
   --icon ui/windows/runner/resources/app_icon.ico --splashImage tools/package/art/cue.gif --splashProgressColor '#D9DADD' \
@@ -78,7 +78,7 @@ Installers:
 END
 manifest defaultLocale "$id.locale.en-US.yaml" <<END
 PackageLocale: en-US
-Publisher: GKBJ Taman Kencana
+Publisher: myPresenter
 PublisherUrl: https://mypresenter.app/
 PublisherSupportUrl: $repo/issues
 PackageName: myPresenter

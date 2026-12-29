@@ -917,7 +917,7 @@ void main() {
       }
       if (r.hasDeckPhone()) {
         expect(r.deckPhone.presentationId, source.id);
-        return pb.Response(done: pb.Done(id: 'https://presenter.gkbj.org/a123'));
+        return pb.Response(done: pb.Done(id: 'https://remote.mypresenter.app/a123'));
       }
       return null;
     };
@@ -962,7 +962,7 @@ void main() {
         if (r.hasMediaPoster()) return pb.Response(mediaPoster: pb.MediaPoster(jpeg: bytes));
         if (r.hasDeckPhone()) {
           expect(r.deckPhone.presentationId, 'r');
-          return pb.Response(done: pb.Done(id: 'https://presenter.gkbj.org/a123'));
+          return pb.Response(done: pb.Done(id: 'https://remote.mypresenter.app/a123'));
         }
         if (r.hasImportDeck()) {
           copies.add(r.importDeck);
@@ -991,7 +991,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.textContaining('Update applied'), findsOneWidget);
       await tap(t, find.text('Speaker remote'));
-      expect(find.text('presenter.gkbj.org'), findsOneWidget);
+      expect(find.text('remote.mypresenter.app'), findsOneWidget);
       expect(find.text('/a123'), findsOneWidget);
       expect(find.byWidgetPredicate((w) => w is MpButton && tipNamed(w.tooltip, 'Hide QR code')), findsOneWidget);
       await key(t, LogicalKeyboardKey.escape);

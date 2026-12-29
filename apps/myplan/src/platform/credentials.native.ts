@@ -31,7 +31,7 @@ export const cookiePolicy = "omit" as const;
 export function apiOrigin(): string {
   const url = Constants.expoConfig?.extra?.origin;
   if (
-    url !== "https://plan.gkbj.org" &&
+    url !== "https://plan.mypresenter.app" &&
     !(
       Constants.expoConfig?.scheme === "myplan-test" &&
       (url === "http://127.0.0.1:18745" || url === "http://127.0.0.1:18753")

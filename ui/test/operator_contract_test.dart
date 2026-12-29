@@ -850,7 +850,7 @@ Future<void> _laptopCard(WidgetTester t, _Recorder core, {required bool rundown}
     expect(insert.item, PlaylistItem(laptop: name));
     expect(show.lib.value.playlist('pl')!.items[insert.index].laptop, name);
   }
-  show.onTelemetry(air()..laptop = LaptopStatus(code: '4821', url: 'https://presenter.gkbj.org/laptop'));
+  show.onTelemetry(air()..laptop = LaptopStatus(code: '4821', url: 'https://remote.mypresenter.app/laptop'));
   await t.pumpAndSettle();
   expect(find.textContaining('No code yet'), findsNothing);
   expect(find.text('4821'), findsOneWidget, reason: 'the inspector of the new card shows the code to type');
@@ -869,9 +869,9 @@ Future<void> _disconnectLaptop(WidgetTester t, _Recorder core) async {
   final card = snap.playlists.single.items.length - 1;
   final show = ShowController(core)..onSnapshot(snap);
   await t.pump();
-  const url = 'https://presenter.gkbj.org/laptop';
+  const url = 'https://remote.mypresenter.app/laptop';
   // The code on Stage has done its job once the laptop connects.
-  const stage = 'Laptop: presenter.gkbj.org/laptop · code 4821';
+  const stage = 'Laptop: remote.mypresenter.app/laptop · code 4821';
   show.onTelemetry(telemetry(id: 'laptop', slide: 0, item: card)..stageMessage = stage
       ..laptop = LaptopStatus(code: '4821', url: url, state: LaptopState.LAPTOP_STATE_CONNECTING));
   core.sent.clear();
@@ -887,7 +887,7 @@ Future<void> _disconnectLaptop(WidgetTester t, _Recorder core) async {
   expect(find.text('Laptop connected'), findsWidgets, reason: 'its rundown row says it too');
   expect(find.text('1920×1080 · 60 fps · with sound'), findsOneWidget);
   expect(panel(stage), findsOneWidget, reason: 'connected, the page and the code shrink to one line');
-  expect(panel('presenter.gkbj.org/laptop'), findsNothing);
+  expect(panel('remote.mypresenter.app/laptop'), findsNothing);
   core.requests.clear();
   core.sent.clear();
   Iterable<Request> disconnects() => core.requests.where((r) => r.hasDisconnectLaptop());
@@ -906,7 +906,7 @@ Future<void> _disconnectLaptop(WidgetTester t, _Recorder core) async {
   show.onTelemetry(telemetry(id: 'laptop', slide: 0, item: card)..laptop = LaptopStatus(code: '4821', url: url));
   await t.pump();
   expect(panel('Waiting for the laptop'), findsOneWidget);
-  expect(panel('presenter.gkbj.org/laptop'), findsOneWidget);
+  expect(panel('remote.mypresenter.app/laptop'), findsOneWidget);
   expect(find.text('Disconnect laptop'), findsNothing);
   expect(core.sent, isEmpty, reason: 'the card stays on air');
   show.onTelemetry(telemetry(item: card)..laptop = LaptopStatus(code: '4821', url: url,

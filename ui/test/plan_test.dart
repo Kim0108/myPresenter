@@ -1371,7 +1371,7 @@ void main() {
       }
       if (request.hasDeckPhone()) {
         expect(request.deckPhone.presentationId, doc.id);
-        return Response(done: Done(id: 'https://presenter.gkbj.org/a123'));
+        return Response(done: Done(id: 'https://remote.mypresenter.app/a123'));
       }
       if (request.hasEditRundown()) {
         final changed = request.editRundown.replace.deepCopy();

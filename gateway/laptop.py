@@ -18,7 +18,6 @@ import re
 import secrets
 import time
 from pathlib import Path
-from urllib.parse import urlsplit
 
 from aiohttp import web
 
@@ -96,7 +95,7 @@ class Laptop:
         return booth
 
     async def file(self, request):
-        if request.host.lower() != urlsplit(self.gateway.origin).netloc.lower():
+        if not self.gateway.serves(request):
             raise web.HTTPNotFound()
         body, kind = self.files[request.path]
         return web.Response(body=body, content_type=kind, charset="utf-8", headers=PAGE_HEADERS)

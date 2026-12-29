@@ -47,7 +47,7 @@ vpk="$MAC_BUILD_DIR/vpk"
 cp ui/macos/Runner/Release.entitlements "$vpk/vendor/Velopack.entitlements"
 set -- "$runtime" "$vpk/tools/net10.0/any/vpk.dll" pack \
   --packId "$id" --packVersion "$VERSION" --packTitle myPresenter \
-  --packAuthors 'GKBJ Taman Kencana' --mainExe myPresenter --bundleId "$id" \
+  --packAuthors 'myPresenter' --mainExe myPresenter --bundleId "$id" \
   --packDir "$staging/input/myPresenter.app" --channel "$channel" \
   --noInst --delta None --signDisableDeep --signAppIdentity="$identity" \
   --signEntitlements "$PWD/ui/macos/Runner/Release.entitlements" -o "$staging/release"

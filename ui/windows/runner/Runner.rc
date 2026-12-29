@@ -97,11 +97,11 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "GKBJ Taman Kencana" "\0"
+            VALUE "CompanyName", "myPresenter" "\0"
             VALUE "FileDescription", "myPresenter" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", MP_IMAGE "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 GKBJ Taman Kencana and contributors. GPL-3.0-only." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 the myPresenter contributors. GPL-3.0-only." "\0"
             VALUE "OriginalFilename", MP_IMAGE ".exe" "\0"
             VALUE "ProductName", "myPresenter" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"

@@ -85,7 +85,7 @@ export function Guidelines({
             onPress={() =>
               void Linking.openURL(
                 `${apiOrigin()}/privacy.html${locale().startsWith("en") ? "#en" : ""}`,
-              ).catch(() => setError(t("Open plan.gkbj.org/privacy.html in your browser.")))
+              ).catch(() => setError(t("Open plan.mypresenter.app/privacy.html in your browser.")))
             }
           />
           {error ? <Notice tone="fault">{error}</Notice> : null}

@@ -1,5 +1,5 @@
 """The public demo booth, https://mypresenter.app/try/: each visitor gets a myPresenter of their own.
-The page and every file of it are the ones that presenter.gkbj.org serves. Its commit names the core that a booth starts
+The page and every file of it are the ones that access.mypresenter.app serves. Its commit names the core that a booth starts
 (releases/<commit>, made by release.sh), so the demo is always the released app. This service hands out the booths
 (mypresenter-demo-box@.service, box.sh), carries the connection of the browser to them and ends them."""
 import asyncio, ipaddress, json, os, re, secrets, time

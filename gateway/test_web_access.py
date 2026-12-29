@@ -466,6 +466,30 @@ class WebAccessTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(reply.status, 403)
         await self.native.close()
 
+    async def test_each_address_serves_its_own_part(self):
+        self.gateway.origin = "https://access.example.org"
+        self.gateway.speaker_address = "https://remote.example.org"
+        self.gateway.more_origins = ("https://presenter.gkbj.org",)
+        async def ask(host, path, method="GET", **headers):
+            async with self.client.request(method, path, headers={"Host": host, **headers}, json={} if method == "POST" else None) as r:
+                return r.status, await r.text()
+        for host in ("access.example.org", "presenter.gkbj.org"):
+            self.assertEqual(await ask(host, "/"), (200, "fixture for myPresenter Web"))
+        status, page = await ask("remote.example.org", "/")
+        self.assertEqual(status, 200)
+        self.assertNotEqual(page, "fixture for myPresenter Web")
+        for path in ("/remote/", "/laptop", "/remote/qr.js", "/a123"):
+            for host in ("remote.example.org", "access.example.org"):
+                self.assertEqual((await ask(host, path))[0], 200, host + path)
+        # The speakers' address has no operator app and takes no booth
+        for path in ("/flutter_bootstrap.js", "/access/core", "/agent/core", "/internal/plan/booths", "/plan/api/me"):
+            self.assertEqual((await ask("remote.example.org", path))[0], 404, path)
+        # A page of one address may not write to another
+        for page, host, status in (("https://access.example.org", "access.example.org", 401), ("https://presenter.gkbj.org", "presenter.gkbj.org", 401),
+                                   ("https://remote.example.org", "access.example.org", 403), ("https://presenter.gkbj.org", "access.example.org", 403),
+                                   ("https://elsewhere.example.org", "access.example.org", 403)):
+            self.assertEqual((await ask(host, "/access/session", "POST", Origin=page))[0], status, page + " at " + host)
+
     async def test_root_bundle_uses_the_presenter_host(self):
         for host, body in (("presenter.gkbj.org", "fixture for myPresenter Web"),
                            ("plan.gkbj.org", "other site"), ("mypresenter.app", "other site")):
