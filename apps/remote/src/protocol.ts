@@ -27,7 +27,7 @@ export type Session = {
 
 export function invitation(value: string) {
   // The second address is on the QR codes of booths up to 0.4.33.
-  return /^(?:https:\/\/(?:remote\.mypresenter\.app|presenter\.gkbj\.org)\/([a-z]\d{3})\/?|([a-z]\d{3}))$/
+  return /^(?:https:\/\/remote\.mypresenter\.app\/([a-z]\d{3})\/?|([a-z]\d{3}))$/
     .exec(value.trim().toLowerCase())?.slice(1).find(Boolean);
 }
 

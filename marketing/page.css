@@ -31,6 +31,8 @@ kbd { font:inherit; font-size:.88em; font-weight:600; padding:.05em .45em .1em; 
 .button { display:inline-flex; align-items:center; justify-content:center; gap:.55rem; min-height:3.25rem; padding:.6rem 1.6rem; border:0; border-radius:.75rem; background:var(--strong); color:var(--on-strong); font-size:1.125rem; font-weight:600; line-height:1.25; text-decoration:none; cursor:pointer }
 .button.small { min-height:2.75rem; padding:.5rem 1.15rem; font-size:1rem }
 .button.quiet { background:none; color:var(--ink); box-shadow:inset 0 0 0 1px var(--dim) }
+.ways { display:flex; flex-wrap:wrap; gap:.75rem }
+@media (max-width:46rem) { .ways { width:100% } .ways li { flex:1 } .ways li:first-child { flex-basis:100% } .ways .button { width:100% } }
 
 .top { display:flex; align-items:center; gap:.5rem 1.75rem; padding-block:1.1rem }
 .brand { display:flex; align-items:center; min-height:2.75rem; margin-right:auto; color:var(--ink) }

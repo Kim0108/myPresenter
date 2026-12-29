@@ -33,7 +33,7 @@ There are no npm dependencies. Every page is complete HTML with its styles insid
 - One column of text beside a list of the parts of the page. The list marks where the reader is.
 - Red marks what is on air and where you are. Green marks what comes next. Everything else is dark text on a light page, or the reverse when the system is dark.
 - A picture of the app opens in its full size. On a phone it shows the part that the text is about.
-- One way to act for each part. A second way is a link in the text.
+- One way to act for each part. A second way is a link in the text. The exception is `ways` in `page.mjs`: myPresenter, myPlan and Remote each show their buttons for the browser, Google Play and the App Store.
 
 ## Download page
 

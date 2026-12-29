@@ -15,7 +15,7 @@ from access import Gateway
 from laptop import OFFERS, Laptop
 
 OFFER = "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\n"
-HOST = {"Host": "presenter.gkbj.org"}
+HOST = {"Host": "access.mypresenter.app"}
 PAGE = "share-7f3a9c"
 
 
@@ -24,7 +24,7 @@ class LaptopTest(unittest.IsolatedAsyncioTestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         (Path(directory.name) / "index.html").write_text("fixture for myPresenter Web")
-        self.gateway = Gateway(":memory:", secrets.token_urlsafe(33), secrets.token_urlsafe(33), "https://presenter.gkbj.org")
+        self.gateway = Gateway(":memory:", secrets.token_urlsafe(33), secrets.token_urlsafe(33), "https://access.mypresenter.app")
         self.client = TestClient(TestServer(self.gateway.app(directory.name)))
         await self.client.start_server()
         self.agents = {}
@@ -70,7 +70,7 @@ class LaptopTest(unittest.IsolatedAsyncioTestCase):
         async with self.client.get("/laptop/laptop.js", headers=HOST) as script:
             self.assertEqual(script.content_type, "text/javascript")
             self.assertIn("getDisplayMedia", await script.text())
-        self.assertEqual((await self.client.get("/laptop", headers={"Host": "plan.gkbj.org"})).status, 404)
+        self.assertEqual((await self.client.get("/laptop", headers={"Host": "plan.mypresenter.app"})).status, 404)
 
     async def test_code_is_kept_across_reconnects_and_unique_per_booth(self):
         ws = await self.booth()

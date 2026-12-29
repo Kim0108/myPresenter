@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { icon } from './icons.mjs'
-import { app, downloadPages, guideHome } from './addresses.mjs'
-import { page, style } from './page.mjs'
+import { app, apps, downloadPages, guideHome } from './addresses.mjs'
+import { page, style, ways } from './page.mjs'
 
 export function readDownloads(path) {
   const data = JSON.parse(readFileSync(path, 'utf8'))
@@ -50,6 +50,13 @@ export function renderDownload({ lang, download, downloads }) {
     ${target('macos', 'Mac', t('macOS 13 ke atas, Apple silicon dan Intel', 'macOS 13 or later, Apple silicon and Intel'), 'macOS-Universal.pkg',
       t('Proyektor, audio USB, clicker, dan kamera siaran belum kami uji di Mac dalam ibadah. Uji peralatan Anda lebih dulu.', 'We have not yet tested a projector, USB audio, a clicker and a broadcast camera on a Mac in a service. Test your equipment first.'))}
   </ul>
+  <section class="others" aria-labelledby="others"><h2 id="others">${t('Di browser dan di ponsel', 'In the browser and on the phone')}</h2>
+    <ul>${apps.map(({ name }) => `<li><div><h3>${name}</h3><p>${{
+      myPresenter: t('Kendalikan booth dari komputer lain.', 'Run the booth from another computer.'),
+      myPlan: t('Susun rundown sebelum hari Minggu.', 'Build the rundown before Sunday.'),
+      'myPresenter Remote': t('Pembicara memindahkan slidenya sendiri.', 'Speakers move their own slides.')
+    }[name]}</p></div>${ways(lang, name)}</li>`).join('')}</ul>
+  </section>
   <section class="after"><h2>${t('Sesudah diunduh', 'After the download')}</h2>
     <ol>${steps.map(s => `<li>${s}</li>`).join('')}</ol>
     <p>${t(`Panduan <a href="${guideHome.id}pasang/">memasang myPresenter</a> menunjukkan setiap langkahnya. Operator kedua bisa bekerja <a href="${app}">di Chrome atau Edge</a>, tersambung ke komputer booth.`,

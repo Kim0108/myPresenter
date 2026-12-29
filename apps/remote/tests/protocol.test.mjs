@@ -5,7 +5,7 @@ import { clock, command, disconnected, draftLifetime, freshDraft, invitation, ki
 const first = { page: 1, pages: 3, seq: 7, prev: false, next: true };
 
 test('codes and verified links open the same invitation', () => {
-  for (const value of [' A123 ', 'a123', 'https://remote.mypresenter.app/A123/', 'https://presenter.gkbj.org/A123/']) assert.equal(invitation(value), 'a123');
+  for (const value of [' A123 ', 'a123', 'https://remote.mypresenter.app/A123/']) assert.equal(invitation(value), 'a123');
   for (const value of ['a1234', '1111', 'https://remote.mypresenter.app.fake/a123', 'https://remoteXmypresenter.app/a123', 'https://remote.mypresenter.app/a123?x=1', 'http://remote.mypresenter.app/a123'])
     assert.equal(invitation(value), undefined);
 });

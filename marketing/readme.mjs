@@ -1,8 +1,9 @@
 // Writes what the README shows from the site's own data, in English:
-//   node marketing/readme.mjs     docs/readme/charts/*.svg, docs/FEATURES.md and the download buttons
+//   node marketing/readme.mjs     docs/readme/charts/*.svg, docs/FEATURES.md, the download buttons and those of the browser and the stores
 // It prints the buttons for the text of the GitHub release.
 import fs from 'node:fs'
 import path from 'node:path'
+import { apps } from './addresses.mjs'
 import { architecture } from './architecture.mjs'
 import { charts, svg, themes } from './charts.mjs'
 import { chapters, featureCount } from './features.mjs'
@@ -40,6 +41,20 @@ for (const [file, name, needs, picture] of systems) {
 }
 const buttons = pictures => '<p align="center">\n' + systems.map(([file, name, needs, , url]) =>
   `  <a href="${url}"><img src="${pictures}docs/readme/download-${file}.svg" alt="Download for ${name}, ${needs}" width="296" height="76"></a>`).join('\n') + '\n</p>'
-const readme = path.join(docs, '../README.md'), block = /(<!-- download -->\n)[^]*?(\n<!-- \/download -->)/
-fs.writeFileSync(readme, fs.readFileSync(readme, 'utf8').replace(block, (_, start, end) => start + buttons('') + end))
+// The other apps: one row for each, with the same three ways as the site. One grey fits the light and the dark page of GitHub.
+const ways = [['web', 'open-browser', 'Open in the browser', 'globe', 204], ['android', 'google-play', 'Google Play', 'download', 142], ['ios', 'app-store', 'App Store', 'download', 130]]
+for (const [, file, text, picture, width] of ways) {
+  fs.writeFileSync(path.join(docs, `readme/${file}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 ${width + 6} 46" width="${width + 6}" height="46" role="img" aria-label="${text}" font-family="-apple-system,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif" fill="#fff"><rect width="${width}" height="40" rx="9" fill="#444c5c"/>${
+    icon(picture).replace(/<svg[^>]*>/, '<svg x="13" y="11" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" color="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">')
+  }<text x="40" y="25" font-size="14.5" font-weight="600">${text}</text></svg>\n`)
+}
+const work = { myPresenter: 'Run the booth from another computer', myPlan: 'Build the rundown before Sunday', 'myPresenter Remote': 'Speakers move their own slides' }
+const table = '<table align="center">\n' + apps.map(a => `  <tr>\n    <td><b>${a.name}</b><br>${work[a.name]}</td>\n    <td>${ways.filter(([key]) => a[key]).map(([key, file, text, , width]) =>
+  `<a href="${a[key]}"><img src="docs/readme/${file}.svg" alt="${a.name}: ${text}" width="${width + 6}" height="46"></a>`).join('')}</td>\n  </tr>`).join('\n') + '\n</table>'
+const readme = path.join(docs, '../README.md'), fill = (text, name, inner) => {
+  const block = new RegExp(`(<!-- ${name} -->\\n)[^]*?(<!-- /${name} -->)`)
+  if (!block.test(text)) throw Error(`The README has no place for ${name}`)
+  return text.replace(block, (_, start, end) => start + inner + '\n' + end)
+}
+fs.writeFileSync(readme, fill(fill(fs.readFileSync(readme, 'utf8'), 'download', buttons('')), 'apps', table))
 console.log(buttons('https://raw.githubusercontent.com/blackshrub/myPresenter/main/'))

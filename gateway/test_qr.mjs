@@ -9,7 +9,7 @@ const context={drawImage(){},getImageData:(_x,_y,width,height)=>({width,height})
 const document={createElement:()=>({getContext:()=>context})};
 const source=readFileSync(new URL('events.js',import.meta.url),'utf8');
 const read=runInNewContext(source+'\nreadInvitationQR',{document});
-const invitation='https://presenter.gkbj.org/a123';
+const invitation='https://remote.mypresenter.app/a123';
 const other='https://example.org/a123';
 const picture={width:1080,height:1920};
 const camera={videoWidth:1280,videoHeight:720};

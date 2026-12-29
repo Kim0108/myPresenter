@@ -159,7 +159,7 @@ function speakerEvents(root,t,previous) {
   }
   function accessCode(value=input.value){
     let code=value.trim().toLowerCase();
-    for(const host of [location.origin,'https://remote.mypresenter.app','https://presenter.gkbj.org']){
+    for(const host of [location.origin,'https://remote.mypresenter.app']){
       if(code.startsWith(host+'/')){
         code=code.slice(host.length+1).replace(/\/$/,'');
         break;

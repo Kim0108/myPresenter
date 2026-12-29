@@ -14,6 +14,23 @@
 </p>
 <!-- /download -->
 
+<!-- apps -->
+<table align="center">
+  <tr>
+    <td><b>myPresenter</b><br>Run the booth from another computer</td>
+    <td><a href="https://access.mypresenter.app/"><img src="docs/readme/open-browser.svg" alt="myPresenter: Open in the browser" width="210" height="46"></a></td>
+  </tr>
+  <tr>
+    <td><b>myPlan</b><br>Build the rundown before Sunday</td>
+    <td><a href="https://plan.mypresenter.app/"><img src="docs/readme/open-browser.svg" alt="myPlan: Open in the browser" width="210" height="46"></a><a href="https://play.google.com/store/apps/details?id=org.gkbj.myplan"><img src="docs/readme/google-play.svg" alt="myPlan: Google Play" width="148" height="46"></a><a href="https://apps.apple.com/app/id6847911756"><img src="docs/readme/app-store.svg" alt="myPlan: App Store" width="136" height="46"></a></td>
+  </tr>
+  <tr>
+    <td><b>myPresenter Remote</b><br>Speakers move their own slides</td>
+    <td><a href="https://remote.mypresenter.app/"><img src="docs/readme/open-browser.svg" alt="myPresenter Remote: Open in the browser" width="210" height="46"></a><a href="https://play.google.com/store/apps/details?id=org.gkbj.presenter.remote"><img src="docs/readme/google-play.svg" alt="myPresenter Remote: Google Play" width="148" height="46"></a><a href="https://apps.apple.com/app/id6848158462"><img src="docs/readme/app-store.svg" alt="myPresenter Remote: App Store" width="136" height="46"></a></td>
+  </tr>
+</table>
+<!-- /apps -->
+
 <p align="center">
   <a href="https://mypresenter.app/try/">Try it in the browser</a> ·
   <a href="https://mypresenter.app/features/">All features</a> ·

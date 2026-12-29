@@ -14,6 +14,10 @@
 .systems h2 { margin-top:.9rem }
 .systems .button { width:100%; margin-block:1.5rem 1rem }
 .systems .fine + .fine { margin-top:.5rem }
+.others { margin-top:clamp(3rem,7vw,5rem) }
+.others > ul { margin-top:1.25rem }
+.others > ul > li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem 2rem; padding-block:1.35rem; border-top:1px solid var(--line) }
+.others h3 { margin:0 }
 .after { max-width:44rem; margin-top:clamp(3rem,7vw,5rem) }
 .after ol { list-style:decimal; padding-left:1.4rem; margin-block:1.25rem }
 .after li { padding-block:.3rem }

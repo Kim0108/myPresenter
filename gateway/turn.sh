@@ -42,7 +42,7 @@ relay-ip=$ip
 listening-port=$port
 min-port=${relay%:*}
 max-port=${relay#*:}
-realm=presenter.gkbj.org
+realm=mypresenter.app
 use-auth-secret
 static-auth-secret=$secret
 fingerprint

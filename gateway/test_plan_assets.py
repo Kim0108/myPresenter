@@ -2140,7 +2140,7 @@ class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(reply.status, 200)
         http = MagicMock()
         http.post.return_value.__aenter__.return_value.status = 201
-        self.plan.origin = "https://plan.gkbj.org"
+        self.plan.origin = "https://plan.mypresenter.app"
         row = dict(register, name="Info.pdf", booth_name="Hall B")
         self.assertEqual(await self.plan.assets.push.deliver(http, row), 201)
         args = http.post.call_args.kwargs

@@ -25,7 +25,7 @@ class WebAccessTest(unittest.IsolatedAsyncioTestCase):
         (bundle / "index.html").write_text("fixture for myPresenter Web")
         (bundle / "flutter_bootstrap.js").write_text("// fixture")
         enrollment, self.agent = (secrets.token_urlsafe(33) for _ in range(2))
-        self.gateway = Gateway(":memory:", secrets.token_urlsafe(33), enrollment, "https://presenter.gkbj.org")
+        self.gateway = Gateway(":memory:", secrets.token_urlsafe(33), enrollment, "https://access.mypresenter.app")
         self.app = self.gateway.app(bundle)
         self.app.router.add_get("/", other_site)
         self.client = TestClient(TestServer(self.app))
@@ -39,7 +39,7 @@ class WebAccessTest(unittest.IsolatedAsyncioTestCase):
         self.gateway.db.close()
 
     async def test_remote_runs_under_the_site_same_origin_script_policy(self):
-        host = {"Host": "presenter.gkbj.org"}
+        host = {"Host": "access.mypresenter.app"}
         async with self.client.get("/a123", headers=host) as page:
             source = await page.text()
             self.assertIn('src="/remote/controller.js"', source)
@@ -51,13 +51,13 @@ class WebAccessTest(unittest.IsolatedAsyncioTestCase):
         async with self.client.get("/remote/qr.js", headers=host) as qr:
             self.assertEqual(qr.content_type, "text/javascript")
             self.assertIn("export default", await qr.text())
-        async with self.client.get("/remote/qr.js", headers={"Host":"plan.gkbj.org"}) as other:
+        async with self.client.get("/remote/qr.js", headers={"Host":"plan.mypresenter.app"}) as other:
             self.assertEqual(other.status, 404)
-        async with self.client.get("/remote/controller.js", headers={"Host":"plan.gkbj.org"}) as other:
+        async with self.client.get("/remote/controller.js", headers={"Host":"plan.mypresenter.app"}) as other:
             self.assertEqual(other.status, 404)
 
     async def test_remote_revalidates_scripts_by_content_on_the_presenter_host_only(self):
-        headers = {"Host": "presenter.gkbj.org"}
+        headers = {"Host": "access.mypresenter.app"}
         for path in ("/remote/controller.js", "/remote/qr.js"):
             async with self.client.get(path, headers=headers) as script:
                 self.assertEqual(script.status, 200)
@@ -67,7 +67,7 @@ class WebAccessTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(cached.status, 304)
                 self.assertEqual(cached.headers["Cache-Control"], "no-cache")
                 self.assertEqual(await cached.read(), b"")
-            async with self.client.get(path, headers={**headers, "Host": "plan.gkbj.org"}) as other:
+            async with self.client.get(path, headers={**headers, "Host": "plan.mypresenter.app"}) as other:
                 self.assertEqual(other.status, 404)
 
     async def set_profile(self, epoch=None):
@@ -137,7 +137,7 @@ class WebAccessTest(unittest.IsolatedAsyncioTestCase):
         position = dict(page=7, seq=1, step=6, after=7, album=album, labels=" ".join(map(str, range(1, 151))))
         await self.native.send_json(dict(event="phone", digest=visit, body=json.dumps(position)))
         self.assertEqual(await phone.receive_json(timeout=2), position)
-        headers = {"Host": "presenter.gkbj.org"}
+        headers = {"Host": "access.mypresenter.app"}
         route = "/remote/slides/" + album + "/6"
         self.assertEqual((await self.client.get("/agent/slide-images", headers={"Authorization": "Bearer " + album})).status, 403)
         uploads = await self.client.ws_connect("/agent/slide-images", headers={"Authorization": "Bearer " + visit})
@@ -197,7 +197,7 @@ class WebAccessTest(unittest.IsolatedAsyncioTestCase):
         await self.register_booth(27)
         code = self.gateway.remote.codes[self.booth]
         self.assertRegex(code, r"^[a-z][0-9]{3}$")
-        page = await self.client.get("/" + code, headers={"Host": "presenter.gkbj.org"})
+        page = await self.client.get("/" + code, headers={"Host": "access.mypresenter.app"})
         self.assertEqual(page.status, 200)
         self.assertIn("myPresenter", await page.text())
         self.assertEqual(page.headers["Cache-Control"], "no-store")
@@ -374,7 +374,7 @@ class WebAccessTest(unittest.IsolatedAsyncioTestCase):
         await self.register_booth(11)
         await self.resume("invalid", False)
         for method, path in (("POST", "/access/resume"), ("DELETE", "/access/session")):
-            async with self.client.request(method, path, headers={"Origin": "https://plan.gkbj.org"}) as response:
+            async with self.client.request(method, path, headers={"Origin": "https://plan.mypresenter.app"}) as response:
                 self.assertEqual(response.status, 403)
         token = await self.connect(True)
         async with self.client.delete("/access/session", headers=self.browser(token)) as response:
@@ -462,18 +462,18 @@ class WebAccessTest(unittest.IsolatedAsyncioTestCase):
         third_control, _ = await self.open_tunnel(third, 17)
         await self.set_profile()
         self.assertEqual((await third_control.receive(timeout=2)).type, WSMsgType.CLOSE)
-        async with self.client.post("/access/session", headers={"Origin": "https://plan.gkbj.org"}, json={}) as reply:
+        async with self.client.post("/access/session", headers={"Origin": "https://plan.mypresenter.app"}, json={}) as reply:
             self.assertEqual(reply.status, 403)
         await self.native.close()
 
     async def test_each_address_serves_its_own_part(self):
         self.gateway.origin = "https://access.example.org"
         self.gateway.speaker_address = "https://remote.example.org"
-        self.gateway.more_origins = ("https://presenter.gkbj.org",)
+        self.gateway.more_origins = ("https://access.mypresenter.app",)
         async def ask(host, path, method="GET", **headers):
             async with self.client.request(method, path, headers={"Host": host, **headers}, json={} if method == "POST" else None) as r:
                 return r.status, await r.text()
-        for host in ("access.example.org", "presenter.gkbj.org"):
+        for host in ("access.example.org", "access.mypresenter.app"):
             self.assertEqual(await ask(host, "/"), (200, "fixture for myPresenter Web"))
         status, page = await ask("remote.example.org", "/")
         self.assertEqual(status, 200)
@@ -485,19 +485,19 @@ class WebAccessTest(unittest.IsolatedAsyncioTestCase):
         for path in ("/flutter_bootstrap.js", "/access/core", "/agent/core", "/internal/plan/booths", "/plan/api/me"):
             self.assertEqual((await ask("remote.example.org", path))[0], 404, path)
         # A page of one address may not write to another
-        for page, host, status in (("https://access.example.org", "access.example.org", 401), ("https://presenter.gkbj.org", "presenter.gkbj.org", 401),
-                                   ("https://remote.example.org", "access.example.org", 403), ("https://presenter.gkbj.org", "access.example.org", 403),
+        for page, host, status in (("https://access.example.org", "access.example.org", 401), ("https://access.mypresenter.app", "access.mypresenter.app", 401),
+                                   ("https://remote.example.org", "access.example.org", 403), ("https://access.mypresenter.app", "access.example.org", 403),
                                    ("https://elsewhere.example.org", "access.example.org", 403)):
             self.assertEqual((await ask(host, "/access/session", "POST", Origin=page))[0], status, page + " at " + host)
 
     async def test_root_bundle_uses_the_presenter_host(self):
-        for host, body in (("presenter.gkbj.org", "fixture for myPresenter Web"),
-                           ("plan.gkbj.org", "other site"), ("mypresenter.app", "other site")):
+        for host, body in (("access.mypresenter.app", "fixture for myPresenter Web"),
+                           ("plan.mypresenter.app", "other site"), ("mypresenter.app", "other site")):
             async with self.client.get("/", headers={"Host": host}) as response:
                 self.assertEqual(await response.text(), body)
                 self.assertEqual(response.headers.get("Cross-Origin-Embedder-Policy"),
-                                 "require-corp" if host == "presenter.gkbj.org" else None)
-        headers = {"Host": "presenter.gkbj.org"}
+                                 "require-corp" if host == "access.mypresenter.app" else None)
+        headers = {"Host": "access.mypresenter.app"}
         async with self.client.get("/flutter_bootstrap.js", headers=headers) as response:
             self.assertEqual(await response.text(), "// fixture")
         async with self.client.get("/access", headers=headers, allow_redirects=False) as response:

@@ -5,7 +5,7 @@ import { formats, questions } from './content.mjs'
 import { featureCount } from './features.mjs'
 import { mission, missionCss } from './mission.mjs'
 import { origin } from './preview.mjs'
-import { page, shot, style } from './page.mjs'
+import { page, shot, style, ways } from './page.mjs'
 import { appSchema, faqSchema, organization } from './schema.mjs'
 
 const css = style('home.css') + missionCss
@@ -60,7 +60,8 @@ export function homePage({ lang, download, version }) {
         'In the Edit screen, songs, readings, videos and the slides of the speaker go into one rundown, in the order of the service.')}</p>
       <p>${t(`Tim di gereja kami mengisinya dari rumah lewat myPlan, juga saat komputer booth mati. myPlan memerlukan server, dan server kami hanya untuk gereja kami. <a href="${repository}/tree/main/gateway">Kodenya terbuka</a>, jadi gereja Anda bisa menjalankan server sendiri.`,
         `The team at our church fills it from home in myPlan, also while the booth computer is off. myPlan needs a server, and ours is only for our church. <a href="${repository}/tree/main/gateway">Its code is open</a>, so your church can run its own.`)}</p>
-      ${picture('plan', 1080, 'myPlan di laptop dan ponsel dengan rundown yang sama', 'myPlan on a laptop and a phone with the same rundown', { plain: true })}`],
+      ${picture('plan', 1080, 'myPlan di laptop dan ponsel dengan rundown yang sama', 'myPlan on a laptop and a phone with the same rundown', { plain: true })}
+      ${ways(lang, 'myPlan')}`],
     ['songs', t('Sabtu', 'Saturday'), t('Lagu dan slide', 'Songs and slides'), t('Hari Sabtu, lirik yang ditempel langsung menjadi slide', 'On Saturday, pasted lyrics turn into slides'), `
       <p>${t('Aplikasi menemukan bait dan refreinnya, lalu memotong baris sesuai layar Anda. Setiap slide terlihat sebelum disimpan.', 'The app finds the verses and the chorus, and breaks the lines where they fit your screens. You see every slide before you save.')}</p>
       ${picture('songs', 1147, 'Lirik yang ditempel, bagian lagunya, dan pratinjau slide', 'Pasted lyrics, their song sections and a preview of the slides')}
@@ -75,6 +76,8 @@ export function homePage({ lang, download, version }) {
     ['live', t('10.00', '10:00'), t('Pujian', 'Worship'), t('Jam sepuluh, seluruh ibadah berjalan dari satu layar', 'At ten, the whole service runs from one screen'), `
       <p>${t('Tekan Spasi, dan slide berbingkai hijau tampil di semua layar. Kalau pemusik mengulang refrein, klik saja refreinnya.', 'Press Space, and the slide in the green frame goes to every screen. When the band repeats the chorus, click the chorus.')}</p>
       ${picture('live', 1147, 'Ruang Live: rundown di kiri, slide lagu di tengah, dan tiga layar dengan slide berikutnya di kanan', 'The Live workspace: the rundown on the left, the slides of a song in the middle, and three screens with the next slide on the right')}
+      <p>${t('Operator kedua bisa ikut dari Chrome atau Edge di komputer lain, dengan ID dan kode akses booth Anda.', 'A second operator can join from Chrome or Edge on another computer, with the ID and passcode of your booth.')}</p>
+      ${ways(lang, 'myPresenter')}
       <h3>${t('262 latar bergerak, digambar saat Anda bernyanyi', '262 moving backgrounds, drawn while you sing')}</h3>
       <p>${t('Kartu grafis Anda menggambarnya langsung, jadi tidak ada video latar yang harus dibeli. 150 di antaranya mengikuti tahun gereja, dari Adven sampai Kristus Raja.', 'Your graphics card draws them live, so there are no video loops to buy. 150 of them follow the church year, from Advent to Christ the King.')}</p>
       ${shot(lang, '/assets/features/wall.webp', 724, t('Dua puluh latar: kaca patri, kertas, pola garis emas, lilin, bintang, mahkota, bunga bakung, dan merpati', 'Twenty of the backgrounds: stained glass, paper, gold line patterns, candles, stars, crowns, lilies and a dove'), { width: 1600, plain: true })}
@@ -84,6 +87,7 @@ export function homePage({ lang, download, version }) {
     ['remote', t('10.40', '10:40'), t('Khotbah', 'Sermon'), t('Saat khotbah, pembicara memindahkan slidenya sendiri', 'During the sermon, speakers move their own slides'), `
       <p>${t('Pembicara memasukkan kode empat karakter di ponselnya, di aplikasi atau browser, tanpa akun. Tombol slide muncul saat gilirannya tiba dan hanya untuk slidenya sendiri.', 'The speaker enters a code of four characters on their phone, in the app or the browser, without an account. The slide buttons appear when their turn comes, and only for their own slides.')}</p>
       ${picture('speakers', 1152, 'Tiga ponsel: menunggu giliran, tombol slide muncul, lalu slide berikutnya', 'Three phones: waiting for the turn, the slide buttons, and the next slide', { plain: true })}
+      ${ways(lang, 'myPresenter Remote')}
       <p>${t('Pembicara mengutip ayat di luar catatan? Tekan <kbd>Ctrl</kbd> <kbd>K</kbd>, ketik “yoh 1 5”, lalu tayangkan. Sesudahnya khotbah kembali ke slide yang sama.', 'The speaker quotes a verse that is not in the notes? Press <kbd>Ctrl</kbd> <kbd>K</kbd>, type “john 1 5” and put it on air. After that, the sermon comes back at the same slide.')}</p>
       <p class="fine">${t('Remote memakai server yang sama dengan myPlan, jadi gereja lain perlu menjalankan servernya sendiri.', 'Remote uses the same server as myPlan, so another church has to run its own.')}</p>`],
     ['siaran', t('Di rumah', 'At home'), t('Siaran', 'Stream'), t('Di rumah, lirik tampil di atas gambar kamera', 'At home, the words sit over the camera'), `
