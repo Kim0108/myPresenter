@@ -15,20 +15,18 @@
 <!-- /download -->
 
 <!-- apps -->
-<table align="center">
-  <tr>
-    <td><b>myPresenter</b><br>Run the booth from another computer</td>
-    <td><a href="https://access.mypresenter.app/"><img src="docs/readme/open-browser.svg" alt="myPresenter: Open in the browser" width="210" height="46"></a></td>
-  </tr>
-  <tr>
-    <td><b>myPlan</b><br>Build the rundown before Sunday</td>
-    <td><a href="https://plan.mypresenter.app/"><img src="docs/readme/open-browser.svg" alt="myPlan: Open in the browser" width="210" height="46"></a><a href="https://play.google.com/store/apps/details?id=org.gkbj.myplan"><img src="docs/readme/google-play.svg" alt="myPlan: Google Play" width="148" height="46"></a><a href="https://apps.apple.com/app/id6847911756"><img src="docs/readme/app-store.svg" alt="myPlan: App Store" width="136" height="46"></a></td>
-  </tr>
-  <tr>
-    <td><b>myPresenter Remote</b><br>Speakers move their own slides</td>
-    <td><a href="https://remote.mypresenter.app/"><img src="docs/readme/open-browser.svg" alt="myPresenter Remote: Open in the browser" width="210" height="46"></a><a href="https://play.google.com/store/apps/details?id=org.gkbj.presenter.remote"><img src="docs/readme/google-play.svg" alt="myPresenter Remote: Google Play" width="148" height="46"></a><a href="https://apps.apple.com/app/id6848158462"><img src="docs/readme/app-store.svg" alt="myPresenter Remote: App Store" width="136" height="46"></a></td>
-  </tr>
-</table>
+<p align="center">
+  <b>myPresenter</b><br>Run the booth from another computer<br>
+  <a href="https://access.mypresenter.app/"><img src="docs/readme/open-access.svg" alt="myPresenter: Open access.mypresenter.app" width="300" height="52"></a>
+</p>
+<p align="center">
+  <b>myPlan</b><br>Build the rundown before Sunday<br>
+  <a href="https://plan.mypresenter.app/"><img src="docs/readme/open-plan.svg" alt="myPlan: Open plan.mypresenter.app" width="300" height="52"></a><a href="https://play.google.com/store/apps/details?id=org.gkbj.myplan"><img src="docs/readme/google-play.svg" alt="myPlan: Google Play" width="158" height="52"></a><a href="https://apps.apple.com/app/id6847911756"><img src="docs/readme/app-store.svg" alt="myPlan: App Store" width="146" height="52"></a>
+</p>
+<p align="center">
+  <b>myPresenter Remote</b><br>Speakers move their own slides<br>
+  <a href="https://remote.mypresenter.app/"><img src="docs/readme/open-remote.svg" alt="myPresenter Remote: Open remote.mypresenter.app" width="300" height="52"></a><a href="https://play.google.com/store/apps/details?id=org.gkbj.presenter.remote"><img src="docs/readme/google-play.svg" alt="myPresenter Remote: Google Play" width="158" height="52"></a><a href="https://apps.apple.com/app/id6848158462"><img src="docs/readme/app-store.svg" alt="myPresenter Remote: App Store" width="146" height="52"></a>
+</p>
 <!-- /apps -->
 
 <p align="center">
@@ -152,13 +150,25 @@ The planner builds the rundown on a phone, a tablet or in a browser, also when t
 - See what is still a draft, what is on the server, and what the booth has received.
 - If the planner and the operator change the same card, you see both and choose.
 
-Get it for [Android](https://play.google.com/store/apps/details?id=org.gkbj.myplan), [iPhone and iPad](https://apps.apple.com/app/id6847911756), or open it [in the browser](https://plan.mypresenter.app/).
+Sign in with the ID and passcode of your booth. Nobody needs an account.
+
+<!-- myplan -->
+<p>
+  <a href="https://plan.mypresenter.app/"><img src="docs/readme/open-plan.svg" alt="myPlan: Open plan.mypresenter.app" width="300" height="52"></a><a href="https://play.google.com/store/apps/details?id=org.gkbj.myplan"><img src="docs/readme/google-play.svg" alt="myPlan: Google Play" width="158" height="52"></a><a href="https://apps.apple.com/app/id6847911756"><img src="docs/readme/app-store.svg" alt="myPlan: App Store" width="146" height="52"></a>
+</p>
+<!-- /myplan -->
 
 ## myPresenter Remote: the speaker holds the slides
 
 ![Three phones: the speaker waits for their turn, gets the slide buttons, and goes to the next slide](docs/readme/remote.webp)
 
-Give a speaker a code of four characters or a QR. They open it in the app for [Android](https://play.google.com/store/apps/details?id=org.gkbj.presenter.remote) or [iPhone and iPad](https://apps.apple.com/app/id6848158462), or straight in the browser of their phone. They need no account. (The App Store does not offer Remote in every country yet. The browser works in all of them.)
+Give a speaker a code of four characters or a QR. They open it in the app or in the browser of their phone, and need no account.
+
+<!-- remote -->
+<p>
+  <a href="https://remote.mypresenter.app/"><img src="docs/readme/open-remote.svg" alt="myPresenter Remote: Open remote.mypresenter.app" width="300" height="52"></a><a href="https://play.google.com/store/apps/details?id=org.gkbj.presenter.remote"><img src="docs/readme/google-play.svg" alt="myPresenter Remote: Google Play" width="158" height="52"></a><a href="https://apps.apple.com/app/id6848158462"><img src="docs/readme/app-store.svg" alt="myPresenter Remote: App Store" width="146" height="52"></a>
+</p>
+<!-- /remote -->
 
 - It works over the internet, so the phone can use mobile data. It does not need the Wi-Fi of the booth.
 
@@ -204,13 +214,18 @@ The longest run on a Windows booth computer took eight hours, with OBS, vMix and
 
 ## Download
 
+<!-- desktop -->
+<p>
+  <a href="https://github.com/blackshrub/myPresenter/releases/download/v0.4.34/myPresenter-0.4.34-Windows-x64.exe"><img src="docs/readme/download-windows.svg" alt="Download for Windows, Windows 10 or 11" width="296" height="76"></a>
+  <a href="https://mypresenter.app/download/myPresenter-0.4.34-macOS-Universal.pkg"><img src="docs/readme/download-mac.svg" alt="Download for Mac, macOS 13 or later" width="296" height="76"></a>
+</p>
+<!-- /desktop -->
+
 | System | What you get |
 | --- | --- |
-| Windows 10 or 11, x64 | [Installer](https://mypresenter.app/download/) with updates that install only when you restart the app. The same program is on the [release page](https://github.com/blackshrub/myPresenter/releases/latest), with the King James and Chinese Union Bibles |
-| macOS 13 or later | [One package](https://mypresenter.app/download/) for Apple silicon and Intel |
+| Windows 10 or 11, x64 | An installer with updates that install only when you restart the app. The same program is on the [release page](https://github.com/blackshrub/myPresenter/releases/latest), with the King James and Chinese Union Bibles |
+| macOS 13 or later | One package for Apple silicon and Intel |
 | Browser | A second operator can work in Chrome or Edge, connected to the booth computer |
-| myPlan | [Google Play](https://play.google.com/store/apps/details?id=org.gkbj.myplan), [App Store](https://apps.apple.com/app/id6847911756) or [the browser](https://plan.mypresenter.app/) |
-| myPresenter Remote | [Google Play](https://play.google.com/store/apps/details?id=org.gkbj.presenter.remote), [App Store](https://apps.apple.com/app/id6848158462), or the browser of any phone |
 
 The Windows installer has no paid signing certificate yet, so Windows can show "Unknown publisher". There is no Linux package: the engine builds and runs on Linux, and we test it there, but it plays no sound on that system.
 
@@ -219,7 +234,7 @@ The Windows installer has no paid signing certificate yet, so Windows can show "
 - It does not stream or record. OBS or vMix does that, and myPresenter gives them a transparent picture over NDI.
 - It has no CCLI report.
 - Morph and 3D effects from PowerPoint are simplified.
-- myPlan, myPresenter Remote, the speaker's laptop and control over the internet need a server that knows its users. The one that we run is for our own church, and signs people in with an Indonesian phone number. Its code is open, so another church can run its own.
+- myPlan, myPresenter Remote, the speaker's laptop and control over the internet need the internet, because they go through our server. The booth itself runs without it. The code of the server is [open](gateway/), so a church can run its own.
 - The speaker's laptop was tested on simulated networks, and not yet on many real Wi-Fi networks.
 
 ## Compared with ProPresenter, EasyWorship, FreeShow and OpenLP
@@ -247,7 +262,7 @@ Checked on 24 December 2026. "Not listed" means that we did not find it in the f
 
 **Can we sing in Chinese, Spanish or another language?** Yes, in [any language](#songs-and-bibles-in-your-language), with a translation under each line. The Chinese Union Version is included in both scripts.
 
-**Can speakers move the slides from their own phone?** Yes, with [myPresenter Remote](#mypresenter-remote-the-speaker-holds-the-slides), on Android, iPhone or in the browser. Each speaker moves only their own slides, on their turn. Remote needs a server, and ours is for our own church. [What another church needs](#what-it-does-not-do).
+**Can speakers move the slides from their own phone?** Yes, with [myPresenter Remote](#mypresenter-remote-the-speaker-holds-the-slides), on Android, iPhone or in the browser. Each speaker moves only their own slides, on their turn. Connect your booth once with its ID and passcode, in myPlan or in the browser, and each speaker gets a code.
 
 **How do I put lyrics over the camera in OBS or vMix?** Add an NDI output with a transparent background in myPresenter, and add that NDI source in OBS or vMix. The app also sends the lyrics to a video switcher: on green or black over HDMI, or as key and fill over SDI. [The steps](https://mypresenter.app/guide/lyrics-in-obs-and-vmix/).
 

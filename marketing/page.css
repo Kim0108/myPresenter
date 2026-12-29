@@ -32,7 +32,7 @@ kbd { font:inherit; font-size:.88em; font-weight:600; padding:.05em .45em .1em; 
 .button.small { min-height:2.75rem; padding:.5rem 1.15rem; font-size:1rem }
 .button.quiet { background:none; color:var(--ink); box-shadow:inset 0 0 0 1px var(--dim) }
 .ways { display:flex; flex-wrap:wrap; gap:.75rem }
-@media (max-width:46rem) { .ways { width:100% } .ways li { flex:1 } .ways li:first-child { flex-basis:100% } .ways .button { width:100% } }
+@media (max-width:46rem) { .ways { width:100% } .ways li { flex:1 } .ways li:first-child { flex-basis:100% } .ways .button { width:100%; padding-inline:.75rem; white-space:nowrap } }
 
 .top { display:flex; align-items:center; gap:.5rem 1.75rem; padding-block:1.1rem }
 .brand { display:flex; align-items:center; min-height:2.75rem; margin-right:auto; color:var(--ink) }

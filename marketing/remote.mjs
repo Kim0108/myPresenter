@@ -1,6 +1,6 @@
 // Public help and data handling for the companion app. No account or JavaScript required.
-import { app, remotePages, remoteStores } from './addresses.mjs'
-import { page, style, trail } from './page.mjs'
+import { remotePages } from './addresses.mjs'
+import { page, style, trail, ways } from './page.mjs'
 const css = style('reading.css')
 
 export function remotePage({ lang, download }) {
@@ -11,9 +11,9 @@ export function remotePage({ lang, download }) {
   const contact = '<a href="mailto:privacy@gerejaku.org?subject=myPresenter%20Remote">privacy@gerejaku.org</a>'
   return page({ lang, download, paths: remotePages, title: `${title} | myPresenter Remote`, heading: 'myPresenter Remote', description, css, schema: [trail(lang, 'myPresenter Remote', remotePages[lang]).schema],
     main: `<div class="wrap"><article class="remote">
-    <h1>${title}</h1>
+    <h1>myPresenter Remote</h1>
     <p>${t('Siapkan materi, ikuti rundown, dan kendalikan slide saat giliran Anda tiba. Minta kode undangan kepada operator myPresenter acara Anda.', 'Prepare your slides, follow the rundown and control your presentation when it is your turn. Ask the event operator for a myPresenter invitation code.')}</p>
-    <p>${t(`myPresenter Remote ada di <a href="${remoteStores.android}">Google Play</a> dan di <a href="${remoteStores.ios}">App Store</a>, atau langsung <a href="${app}remote/">di browser</a>.`, `myPresenter Remote is on <a href="${remoteStores.android}">Google Play</a> and on the <a href="${remoteStores.ios}">App Store</a>. It also opens straight <a href="${app}remote/">in the browser</a>.`)}</p>
+    ${ways(lang, 'myPresenter Remote')}
     <section id="help">
       <h2>${t('Menggunakan Remote','Using Remote')}</h2>
       <h3>${t('Bagaimana cara bergabung?', 'How do I join?')}</h3>

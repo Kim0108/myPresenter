@@ -1,4 +1,4 @@
-// Single-weight outline icons. The parent link or control supplies the label.
+// Single-weight outline icons, and at the end the filled marks of the three systems. The parent link or control supplies the label.
 const paths = {
   download: '<path d="M12 3v12m-5-5 5 5 5-5M3.5 15v3.5a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V15"/>',
   eye: '<path d="M2 12s3.4-7 10-7 10 7 10 7-3.4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
@@ -36,7 +36,11 @@ const paths = {
   clock: '<circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l4 2.5"/>',
   list: '<path d="M9 5h12M9 12h12M9 19h9"/><path d="m2 4 1 1 2-2m-3 9 1 1 2-2m-3 8 1 1 2-2"/>',
   search: '<circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/>',
-  zoom: '<circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5M7 10.5h7m-3.5-3.5v7"/>'
+  zoom: '<circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5M7 10.5h7m-3.5-3.5v7"/>',
+  // Apple and Google Play come from Simple Icons (CC0). The marks belong to their owners.
+  windows: '<path fill="currentColor" stroke="none" d="M2.5 2.5h9v9h-9zm10 0h9v9h-9zm-10 10h9v9h-9zm10 0h9v9h-9z"/>',
+  apple: '<path fill="currentColor" stroke="none" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/>',
+  googleplay: '<path fill="currentColor" stroke="none" d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/>'
 };
 
 export function icon(name) {

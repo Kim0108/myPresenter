@@ -10,8 +10,6 @@
 .systems li { padding:clamp(1.4rem,3vw,2.25rem); border-radius:1rem; background:var(--panel); box-shadow:0 0 0 1px var(--line) }
 /* The computer you are on has the green frame: it comes next. */
 [data-os=phone] .send,[data-os=windows] .systems [data-os=windows],[data-os=macos] .systems [data-os=macos] { box-shadow:0 0 0 3px var(--next) }
-.systems .icon.screen,.systems .icon.laptop { width:2.5rem; height:2.5rem; stroke-width:1.4; color:var(--ink) }
-.systems h2 { margin-top:.9rem }
 .systems .button { width:100%; margin-block:1.5rem 1rem }
 .systems .fine + .fine { margin-top:.5rem }
 .others { margin-top:clamp(3rem,7vw,5rem) }

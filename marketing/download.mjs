@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { icon } from './icons.mjs'
-import { app, apps, downloadPages, guideHome } from './addresses.mjs'
+import { apps, downloadPages, guideHome } from './addresses.mjs'
 import { page, style, ways } from './page.mjs'
 
 export function readDownloads(path) {
@@ -24,9 +24,8 @@ export function renderDownload({ lang, download, downloads }) {
   const t = (id, en) => lang === 'id' ? id : en, { version } = downloads
   const unit = new Intl.NumberFormat(lang, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 0 })
   const target = (os, name, system, suffix, note) => `<li data-os="${os}">
-      ${icon(os === 'macos' ? 'laptop' : 'screen')}
       <h2>${name}</h2><p>${system}</p>
-      <a class="button" href="/download/myPresenter-${version}-${suffix}" download>${icon('download')} ${t('Unduh untuk', 'Download for')} ${name}</a>
+      <a class="button" href="/download/myPresenter-${version}-${suffix}" download>${icon(os === 'macos' ? 'apple' : os)} ${t('Unduh untuk', 'Download for')} ${name}</a>
       <p class="fine">${t('Versi', 'Version')} ${version}, ${unit.format(downloads[os].bytes / 1e6)}</p>
       <p class="fine">${note}</p>
     </li>`
@@ -59,8 +58,8 @@ export function renderDownload({ lang, download, downloads }) {
   </section>
   <section class="after"><h2>${t('Sesudah diunduh', 'After the download')}</h2>
     <ol>${steps.map(s => `<li>${s}</li>`).join('')}</ol>
-    <p>${t(`Panduan <a href="${guideHome.id}pasang/">memasang myPresenter</a> menunjukkan setiap langkahnya. Operator kedua bisa bekerja <a href="${app}">di Chrome atau Edge</a>, tersambung ke komputer booth.`,
-      `The guide shows <a href="${guideHome.en}install/">how to install myPresenter</a> step by step. A second operator can work <a href="${app}">in Chrome or Edge</a>, connected to the booth computer.`)}</p>
+    <p>${t(`Panduan <a href="${guideHome.id}pasang/">memasang myPresenter</a> menunjukkan setiap langkahnya. Operator kedua bisa bekerja di Chrome atau Edge, tersambung ke komputer booth.`,
+      `The guide shows <a href="${guideHome.en}install/">how to install myPresenter</a> step by step. A second operator can work in Chrome or Edge, connected to the booth computer.`)}</p>
     <details>
       <summary>${t('Periksa keaslian berkas dengan SHA-256', 'Check the file with SHA-256')}</summary>
       <p>${t('Buka folder unduhan di PowerShell atau Terminal, lalu jalankan perintah untuk perangkat Anda. Jika hasilnya berbeda, jangan pasang aplikasinya.',

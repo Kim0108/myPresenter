@@ -17,6 +17,7 @@ article h3 + p { margin-top:.45rem }
 article :is(ul,ol) { padding-left:1.4rem }
 article ul { list-style:disc } article ol { list-style:decimal }
 article li + li { margin-top:.55rem }
+article .ways { padding:0; margin-top:1.75rem; list-style:none } article .ways li { margin:0 }
 article li::marker { color:var(--dim); font-weight:600 }
 article .picture { margin-block:1.9rem }
 .soon { font-weight:600; color:var(--ink) }

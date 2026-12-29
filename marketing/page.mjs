@@ -1,6 +1,6 @@
 // The frame of every page: head, header, footer and the shared styles.
 import { readFileSync } from 'node:fs'
-import { apps, comparePages, demo, downloadPages, featurePages, guideHome, pages, plan, remotePages, repository } from './addresses.mjs'
+import { app, apps, comparePages, demo, downloadPages, featurePages, guideHome, pages, plan, remote, remotePages, repository } from './addresses.mjs'
 import { icon } from './icons.mjs'
 import { origin, preview } from './preview.mjs'
 
@@ -50,7 +50,7 @@ ${main}
 <footer><div class="wrap">
   ${list('myPresenter', [download && [download, t('Unduh', 'Download')], [featurePages[lang], t('Semua fitur', 'All features')], [comparePages[lang], t('Bandingkan dengan aplikasi lain', 'Compare with other apps')], [demo, t('Coba di browser', 'Try it in the browser')]])}
   ${list(t('Bantuan', 'Help'), [[guideHome[lang], t('Panduan', 'Guide')], [remotePages[lang], t('Bantuan dan privasi Remote', 'Remote help and privacy')], [repository + '/issues/new/choose', t('Laporkan masalah', 'Report a problem')]])}
-  ${list(t('Proyek', 'The project'), [[repository, t('Kode sumber di GitHub', 'Source code on GitHub')], [plan, 'myPlan'], [pages[lang][1], t('Misi digital GKBJ', 'GKBJ digital mission')], [paths[other], t('English', 'Bahasa Indonesia'), ` lang="${other}" hreflang="${other}"`]])}
+  ${list(t('Proyek', 'The project'), [[repository, t('Kode sumber di GitHub', 'Source code on GitHub')], [plan, 'myPlan'], [remote, 'myPresenter Remote'], [pages[lang][1], t('Misi digital GKBJ', 'GKBJ digital mission')], [paths[other], t('English', 'Bahasa Indonesia'), ` lang="${other}" hreflang="${other}"`]])}
   <p>© 2026 GKBJ Taman Kencana, Jakarta. <a href="https://ndi.video/">NDI®</a> ${t('adalah merek dagang terdaftar milik Vizrt NDI AB.', 'is a registered trademark of Vizrt NDI AB.')}</p>
 </div></footer>
 </body>
@@ -71,9 +71,16 @@ export function trail(lang, title, path, steps = []) {
 const parts = { prepare: [38], live: [38], bible: [40], backgrounds: [39], speakers: [92], songs: [100, 4 / 3], ready: [79, 1.1], safety: [11, 4 / 3] }
 export const shot = (lang, src, height, alt, { width = 1920, eager = false, plain = false, part: [at, ratio = 1] = parts[src.match(/(\w+)-\w+\.webp$/)?.[1]] ?? [] } = {}) => `<a class="picture${plain ? ' plain' : ''}${at === undefined ? '' : ' part'}"${at === undefined ? '' : ` style="--at:${at}%;--ratio:${ratio}"`} href="${src}" target="_blank" rel="noopener"><img src="${src}" width="${width}" height="${height}"${eager ? '' : ' loading="lazy"'} decoding="async" alt="${attr(alt)}"><span>${icon('zoom')}<span>${lang === 'id' ? 'Lihat gambar penuh' : 'See the full picture'}</span></span></a>`
 
-// One app in the browser and in both stores, in the same order on every page.
+// One app in the browser and in both stores, in the same order on every page. The first button names the address,
+// because people also type it on another phone.
 export function ways(lang, name) {
   const t = (id, en) => lang === 'id' ? id : en, { web, android, ios } = apps.find(a => a.name === name)
-  const way = (href, picture, text, quiet) => href ? `<li><a class="button small${quiet ? ' quiet' : ''}" href="${href}">${icon(picture)} ${text}</a></li>` : ''
-  return `<ul class="ways" aria-label="${t(`Buka atau pasang ${name}`, `Open or install ${name}`)}">${way(web, 'globe', t('Buka di browser', 'Open in the browser'))}${way(android, 'download', 'Google Play', true)}${way(ios, 'download', 'App Store', true)}</ul>`
+  const way = (href, picture, text, quiet) => href ? `<li><a class="button${quiet ? ' quiet' : ''}" href="${href}">${icon(picture)} ${text}</a></li>` : ''
+  return `<ul class="ways" aria-label="${t(`Buka atau pasang ${name}`, `Open or install ${name}`)}">${way(web, 'globe', `${t('Buka', 'Open')} ${new URL(web).host}`)}${way(android, 'googleplay', 'Google Play', true)}${way(ios, 'apple', 'App Store', true)}</ul>`
+}
+
+// The way to the desktop app: both systems on one button, or the browser while there is no release.
+export function get(lang, download) {
+  const t = (id, en) => lang === 'id' ? id : en
+  return download ? `<a class="button" href="${download}">${icon('windows')}${icon('apple')} ${t('Unduh gratis', 'Free download')}</a>` : `<a class="button" href="${app}">${icon('launch')} ${t('Buka di browser', 'Open in the browser')}</a>`
 }

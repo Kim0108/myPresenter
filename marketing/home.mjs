@@ -1,11 +1,11 @@
 // The home page. It reads like the rundown of a week: planning, preparing, the service, the stream, and what comes after.
-import { app, comparePages, demo, featurePages, guideHome, pages, repository } from './addresses.mjs'
+import { comparePages, demo, featurePages, guideHome, pages, repository } from './addresses.mjs'
 import { icon } from './icons.mjs'
 import { formats, questions } from './content.mjs'
 import { featureCount } from './features.mjs'
 import { mission, missionCss } from './mission.mjs'
 import { origin } from './preview.mjs'
-import { page, shot, style, ways } from './page.mjs'
+import { get, page, shot, style, ways } from './page.mjs'
 import { appSchema, faqSchema, organization } from './schema.mjs'
 
 const css = style('home.css') + missionCss
@@ -24,7 +24,7 @@ function opening(lang, download) {
     <div>
       <p class="lead">${t('myPresenter menayangkan lirik, ayat Alkitab, slide khotbah, dan video di gereja Anda. Aplikasinya gratis untuk Windows dan Mac.',
         'myPresenter shows lyrics, Bible verses, sermon slides and video in your church. It is free for Windows and Mac.')}</p>
-      <p class="start"><a class="button" href="${download || app}">${icon(download ? 'download' : 'launch')} ${download ? t('Unduh gratis', 'Free download') : t('Buka di browser', 'Open in the browser')}</a>
+      <p class="start">${get(lang, download)}
         <span>${t(`Atau <a href="${demo}">coba aplikasinya</a> di browser dengan contoh ibadah, tanpa akun.`, `Or <a href="${demo}">try the app</a> in your browser with a sample service, without an account.`)}</span></p>
     </div>
   </div>
@@ -58,8 +58,8 @@ export function homePage({ lang, download, version }) {
     ['myplan', t('Rabu', 'Wednesday'), t('Rencana', 'Plan'), t('Hari Rabu, rundown ibadah mulai diisi', 'On Wednesday, the rundown fills up'), `
       <p>${t('Di ruang Edit, lagu, bacaan, video, dan slide pembicara masuk ke satu rundown sesuai urutan ibadah.',
         'In the Edit screen, songs, readings, videos and the slides of the speaker go into one rundown, in the order of the service.')}</p>
-      <p>${t(`Tim di gereja kami mengisinya dari rumah lewat myPlan, juga saat komputer booth mati. myPlan memerlukan server, dan server kami hanya untuk gereja kami. <a href="${repository}/tree/main/gateway">Kodenya terbuka</a>, jadi gereja Anda bisa menjalankan server sendiri.`,
-        `The team at our church fills it from home in myPlan, also while the booth computer is off. myPlan needs a server, and ours is only for our church. <a href="${repository}/tree/main/gateway">Its code is open</a>, so your church can run its own.`)}</p>
+      <p>${t(`Tim di gereja kami mengisinya dari rumah lewat myPlan, juga saat komputer booth mati. Gereja Anda bisa langsung memakainya: masuk dengan ID dan kode akses booth, tanpa akun.`,
+        `The team at our church fills it from home in myPlan, also while the booth computer is off. Your church can start today: sign in with the ID and passcode of the booth, without an account.`)}</p>
       ${picture('plan', 1080, 'myPlan di laptop dan ponsel dengan rundown yang sama', 'myPlan on a laptop and a phone with the same rundown', { plain: true })}
       ${ways(lang, 'myPlan')}`],
     ['songs', t('Sabtu', 'Saturday'), t('Lagu dan slide', 'Songs and slides'), t('Hari Sabtu, lirik yang ditempel langsung menjadi slide', 'On Saturday, pasted lyrics turn into slides'), `
@@ -88,8 +88,7 @@ export function homePage({ lang, download, version }) {
       <p>${t('Pembicara memasukkan kode empat karakter di ponselnya, di aplikasi atau browser, tanpa akun. Tombol slide muncul saat gilirannya tiba dan hanya untuk slidenya sendiri.', 'The speaker enters a code of four characters on their phone, in the app or the browser, without an account. The slide buttons appear when their turn comes, and only for their own slides.')}</p>
       ${picture('speakers', 1152, 'Tiga ponsel: menunggu giliran, tombol slide muncul, lalu slide berikutnya', 'Three phones: waiting for the turn, the slide buttons, and the next slide', { plain: true })}
       ${ways(lang, 'myPresenter Remote')}
-      <p>${t('Pembicara mengutip ayat di luar catatan? Tekan <kbd>Ctrl</kbd> <kbd>K</kbd>, ketik “yoh 1 5”, lalu tayangkan. Sesudahnya khotbah kembali ke slide yang sama.', 'The speaker quotes a verse that is not in the notes? Press <kbd>Ctrl</kbd> <kbd>K</kbd>, type “john 1 5” and put it on air. After that, the sermon comes back at the same slide.')}</p>
-      <p class="fine">${t('Remote memakai server yang sama dengan myPlan, jadi gereja lain perlu menjalankan servernya sendiri.', 'Remote uses the same server as myPlan, so another church has to run its own.')}</p>`],
+      <p>${t('Pembicara mengutip ayat di luar catatan? Tekan <kbd>Ctrl</kbd> <kbd>K</kbd>, ketik “yoh 1 5”, lalu tayangkan. Sesudahnya khotbah kembali ke slide yang sama.', 'The speaker quotes a verse that is not in the notes? Press <kbd>Ctrl</kbd> <kbd>K</kbd>, type “john 1 5” and put it on air. After that, the sermon comes back at the same slide.')}</p>`],
     ['siaran', t('Di rumah', 'At home'), t('Siaran', 'Stream'), t('Di rumah, lirik tampil di atas gambar kamera', 'At home, the words sit over the camera'), `
       <p>${t(`myPresenter mengirim lirik dengan latar transparan lewat NDI. OBS atau vMix meletakkannya di atas gambar kamera, lalu menyiarkannya. <a href="${guide}lirik-di-obs-dan-vmix/">Ikuti langkahnya di panduan</a>.`,
         `myPresenter sends the lyrics over NDI with a transparent background. OBS or vMix puts them over the camera picture and streams the result. <a href="${guide}lyrics-in-obs-and-vmix/">Follow the steps in the guide</a>.`)}</p>
@@ -109,7 +108,7 @@ export function homePage({ lang, download, version }) {
         `myPresenter is free with every feature, on as many computers as you need. Five years of ProPresenter cost $1,445 for each seat, and five years of EasyWorship start at $1,050. <a href="${comparePages.en}">Compare five apps</a>.`)}</p>
       <p>${t(`GKBJ Taman Kencana, sebuah gereja di Jakarta, membuatnya untuk ibadahnya sendiri. <a href="${repository}">Kode sumbernya ada di GitHub</a> dengan lisensi <span class="nb">GPL-3.0</span>, dan bantuan Anda diterima: laporkan yang mengganggu di booth, terjemahkan aplikasinya, atau kirim perbaikan.`,
         `GKBJ Taman Kencana, a church in Jakarta, makes it for its own services. <a href="${repository}">The source code is on GitHub</a> under the <span class="nb">GPL-3.0</span> licence, and your help is welcome: tell us what got in the way at your booth, translate the app or send a fix.`)}</p>
-      <p><a class="button" href="${download || app}">${icon(download ? 'download' : 'launch')} ${download ? t('Unduh gratis', 'Free download') : t('Buka di browser', 'Open in the browser')}</a></p>`],
+      <p>${get(lang, download)}</p>`],
     ['panduan', '', t('Pertanyaan', 'Questions'), t('Sebelum Anda memasangnya', 'Before you install it'), `
       <dl class="questions">${faq.map(([q, a]) => `<div><dt>${q}</dt><dd>${a}</dd></div>`).join('')}</dl>
       <p>${t(`Jawaban lain ada di <a href="${guide}">panduan</a> dan di <a href="${features}">halaman dengan semua ${featureCount} fitur</a>.`, `There are more answers in the <a href="${guide}">guide</a> and on the <a href="${features}">page with all ${featureCount} features</a>.`)}</p>`]
@@ -133,7 +132,7 @@ ${parts.map(([id, , , heading, body]) => `    <section class="moment" id="${id}"
 <section class="again"><div class="wrap">
   <h2>${t('Siap untuk Minggu depan?', 'Ready for next Sunday?')}</h2>
   <p class="lead">${t(`Pasang di komputer booth, lalu latihan lima menit dengan slide contoh. <a href="${guide}pasang/">Panduannya</a> menemani dari langkah pertama.`, `Install it on the booth computer and take the five-minute practice with sample slides. <a href="${guide}install/">The guide</a> starts at the first step.`)}</p>
-  <a class="button" href="${download || app}">${icon(download ? 'download' : 'launch')} ${download ? t('Unduh gratis', 'Free download') : t('Buka di browser', 'Open in the browser')}</a>
+  ${get(lang, download)}
   <p class="fine">${version ? `${t('Versi', 'Version')} ${version}. ` : ''}${t('Windows 10 atau 11, macOS 13 ke atas', 'Windows 10 or 11, macOS 13 or later')}</p>
 </div></section>
 ${mission(lang)}` })

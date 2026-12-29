@@ -37,6 +37,7 @@
 .moment h2 { max-width:17em }
 .moment > * + * { margin-top:1.15rem }
 .moment > h3 { margin-top:2.75rem }
+.moment > .ways { max-width:none }
 .moment > :is(.picture,.clips,.over) { max-width:none; margin-block:2rem }
 .moment .fine { margin-top:1.5rem }
 .formats { display:flex; flex-wrap:wrap; gap:.5rem 1.6rem; max-width:none!important }

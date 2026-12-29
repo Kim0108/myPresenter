@@ -50,6 +50,7 @@ Without a release manifest the preview has no download data. To see it, add an o
 - The page with the church's apps is made for sharing. When the list in `mission.mjs` changes, make `assets/mission-{id,en}.jpg` again at 1200 × 630.
 - Performance figures come from measurements in this repository. Give the machine, the date and the test conditions with each figure.
 - Read the sources again before you change the date of the comparison.
-- Say what needs a server. The app works at every church, and Remote, myPlan and control over the internet do not work without one.
+- myPlan, Remote and control over the internet are open to every church through our server. A booth connects once with its ID and passcode. Nobody needs an account.
+- Every way into an app is a button with the mark of its store or system (`ways` and `get` in `page.mjs`), never a link in a sentence.
 - The screenshots show the app with sample content. The singer was made for this site with an image generator.
 - The identity follows the [brand files](../docs/brand/final/). The licence of Host Grotesk is in [assets/host-grotesk-license.txt](assets/host-grotesk-license.txt).

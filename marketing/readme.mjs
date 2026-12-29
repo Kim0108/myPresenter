@@ -31,8 +31,8 @@ fs.writeFileSync(path.join(docs, 'FEATURES.md'), lines.join('\n'))
 
 // One button for each system, with its own margin, because GitHub allows no spacing. Windows gets the installer of the release page. The Mac package is only on our site.
 const systems = [
-  ['windows', 'Windows', 'Windows 10 or 11', 'screen', `https://github.com/blackshrub/myPresenter/releases/download/v${released}/myPresenter-${released}-Windows-x64.exe`],
-  ['mac', 'Mac', 'macOS 13 or later', 'laptop', `https://mypresenter.app/download/myPresenter-${released}-macOS-Universal.pkg`]
+  ['windows', 'Windows', 'Windows 10 or 11', 'windows', `https://github.com/blackshrub/myPresenter/releases/download/v${released}/myPresenter-${released}-Windows-x64.exe`],
+  ['mac', 'Mac', 'macOS 13 or later', 'apple', `https://mypresenter.app/download/myPresenter-${released}-macOS-Universal.pkg`]
 ]
 for (const [file, name, needs, picture] of systems) {
   fs.writeFileSync(path.join(docs, `readme/download-${file}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 296 76" width="296" height="76" role="img" aria-label="Download for ${name}, ${needs}" font-family="-apple-system,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif" fill="#fff"><rect width="284" height="64" rx="12" fill="#4a61b8"/>${
@@ -41,20 +41,24 @@ for (const [file, name, needs, picture] of systems) {
 }
 const buttons = pictures => '<p align="center">\n' + systems.map(([file, name, needs, , url]) =>
   `  <a href="${url}"><img src="${pictures}docs/readme/download-${file}.svg" alt="Download for ${name}, ${needs}" width="296" height="76"></a>`).join('\n') + '\n</p>'
-// The other apps: one row for each, with the same three ways as the site. One grey fits the light and the dark page of GitHub.
-const ways = [['web', 'open-browser', 'Open in the browser', 'globe', 204], ['android', 'google-play', 'Google Play', 'download', 142], ['ios', 'app-store', 'App Store', 'download', 130]]
-for (const [, file, text, picture, width] of ways) {
-  fs.writeFileSync(path.join(docs, `readme/${file}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 ${width + 6} 46" width="${width + 6}" height="46" role="img" aria-label="${text}" font-family="-apple-system,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif" fill="#fff"><rect width="${width}" height="40" rx="9" fill="#444c5c"/>${
-    icon(picture).replace(/<svg[^>]*>/, '<svg x="13" y="11" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" color="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">')
-  }<text x="40" y="25" font-size="14.5" font-weight="600">${text}</text></svg>\n`)
-}
+// The other apps: the address in the browser in the colour of the download, and the two stores in a grey that fits the light and the dark page of GitHub.
 const work = { myPresenter: 'Run the booth from another computer', myPlan: 'Build the rundown before Sunday', 'myPresenter Remote': 'Speakers move their own slides' }
-const table = '<table align="center">\n' + apps.map(a => `  <tr>\n    <td><b>${a.name}</b><br>${work[a.name]}</td>\n    <td>${ways.filter(([key]) => a[key]).map(([key, file, text, , width]) =>
-  `<a href="${a[key]}"><img src="docs/readme/${file}.svg" alt="${a.name}: ${text}" width="${width + 6}" height="46"></a>`).join('')}</td>\n  </tr>`).join('\n') + '\n</table>'
+const small = (file, text, picture, width, colour) => {
+  fs.writeFileSync(path.join(docs, `readme/${file}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 ${width + 8} 52" width="${width + 8}" height="52" role="img" aria-label="${text}" font-family="-apple-system,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif" fill="#fff"><rect width="${width}" height="44" rx="10" fill="${colour}"/>${
+    icon(picture).replace(/<svg[^>]*>/, '<svg x="15" y="12" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" color="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">')
+  }<text x="45" y="27.5" font-size="15" font-weight="600">${text}</text></svg>\n`)
+  return { file, text, width: width + 8 }
+}
+const stores = [['android', small('google-play', 'Google Play', 'googleplay', 150, '#444c5c')], ['ios', small('app-store', 'App Store', 'apple', 138, '#444c5c')]]
+const ways = a => [['web', small(`open-${new URL(a.web).host.split('.')[0]}`, `Open ${new URL(a.web).host}`, 'globe', 292, '#4a61b8')], ...stores].filter(([key]) => a[key])
+  .map(([key, { file, text, width }]) => `<a href="${a[key]}"><img src="docs/readme/${file}.svg" alt="${a.name}: ${text}" width="${width}" height="52"></a>`).join('')
+const all = apps.map(a => `<p align="center">\n  <b>${a.name}</b><br>${work[a.name]}<br>\n  ${ways(a)}\n</p>`).join('\n')
+const one = name => `<p>\n  ${ways(apps.find(a => a.name === name))}\n</p>`
 const readme = path.join(docs, '../README.md'), fill = (text, name, inner) => {
   const block = new RegExp(`(<!-- ${name} -->\\n)[^]*?(<!-- /${name} -->)`)
   if (!block.test(text)) throw Error(`The README has no place for ${name}`)
   return text.replace(block, (_, start, end) => start + inner + '\n' + end)
 }
-fs.writeFileSync(readme, fill(fill(fs.readFileSync(readme, 'utf8'), 'download', buttons('')), 'apps', table))
+const places = { download: buttons(''), apps: all, myplan: one('myPlan'), remote: one('myPresenter Remote'), desktop: buttons('').replace(' align="center"', '') }
+fs.writeFileSync(readme, Object.entries(places).reduce((text, [name, inner]) => fill(text, name, inner), fs.readFileSync(readme, 'utf8')))
 console.log(buttons('https://raw.githubusercontent.com/blackshrub/myPresenter/main/'))

@@ -1,10 +1,10 @@
 // The page with every feature, /features/ and /id/fitur/. The features come from features.mjs, the figures from charts.mjs.
-import { app, featurePages, plan, planStores, remoteStores, repository } from './addresses.mjs'
+import { featurePages } from './addresses.mjs'
 import { beforeAfter, charts, number, rangeText } from './charts.mjs'
 import { formats, methods, specs } from './content.mjs'
 import { chapters, featureCount } from './features.mjs'
 import { icon } from './icons.mjs'
-import { page, shot, style } from './page.mjs'
+import { get, page, shot, style, ways } from './page.mjs'
 import { upcoming } from './upcoming.mjs'
 
 const css = style('features.css')
@@ -90,8 +90,8 @@ export function renderFeatures({ lang, download, version }) {
   const picture = c => pictures[c.id] ? shot(lang, `/assets/features/${c.id}-${lang}.webp`, pictures[c.id][0], pictures[c.id][id ? 1 : 2], { plain: ['speakers', 'plan'].includes(c.id), eager: c.id === chapters[0].id }) : ''
   const clip = name => `<video src="/assets/features/lyrics-${name}-${lang}.mp4" poster="/assets/features/lyrics-${name}-${lang}.webp" width="640" height="360" muted loop playsinline preload="none" aria-hidden="true"></video>`
   const n = (v, unit) => v.toLocaleString(id ? 'id-ID' : 'en-GB', { minimumFractionDigits: 1 }) + (unit === '%' ? '%' : ' ' + unit)
-  const server = t(`Perlu server yang mengenali penggunanya. Server kami melayani gereja kami sendiri, dan <a href="${repository}/tree/main/gateway">kodenya terbuka</a> untuk gereja yang ingin menjalankan server sendiri.`,
-    `This needs a server that knows its users. Ours serves our own church, and <a href="${repository}/tree/main/gateway">its code is open</a> for a church that wants to run its own.`)
+  const first = t('Gereja mana pun bisa memakainya, tanpa akun. Sambungkan booth sekali dengan ID dan kode aksesnya, di myPlan atau di browser.',
+    'Any church can use it, without an account. Connect the booth once with its ID and passcode, in myPlan or in the browser.')
   const extra = {
     songs: `<h3>${t('Enam dari 22 cara lirik muncul', 'Six of the 22 ways for lyrics to appear')}</h3>
       <ul class="clips">${entrances.map(([name, a, b]) => `<li>${clip(name)}<span>${t(a, b)}</span></li>`).join('')}</ul>
@@ -99,11 +99,9 @@ export function renderFeatures({ lang, download, version }) {
     backgrounds: `<h3>${t('24 gaya gambar', '24 styles of drawing')}</h3>
       <ul class="styles">${styles.map(([name, a, b]) => `<li><img src="/assets/features/style-${name}.webp" width="480" height="270" loading="lazy" decoding="async" alt=""><span>${t(a, b)}</span></li>`).join('')}</ul>
       <p>${t('Ganti lapisan, warna, dan cahayanya untuk membuat latar sendiri.', 'Change the layers, colours and light to make your own.')}</p>`,
-    plan: `<p>${t(`myPlan ada di <a href="${planStores.android}">Google Play</a>, di <a href="${planStores.ios}">App Store</a>, dan <a href="${plan}">di browser</a>. Admin gereja memberi akses lebih dulu, dan masuknya memakai nomor ponsel Indonesia.`,
-      `myPlan is on <a href="${planStores.android}">Google Play</a>, on the <a href="${planStores.ios}">App Store</a> and <a href="${plan}">in the browser</a>. An administrator of the church gives access first, and signing in needs an Indonesian phone number.`)}</p><p class="fine">${server}</p>`,
-    speakers: `<p>${t(`Remote ada di <a href="${remoteStores.android}">Google Play</a> dan di <a href="${remoteStores.ios}">App Store</a>, dan terbuka juga di browser ponsel tanpa memasang apa pun.`,
-      `Remote is on <a href="${remoteStores.android}">Google Play</a> and on the <a href="${remoteStores.ios}">App Store</a>. It also opens in the browser of a phone, with nothing to install.`)}</p><p class="fine">${server}</p>`,
-    install: `<p><a class="button" href="${download || app}">${icon(download ? 'download' : 'launch')} ${download ? t('Unduh gratis', 'Free download') : t('Buka di browser', 'Open in the browser')}</a></p>`,
+    plan: `<p>${first}</p>${ways(lang, 'myPlan')}`,
+    speakers: `<p>${first} ${t('Sesudah itu setiap pembicara mendapat kodenya.', 'After that, each speaker gets a code.')}</p>${ways(lang, 'myPresenter Remote')}`,
+    install: `<p>${get(lang, download)}</p>`,
     engine: `<div class="charts">${Object.keys(charts).map(name => chart(name, lang)).join('')}</div>`
   }
   const chapter = c => `<section class="chapter" id="${c.id}" aria-labelledby="${c.id}-title">
