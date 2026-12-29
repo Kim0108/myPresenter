@@ -11229,12 +11229,12 @@ class SId extends S {
 
   @override
   String songCardTip(String name) {
-    return '$name. Perubahan berikutnya berlaku untuk semua slide di kartu ini. Anda bisa memilih satu slide saja.';
+    return '$name. Perubahan berikutnya berlaku untuk semua slide lagu ini. Anda bisa memilih satu slide saja.';
   }
 
   @override
   String songSlideTip(String name) {
-    return '$name. Perubahan berikutnya berlaku setiap kali slide ini muncul. Pilih kartu untuk mengubah semua slide.';
+    return '$name. Perubahan berikutnya berlaku setiap kali slide ini muncul. Slide lain tetap sama.';
   }
 
   @override
@@ -11268,11 +11268,21 @@ class SId extends S {
   String get songRemoveCardFile => 'Lepas file latar kartu';
 
   @override
+  String songSlideBackground(int number) {
+    return 'Slide $number punya latar sendiri. Untuk mengubahnya, pilih “Hanya slide $number”.';
+  }
+
+  @override
+  String songSlideMotion(int number) {
+    return 'Slide $number punya animasi sendiri. Untuk mengubahnya, pilih “Hanya slide $number”.';
+  }
+
+  @override
   String get songSlidePriority => 'Slide ini punya latar sendiri. Ubah di tata letak slide.';
 
   @override
   String songFixed(String name) {
-    return 'Slide ini memakai latar kartu “$name”. Pilih kartu untuk mengubahnya.';
+    return 'Semua slide memakai “$name”. Untuk mengubahnya, pilih “Semua slide lagu ini”.';
   }
 
   @override
@@ -11553,18 +11563,18 @@ class SId extends S {
   String get motionSongPreset => 'Preset Lagu';
 
   @override
-  String get motionThisCard => 'Kartu lagu ini';
+  String get motionThisCard => 'Semua slide lagu ini';
 
   @override
   String motionSlide(int number) {
-    return 'Slide $number';
+    return 'Hanya slide $number';
   }
 
   @override
   String get motionFollowSlide => 'Ikuti animasi bersama slide ini';
 
   @override
-  String get motionFollowCard => 'Ikuti kartu lagu';
+  String get motionFollowCard => 'Sama dengan seluruh lagu';
 
   @override
   String get motionFollowPreset => 'Ikuti preset Lagu';
@@ -15435,7 +15445,7 @@ class SId extends S {
 
   @override
   String get bgFollowCardTip =>
-      'Ikuti kartu lagu. Slide ini memakai latar dari kartunya. Pilih latar lain untuk menggantinya.';
+      'Sama dengan seluruh lagu. Slide ini memakai latar lagunya. Pilih latar lain untuk menggantinya.';
 
   @override
   String get bgContentTip => 'Ikuti isi. Memakai latar dari kartu atau slide. Pilih latar lain untuk menggantinya.';

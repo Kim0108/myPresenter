@@ -214,7 +214,7 @@ This setting affects all songs on this screen. Use the booth computer when the s
 1. In **Edit**, select the song card.
 2. Select **Edit layout**.
 3. Select the output, for example, **Screen**.
-4. In **Background and animation for**, select **This song card** or a slide number.
+4. In **Background and animation for**, select **All slides of this song** or **Only slide 1**.
 5. Open **Lyric animation**.
 6. Open **How lyrics appear**.
 7. Select **By mood**.
@@ -261,7 +261,7 @@ Broadcast keeps its transparent background. Stage shows lyrics immediately by de
 ## Highlight words on one slide
 
 1. Select a slide, for example, the chorus.
-2. In **Background and animation for**, select the slide number.
+2. In **Background and animation for**, select **Only slide** and its number.
 3. Open **Lyric animation**.
 4. In **Highlight words**, select an effect.
 5. Select the first word of the phrase.

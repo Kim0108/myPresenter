@@ -53,7 +53,7 @@ export default [
     name: 'song-motion', task: 'Choose a mood for a song card and save it without changing the preset', budget: 8,
     steps: ['key', 'F12', 'expect', 'Detail ibadah', 'clickl', 'Hai Dunia Gembiralah, Lirik', 'clickl', 'Ubah lirik.',
       'expect', 'Olah lirik', 'clickl', 'Atur tata letak kartu ini', 'clickl', 'Animasi lirik ·', 'expect', 'Cara lirik muncul',
-      'expect', 'Latar dan animasi untuk: Kartu lagu ini · Layar jemaat',
+      'expect', 'Latar dan animasi untuk: Semua slide lagu ini · Layar jemaat',
       'clickl', 'Cara lirik muncul:', 'expect', 'Ikuti suasana', 'clickl', 'Penyembahan intim', 'expect', 'Cara lirik muncul: Penyembahan intim',
       'clickl', 'Simpan ke kartu. Menyimpan', 'expect', 'Tampilan tersimpan'],
     after: ['clickl', 'Kembali ke rundown', 'expect', 'Hai Dunia Gembiralah, Lirik', 'key', 'F12'],

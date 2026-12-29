@@ -11387,12 +11387,12 @@ class SEn extends S {
 
   @override
   String songCardTip(String name) {
-    return '$name. Your next change applies to all slides on this card. You can select a single slide instead.';
+    return '$name. Your next change applies to every slide of this song. You can select one slide instead.';
   }
 
   @override
   String songSlideTip(String name) {
-    return '$name. Your next change applies each time this slide appears. Select the card to change all slides.';
+    return '$name. Your next change applies each time this slide appears. The other slides stay the same.';
   }
 
   @override
@@ -11426,11 +11426,21 @@ class SEn extends S {
   String get songRemoveCardFile => 'Remove the card background file';
 
   @override
+  String songSlideBackground(int number) {
+    return 'Slide $number has its own background. To change it, select “Only slide $number”.';
+  }
+
+  @override
+  String songSlideMotion(int number) {
+    return 'Slide $number has its own animation. To change it, select “Only slide $number”.';
+  }
+
+  @override
   String get songSlidePriority => 'This slide has its own background. Change it in the slide layout.';
 
   @override
   String songFixed(String name) {
-    return 'This slide uses the card background “$name”. Select the card to change it.';
+    return 'All slides use “$name”. To change it, select “All slides of this song”.';
   }
 
   @override
@@ -11709,18 +11719,18 @@ class SEn extends S {
   String get motionSongPreset => 'Song preset';
 
   @override
-  String get motionThisCard => 'This song card';
+  String get motionThisCard => 'All slides of this song';
 
   @override
   String motionSlide(int number) {
-    return 'Slide $number';
+    return 'Only slide $number';
   }
 
   @override
   String get motionFollowSlide => 'Follow shared slide animation';
 
   @override
-  String get motionFollowCard => 'Follow song card';
+  String get motionFollowCard => 'Same as the whole song';
 
   @override
   String get motionFollowPreset => 'Follow song preset';
@@ -15527,7 +15537,7 @@ class SEn extends S {
 
   @override
   String get bgFollowCardTip =>
-      'Follow song card. This slide uses the background of the card. Select another background to replace it.';
+      'Same as the whole song. This slide uses the background of the song. Select another background to replace it.';
 
   @override
   String get bgContentTip =>

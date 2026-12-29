@@ -1735,8 +1735,12 @@ class _OutputEditorState extends State<_OutputEditor> {
   }
 
   /// The background of the whole song on one screen. It takes the card's own file away in the same step.
-  void _setBackground(String id, String value) => d.editLook(widget.base, ownFile: false, (l) => setSongBackground(l, id, value,
-      over: coversScene(l, card ? widget.editor.segment : null, card ? widget.editor.sourceSlides?.map((v) => v.slide) ?? const [] : const [])));
+  void _setBackground(String id, String value) =>
+      d.editLook(widget.base, ownFile: false, (l) => setSongBackground(l, id, value, over: _covered(l)));
+
+  /// The segment, a slide or the preset brings a background that covers the library's.
+  bool _covered(LookInfo look) => coversScene(look, card ? widget.editor.segment : null,
+      card ? widget.editor.sourceSlides?.map((v) => v.slide) ?? const [] : const []);
 
   Widget? _motionSection(BuildContext context, ScreenInfo screen, Slide sample, String slideId,
       RenderOutput request, List<SlideRef>? order, List<Slide> slides, {required bool hasStageLayout, required bool backgroundOnly, required bool textOnly}) {
@@ -1874,6 +1878,14 @@ class _OutputEditorState extends State<_OutputEditor> {
         scene?.isNotEmpty == true ? backgroundLabel(s, scene!, church) : s.songAuto;
     final oneSlide = at == _MotionLevel.slide;
     if (backgroundOnly && !songScreen) return null;
+    // A library background of the whole song gives way to the choice of one slide. A file, a fill and black do not.
+    final givesWay = file != null && inLibrary(file) && !solid && row?.background != false && !_covered(look);
+    // What the slide in the preview has of its own, while the choice covers the whole song.
+    final ofSlide = card && !oneSlide ? chain(id, stage).takeWhile((v) => v != scope).toList() : const <_MotionScope>[];
+    bool moves(_MotionScope v) => read(v) != null || switch (overrides.entry(v)) {
+      final own? => own.profile != 0 || own.hasAccent() || own.hasContinuity() || own.phrase.isNotEmpty,
+      null => false,
+    };
     void correct(void Function(SongDirection) edit) {
       _motionScope = scope;
       d.editLook(widget.base, (l) => overrides.change(l, scope, edit));
@@ -1949,6 +1961,7 @@ class _OutputEditorState extends State<_OutputEditor> {
       onChanged: locked ? null : change,
     );
     final animation = _section(context, label, [
+      if (dynamicSong && ofSlide.any(moves)) Text(s.songSlideMotion(_page + 1), style: t.caption),
       if (textOnly && dynamicSong && scopes.length > 1) ...[
         Text(scopeLabel, style: t.label),
         const SizedBox(height: MpSpace.s0),
@@ -1995,7 +2008,7 @@ class _OutputEditorState extends State<_OutputEditor> {
           onChanged: locked ? null : (v) => d.editLook(widget.base, (l) => l.lyricDefault = v)),
     ], tooltip: dynamicSong ? s.songAnimationTip : null,
         // The same words as the choice inside.
-        summary: dynamicSong && !stage && source == null
+        summary: dynamicSong && oneSlide && !moves(scope) ? s.motionFollowCard : dynamicSong && !stage && source == null
             ? profile == 0 && (cue?.profile ?? 0) > 0 ? '${s.songAuto} · ${_profiles(s)[cue!.profile]}' : _profiles(s)[profile] : effectLabel);
     if (!dynamicSong) return animation;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -2008,19 +2021,23 @@ class _OutputEditorState extends State<_OutputEditor> {
         const SizedBox(height: MpSpace.s1),
       ],
       if (textOnly) ...[] else if (songScreen) ...[
-        if (oneSlide && fixed)
+        if (oneSlide && fixed && !givesWay)
           Text(s.songFixed(backgroundNow), style: t.caption)
         else
-          songBackgroundMenu(s, setup, look: look, screen: id, label: backgroundNow, slide: oneSlide ? slideId : '',
+          songBackgroundMenu(s, setup, look: look, screen: id, slide: oneSlide ? slideId : '',
+            label: oneSlide && editable?.scene.isNotEmpty != true ? s.motionFollowCard : backgroundNow,
             file: card ? _ownFile : '',
-            notice: file != null && row?.design.backgroundPath.isNotEmpty != true && !solid && row?.background != false
+            notice: oneSlide ? null : file != null && row?.design.backgroundPath.isNotEmpty != true && !solid && row?.background != false
                 ? s.songFilePriority(backgroundNow)
-                : fixed ? null : !oneSlide && sceneChoice?.slideId.isNotEmpty == true ? s.songSlidePriority : null,
+                : !fixed && ofSlide.any((v) => overrides.entry(v)?.scene.isNotEmpty == true) ? s.songSlideBackground(_page + 1) : null,
             color: !oneSlide, onFile: oneSlide ? null : () => _openAssets(_AssetUse.background),
             onSelect: locked ? null : (value) {
               _motionScope = scope;
               if (oneSlide) {
-                d.editLook(widget.base, (l) => setSongBackground(l, id, value, slide: slideId));
+                d.editLook(widget.base, ownFile: !givesWay, (l) {
+                  if (givesWay) setSongBackground(l, id, file);
+                  setSongBackground(l, id, value, slide: slideId);
+                });
               } else {
                 _setBackground(id, value);
               }

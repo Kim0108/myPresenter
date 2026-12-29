@@ -19449,13 +19449,13 @@ abstract class S {
   /// No description provided for @songCardTip.
   ///
   /// In en, this message translates to:
-  /// **'{name}. Your next change applies to all slides on this card. You can select a single slide instead.'**
+  /// **'{name}. Your next change applies to every slide of this song. You can select one slide instead.'**
   String songCardTip(String name);
 
   /// No description provided for @songSlideTip.
   ///
   /// In en, this message translates to:
-  /// **'{name}. Your next change applies each time this slide appears. Select the card to change all slides.'**
+  /// **'{name}. Your next change applies each time this slide appears. The other slides stay the same.'**
   String songSlideTip(String name);
 
   /// No description provided for @songAnimationTip.
@@ -19506,6 +19506,18 @@ abstract class S {
   /// **'Remove the card background file'**
   String get songRemoveCardFile;
 
+  /// No description provided for @songSlideBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide {number} has its own background. To change it, select “Only slide {number}”.'**
+  String songSlideBackground(int number);
+
+  /// No description provided for @songSlideMotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide {number} has its own animation. To change it, select “Only slide {number}”.'**
+  String songSlideMotion(int number);
+
   /// No description provided for @songSlidePriority.
   ///
   /// In en, this message translates to:
@@ -19515,7 +19527,7 @@ abstract class S {
   /// No description provided for @songFixed.
   ///
   /// In en, this message translates to:
-  /// **'This slide uses the card background “{name}”. Select the card to change it.'**
+  /// **'All slides use “{name}”. To change it, select “All slides of this song”.'**
   String songFixed(String name);
 
   /// No description provided for @songScope.
@@ -20055,13 +20067,13 @@ abstract class S {
   /// No description provided for @motionThisCard.
   ///
   /// In en, this message translates to:
-  /// **'This song card'**
+  /// **'All slides of this song'**
   String get motionThisCard;
 
   /// No description provided for @motionSlide.
   ///
   /// In en, this message translates to:
-  /// **'Slide {number}'**
+  /// **'Only slide {number}'**
   String motionSlide(int number);
 
   /// No description provided for @motionFollowSlide.
@@ -20073,7 +20085,7 @@ abstract class S {
   /// No description provided for @motionFollowCard.
   ///
   /// In en, this message translates to:
-  /// **'Follow song card'**
+  /// **'Same as the whole song'**
   String get motionFollowCard;
 
   /// No description provided for @motionFollowPreset.
@@ -26517,7 +26529,7 @@ abstract class S {
   /// No description provided for @bgFollowCardTip.
   ///
   /// In en, this message translates to:
-  /// **'Follow song card. This slide uses the background of the card. Select another background to replace it.'**
+  /// **'Same as the whole song. This slide uses the background of the song. Select another background to replace it.'**
   String get bgFollowCardTip;
 
   /// No description provided for @bgContentTip.

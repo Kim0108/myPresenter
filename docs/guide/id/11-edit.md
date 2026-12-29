@@ -212,7 +212,7 @@ Pengaturan ini berlaku untuk semua lagu di layar tersebut. Ubah pengaturan di ko
 1. Di **Edit**, pilih kartu lagu.
 2. Pilih **Atur tata letak**.
 3. Pilih layar tujuan, misalnya **Screen**.
-4. Di **Latar dan animasi untuk**, pilih **Kartu lagu ini** atau nomor slide.
+4. Di **Latar dan animasi untuk**, pilih **Semua slide lagu ini** atau **Hanya slide 1**.
 5. Buka **Animasi lirik**.
 6. Buka **Cara lirik muncul**.
 7. Pilih **Ikuti suasana**.
@@ -259,7 +259,7 @@ Latar Broadcast tetap transparan. Di Stage, lirik langsung terlihat secara bawaa
 ## Menyorot kata pada satu slide
 
 1. Pilih slide, misalnya bagian reff.
-2. Di **Latar dan animasi untuk**, pilih nomor slide.
+2. Di **Latar dan animasi untuk**, pilih **Hanya slide** dan nomornya.
 3. Buka **Animasi lirik**.
 4. Di **Sorot kata**, pilih efek.
 5. Pilih kata pertama.

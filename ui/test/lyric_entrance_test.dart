@@ -405,7 +405,7 @@ Future<List<Request>> lyricMotion(WidgetTester t) async {
     expect(field().effect, entry.value);
   }
   await tap(menu('Apply animation to'));
-  await choose('This song card · Broadcast');
+  await choose('All slides of this song · Broadcast');
   expect(field().inherits, isTrue);
   expect(field().effect, Entrance.ENTRANCE_ELASTIC_LINES);
   for (final entry in moods.entries) {
@@ -414,7 +414,7 @@ Future<List<Request>> lyricMotion(WidgetTester t) async {
   }
   await mood('Worship · Gentle');
   await tap(menu('Apply animation to'));
-  await choose('Slide 8 · Broadcast');
+  await choose('Only slide 8 · Broadcast');
   expect(field().inherits, isTrue);
   await mood('Worship · Reflective');
   expect(field().duration, 1800);
@@ -443,10 +443,10 @@ Future<List<Request>> lyricMotion(WidgetTester t) async {
   await choose('Text animation');
   expect(field().inherits, isFalse);
   expect(field().effect, special.motion.entrance);
-  expect(find.text('Slide 8 · Broadcast'), findsOneWidget);
+  expect(find.text('Only slide 8 · Broadcast'), findsOneWidget);
   await tap(menu('How lyrics appear'));
   await choose('Fixed animation');
-  await choose('Follow song card');
+  await choose('Same as the whole song');
   expect(field().inherits, isTrue);
   expect(field().effect, Entrance.ENTRANCE_FADE);
   await choose('Save to card');
@@ -487,9 +487,9 @@ Future<void> ownBackground(WidgetTester t, {required bool segment}) async {
     await t.pumpAndSettle();
   }
   final field = find.byType(BackgroundField), library = find.byType(BackgroundBrowser);
-  Future<void> pick() async {
+  Future<void> pick({String? selected}) async {
     await press(field);
-    expect(t.widget<BackgroundBrowser>(library).selected, segment ? '' : old);
+    expect(t.widget<BackgroundBrowser>(library).selected, selected ?? (segment ? '' : old));
     await t.enterText(find.descendant(of: library, matching: find.byType(EditableText)), 'curtain cross');
     await t.pumpAndSettle();
     await press(find.byWidgetPredicate((w) => w is BackgroundTile && w.name == 'Cross on the curtain'));
@@ -521,6 +521,23 @@ Future<void> ownBackground(WidgetTester t, {required bool segment}) async {
   expect(preview(), old);
   expect(edits, isEmpty);
   await pick();
+  if (!segment) {
+    // One slide leaves the background of the song, and each choice says what it covers.
+    final scope = find.byWidgetPredicate((w) => w is ChoiceMenu && w.label == 'Background and animation for');
+    await press(find.byWidgetPredicate((w) => w is MpButton && tipNamed(w.tooltip, 'Undo display change')));
+    await press(scope);
+    await press(find.text('Only slide 1 · Audience').last);
+    expect(find.text('Same as the whole song'), findsNWidgets(2), reason: 'background and animation');
+    await pick(selected: '');
+    expect(drawn!.backgroundPath, isEmpty);
+    expect({for (final d in drawn!.preset.look.directions.where((d) => d.screenId == 'scr')) d.slideId.isEmpty: d.scene}, {true: old, false: cross});
+    expect(find.text('Same as the whole song'), findsOneWidget);
+    await press(scope);
+    await press(find.text('All slides of this song · Audience').last);
+    expect(find.textContaining('Slide 1 has its own background'), findsOneWidget);
+    await press(find.byWidgetPredicate((w) => w is MpButton && tipNamed(w.tooltip, 'Undo display change')));
+    await pick();
+  }
   await press(find.text('Save to card'));
   expect(saved(), cross);
   // The Edit page does the same in one step.
@@ -661,8 +678,8 @@ Future<List<Request>> songDynamics(WidgetTester t) async {
   await choose('Reset word effects and transitions');
   await tap(menu('Background and animation for'));
   expect(find.textContaining('This time only'), findsNothing);
-  expect(find.text('Slide 8 · Audience'), findsOneWidget);
-  await choose('Slide 8 · Audience');
+  expect(find.text('Only slide 8 · Audience'), findsOneWidget);
+  await choose('Only slide 8 · Audience');
   await tap(menu('How lyrics appear'));
   final samples = find.byType(VisualChoice);
   expect(find.text('Prayer and surrender'), findsOneWidget);
@@ -748,7 +765,7 @@ Future<List<Request>> songDynamics(WidgetTester t) async {
   await tap(find.byType(CardLayoutLink));
   expect(find.text('Focus by letter'), findsOneWidget);
   await choose('Lyric animation');
-  expect(find.text('Slide 8 · Audience'), findsOneWidget);
+  expect(find.text('Only slide 8 · Audience'), findsOneWidget);
   expect(t.widget<EntranceField>(find.byType(EntranceField)).effect, motion.motion.entrance);
   await select('How lyrics appear', 'Prayer and surrender', tab: 'By mood');
   expect(t.widget<EntranceField>(find.byType(EntranceField)).effect, Entrance.ENTRANCE_ZOOM_LINES);
