@@ -1,5 +1,8 @@
 import { button, connect, expect, scenario, signin, test } from "./site";
 
+// A service worker that takes over during a test hides requests from route() and waitForResponse().
+test.use({ serviceWorkers: "block" });
+
 test("A first launch without a network recovers the form when the gateway returns", async ({
   page,
   origin,

@@ -1,6 +1,9 @@
 import type { Page } from "@playwright/test";
 import { api, button, expect, open, scenario, test } from "./site";
 
+// A service worker that takes over during a test hides requests from route() and waitForResponse().
+test.use({ serviceWorkers: "block" });
+
 // Let the booth write the change, but keep its reply out of the editor.
 async function holdSave(page: Page, origin: string, run: () => Promise<void>) {
   const ack = Promise.withResolvers<void>();

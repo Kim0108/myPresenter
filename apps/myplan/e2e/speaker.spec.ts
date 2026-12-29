@@ -1,5 +1,8 @@
 import { button, expect, open, scenario, test } from "./site";
 
+// A service worker that takes over during a test hides requests from route() and waitForResponse().
+test.use({ serviceWorkers: "block" });
+
 test("A pending confirmation cannot disable a replacement speaker link", async ({ page, origin }) => {
   await open(page, origin);
   await button(page, "Details for Firman").click();

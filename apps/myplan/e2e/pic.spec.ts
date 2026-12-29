@@ -2,6 +2,9 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { api, button, connect, expect, scenario, test } from "./site";
 
+// A service worker that takes over during a test hides requests from route() and waitForResponse().
+test.use({ serviceWorkers: "block" });
+
 test.use({ core: process.env.MYPLAN_BOOTH_BIN || "" });
 
 test("PIC journey from the booth ID to a saved card, print and two distinct booth receipts", async ({

@@ -1,5 +1,8 @@
 import { button, expect, open, scenario, test } from "./site";
 
+// A service worker that takes over during a test hides requests from route() and waitForResponse().
+test.use({ serviceWorkers: "block" });
+
 test("Scrolling reveals slide thumbnails without selecting or fetching the whole deck", async ({
   page,
   origin,

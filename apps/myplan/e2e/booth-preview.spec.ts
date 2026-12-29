@@ -1,5 +1,8 @@
 import { button, expect, open, scenario, test } from "./site";
 
+// A service worker that takes over during a test hides requests from route() and waitForResponse().
+test.use({ serviceWorkers: "block" });
+
 test("Read-only song slides use the booth picture and the saved card in playback order", async ({
   page,
   origin,
