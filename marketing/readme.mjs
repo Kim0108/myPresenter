@@ -52,6 +52,13 @@ const small = (file, text, picture, width, colour) => {
 const stores = [['android', small('google-play', 'Google Play', 'googleplay', 150, '#444c5c')], ['ios', small('app-store', 'App Store', 'apple', 138, '#444c5c')]]
 const ways = a => [['web', small(`open-${new URL(a.web).host.split('.')[0]}`, `Open ${new URL(a.web).host}`, 'globe', 292, '#4a61b8')], ...stores].filter(([key]) => a[key])
   .map(([key, { file, text, width }]) => `<a href="${a[key]}"><img src="docs/readme/${file}.svg" alt="${a.name}: ${text}" width="${width}" height="52"></a>`).join('')
+// Four facts below the picture: one image each, so a phone shows them two by two.
+const facts = [['$0', ['for every feature,', 'on every computer']], ['262', ['moving backgrounds,', 'drawn live']], ['1,000', ['languages with a', 'free Bible']], ['0', ['frames skipped in', '1,551 slide changes']]].map(([number, words], i) => {
+  for (const [theme, ink, dim] of [['light', '#1f2328', '#59636e'], ['dark', '#f0f6fc', '#9198a1']]) fs.writeFileSync(path.join(docs, `readme/fact-${i + 1}-${theme}.svg`),
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 172 96" width="172" height="96" role="img" aria-label="${number} ${words.join(' ')}" font-family="-apple-system,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif" text-anchor="middle"><text x="86" y="42" font-size="34" font-weight="700" fill="${ink}">${number}</text><text x="86" y="66" font-size="14" fill="${dim}">${words[0]}</text><text x="86" y="84" font-size="14" fill="${dim}">${words[1]}</text></svg>\n`)
+  return `<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/fact-${i + 1}-dark.svg"><img src="docs/readme/fact-${i + 1}-light.svg" alt="${number} ${words.join(' ')}" width="172" height="96"></picture>`
+})
+const count = `**[See all ${featureCount} features with pictures](https://mypresenter.app/features/)**, or read [the plain list](docs/FEATURES.md).`
 const all = apps.map(a => `<p align="center">\n  <b>${a.name}</b><br>${work[a.name]}<br>\n  ${ways(a)}\n</p>`).join('\n')
 const one = name => `<p>\n  ${ways(apps.find(a => a.name === name))}\n</p>`
 const readme = path.join(docs, '../README.md'), fill = (text, name, inner) => {
@@ -59,6 +66,6 @@ const readme = path.join(docs, '../README.md'), fill = (text, name, inner) => {
   if (!block.test(text)) throw Error(`The README has no place for ${name}`)
   return text.replace(block, (_, start, end) => start + inner + '\n' + end)
 }
-const places = { download: buttons(''), apps: all, myplan: one('myPlan'), remote: one('myPresenter Remote'), desktop: buttons('').replace(' align="center"', '') }
+const places = { facts: `<p align="center">\n  ${facts.join('\n  ')}\n</p>`, count, download: buttons(''), apps: all, myplan: one('myPlan'), remote: one('myPresenter Remote'), desktop: buttons('').replace(' align="center"', '') }
 fs.writeFileSync(readme, Object.entries(places).reduce((text, [name, inner]) => fill(text, name, inner), fs.readFileSync(readme, 'utf8')))
 console.log(buttons('https://raw.githubusercontent.com/blackshrub/myPresenter/main/'))
