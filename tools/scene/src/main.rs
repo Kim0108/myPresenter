@@ -13,7 +13,8 @@ fn copy(from: &Path, to: &Path) {
 }
 
 fn main() {
-    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().expect("the repository");
+    // Asked when it runs: cargo can keep this program from a checkout in another place.
+    let repo = Path::new(&env::var_os("CARGO_MANIFEST_DIR").expect("cargo run")).join("../..").canonicalize().expect("the repository");
     let out = env::args().nth(1).map_or(repo.join("ui/web/scene"), PathBuf::from);
     let target = env::var_os("CARGO_TARGET_DIR").map_or(repo.join("target"), PathBuf::from);
     // Rust for the browser. Without rustup, cargo says what is missing.

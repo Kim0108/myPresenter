@@ -3,7 +3,8 @@
 #   web.sh <commit> <version> <build number> <web.zip>
 # vm-build.sh --stage runs it. The Flutter on the PATH must be the pinned one (flutter-sdk.json). The tests of the
 # Web app run in the `ui` part of tools/check.sh, on the same commit. The engine for the browser (tools/scene) builds
-# beside it. Its libraries stay in the target folder of this checkout.
+# beside it, in a target folder of its own: cargo goes by the time of a file, so in a shared one it could take the
+# engine of another commit for this one.
 set -euo pipefail
 commit=${1:?usage: web.sh <commit> <version> <build number> <web.zip>} version=$2 build=$3 out=$(realpath -m "$4")
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $build =~ ^[1-9][0-9]*$ && ! -e $out ]] || { echo 'Expected a stable version, a build number and a new file' >&2; exit 1; }
@@ -15,7 +16,7 @@ git -C "$repo" archive "$commit" | tar -xf - -C "$src"
 cd "$src"
 pin=$(jq -er .revision tools/package/flutter-sdk.json)
 [ "$(flutter --version --machine | jq -er .frameworkRevision)" = "$pin" ] || { echo "Flutter on the PATH is not the pinned $pin" >&2; exit 1; }
-CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-$repo/target} cargo run --release --locked --manifest-path tools/scene/Cargo.toml -- "$src/scene" > "$src/scene.log" 2>&1 & scene=$!
+CARGO_TARGET_DIR=$src/target cargo run --release --locked --manifest-path tools/scene/Cargo.toml -- "$src/scene" > "$src/scene.log" 2>&1 & scene=$!
 cd ui
 flutter pub get --enforce-lockfile
 flutter build web --release --no-pub --wasm --no-web-resources-cdn --base-href / --build-name "$version" --build-number "$build"
