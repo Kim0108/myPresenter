@@ -376,3 +376,22 @@ impl State {
         still(self) == still(b)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_reflection::{Tracer, TracerConfig};
+
+    /// A booth and the Web app can come from two releases. The number says whether they understand each other, so it has
+    /// to rise with every change to a type that travels.
+    #[test]
+    fn a_change_to_the_packets_raises_the_format() {
+        let mut tracer = Tracer::new(TracerConfig::default());
+        macro_rules! every { ($($t:ty)*) => { $(tracer.trace_simple_type::<$t>().expect(stringify!($t));)* } }
+        every!(Direction Mask Backdrop Fill Transition TextGroup TextOrder Draw Source Packet);
+        let shape = format!("{} {:?}", size_of::<SlugInstance>(), tracer.registry().expect("every variant"));
+        println!("{shape}");
+        let sum = shape.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3));
+        assert_eq!((SCENE_FORMAT, sum), (1, 20307797888475887), "a packet changed: raise SCENE_FORMAT, then write the new number and sum here");
+    }
+}

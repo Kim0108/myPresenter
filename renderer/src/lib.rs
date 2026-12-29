@@ -648,7 +648,7 @@ struct QuadInstance {
     params: [f32; 4],
 }
 
-/// One Slug glyph quad (see slug.wgsl).
+/// One Slug glyph quad (see slug.wgsl). It travels to a browser as plain numbers: raise `wire::SCENE_FORMAT` with a change.
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct SlugInstance {

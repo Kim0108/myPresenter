@@ -40,6 +40,7 @@ ash = "0.38"
 windows = { version = "0.62", features = ["Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Direct3D11", "Win32_Graphics_Direct3D"] }
 
 [dev-dependencies]
+serde-reflection = "0.7"
 serde_json = "1"
 
 # The wgpu release that the renderer uses, before these libraries follow it (third_party/README.md)
