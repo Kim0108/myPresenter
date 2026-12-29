@@ -86,8 +86,6 @@ Say in the pull request which parts you ran. The timing tests need a quiet compu
 
 ## Sign off your work
 
-Add a sign-off to each commit with `git commit -s`. With it you state the [Developer Certificate of Origin 1.1](https://developercertificate.org/): you wrote the change or have the right to pass it on under the licence of this project. That licence is `GPL-3.0-only` with the permissions in [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md), and MIT for the Companion module in `apps/companion`.
-
-With the sign-off you also allow GKBJ Taman Kencana to publish your work under other licences, including in a paid edition of myPresenter. What you contribute stays available here under the licence above. You keep the copyright to your work and may use it anywhere else.
+Add a sign-off to each commit with `git commit -s`. With it you state the [Developer Certificate of Origin 1.1](https://developercertificate.org/): you wrote the change or have the right to pass it on under the licence of this project. That licence is `GPL-3.0-only` with the permissions in [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md), and MIT for the Companion module in `apps/companion`. You keep the copyright to your work.
 
 If a tool wrote part of the change, read and test it as if it were your own, and say so in the pull request.
