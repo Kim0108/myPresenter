@@ -24,7 +24,7 @@
     .demo a, .demo button { font: inherit; font-weight: 600; min-height: 40px; padding: 8px 16px; border-radius: 8px; border: 0; cursor: pointer; text-decoration: none; box-sizing: border-box; display: inline-block }
     .demo .first { background: #3d7eff; color: #fff } .demo .second { background: #ffffff1a; color: #f2f3f5 }
     .demo :focus-visible { outline: 2px solid #8db4ff; outline-offset: 2px }
-    .demo-welcome { left: 50%; bottom: 24px; translate: -50% 0; display: flex; gap: 20px; align-items: center; width: max-content; max-width: calc(100vw - 24px); padding: 14px 14px 14px 20px; background: #2a2d32; border-radius: 14px; box-shadow: 0 0 0 1px #ffffff1f, 0 16px 48px #0009 }
+    .demo-welcome { left: 50%; bottom: 84px; translate: -50% 0; display: flex; gap: 20px; align-items: center; width: max-content; max-width: calc(100vw - 24px); padding: 14px 14px 14px 20px; background: #2a2d32; border-radius: 14px; box-shadow: 0 0 0 1px #ffffff1f, 0 16px 48px #0009 }
     .demo-cover { inset: 0; display: grid; place-items: center; padding: 24px; background: #181a1df2 }
     .demo-cover > div { max-width: 440px; text-align: center } .demo-cover strong { font-size: 24px; line-height: 1.25; margin-bottom: 8px; text-wrap: balance }
     .demo-cover nav { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 24px }
