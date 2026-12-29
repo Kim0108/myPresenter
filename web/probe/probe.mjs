@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module'; import http from 'node:http'; import fs from 'node:fs';
-const { chromium } = createRequire('/scratch/work/mypresenter-domain/apps/myplan/package.json')('@playwright/test');
+const { chromium } = createRequire('/srv/gkbj-group/mypresenter/apps/myplan/package.json')('@playwright/test');
 const D='/scratch/tmp/claude-0/s/310583749201/scratchpad/webprobe/';
 const srv=http.createServer((q,r)=>{const f=D+(q.url==='/'?'index.html':q.url.slice(1).split('?')[0]);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':f.endsWith('.js')?'text/javascript':f.endsWith('.wasm')?'application/wasm':f.endsWith('.html')?'text/html':'application/octet-stream'});r.end(fs.readFileSync(f))}).listen(0,'127.0.0.1');
 await new Promise(r=>srv.once('listening',r));
