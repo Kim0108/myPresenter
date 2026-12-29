@@ -996,6 +996,26 @@ If you select a template, the rundown includes its segments and cards.
 
 **Add content** opens for this segment. Press Esc before you save to cancel the new segment.
 
+## Connect a phone or a browser to myPlan
+
+1. In **Settings**, open **Booth access**.
+2. Make sure that **Allow remote access** is on.
+3. Select **Show** beside **Passcode**.
+4. Point the camera of the phone at the QR code. myPlan opens in the browser of the phone, with the access ID and the passcode filled in.
+5. Enter the name of the person.
+6. Connect the booth with the button below the name.
+
+In the myPlan app, or on a different computer, enter the access ID and the passcode yourself. The address in a browser is plan.mypresenter.app.
+
+## Change the passcode of the booth
+
+1. In **Settings**, open **Booth access**.
+2. Select **New passcode**.
+3. In the question, select **New passcode** again.
+4. Give the new passcode to your team.
+
+All phones and browsers lose access until they connect again with the new passcode. The access ID, the rundowns and the screens do not change. To remove only one device, select **Disconnect** beside it.
+
 ## Prepare a reading from myPlan
 
 1. In **Edit**, select the liturgy card.
@@ -3803,6 +3823,26 @@ Jika Anda memilih templat, rundown memuat segmen dan kartu dari templat itu.
 3. Tekan Enter.
 
 **Tambah isi** terbuka untuk segmen itu. Tekan Esc sebelum menyimpan untuk membatalkan penambahan segmen.
+
+## Menyambungkan ponsel atau browser ke myPlan
+
+1. Di **Pengaturan**, buka **Akses booth**.
+2. Pastikan **Izinkan akses jarak jauh** menyala.
+3. Pilih **Tampilkan** di samping **Kode akses**.
+4. Arahkan kamera ponsel ke kode QR. myPlan terbuka di browser ponsel dengan ID dan kode akses yang sudah terisi.
+5. Ketik nama orangnya.
+6. Hubungkan booth dengan tombol di bawah nama.
+
+Di aplikasi myPlan atau di komputer lain, ketik sendiri ID dan kode aksesnya. Alamatnya di browser adalah plan.mypresenter.app.
+
+## Mengganti kode akses booth
+
+1. Di **Pengaturan**, buka **Akses booth**.
+2. Pilih **Kode akses baru**.
+3. Pada pertanyaannya, pilih **Kode akses baru** sekali lagi.
+4. Beri tahu tim Anda kode akses yang baru.
+
+Semua ponsel dan browser kehilangan akses sampai menyambung lagi dengan kode akses baru. ID akses, rundown, dan tampilan layar tidak berubah. Untuk melepas satu perangkat saja, pilih **Putuskan** di sampingnya.
 
 ## Menyiapkan liturgi dari myPlan
 
