@@ -1,7 +1,13 @@
 import { globSync, readFileSync } from "node:fs";
 import { parseSync } from "@babel/core";
 
-const catalog = JSON.parse(readFileSync("src/i18n/id.json", "utf8"));
+// Every language of the app is complete, or it does not stand in its list.
+const languages = [...readFileSync("src/i18n/languages.ts", "utf8").matchAll(/code: "([\w-]+)"/g)]
+  .map((m) => m[1])
+  .filter((code) => code !== "en");
+const catalogs = Object.fromEntries(
+  languages.map((code) => [code, JSON.parse(readFileSync(`src/i18n/${code}.json`, "utf8"))]),
+);
 const variables = (s) =>
   [...s.matchAll(/{{\s*([\w.-]+)\s*}}/g)]
     .map((m) => m[1])
@@ -49,12 +55,18 @@ for (const path of globSync("src/**/*.{ts,tsx}")) {
     throw Error(`Keep device capabilities in src/platform and layouts adaptive in ${path}.`);
   scan(tree.program);
 }
-for (const key of keys) {
-  if (["ID", "EN", "中文"].includes(key)) continue;
-  if (!catalog[key]?.trim()) throw new Error(`Missing Indonesian translation for ${key}`);
+const count = Object.keys(catalogs.id).length;
+for (const [code, catalog] of Object.entries(catalogs)) {
+  for (const key of keys) {
+    if (["ID", "EN", "中文"].includes(key)) continue;
+    if (!catalog[key]?.trim()) throw new Error(`Missing ${code} translation for ${key}`);
+  }
+  for (const [key, translated] of Object.entries(catalog)) {
+    if (!translated.trim() || variables(key) !== variables(translated))
+      throw new Error(`Check interpolation in ${key} (${code})`);
+  }
+  // Texts that a person may not see in every run, such as the errors of the server, count too.
+  if (Object.keys(catalog).length !== count)
+    throw new Error(`${code}.json has ${Object.keys(catalog).length} texts and id.json has ${count}`);
 }
-for (const [key, translated] of Object.entries(catalog)) {
-  if (!translated.trim() || variables(key) !== variables(translated))
-    throw new Error(`Check interpolation in ${key}`);
-}
-console.log(`Validated ${keys.size} UI messages and ${Object.keys(catalog).length} translations.`);
+console.log(`Validated ${keys.size} UI messages in ${languages.length + 1} languages, ${count} texts each.`);

@@ -1770,7 +1770,7 @@ export interface operations {
                     /** @description Expo push token or browser push service endpoint */
                     endpoint: string;
                     /** @enum {unknown} */
-                    language: "id" | "en";
+                    language: "en" | "id" | "es" | "fr" | "pt-BR" | "hi" | "ko" | "zh-Hans" | "zh-Hant";
                     auth?: string;
                     p256dh?: string;
                 };

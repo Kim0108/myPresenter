@@ -300,17 +300,19 @@ export function weekday(value: string) {
   return new Intl.DateTimeFormat(locale(), { weekday: "long" }).format(new Date(`${value}T12:00:00`));
 }
 const dateOptions = { day: "numeric", month: "short", year: "numeric" } as const;
-const dates = {
-  "id-ID": new Intl.DateTimeFormat("id-ID", dateOptions),
-  "en-GB": new Intl.DateTimeFormat("en-GB", dateOptions),
-};
+const formats = new Map<string, Intl.DateTimeFormat>();
+function dates(tag: string) {
+  const known = formats.get(tag) ?? new Intl.DateTimeFormat(tag, dateOptions);
+  formats.set(tag, known);
+  return known;
+}
 export function dateLabel(value: string | undefined) {
   if (!value || !validDate(value)) return "";
-  return dates[locale()].format(new Date(`${value}T12:00:00`));
+  return dates(locale()).format(new Date(`${value}T12:00:00`));
 }
 export function localTimestamp(ms: number) {
   const date = new Date(ms);
-  return [dates[locale()].format(date), clock(date.getHours() * 60 + date.getMinutes())].join(" · ");
+  return [dates(locale()).format(date), clock(date.getHours() * 60 + date.getMinutes())].join(" · ");
 }
 export function clock(value: number | null | undefined, showDay = false, seconds?: number) {
   if (value == null) return "—";

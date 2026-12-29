@@ -5,11 +5,14 @@ import expo from "expo/config";
 
 // This function is the complete worker. The export step supplies an exact
 // allowlist and content hash. Authenticated responses never enter this cache.
-function installShell(version, indexIntegrity, manifest) {
+function installShell(version, indexIntegrity, manifest, languages) {
   const prefix = "myplan-shell-";
   const name = prefix + version;
   const routes = new Set(["/", "/rundowns", "/templates", "/account"]);
   const resources = new Set(manifest.map(([path]) => path));
+  // One file for each language. A device keeps only the ones that someone chose on it.
+  const texts = new Map(languages);
+  const languageOf = (path) => path.replace(/-[^-]+$/, "");
   self.addEventListener("push", (event) => {
     if (!event.data) return;
     const { title, body } = event.data.json();
@@ -40,6 +43,14 @@ function installShell(version, indexIntegrity, manifest) {
             manifest.map(([path, integrity]) => new Request(path, { ...options, integrity })),
           );
           await shell.put("/", response);
+          // The new version of a language that this device used before, so it also opens without a connection.
+          const used = new Set();
+          for (const key of await caches.keys())
+            if (key.startsWith(prefix) && key !== name)
+              for (const { url } of await (await caches.open(key)).keys())
+                used.add(languageOf(new URL(url).pathname));
+          for (const [path, integrity] of texts)
+            if (used.has(languageOf(path))) await shell.add(new Request(path, { ...options, integrity }));
         } catch (error) {
           await caches.delete(name);
           throw error;
@@ -72,6 +83,20 @@ function installShell(version, indexIntegrity, manifest) {
       );
     } else if (!url.search && resources.has(url.pathname)) {
       event.respondWith(caches.match(req, { cacheName: name }).then((cached) => cached ?? fetch(req)));
+    } else if (!url.search && texts.has(url.pathname)) {
+      event.respondWith(
+        (async () => {
+          const shell = await caches.open(name);
+          const cached = await shell.match(req);
+          if (cached) return cached;
+          const response = await fetch(url.pathname, {
+            credentials: "omit",
+            integrity: texts.get(url.pathname),
+          });
+          if (response.ok) event.waitUntil(shell.put(url.pathname, response.clone()));
+          return response;
+        })(),
+      );
     }
   });
 }
@@ -126,9 +151,19 @@ async function integrity(file) {
   }
   return `sha256-${createHash("sha256").update(bytes).digest("base64")}`;
 }
+// The names of the language files, as src/platform/language.web.ts loads them.
+const codes = (await readdir(new URL("../src/i18n/", import.meta.url)))
+  .filter((file) => file.endsWith(".json"))
+  .map((file) => file.slice(0, -5));
 const manifest = [];
-for (const file of files) manifest.push([`/${file}`, await integrity(file)]);
-const inputs = JSON.stringify([await integrity("index.html"), manifest]);
+const languages = [];
+for (const file of files) {
+  const code = codes.find((c) => new RegExp(`/${c}-[0-9a-f]+\\.js$`).test(file));
+  (code ? languages : manifest).push([`/${file}`, await integrity(file)]);
+}
+if (languages.length !== codes.length)
+  throw Error(`${codes.length} languages, but ${languages.length} files of their own in the export`);
+const inputs = JSON.stringify([await integrity("index.html"), manifest, languages]);
 // A failed upgrade of just the worker must not delete the active cache.
 const version = createHash("sha256").update(installShell.toString()).update(inputs).digest("hex");
 await writeFile(

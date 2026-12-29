@@ -8,3 +8,5 @@ jest.mock("react-native-reanimated/src/initializers.native", () => ({
   initializeReanimatedModule: () => {},
 }));
 jest.mock("react-native-reanimated", () => require("react-native-reanimated/mock"));
+require("react-native-gesture-handler/jestSetup");
+jest.mock("@lodev09/react-native-true-sheet", () => require("@lodev09/react-native-true-sheet/mock"));

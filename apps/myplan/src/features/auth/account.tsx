@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { Linking, ScrollView, View } from "react-native";
-import { Choices } from "@/components/choices";
 import { Button, Field, Notice, styles, Text } from "@/components/controls";
 import { DetailAction } from "@/components/detail-action";
 import { Flag, Info, Laptop, PencilSimple, SignOut } from "@/components/icons";
 import { useLayout } from "@/components/layout";
 import { Reveal } from "@/components/motion";
 import { Confirm, Sheet, useSheetExit } from "@/components/sheet";
-import { language, locale, useT } from "@/i18n";
+import { locale, useT } from "@/i18n";
 import { problem } from "@/i18n/problem";
 import { apiOrigin } from "@/platform/credentials";
 import { call } from "@/services/api/client";
@@ -16,6 +15,7 @@ import { RecoveryCode } from "../booths/recovery-code";
 import { BoothButton, useBooth } from "../booths/workspace";
 import { ReportConcern } from "./concerns";
 import { DeliveryPreference } from "./delivery";
+import { LanguageRow } from "./language";
 import { revalidate, useSession } from "./session";
 
 function ChangeName({ dismiss }: { dismiss: () => void }) {
@@ -73,7 +73,7 @@ export function Account() {
   async function openPrivacy() {
     setError("");
     try {
-      await Linking.openURL(`${apiOrigin()}/privacy.html${locale().startsWith("en") ? "#en" : ""}`);
+      await Linking.openURL(`${apiOrigin()}/privacy.html${locale().startsWith("id") ? "" : "#en"}`);
     } catch {
       setError(t("Open plan.mypresenter.app/privacy.html in your browser."));
     }
@@ -117,20 +117,7 @@ export function Account() {
           <BoothButton />
         </View>
       )}
-      <View style={styles.tight}>
-        <Text variant="label">{t("Language")}</Text>
-        <Choices
-          label={t("Language")}
-          options={
-            [
-              { id: "id", label: "Bahasa Indonesia" },
-              { id: "en", label: "English" },
-            ] as const
-          }
-          value={locale().startsWith("en") ? "en" : "id"}
-          onChange={language}
-        />
-      </View>
+      <LanguageRow />
       <DeliveryPreference />
       <View style={styles.line} />
       <View style={styles.tight}>

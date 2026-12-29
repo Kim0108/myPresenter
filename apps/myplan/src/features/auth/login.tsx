@@ -4,10 +4,10 @@ import { useForm } from "react-hook-form";
 import { useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Mark, Notice, styles, Text } from "@/components/controls";
-import { ArrowRight, Globe } from "@/components/icons";
+import { ArrowRight } from "@/components/icons";
 import { Landscape } from "@/components/landscape";
 import { useLayout } from "@/components/layout";
-import { language, useLocale, useT } from "@/i18n";
+import { useT } from "@/i18n";
 import { scannedBooth } from "@/platform/credentials";
 import { FormScroll, keyboardSpace } from "@/platform/keyboard";
 import { call } from "@/services/api/client";
@@ -16,21 +16,9 @@ import { z } from "@/services/validation";
 import { useHold } from "@/stores/ui";
 import { color } from "@/theme/tokens";
 import { BoothFields, FormField, pairSchema, refusal } from "../booths/credentials";
+import { LanguageButton } from "./language";
 
 const schema = pairSchema.extend({ name: z.string().trim().min(1, "Enter your name.") });
-
-export function LanguageButton() {
-  const other = useLocale() === "en-GB";
-  return (
-    <Button
-      tone="quiet"
-      small
-      icon={Globe}
-      label={other ? "Bahasa Indonesia" : "English"}
-      onPress={() => language(other ? "id" : "en")}
-    />
-  );
-}
 
 /** The booth on the screen of the church is the only key: its ID, its passcode and a name for the team. */
 export function Login({ onSignIn }: { onSignIn: (result: SignIn) => Promise<void> }) {

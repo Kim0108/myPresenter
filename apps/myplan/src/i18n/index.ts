@@ -1,28 +1,57 @@
 import i18next from "i18next";
 import { useCallback } from "react";
 import { initReactI18next, useTranslation } from "react-i18next";
+import { catalog, showLanguage } from "@/platform/language";
 import { getPref, setPref } from "@/platform/preferences";
-import id from "./id.json";
+import { type Locale, languageFor, languages } from "./languages";
 
-const automatic = Intl.DateTimeFormat().resolvedOptions().locale.startsWith("id") ? "id" : "en";
+const saved = getPref("language");
+const first = languageFor(saved ?? Intl.DateTimeFormat().resolvedOptions().locale);
 void i18next.use(initReactI18next).init({
-  resources: { en: { translation: {} }, id: { translation: id } },
+  resources: { en: { translation: {} } },
   fallbackLng: "en",
-  lng: getPref("language") ?? automatic,
+  lng: "en",
   initAsync: false,
   keySeparator: false,
   nsSeparator: false,
   interpolation: { escapeValue: false },
 });
-export type Locale = "en" | "id";
-export const locale = () => (i18next.language === "id" ? "id-ID" : "en-GB");
+function load(code: Locale) {
+  if (code === "en" || i18next.hasResourceBundle(code, "translation")) return;
+  const add = (texts: Record<string, string>) => {
+    i18next.addResourceBundle(code, "translation", texts);
+  };
+  const texts = catalog(code);
+  return texts instanceof Promise ? texts.then(add) : add(texts);
+}
+function show(code: Locale) {
+  void i18next.changeLanguage(code);
+  showLanguage(tagOf(code));
+}
+const tagOf = (code: string) => languages.find((l) => l.code === code)?.tag ?? "en-GB";
+const loading = load(first);
+/** The browser fetches the first language, and the first screen waits for it. Phones have it at once. */
+export const ready = loading?.then(
+  () => show(first),
+  // Without a connection the app opens in English, and the next visit tries the chosen language again.
+  () => {},
+);
+if (!ready) show(first);
+
+export const locale = () => tagOf(i18next.language);
 export function useLocale() {
   const { i18n } = useTranslation();
-  return i18n.language === "id" ? "id-ID" : "en-GB";
+  return tagOf(i18n.language);
 }
-export function language(value: Locale) {
+export function useLanguage() {
+  const { i18n } = useTranslation();
+  return i18n.language as Locale;
+}
+/** Changes the language once its texts are here, so no screen shows half of one. */
+export async function language(value: Locale) {
+  await load(value);
   setPref("language", value);
-  void i18next.changeLanguage(value);
+  show(value);
 }
 export function t(key: string, vars?: Record<string, string | number>): string {
   return String(i18next.t(key, { defaultValue: key, ...vars }));

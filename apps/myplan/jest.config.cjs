@@ -5,7 +5,7 @@ const project = (platform) => ({
   testMatch: ["<rootDir>/src/**/*.test.ts?(x)", "<rootDir>/tests/**/*.test.ts?(x)"],
   moduleNameMapper: { "^@/(.*)$": "<rootDir>/src/$1" },
   transformIgnorePatterns: [
-    "/node_modules/(?!(react-native|@react-native|expo|@expo|@sentry/react-native|phosphor-react-native|@gluestack-ui|ky|@noble))",
+    "/node_modules/(?!(react-native|@react-native|expo|@expo|@sentry/react-native|phosphor-react-native|@gluestack-ui|ky|@noble|@lodev09))",
     "/node_modules/react-native-reanimated/plugin/",
     "/node_modules/@react-native/babel-preset/",
   ],

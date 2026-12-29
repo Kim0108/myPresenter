@@ -114,7 +114,7 @@ paths:
               required: [endpoint, language]
               properties:
                 endpoint: {type: string, description: Expo push token or browser push service endpoint}
-                language: {enum: [id, en]}
+                language: {enum: [en, id, es, fr, pt-BR, hi, ko, zh-Hans, zh-Hant]}
                 auth: {type: string}
                 p256dh: {type: string}
       responses:

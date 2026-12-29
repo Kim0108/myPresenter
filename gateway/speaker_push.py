@@ -7,6 +7,7 @@ import re
 from aiohttp import ClientError, ClientSession, ClientTimeout, web
 
 from access import object_body
+from messages import TURN
 from plan_assets import NO_STORE
 
 
@@ -40,7 +41,7 @@ class ReadyPush:
         gateway.spend("speaker-push:" + device, 60, 60)
         data = await object_body(request)
         token, language = data.get("token"), data.get("language")
-        if ("token" not in data or language not in ("id", "en") or
+        if ("token" not in data or not isinstance(language, str) or language not in TURN or
                 token is not None and (not isinstance(token, str) or not re.fullmatch(
                     r"Expo(?:nent)?PushToken\[[A-Za-z0-9_-]{12,200}\]", token))):
             raise web.HTTPBadRequest()
@@ -83,9 +84,8 @@ class ReadyPush:
 
     @staticmethod
     def message(row):
-        english = row["language"] == "en"
-        return {"to": row["token"], "title": "Get ready" if english else "Bersiaplah",
-                "body": "Your turn is coming up." if english else "Giliran Anda segera tiba.",
+        title, body = TURN[row["language"]]
+        return {"to": row["token"], "title": title, "body": body,
                 "ttl": 30, "priority": "high", "sound": "default", "channelId": "get-ready"}
 
     @staticmethod

@@ -14,6 +14,7 @@ from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from pywebpush import Vapid, WebPusher
 
 from access import object_body
+from messages import DOWNLOADED
 
 NO_STORE = {"Cache-Control": "no-store"}
 EXPO = "https://exp.host/--/api/v2/push/send"
@@ -68,7 +69,7 @@ class PlanPush:
             data = await object_body(request)
             endpoint = data.get("endpoint")
             language = data.get("language")
-            if not isinstance(endpoint, str) or language not in ("id", "en"):
+            if not isinstance(endpoint, str) or not isinstance(language, str) or language not in DOWNLOADED:
                 raise web.HTTPBadRequest()
             auth = key = None
             if self.plan.native(request):
@@ -115,7 +116,7 @@ class PlanPush:
 
     async def deliver(self, http, row):
         booth, filename = row["booth_name"], row["name"]
-        title = (f"{booth} selesai mengunduh berkas" if row["language"] == "id" else f"{booth} downloaded a file")
+        title = DOWNLOADED[row["language"]].format(booth=booth)
         message = {"title": title, "body": filename}
         endpoint = row["endpoint"]
         if row["auth"]:

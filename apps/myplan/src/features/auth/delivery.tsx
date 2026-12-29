@@ -3,7 +3,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { Button, Notice, styles, Text } from "@/components/controls";
 import { Bell, CheckCircle } from "@/components/icons";
-import { locale, useT } from "@/i18n";
+import { useLanguage, useT } from "@/i18n";
 import { canNotify, subscribePush } from "@/platform/push";
 import { call } from "@/services/api/client";
 import { color } from "@/theme/tokens";
@@ -19,7 +19,7 @@ export function DeliveryPreference() {
   const name = t("File notifications");
   const [busy, wait] = useState(false);
   const [error, fail] = useState("");
-  const language = locale().startsWith("id") ? "id" : "en";
+  const language = useLanguage();
   const blocked = t("Allow notifications in your device or browser settings.");
   const retry = t("Could not update notifications. Try again.");
   const client = useQueryClient();

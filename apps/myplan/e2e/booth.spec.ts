@@ -88,7 +88,9 @@ test("The person changes their name, and a connected phone brings the booth to a
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("0123-4567-89AB-CDEF-0123-4567");
   await page.screenshot({ path: "artifacts/recovery-390.png" });
   await page.keyboard.press("Escape");
+  await page.getByTestId("language").click();
   await button(page, "Bahasa Indonesia").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await button(page, "Putuskan perangkat ini").click();
   await page.screenshot({ path: "artifacts/disconnect-390.png" });
   await page.getByRole("dialog").getByRole("button", { name: "Putuskan", exact: true }).click();

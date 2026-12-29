@@ -7,7 +7,7 @@ import { problem } from "@/i18n/problem";
 import { apiOrigin } from "@/platform/credentials";
 import { call } from "@/services/api/client";
 import { color } from "@/theme/tokens";
-import { LanguageButton } from "./login";
+import { LanguageButton } from "./language";
 
 export function Rules() {
   const t = useT();
@@ -84,7 +84,7 @@ export function Guidelines({
             disabled={busy}
             onPress={() =>
               void Linking.openURL(
-                `${apiOrigin()}/privacy.html${locale().startsWith("en") ? "#en" : ""}`,
+                `${apiOrigin()}/privacy.html${locale().startsWith("id") ? "" : "#en"}`,
               ).catch(() => setError(t("Open plan.mypresenter.app/privacy.html in your browser.")))
             }
           />

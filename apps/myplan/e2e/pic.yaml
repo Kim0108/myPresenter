@@ -126,11 +126,15 @@ name: PIC connects to a booth, opens a service and saves a card
 - assertVisible: "Add template"
 - takeScreenshot: templates
 - tapOn: "Settings"
+- tapOn:
+    id: "language"
 - tapOn: "Bahasa Indonesia"
 - assertVisible: "Pengaturan"
 - assertVisible: "Templat"
 - assertVisible: ".*Booth terhubung.*"
 - takeScreenshot: bahasa
+- tapOn:
+    id: "language"
 - tapOn: "English"
 - tapOn: "Rundowns"
 - extendedWaitUntil:
