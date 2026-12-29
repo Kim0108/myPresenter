@@ -34,6 +34,7 @@ class SceneEngine {
         final said = event.data as _Said;
         if (said.ready case final f?) format.value = f;
         if (said.shown case final id?) _shown.add(id);
+        if (said.slow ?? false) _tries = 3;
         if (said.failed != null) _stopped(worker);
       }).toJS;
       // The build has no engine, or the browser cannot run it.
@@ -139,6 +140,7 @@ extension type _Said._(JSObject _) implements JSObject {
   external int? get ready;
   external String? get shown;
   external String? get failed;
+  external bool? get slow;
 }
 
 extension type _Order._(JSObject _) implements JSObject {

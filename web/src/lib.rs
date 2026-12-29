@@ -5,6 +5,9 @@ use std::collections::HashMap;
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
+extern "C" { fn drawn(run: u32); }
+
+#[wasm_bindgen]
 pub struct Booth { player: Player, canvases: HashMap<String, Canvas> }
 
 struct Canvas { display: Display, preview: String, size: (u32, u32), told: bool }
@@ -73,6 +76,9 @@ impl Booth {
         }
         Ok(ready)
     }
+
+    /// Calls `drawn(run)` of the worker once the graphics card has finished what [`Booth::draw`] gave it.
+    pub fn finish(&mut self, run: u32) { self.player.renderer().when_done(move || drawn(run)); }
 
     /// Files that a background needs, by their name beside this program.
     pub fn wants(&self) -> Vec<String> { files::wanted() }

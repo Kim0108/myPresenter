@@ -3401,6 +3401,12 @@ impl Renderer {
         let _ = self.device.poll(wgpu::PollType::Poll);
     }
 
+    /// Calls `f` once the GPU has finished everything submitted so far.
+    #[cfg(target_arch = "wasm32")]
+    pub fn when_done(&self, f: impl FnOnce() + Send + 'static) {
+        self.queue.on_submitted_work_done(f);
+    }
+
     /// Blocks until the GPU has finished everything submitted so far.
     pub fn wait(&self) {
         self.device

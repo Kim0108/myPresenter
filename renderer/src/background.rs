@@ -6,11 +6,11 @@ use super::*;
 mod art;
 use ::background::{Moment, Phases, Picture, Recipe, SIZE, START};
 use std::{
-    path::{Path, PathBuf},
-    sync::{Arc, LazyLock, Mutex, Weak, mpsc},
+    path::PathBuf,
+    sync::{Arc, Mutex, Weak, mpsc},
 };
 #[cfg(not(target_arch = "wasm32"))]
-use std::time::{Duration, Instant};
+use std::{path::Path, sync::LazyLock, time::{Duration, Instant}};
 #[cfg(target_arch = "wasm32")]
 use web_time::{Duration, Instant};
 
