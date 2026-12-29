@@ -3,7 +3,9 @@
 //! Not Immediate: tearing shows on a projector.
 
 use crate::{Output, Renderer};
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_arch = "wasm32")]
+type WindowHandle = web_sys::HtmlCanvasElement;
+#[cfg(not(any(target_os = "macos", target_arch = "wasm32")))]
 use wgpu::rwh::{RawDisplayHandle, RawWindowHandle as WindowHandle, WindowsDisplayHandle};
 // The core's AppKit thread owns the layer for the lifetime of this swapchain.
 #[cfg(target_os = "macos")]
@@ -42,7 +44,7 @@ impl Renderer {
         height: u32,
     ) -> Result<Display, String> {
         // SAFETY: the caller keeps the window alive.
-        let surface = unsafe { self.surface(window) }?;
+        let surface = unsafe { self.surface(window.clone()) }?;
         let caps = surface.get_capabilities(&self.adapter);
         let mut config = surface
             .get_default_config(&self.adapter, width, height)
@@ -139,6 +141,7 @@ impl Renderer {
 
     /// Sets up a swapchain. The error is this window's alone: outside the scope wgpu ends the program with it.
     fn configure(&self, surface: &wgpu::Surface, config: &wgpu::SurfaceConfiguration) -> Result<(), String> {
+        if cfg!(target_arch = "wasm32") { surface.configure(&self.device, config); return Ok(()) }
         let scope = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
         surface.configure(&self.device, config);
         pollster::block_on(scope.pop()).map_or(Ok(()), |e| Err(e.to_string()))
@@ -152,14 +155,17 @@ impl Renderer {
     }
 
     unsafe fn surface(&self, window: WindowHandle) -> Result<wgpu::Surface<'static>, String> {
+        #[cfg(target_arch = "wasm32")]
+        return self.instance.create_surface(wgpu::SurfaceTarget::Canvas(window)).map_err(|e| e.to_string());
         #[cfg(target_os = "macos")]
         let target = wgpu::SurfaceTargetUnsafe::CoreAnimationLayer(window);
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(any(target_os = "macos", target_arch = "wasm32")))]
         let target = wgpu::SurfaceTargetUnsafe::RawHandle {
             raw_display_handle: matches!(window, WindowHandle::Win32(_))
                 .then(|| RawDisplayHandle::Windows(WindowsDisplayHandle::new())),
             raw_window_handle: window,
         };
+        #[cfg(not(target_arch = "wasm32"))]
         // SAFETY: forwarded from display().
         unsafe { self.instance.create_surface_unsafe(target) }.map_err(|e| e.to_string())
     }
@@ -193,7 +199,7 @@ impl Renderer {
             }
             wgpu::CurrentSurfaceTexture::Lost => {
                 // SAFETY: same window as when the Display was made, still alive per display()'s contract.
-                if let Ok(s) = unsafe { self.surface(d.window) } {
+                if let Ok(s) = unsafe { self.surface(d.window.clone()) } {
                     d.surface = s;
                     self.again(d);
                 }

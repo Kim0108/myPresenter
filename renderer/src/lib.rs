@@ -13,6 +13,7 @@ mod shared;
 #[cfg(windows)]
 pub use shared::{SharedFrame, SharedPreview};
 pub use budget::CacheBudget;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod ndi;
 mod present;
 pub use present::Display;
@@ -23,6 +24,10 @@ mod reveal;
 pub use reveal::{TextGroup, TextOrder};
 mod slug;
 mod text;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod video;
+#[cfg(target_arch = "wasm32")]
+#[path = "video_web.rs"]
 pub mod video;
 
 use bytemuck::{Pod, Zeroable};
@@ -686,7 +691,7 @@ impl Media {
     /// Stops it. The thread still at work, if any, ends before the device goes away.
     fn retire(self) -> Option<std::thread::JoinHandle<()>> {
         match self {
-            Media::Video(video) => Some(video.source.retire()),
+            Media::Video(video) => video.source.retire(),
             Media::Made(made) => made.worker,
             Media::Image { .. } => None,
         }
@@ -701,7 +706,7 @@ struct VideoLayer {
     /// x: BT.601, y: full range of the frame on screen.
     params: [f32; 4],
     /// Hardware frame on screen, kept alive while bound.
-    gpu_frame: Option<gpu_video::VideoTexture>,
+    gpu_frame: Option<video::VideoTexture>,
     /// Latest draw on any output. Preloaded videos wait at frame zero until then.
     shown: Option<f64>,
 }
@@ -873,15 +878,27 @@ impl Renderer {
 
     /// `font` is the bundled fallback; `system_fonts` adds the machine's installed fonts by family
     /// name (on the church PC), off for checks so output is identical everywhere.
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn new(font: Vec<u8>, system_fonts: bool) -> Self {
         Self::open(font, system_fonts, true)
     }
 
     /// Slide measurements sample video through a software decoder. They need a render device only.
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn for_slide_check(font: Vec<u8>, system_fonts: bool) -> Self {
         Self::open(font, system_fonts, false)
     }
 
+    /// In a browser the graphics card answers later, so the caller waits.
+    #[cfg(target_arch = "wasm32")]
+    pub async fn new_web(font: Vec<u8>) -> Result<Self, String> {
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        let adapter = instance.request_adapter(&Default::default()).await.map_err(|e| e.to_string())?;
+        let (device, queue) = adapter.request_device(&Default::default()).await.map_err(|e| e.to_string())?;
+        Ok(Self::build(instance, adapter, device, queue, None, font, false))
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
     fn open(font: Vec<u8>, system_fonts: bool, hardware_video: bool) -> Self {
         let instance =
             wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
@@ -937,6 +954,10 @@ impl Renderer {
                 (a, d, q, None)
             }
         };
+        Self::build(instance, adapter, device, queue, hw, font, system_fonts)
+    }
+
+    fn build(instance: wgpu::Instance, adapter: wgpu::Adapter, device: wgpu::Device, queue: wgpu::Queue, hw: Option<HwVideo>, font: Vec<u8>, system_fonts: bool) -> Self {
         let info = adapter.get_info();
 
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {

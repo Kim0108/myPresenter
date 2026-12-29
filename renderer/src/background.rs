@@ -261,6 +261,9 @@ impl Kit {
         let make = |p: Option<Program>| p.map(|p| room(&self.device, || self.scene(p)).inspect_err(|_| self.scenes.lock().unwrap().clear())).transpose();
         let work = if work.is_none() { None } else {
             // The first work reads its pictures while its shader is made.
+            #[cfg(target_arch = "wasm32")]
+            let (pictures, shader) = (self.works.pictures(self), make(work));
+            #[cfg(not(target_arch = "wasm32"))]
             let (pictures, shader) = std::thread::scope(|s| { let pictures = s.spawn(|| self.works.pictures(self)); let shader = make(work); (pictures.join().unwrap(), shader) });
             shader?.zip(Some(pictures?))
         };
@@ -274,6 +277,8 @@ struct Full;
 
 /// Makes something on the graphics card and says when there is no room for it. Nothing may use it then.
 fn room<T>(device: &wgpu::Device, make: impl FnOnce() -> T) -> Result<T, Full> {
+    // A browser answers later, and an open scope would hide every other error.
+    if cfg!(target_arch = "wasm32") { return Ok(make()) }
     let scope = device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
     let made = make();
     match pollster::block_on(scope.pop()) {
@@ -345,6 +350,9 @@ impl Made {
             };
             if let Ok(ready) = kit.ready(recipe) { let _ = send.send(ready); }
         };
+        #[cfg(target_arch = "wasm32")]
+        work();
+        #[cfg(not(target_arch = "wasm32"))]
         match std::thread::Builder::new().name("background".into()).spawn(work) {
             Ok(worker) => self.worker = Some(worker),
             Err(e) => eprintln!("background worker: {e}"),

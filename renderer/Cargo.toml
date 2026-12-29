@@ -15,11 +15,18 @@ kurbo = "0.13"
 pollster = "1"
 bytemuck = { version = "1", features = ["derive"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+
+# A browser decodes video itself and has no NDI (video_web.rs)
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 libloading = "0.9"
 gpu-video = "0.5"
 cpu-time = "1"
 ffmpeg-next = { version = "9.1", default-features = false, features = ["codec", "format", "software-resampling", "software-scaling"] }
 snap = "1.1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wgpu = { version = "31", features = ["fragile-send-sync-non-atomic-wasm"] }
+web-sys = { version = "0.3", features = ["HtmlCanvasElement"] }
 
 [target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]
 ash = "0.38"

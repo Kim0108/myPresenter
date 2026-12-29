@@ -1513,6 +1513,7 @@ dependencies = [
  "serde_json",
  "snap",
  "swash",
+ "web-sys",
  "wgpu",
  "windows",
 ]

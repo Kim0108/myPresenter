@@ -6,6 +6,7 @@
 mod hap;
 
 use ffmpeg_next as ff;
+pub(super) use gpu_video::VideoTexture;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
@@ -410,10 +411,10 @@ impl VideoSource {
     }
 
     /// Disconnect the frame queue so the decoder can stop. The caller can join off the frame path.
-    pub fn retire(self) -> JoinHandle<()> {
+    pub fn retire(self) -> Option<JoinHandle<()>> {
         let Self { rx, thread, .. } = self;
         drop(rx);
-        thread
+        Some(thread)
     }
 
     /// Clock time the first frame was shown (set by the first frame_at). A media file's sound

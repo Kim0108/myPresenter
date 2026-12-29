@@ -49,6 +49,6 @@ fn pcg(v: u32) -> u32 {
 }
 fn hash(c: vec2<f32>, k: f32) -> f32 {
     let i = vec2<i32>(floor(c));
-    let v = bitcast<u32>(i.x) * 0x8da6b343u ^ bitcast<u32>(i.y) * 0xd8163841u ^ u32(i32(k) + 4096) * 0xcb1ab31fu;
+    let v = (bitcast<u32>(i.x) * 0x8da6b343u) ^ (bitcast<u32>(i.y) * 0xd8163841u) ^ (u32(i32(k) + 4096) * 0xcb1ab31fu);
     return f32(pcg(v) >> 8u) / 16777216.0;
 }
