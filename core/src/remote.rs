@@ -999,6 +999,10 @@ async fn relay(url: Url, session: String, addr: SocketAddr, mut profiles: watch:
     let mut previews = WebPreviews::default();
     let preview_ready = previews.ready.clone();
     let mut outbound_previews = std::collections::VecDeque::new();
+    // Pictures for the scenes of this browser. They go in parts between everything else.
+    let mut pictures: JoinSet<Option<Vec<u8>>> = JoinSet::new();
+    let mut picture_parts = std::collections::VecDeque::new();
+    let mut picture_streams = 0;
     let mut flushing = None;
     let mut jobs = JoinSet::new();
     let mut requests = RequestBudget::default();
@@ -1038,7 +1042,8 @@ async fn relay(url: Url, session: String, addr: SocketAddr, mut profiles: watch:
                                     upstream.send(Message::Binary(refused(request.id, "Select up to four output previews").into())).await.ok()?;
                                     continue;
                                 }
-                                outbound_previews.clear();
+                                // Scenes stay: a browser has to get everything that counts as sent.
+                                outbound_previews.retain(|m: &pb::ServerMessage| matches!(m.msg, Some(pb::server_message::Msg::WebScene(_))));
                             } else if !paths.prepare(request.body.as_mut()?, operating) {
                                 upstream.send(Message::Binary(refused(request.id, "This action requires the booth operator").into())).await.ok()?;
                                 continue;
@@ -1116,18 +1121,30 @@ async fn relay(url: Url, session: String, addr: SocketAddr, mut profiles: watch:
                 _ => {}
             },
             _ = preview_ready.notified(), if !plan && jobs.is_empty() && outbound_previews.is_empty() && !previews.sources.is_empty() => {
-                let sources = previews.sources.clone();
+                let (sources, scenes, sent) = (previews.sources.clone(), previews.scenes.clone(), previews.sent.clone());
                 let version = previews.version;
-                jobs.spawn_blocking(move || (version, sources.iter().filter_map(|source| source.read()).collect::<Vec<_>>()));
+                jobs.spawn_blocking(move || {
+                    let messages: Vec<_> = scenes.iter().filter_map(|scene| scene.read(&sent)).collect();
+                    (version, messages, sources.iter().filter_map(|source| source.read()).collect::<Vec<_>>())
+                });
+            }
+            picture = pictures.join_next(), if !pictures.is_empty() => {
+                if let Some(Ok(Some(data))) = picture {
+                    picture_streams += 1;
+                    picture_parts.extend(web_preview::parts(&data, picture_streams));
+                }
             }
             frame = jobs.join_next(), if !jobs.is_empty() => {
-                let Some(Ok((version, frames))) = frame else { continue; };
+                let Some(Ok((version, messages, frames))) = frame else { continue; };
+                for message in messages {
+                    outbound_previews.extend(web_preview::parts(&message.bytes, 0));
+                    for content in message.pictures { pictures.spawn_blocking(move || crate::web_scene::picture(&content)); }
+                }
                 if version != previews.version { continue; }
-                outbound_previews = frames.into();
+                outbound_previews.extend(frames.into_iter().map(|f| pb::ServerMessage { msg: Some(pb::server_message::Msg::WebPreviewFrame(f)) }));
             }
-            _ = std::future::ready(()), if flushing.is_none() && !outbound_previews.is_empty() => {
-                let frame = outbound_previews.pop_front()?;
-                let message = pb::ServerMessage { msg: Some(pb::server_message::Msg::WebPreviewFrame(frame)) };
+            _ = std::future::ready(()), if flushing.is_none() && !(outbound_previews.is_empty() && picture_parts.is_empty()) => {
+                let message = outbound_previews.pop_front().or_else(|| picture_parts.pop_front())?;
                 upstream.feed(Message::Binary(message.encode_to_vec().into())).await.ok()?;
                 flushing = Some(tokio::time::Instant::now() + Duration::from_secs(1));
             }
@@ -1154,6 +1171,9 @@ impl RequestBudget {
 struct WebPreviews {
     pending: Option<u64>,
     sources: Vec<Arc<web_preview::Source>>,
+    /// The screens that this browser draws itself, and what it has of them.
+    scenes: Vec<Arc<web_preview::Scene>>,
+    sent: Arc<std::sync::Mutex<crate::web_scene::Sent>>,
     ready: Arc<tokio::sync::Notify>,
     version: u64,
 }
@@ -1181,6 +1201,7 @@ impl WebPreviews {
         self.pending = Some(id);
         self.version += 1;
         self.sources.clear();
+        self.scenes.clear();
         true
     }
 }
@@ -1207,6 +1228,7 @@ fn web_response(
                 for (index, p) in info.previews.iter_mut().take(web_preview::COUNT).enumerate() {
                     if p.name.is_empty() { continue; }
                     let name = format!("{}:{index}", r.id);
+                    if p.scene != 0 && let Some(scene) = web_preview::Scene::new(name.clone(), p, &previews.ready) { previews.scenes.push(scene); } else { p.scene = 0; }
                     if let Some(source) = web_preview::Source::new(name.clone(), p, &previews.ready) {
                         previews.sources.push(source);
                         p.name = name;

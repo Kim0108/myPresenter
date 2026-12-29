@@ -54,6 +54,15 @@ WebSocket upgrades with a browser `Origin` header, including on loopback.
    changed. A client that cannot keep up gets the newest one, never a backlog (the socket send buffer
    is 64 KiB; what does not fit waits in a one-message slot that newer telemetry overwrites).
 
+### Screens drawn in the browser in protocol 1.95
+
+A Web client on the booth bridge can draw its previews itself. It sets `PreviewRequest.scene` to the
+scene format of its engine. When the booth has the same format, `PreviewInfo.scene` repeats it and
+the bridge sends `WebScene` messages: every slide once, then only what changes. The data is for the
+engine of myPresenter compiled to WebAssembly (`web/`), and its format can change in any release. With
+another format, an older booth or a screen that shows a video or a camera, the same preview comes as
+`WebPreviewFrame`. Other programs should use those pictures.
+
 ### Lyric entrances in protocol 1.80
 
 `LookInfo.entrance` and the per-screen `TextMotion.entrance` accept focus by character

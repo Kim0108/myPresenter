@@ -70,6 +70,8 @@ struct Target {
     testing: bool,
     /// Frames in which the screen was drawn, for the report.
     drawn_frames: u64,
+    /// What it shows now, kept while a browser draws a screen itself.
+    frame: Option<show::Frame>,
 }
 
 /// A display output's window and the swapchain that presents to it, each output on a window thread
@@ -215,6 +217,7 @@ fn make_target(
         cadence: core::ndi_out::Cadence::default(),
         testing: false,
         drawn_frames: 0,
+        frame: None,
     })
 }
 
@@ -1187,6 +1190,8 @@ fn run() {
     // For A/B checks: every screen drawn, read back and compressed on the frame thread every frame,
     // and alpha screens always UYVA, as before docs/perf/gpu-contention.md.
     let every_frame = std::env::var_os("MYPRESENTER_EVERY_FRAME").is_some();
+    // The public demo has no displays: its screens are only drawn when a browser cannot draw them.
+    let monitors_only = flag("--monitors-only");
     // Off unless asked: on the church PC neither class measurably helped (docs/perf/gpu-contention.md)
     if let Ok(class) = std::env::var("MYPRESENTER_GPU_PRIORITY") {
         println!("{}", core::gpu::set_priority(&class));
@@ -1424,6 +1429,7 @@ fn run() {
     let mut held_back: Vec<(api::Command, api::Reply)> = Vec::new();
     // Operator previews in shared memory, while a client on this computer asks for them.
     let mut previews = core::preview::Previews::default();
+    let mut scenes = core::web_scene::Exporter::default();
     let mut look_ahead = false;
     if flag("--previews") || flag("--ui-previews") {
         let ask = |screen: &Screen, next: Vec<api::pb::LiveCommand>, (width, height, max_fps)| {
@@ -1433,6 +1439,7 @@ fn run() {
                 width,
                 height,
                 max_fps,
+                scene: 0,
             }
         };
         let next = || {
@@ -1499,6 +1506,8 @@ fn run() {
         &mut cache,
         &mut r,
         every_frame,
+        false,
+        !monitors_only,
     );
     r.wait();
     // Sound: one stereo mix per NDI screen (settings.audio.ndi), sent with its video, and one for
@@ -2794,9 +2803,25 @@ fn run() {
             &mut cache,
             &mut r,
             every_frame,
+            previews.list.iter().any(|p| p.scene.is_some()),
+            !monitors_only || previews.list.iter().any(|p| !p.scene.as_ref().is_some_and(|s| s.drawn_there)),
         );
         let late_media = std::mem::take(&mut cache.waiting);
         cue.show.drawn(late_media, t);
+        // Screens that browsers draw themselves: what changed goes out, and no picture.
+        for p in &mut previews.list {
+            let Some(stream) = &mut p.scene else { continue };
+            let screen = &targets[p.screen].screen;
+            let (ahead, size) = (!p.next.is_empty(), (screen.width, screen.height));
+            if ahead && (changed || p.show.is_none() || t - p.scene_at < 0.1) { continue; }
+            p.scene_at = t;
+            let next = p.show.as_ref().filter(|_| ahead).map(|show| show::frame_ahead(show, &cue.show, screen, t, rate.fps(), &mut cache, &mut r));
+            let source = |id: &str| targets.iter().find(|s| s.screen.id == id).and_then(|s| Some((s.frame.as_ref()?, (s.screen.width, s.screen.height), s.opacity)));
+            let opacity = if ahead { 1.0 } else { targets[p.screen].opacity };
+            let moment = next.as_ref().or(targets[p.screen].frame.as_ref()).and_then(|f| scenes.state(f, size, t, opacity, &source, &|id| cache.known(id), &mut r));
+            p.stale |= stream.drawn_there && moment.is_none();
+            stream.show(moment);
+        }
         // Previews due this frame: screens scaled down from what they just rendered, a Next drawn
         // offscreen at its own size. Read back below, in the NDI batch's wait.
         let mut batch = core::preview::Readbacks::default();
@@ -2810,6 +2835,7 @@ fn run() {
             }
             #[cfg(windows)]
             p.finish_shared(&r);
+            if p.scene.as_ref().is_some_and(|s| s.drawn_there) { continue; }
             if (changed && !p.next.is_empty()) || !p.due(t, rate.fps()) {
                 continue;
             }
@@ -3577,6 +3603,8 @@ fn render_all(
     cache: &mut Cache,
     r: &mut Renderer,
     every_frame: bool,
+    keep: bool,
+    draw: bool,
 ) {
     let mut previews = Vec::new();
     let mut mirrors = Vec::new();
@@ -3591,9 +3619,14 @@ fn render_all(
             target.dirty = opacity_changed;
             target.drawn = None;
             if target.dirty { r.fade_output(&target.out, 0.0); }
+            target.frame = keep.then(show::Frame::blank);
             continue;
         }
         let frame = show::frame(show, &target.screen, t, fps, cache, r);
+        if !draw {
+            (target.dirty, target.drawn, target.frame) = (false, None, keep.then_some(frame));
+            continue;
+        }
         r.protect_scene(&target.out, &frame.scene());
         let drawn = frame.drawn_layers(r);
         target.dirty = every_frame || opacity_changed || drawn.is_none() || target.drawn != drawn;
@@ -3603,10 +3636,12 @@ fn render_all(
             continue;
         }
         if !target.dirty {
+            target.frame = keep.then_some(frame);
             continue;
         }
         target.drawn_frames += 1;
         draws.push(r.compose(&mut target.out, &frame.scene()));
+        target.frame = keep.then_some(frame);
         if opacity < 1.0 {
             fades.push(i);
         }
@@ -3617,13 +3652,15 @@ fn render_all(
         if !targets[i].dirty && frame.previews.iter().all(|view| {
             targets.iter().any(|source| !source.screen.stage && source.screen.id == view.screen_id && !source.dirty)
         }) {
+            targets[i].frame = keep.then_some(frame);
             continue;
         }
         let target = &mut targets[i];
         target.dirty = true;
         target.drawn_frames += 1;
         draws.push(r.compose(&mut target.out, &frame.scene()));
-        previews.push((i, frame.previews));
+        previews.push((i, frame.previews.clone()));
+        target.frame = keep.then_some(frame);
     }
     r.submit_outputs(draws);
     for i in fades {

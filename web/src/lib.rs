@@ -1,44 +1,71 @@
-//! Probe: the booth's drawing engine in a browser, one canvas per output.
-use renderer::*;
+//! The booth's own drawing engine in a browser. It runs in a worker (`worker.js`), takes what the booth
+//! sends, and draws each preview on the canvas of the page.
+use renderer::{Display, Renderer, player::{Player, Told, files}};
+use std::collections::HashMap;
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
-pub struct Booth { r: Renderer, views: Vec<(Output, Display)>, slides: Vec<Slide>, made: MediaId }
+pub struct Booth { player: Player, canvases: HashMap<String, Canvas> }
+
+struct Canvas { display: Display, size: (u32, u32), told: bool }
 
 #[wasm_bindgen]
 impl Booth {
-    pub async fn open(font: Vec<u8>, recipe: String) -> Result<Booth, String> {
+    pub async fn open() -> Result<Booth, String> {
         console_error_panic_hook::set_once();
-        let mut r = Renderer::new_web(font).await?;
-        let made = r.add_made(std::sync::Arc::new(background::Recipe::parse(&recipe)?));
-        let slides = ["Joy to the world,\nthe Lord is come", "Let earth receive\nher King", "Let every heart\nprepare Him room"].iter().enumerate().map(|(n, t)| Slide {
-            id: n as u64 + 1,
-            elements: vec![Element::Text { text: t.to_string(), font: "Noto Sans".into(), bold: true, italic: false, wrap: true, shrink: true,
-                align: HAlign::Center, valign: VAlign::Middle, rect: [53., 80., 533., 200.], max_size: 43., style: Style { lyric: None, stage_entry: None, min_scale: 0.5, fill: [1.; 4], outline: [0.; 4], outline_width: 0., shadow: [0., 0., 0., 0.6], shadow_offset: [0., 1.], shadow_blur: 4.,
-                    band: [0.; 4], band_shape: None, band_mode: BandMode::Box } }],
-        }).collect();
-        Ok(Booth { r, views: vec![], slides, made })
+        Ok(Booth { player: Player::new(Renderer::new_web().await?), canvases: HashMap::new() })
     }
-    pub fn add(&mut self, canvas: web_sys::HtmlCanvasElement) -> Result<(), String> {
-        let (w, h) = (canvas.width(), canvas.height());
-        // SAFETY: the page keeps the canvas.
-        let d = unsafe { self.r.display(canvas, w, h) }?;
-        self.views.push((self.r.output(w, h), d));
+
+    /// The scene format this engine reads: the booth has to send the same.
+    pub fn format() -> u32 { renderer::wire::SCENE_FORMAT }
+
+    /// A message of the booth. Returns the previews that come as pictures from now on.
+    pub fn receive(&mut self, bytes: &[u8], now: f64) -> Result<Vec<String>, String> {
+        Ok(self.player.receive(bytes, now)?.into_iter().filter_map(|told| match told {
+            Told::Pictures(name) => {
+                if let Some(c) = self.canvases.get_mut(&name) { c.told = false; }
+                Some(name)
+            }
+            Told::Drawn(_) => None,
+        }).collect())
+    }
+
+    /// Draws the preview `name` on this canvas.
+    pub fn place(&mut self, name: String, canvas: web_sys::OffscreenCanvas) -> Result<(), String> {
+        let (w, h) = (canvas.width().max(16), canvas.height().max(16));
+        // SAFETY: the display keeps the canvas itself.
+        let display = unsafe { self.player.renderer().display(canvas, w, h) }?;
+        self.player.place(&name, w, h);
+        self.canvases.insert(name, Canvas { display, size: (w, h), told: false });
         Ok(())
     }
-    /// A new slide every two seconds with a 0.6 s dissolve over a moving background.
-    pub fn draw(&mut self, t: f64) -> u32 {
-        let mut shown = 0;
-        self.r.update(t);
-        let n = (t / 2.) as usize;
-        let (now, before) = (&self.slides[n % 3], &self.slides[(n + 2) % 3]);
-        let progress = ((t % 2.) / 0.6).min(1.) as f32;
-        for (out, d) in &mut self.views {
-            self.r.render(out, &Scene { background: Some(Fill::Media(self.made)), slide_media: &[],
-                slide: SlideState { current: Some(now), previous: Some(before), progress, transition: Transition::Dissolve },
-                props: None, message: None, backdrop: None, column: &[] });
-            shown += self.r.present(d, out, [255, 0, 0]) as u32;
-        }
-        shown
+
+    /// The canvas has another size on the page now.
+    pub fn resize(&mut self, name: &str, w: u32, h: u32) {
+        let Some(c) = self.canvases.get_mut(name) else { return };
+        if c.size == (w, h) || w < 16 || h < 16 { return; }
+        c.size = (w, h);
+        self.player.renderer().resize_display(&mut c.display, w, h);
+        self.player.place(name, w, h);
     }
+
+    pub fn remove(&mut self, name: &str) {
+        self.canvases.remove(name);
+        self.player.remove(name);
+    }
+
+    /// Draws what changed, once per frame. Returns the previews that are complete for the first time.
+    pub fn draw(&mut self, now: f64) -> Vec<String> {
+        self.player.tick(now);
+        let mut ready = Vec::new();
+        for (name, c) in &mut self.canvases {
+            if !self.player.show(name, &mut c.display) { continue; }
+            if !c.told && self.player.complete(name) { c.told = true; ready.push(name.clone()); }
+        }
+        ready
+    }
+
+    /// Files that a background needs, by the name under this program's folder.
+    pub fn wants(&self) -> Vec<String> { files::wanted() }
+    pub fn give(&self, name: String, bytes: Vec<u8>) { files::give(name, bytes); }
 }

@@ -35,6 +35,7 @@ message ServerMessage {
     HelpAnswer help = 7;  // the in-app assistant's answer, streamed to the client that asked
     WebPreviewFrame web_preview_frame = 8;  // bounded preview pixels from the booth bridge
     DeckProgress deck_progress = 9; // only to the requester (1.54+). The response confirms completion.
+    WebScene web_scene = 10;        // 1.95: the screens that a Web client draws itself, from the booth bridge
   }
 }
 
@@ -363,6 +364,7 @@ message PreviewRequest {
   uint32 width = 3;               // the box the picture fits in; the screen's aspect is kept
   uint32 height = 4;
   float max_fps = 5;              // 0: every output frame
+  uint32 scene = 6;               // 1.95: the scene format in which this Web client draws the screen itself; 0: pictures
 }
 message PreviewsInfo {
   repeated PreviewInfo previews = 1;  // in the order asked; an empty name: that screen is not drawn on this computer
@@ -375,12 +377,23 @@ message PreviewInfo {
   uint32 format = 5;
   uint32 slots = 6;
   uint32 header_bytes = 7;
+  uint32 scene = 8;  // 1.95: the scene format the screen comes in, or 0: only pictures
 }
 
 // Only on a negotiated Web preview connection. Name is the stream id from PreviewInfo.
 message WebPreviewFrame {
   string name = 1;
   bytes jpeg = 2;
+}
+
+// 1.95: what a Web client needs to draw its previews itself: slides laid out by the core, and what
+// changes on each screen. Only the engine of myPresenter reads the data (renderer/src/wire.rs). A
+// screen with a video or a camera still comes as WebPreviewFrame, and the data says so. A message in
+// parts belongs together by its stream. The parts of other streams can come in between.
+message WebScene {
+  bytes data = 1;
+  uint32 stream = 2;
+  bool more = 3;  // another part follows in this stream
 }
 
 // ---------------------------------------------------------------- Bibles

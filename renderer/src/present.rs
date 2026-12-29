@@ -4,7 +4,7 @@
 
 use crate::{Output, Renderer};
 #[cfg(target_arch = "wasm32")]
-type WindowHandle = web_sys::HtmlCanvasElement;
+type WindowHandle = web_sys::OffscreenCanvas;
 #[cfg(not(any(target_os = "macos", target_arch = "wasm32")))]
 use wgpu::rwh::{RawDisplayHandle, RawWindowHandle as WindowHandle, WindowsDisplayHandle};
 // The core's AppKit thread owns the layer for the lifetime of this swapchain.
@@ -156,7 +156,7 @@ impl Renderer {
 
     unsafe fn surface(&self, window: WindowHandle) -> Result<wgpu::Surface<'static>, String> {
         #[cfg(target_arch = "wasm32")]
-        return self.instance.create_surface(wgpu::SurfaceTarget::Canvas(window)).map_err(|e| e.to_string());
+        return self.instance.create_surface(wgpu::SurfaceTarget::OffscreenCanvas(window)).map_err(|e| e.to_string());
         #[cfg(target_os = "macos")]
         let target = wgpu::SurfaceTargetUnsafe::CoreAnimationLayer(window);
         #[cfg(not(any(target_os = "macos", target_arch = "wasm32")))]

@@ -88,9 +88,12 @@ impl Player {
                 Packet::Slide(key, slide) => self.r.add_slide(key, slide, |g| self.glyphs.get(&g).copied(), |m| self.media.get(&m).copied()),
                 Packet::Entrance(key, entrance) => self.r.add_entrance(key, entrance, |g| self.glyphs.get(&g).copied(), |m| self.media.get(&m).copied()),
                 Packet::Made(id, recipe, clock, phases) => {
-                    let made = self.r.add_made(std::sync::Arc::new(::background::Recipe::parse(&recipe)?));
+                    let recipe = std::sync::Arc::new(::background::Recipe::parse(&recipe)?);
+                    let known = self.media.get(&id).copied().filter(|own| matches!(self.r.media.get(own), Some(Media::Made(_))));
+                    let made = known.unwrap_or_else(|| self.r.add_made(recipe.clone()));
+                    self.r.set_made(made, recipe);
                     self.r.set_made_clock(made, clock, &phases);
-                    self.replace(id, made);
+                    if known.is_none() { self.replace(id, made); }
                 }
                 Packet::Image(id, file) => {
                     let image = image::load_from_memory(&file).map_err(|e| e.to_string())?.into_rgba8();
@@ -149,6 +152,13 @@ impl Player {
         drew.then_some(&screen.out)
     }
 
+    /// Draws the screen when something on it changed, and shows it.
+    pub fn show(&mut self, name: &str, display: &mut Display) -> bool {
+        if self.draw(name).is_none() { return false; }
+        self.r.present(display, &self.screens[name].out, [255, 0, 0]);
+        true
+    }
+
     /// Whether every background and picture of the screen is here.
     pub fn complete(&self, name: &str) -> bool {
         let Some(state) = self.screens.get(name).and_then(|s| s.now.as_ref()) else { return false };
@@ -191,7 +201,9 @@ impl Player {
     }
 
     fn moving(&self, state: &State) -> bool {
-        matches!(state.background, Some(Fill::Living(..) | Fill::Blend(..)))
+        let moves = |id| self.media.get(id).is_some_and(|own| self.r.is_moving(*own));
+        matches!(&state.background, Some(Fill::Living(..) | Fill::Blend(..)))
+            || matches!(&state.background, Some(Fill::Media(id)) if moves(id))
             || state.views.iter().any(|v| v.source.as_ref().is_some_and(|s| self.moving(s)))
     }
 

@@ -22,7 +22,7 @@ pub mod client_message {
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ServerMessage {
-    #[prost(oneof = "server_message::Msg", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9")]
+    #[prost(oneof = "server_message::Msg", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10")]
     pub msg: ::core::option::Option<server_message::Msg>,
 }
 /// Nested message and enum types in `ServerMessage`.
@@ -50,6 +50,9 @@ pub mod server_message {
         /// only to the requester (1.54+). The response confirms completion.
         #[prost(message, tag = "9")]
         DeckProgress(super::DeckProgress),
+        /// 1.95: the screens that a Web client draws itself, from the booth bridge
+        #[prost(message, tag = "10")]
+        WebScene(super::WebScene),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -792,6 +795,9 @@ pub struct PreviewRequest {
     /// 0: every output frame
     #[prost(float, tag = "5")]
     pub max_fps: f32,
+    /// 1.95: the scene format in which this Web client draws the screen itself; 0: pictures
+    #[prost(uint32, tag = "6")]
+    pub scene: u32,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PreviewsInfo {
@@ -816,6 +822,9 @@ pub struct PreviewInfo {
     pub slots: u32,
     #[prost(uint32, tag = "7")]
     pub header_bytes: u32,
+    /// 1.95: the scene format the screen comes in, or 0: only pictures
+    #[prost(uint32, tag = "8")]
+    pub scene: u32,
 }
 /// Only on a negotiated Web preview connection. Name is the stream id from PreviewInfo.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -824,6 +833,20 @@ pub struct WebPreviewFrame {
     pub name: ::prost::alloc::string::String,
     #[prost(bytes = "vec", tag = "2")]
     pub jpeg: ::prost::alloc::vec::Vec<u8>,
+}
+/// 1.95: what a Web client needs to draw its previews itself: slides laid out by the core, and what
+/// changes on each screen. Only the engine of myPresenter reads the data (renderer/src/wire.rs). A
+/// screen with a video or a camera still comes as WebPreviewFrame, and the data says so. A message in
+/// parts belongs together by its stream. The parts of other streams can come in between.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WebScene {
+    #[prost(bytes = "vec", tag = "1")]
+    pub data: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint32, tag = "2")]
+    pub stream: u32,
+    /// another part follows in this stream
+    #[prost(bool, tag = "3")]
+    pub more: bool,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ListBibles {}
@@ -41642,6 +41665,9 @@ impl serde::Serialize for PreviewInfo {
         if self.header_bytes != 0 {
             len += 1;
         }
+        if self.scene != 0 {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("mypresenter.api.v1.PreviewInfo", len)?;
         if !self.name.is_empty() {
             struct_ser.serialize_field("name", &self.name)?;
@@ -41664,6 +41690,9 @@ impl serde::Serialize for PreviewInfo {
         if self.header_bytes != 0 {
             struct_ser.serialize_field("headerBytes", &self.header_bytes)?;
         }
+        if self.scene != 0 {
+            struct_ser.serialize_field("scene", &self.scene)?;
+        }
         struct_ser.end()
     }
 }
@@ -41682,6 +41711,7 @@ impl<'de> serde::Deserialize<'de> for PreviewInfo {
             "slots",
             "header_bytes",
             "headerBytes",
+            "scene",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -41693,6 +41723,7 @@ impl<'de> serde::Deserialize<'de> for PreviewInfo {
             Format,
             Slots,
             HeaderBytes,
+            Scene,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -41721,6 +41752,7 @@ impl<'de> serde::Deserialize<'de> for PreviewInfo {
                             "format" => Ok(GeneratedField::Format),
                             "slots" => Ok(GeneratedField::Slots),
                             "headerBytes" | "header_bytes" => Ok(GeneratedField::HeaderBytes),
+                            "scene" => Ok(GeneratedField::Scene),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -41747,6 +41779,7 @@ impl<'de> serde::Deserialize<'de> for PreviewInfo {
                 let mut format__ = None;
                 let mut slots__ = None;
                 let mut header_bytes__ = None;
+                let mut scene__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Name => {
@@ -41803,6 +41836,14 @@ impl<'de> serde::Deserialize<'de> for PreviewInfo {
                                 Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
                             ;
                         }
+                        GeneratedField::Scene => {
+                            if scene__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("scene"));
+                            }
+                            scene__ =
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
                     }
                 }
                 Ok(PreviewInfo {
@@ -41813,6 +41854,7 @@ impl<'de> serde::Deserialize<'de> for PreviewInfo {
                     format: format__.unwrap_or_default(),
                     slots: slots__.unwrap_or_default(),
                     header_bytes: header_bytes__.unwrap_or_default(),
+                    scene: scene__.unwrap_or_default(),
                 })
             }
         }
@@ -41842,6 +41884,9 @@ impl serde::Serialize for PreviewRequest {
         if self.max_fps != 0. {
             len += 1;
         }
+        if self.scene != 0 {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("mypresenter.api.v1.PreviewRequest", len)?;
         if !self.screen_id.is_empty() {
             struct_ser.serialize_field("screenId", &self.screen_id)?;
@@ -41857,6 +41902,9 @@ impl serde::Serialize for PreviewRequest {
         }
         if self.max_fps != 0. {
             struct_ser.serialize_field("maxFps", &self.max_fps)?;
+        }
+        if self.scene != 0 {
+            struct_ser.serialize_field("scene", &self.scene)?;
         }
         struct_ser.end()
     }
@@ -41875,6 +41923,7 @@ impl<'de> serde::Deserialize<'de> for PreviewRequest {
             "height",
             "max_fps",
             "maxFps",
+            "scene",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -41884,6 +41933,7 @@ impl<'de> serde::Deserialize<'de> for PreviewRequest {
             Width,
             Height,
             MaxFps,
+            Scene,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -41910,6 +41960,7 @@ impl<'de> serde::Deserialize<'de> for PreviewRequest {
                             "width" => Ok(GeneratedField::Width),
                             "height" => Ok(GeneratedField::Height),
                             "maxFps" | "max_fps" => Ok(GeneratedField::MaxFps),
+                            "scene" => Ok(GeneratedField::Scene),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -41934,6 +41985,7 @@ impl<'de> serde::Deserialize<'de> for PreviewRequest {
                 let mut width__ = None;
                 let mut height__ = None;
                 let mut max_fps__ = None;
+                let mut scene__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::ScreenId => {
@@ -41972,6 +42024,14 @@ impl<'de> serde::Deserialize<'de> for PreviewRequest {
                                 Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
                             ;
                         }
+                        GeneratedField::Scene => {
+                            if scene__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("scene"));
+                            }
+                            scene__ =
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
                     }
                 }
                 Ok(PreviewRequest {
@@ -41980,6 +42040,7 @@ impl<'de> serde::Deserialize<'de> for PreviewRequest {
                     width: width__.unwrap_or_default(),
                     height: height__.unwrap_or_default(),
                     max_fps: max_fps__.unwrap_or_default(),
+                    scene: scene__.unwrap_or_default(),
                 })
             }
         }
@@ -50191,6 +50252,9 @@ impl serde::Serialize for ServerMessage {
                 server_message::Msg::DeckProgress(v) => {
                     struct_ser.serialize_field("deckProgress", v)?;
                 }
+                server_message::Msg::WebScene(v) => {
+                    struct_ser.serialize_field("webScene", v)?;
+                }
             }
         }
         struct_ser.end()
@@ -50215,6 +50279,8 @@ impl<'de> serde::Deserialize<'de> for ServerMessage {
             "webPreviewFrame",
             "deck_progress",
             "deckProgress",
+            "web_scene",
+            "webScene",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -50228,6 +50294,7 @@ impl<'de> serde::Deserialize<'de> for ServerMessage {
             Help,
             WebPreviewFrame,
             DeckProgress,
+            WebScene,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -50258,6 +50325,7 @@ impl<'de> serde::Deserialize<'de> for ServerMessage {
                             "help" => Ok(GeneratedField::Help),
                             "webPreviewFrame" | "web_preview_frame" => Ok(GeneratedField::WebPreviewFrame),
                             "deckProgress" | "deck_progress" => Ok(GeneratedField::DeckProgress),
+                            "webScene" | "web_scene" => Ok(GeneratedField::WebScene),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -50341,6 +50409,13 @@ impl<'de> serde::Deserialize<'de> for ServerMessage {
                                 return Err(serde::de::Error::duplicate_field("deckProgress"));
                             }
                             msg__ = map_.next_value::<::std::option::Option<_>>()?.map(server_message::Msg::DeckProgress)
+;
+                        }
+                        GeneratedField::WebScene => {
+                            if msg__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("webScene"));
+                            }
+                            msg__ = map_.next_value::<::std::option::Option<_>>()?.map(server_message::Msg::WebScene)
 ;
                         }
                     }
@@ -62719,6 +62794,137 @@ impl<'de> serde::Deserialize<'de> for WebPreviewFrame {
             }
         }
         deserializer.deserialize_struct("mypresenter.api.v1.WebPreviewFrame", FIELDS, GeneratedVisitor)
+    }
+}
+impl serde::Serialize for WebScene {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if !self.data.is_empty() {
+            len += 1;
+        }
+        if self.stream != 0 {
+            len += 1;
+        }
+        if self.more {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("mypresenter.api.v1.WebScene", len)?;
+        if !self.data.is_empty() {
+            #[allow(clippy::needless_borrow)]
+            #[allow(clippy::needless_borrows_for_generic_args)]
+            struct_ser.serialize_field("data", pbjson::private::base64::encode(&self.data).as_str())?;
+        }
+        if self.stream != 0 {
+            struct_ser.serialize_field("stream", &self.stream)?;
+        }
+        if self.more {
+            struct_ser.serialize_field("more", &self.more)?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for WebScene {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "data",
+            "stream",
+            "more",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            Data,
+            Stream,
+            More,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl serde::de::Visitor<'_> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "data" => Ok(GeneratedField::Data),
+                            "stream" => Ok(GeneratedField::Stream),
+                            "more" => Ok(GeneratedField::More),
+                            _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = WebScene;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct mypresenter.api.v1.WebScene")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<WebScene, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut data__ = None;
+                let mut stream__ = None;
+                let mut more__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::Data => {
+                            if data__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("data"));
+                            }
+                            data__ =
+                                Some(map_.next_value::<::pbjson::private::BytesDeserialize<_>>()?.0)
+                            ;
+                        }
+                        GeneratedField::Stream => {
+                            if stream__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("stream"));
+                            }
+                            stream__ =
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
+                        GeneratedField::More => {
+                            if more__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("more"));
+                            }
+                            more__ = Some(map_.next_value()?);
+                        }
+                    }
+                }
+                Ok(WebScene {
+                    data: data__.unwrap_or_default(),
+                    stream: stream__.unwrap_or_default(),
+                    more: more__.unwrap_or_default(),
+                })
+            }
+        }
+        deserializer.deserialize_struct("mypresenter.api.v1.WebScene", FIELDS, GeneratedVisitor)
     }
 }
 impl serde::Serialize for Welcome {

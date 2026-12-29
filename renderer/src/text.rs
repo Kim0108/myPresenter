@@ -78,6 +78,13 @@ impl Text {
     /// `system_fonts` also makes the machine's installed fonts available by family name (the
     /// church's slides use Gill Sans MT, Open Sans, Arial...); checks run without them so the
     /// output is the same on every machine.
+    /// Without fonts: a browser draws what the booth laid out.
+    #[cfg(target_arch = "wasm32")]
+    pub fn empty() -> Self {
+        let font_cx = FontContext { collection: Collection::new(CollectionOptions { shared: false, system_fonts: false }), source_cache: SourceCache::default() };
+        Text { font_cx, layout_cx: LayoutContext::new(), scale_cx: ScaleContext::new(), fallback: String::new(), slug: slug::Store::default(), slug_cache: HashMap::new() }
+    }
+
     pub fn new(font: Vec<u8>, system_fonts: bool) -> Self {
         let mut font_cx = FontContext {
             collection: Collection::new(CollectionOptions {

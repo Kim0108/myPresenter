@@ -36,6 +36,32 @@ impl Source {
     }
 }
 
+/// A screen that the browser draws itself.
+pub struct Scene { tag: String, slot: Arc<crate::web_scene::Slot>, seen: std::sync::atomic::AtomicU64 }
+
+impl Scene {
+    pub fn new(tag: String, info: &pb::PreviewInfo, ready: &Arc<tokio::sync::Notify>) -> Option<Arc<Self>> {
+        Some(Arc::new(Self { tag, slot: crate::web_scene::Slot::subscribe(&info.name, ready)?, seen: Default::default() }))
+    }
+
+    pub fn read(&self, sent: &Mutex<crate::web_scene::Sent>) -> Option<crate::web_scene::Message> {
+        use std::sync::atomic::Ordering::Relaxed;
+        let (n, moment) = self.slot.after(self.seen.load(Relaxed))?;
+        self.seen.store(n, Relaxed);
+        Some(sent.lock().ok()?.message(&self.tag, &moment))
+    }
+}
+
+/// Small enough that a slow line takes each part in time, and that a cue gets through between two.
+const PART: usize = 32 * 1024;
+
+pub fn parts(data: &[u8], stream: u32) -> impl Iterator<Item = pb::ServerMessage> {
+    let count = data.len().div_ceil(PART);
+    data.chunks(PART).enumerate().map(move |(n, part)| pb::ServerMessage {
+        msg: Some(pb::server_message::Msg::WebScene(pb::WebScene { data: part.to_vec(), stream, more: n + 1 < count })),
+    })
+}
+
 struct Reader {
     slot: Arc<WebFrame>,
     width: u32,

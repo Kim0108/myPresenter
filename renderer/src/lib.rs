@@ -23,11 +23,7 @@ mod reference;
 mod reveal;
 pub use reveal::{TextGroup, TextOrder};
 mod slug;
-#[cfg(not(target_arch = "wasm32"))]
 mod text;
-/// The booth lays out the words for a browser (wire.rs).
-#[cfg(target_arch = "wasm32")]
-mod text { #[derive(Default)] pub struct Text { pub slug: crate::slug::Store } }
 pub mod wire;
 pub mod player;
 #[cfg(not(target_arch = "wasm32"))]
@@ -678,7 +674,7 @@ enum Draw {
     Shadow(usize),
 }
 
-#[derive(Clone, serde::Serialize, serde::Deserialize)]
+#[derive(Default, Clone, serde::Serialize, serde::Deserialize)]
 struct Drawing {
     groups: Vec<reveal::Group>,
     #[serde(with = "wire::packed")]
@@ -908,11 +904,11 @@ impl Renderer {
 
     /// In a browser the graphics card answers later, so the caller waits.
     #[cfg(target_arch = "wasm32")]
-    pub async fn new_web(font: Vec<u8>) -> Result<Self, String> {
+    pub async fn new_web() -> Result<Self, String> {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let adapter = instance.request_adapter(&Default::default()).await.map_err(|e| e.to_string())?;
         let (device, queue) = adapter.request_device(&Default::default()).await.map_err(|e| e.to_string())?;
-        Ok(Self::build(instance, adapter, device, queue, None, font, false))
+        Ok(Self::build(instance, adapter, device, queue, None, Text::empty()))
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -971,10 +967,10 @@ impl Renderer {
                 (a, d, q, None)
             }
         };
-        Self::build(instance, adapter, device, queue, hw, font, system_fonts)
+        Self::build(instance, adapter, device, queue, hw, Text::new(font, system_fonts))
     }
 
-    fn build(instance: wgpu::Instance, adapter: wgpu::Adapter, device: wgpu::Device, queue: wgpu::Queue, hw: Option<HwVideo>, font: Vec<u8>, system_fonts: bool) -> Self {
+    fn build(instance: wgpu::Instance, adapter: wgpu::Adapter, device: wgpu::Device, queue: wgpu::Queue, hw: Option<HwVideo>, text: Text) -> Self {
         let info = adapter.get_info();
 
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
@@ -1384,7 +1380,7 @@ impl Renderer {
             queue,
             info,
             hw,
-            text: Text::new(font, system_fonts),
+            text,
             sampler,
             instance,
             adapter,
@@ -1954,6 +1950,8 @@ impl Renderer {
             self.upload_slug();
             return drawing;
         }
+        // Always false on a booth. In a browser this leaves layout and its data out of the program.
+        if cfg!(target_arch = "wasm32") { return Drawing::default(); }
         // Lay out text first: it may add glyph data, which must be uploaded before drawing.
         let mut slugs: Vec<SlugInstance> = Vec::new();
         let mut groups = Vec::new();
@@ -2188,6 +2186,7 @@ impl Renderer {
             self.lines.insert(key, lines.clone());
             return lines;
         }
+        if cfg!(target_arch = "wasm32") { return Vec::new(); }
         let mut lines = Vec::new();
         for element in &slide.elements {
             if let Some((layout, origin)) = self.lay_out(element) {
@@ -2246,6 +2245,7 @@ impl Renderer {
             self.glass.insert(key, found);
             return found;
         }
+        if cfg!(target_arch = "wasm32") { return None; }
         let mut found: Option<[f32; 5]> = None;
         for element in &slide.elements {
             let Element::Text { style, .. } = element else { continue };

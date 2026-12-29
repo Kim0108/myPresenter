@@ -419,6 +419,9 @@ pub struct Preview {
     pub drawn: Option<crate::show::Drawn>,
     pub stale: bool,
     pub written: f64,
+    /// For a browser that draws the screen itself, and when a Next was last looked at for it.
+    pub scene: Option<crate::web_scene::Stream>,
+    pub scene_at: f64,
 }
 
 #[cfg(windows)]
@@ -538,6 +541,7 @@ impl Previews {
                 next,
                 fit(screens[screen], w.width, w.height),
                 w.max_fps,
+                w.scene == renderer::wire::SCENE_FORMAT,
             )));
         }
         let mut old: Vec<Preview> = Vec::new();
@@ -551,7 +555,7 @@ impl Previews {
         }
         let mut info = Vec::new();
         for a in asked {
-            let Some((screen, next, (width, height), fps)) = a else {
+            let Some((screen, next, (width, height), fps, scene)) = a else {
                 info.push(pb::PreviewInfo::default());
                 continue;
             };
@@ -559,6 +563,7 @@ impl Previews {
                 p.screen == screen
                     && p.next.is_empty() == next.is_empty()
                     && (p.out.width, p.out.height) == (width, height)
+                    && p.scene.is_some() == scene
             });
             let mut p = match kept {
                 Some(k) => old.remove(k),
@@ -566,6 +571,7 @@ impl Previews {
                     self.made += 1;
                     let shm = Shm::create(self.made, width, height, renderer::padded_row(width))
                         .map_err(|e| format!("shared memory for a preview: {e}"))?;
+                    let shm_name = shm.name.clone();
                     Preview {
                         client,
                         screen,
@@ -586,6 +592,8 @@ impl Previews {
                         drawn: None,
                         stale: true,
                         written: f64::NEG_INFINITY,
+                        scene: scene.then(|| crate::web_scene::Stream::open(&shm_name)),
+                        scene_at: f64::NEG_INFINITY,
                     }
                 }
             };
@@ -600,6 +608,7 @@ impl Previews {
                 format: RGBA8,
                 slots: SLOTS,
                 header_bytes: HEADER,
+                scene: if scene { renderer::wire::SCENE_FORMAT } else { 0 },
             });
             self.list.push(p);
         }

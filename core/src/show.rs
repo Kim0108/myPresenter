@@ -4191,6 +4191,12 @@ impl Frame {
         self.drawn_layers(r)
     }
 
+    /// Nothing: a screen that is hidden.
+    pub fn blank() -> Self {
+        Frame { background: None, media: Vec::new(), current: None, previous: None, progress: 1.0, transition: Transition::Cut, previews: Vec::new(),
+            props: None, message: None, backdrop: None, scrim: [0.0; 4], backdrop_slides: None, column: Vec::new() }
+    }
+
     pub fn drawn_layers(&self, r: &Renderer) -> Option<Drawn> {
         let moving = matches!(self.background, Some(Fill::Living(..) | Fill::Blend(..)))
             || matches!(self.background, Some(Fill::Media(id)) if r.is_moving(id))
