@@ -23,7 +23,13 @@ mod reference;
 mod reveal;
 pub use reveal::{TextGroup, TextOrder};
 mod slug;
+#[cfg(not(target_arch = "wasm32"))]
 mod text;
+/// The booth lays out the words for a browser (wire.rs).
+#[cfg(target_arch = "wasm32")]
+mod text { #[derive(Default)] pub struct Text { pub slug: crate::slug::Store } }
+pub mod wire;
+pub mod player;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod video;
 #[cfg(target_arch = "wasm32")]
@@ -296,6 +302,13 @@ pub struct Slide {
     pub elements: Vec<Element>,
 }
 
+impl Slide {
+    /// How the words of a stage screen come in, and how far they are.
+    fn stage_entry(&self) -> Option<(TextGroup, TextOrder, f32)> {
+        self.elements.iter().find_map(|e| match e { Element::Text { style, .. } => style.stage_entry, _ => None })
+    }
+}
+
 /// A live source and the static or dynamic stage content above it, up to
 /// the next live source. The overlay remains visible if the source is offline.
 pub struct StageView<'a> {
@@ -304,7 +317,7 @@ pub struct StageView<'a> {
     pub overlay: Option<&'a Slide>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Fill {
     Color([f32; 4]),
     Media(MediaId),
@@ -316,7 +329,7 @@ pub enum Fill {
 
 /// The values select a distance function in mask_fs. These are static
 /// patterns, sampled from the same two cached layers as an ordinary wipe.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[repr(u8)]
 pub enum Mask {
     Box = 1, Diamond = 2, Plus = 3, Circle = 4,
@@ -326,7 +339,7 @@ pub enum Mask {
     Wedge = 11, Wheel = 12,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Transition {
     Cut,
     /// True cross-dissolve: never darker than either slide in the middle.
@@ -373,7 +386,7 @@ impl Transition {
 }
 
 /// What sits between the background and a slide's text, in place of a box drawn in the slide.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Backdrop {
     /// The background blurred and darkened behind the text lines, with a soft edge, computed every
     /// frame so it follows a video. Bright backgrounds are darkened more, so white text over it
@@ -404,7 +417,7 @@ pub struct TextBackdrop<'a> {
 }
 
 /// The side a transition brings the new slide from.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Direction {
     Left,
     Right,
@@ -602,7 +615,7 @@ enum SlideDraw<'a> {
 }
 
 /// Where a layer quad takes its colour from.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, serde::Serialize, serde::Deserialize)]
 enum Source {
     White,
     Media(MediaId),
@@ -629,7 +642,7 @@ struct Globals {
 }
 
 #[repr(C)]
-#[derive(Clone, Copy, Pod, Zeroable)]
+#[derive(Clone, Copy, Pod, Zeroable, serde::Serialize, serde::Deserialize)]
 struct QuadInstance {
     rect: [f32; 4],
     uv: [f32; 4],
@@ -658,17 +671,19 @@ struct SlugGpu {
 }
 
 /// Steps that draw a layer, in the slide's drawing order (back to front, as the model stores it).
-#[derive(Clone)]
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 enum Draw {
     Quad(usize),
     Slug(std::ops::Range<usize>),
     Shadow(usize),
 }
 
-#[derive(Clone)]
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 struct Drawing {
     groups: Vec<reveal::Group>,
+    #[serde(with = "wire::packed")]
     slugs: Vec<SlugInstance>,
+    #[serde(with = "wire::packed")]
     shadows: Vec<SlugInstance>,
     blur: f32,
     quads: Vec<(Source, QuadInstance)>,
@@ -726,6 +741,8 @@ pub struct Renderer {
     info: wgpu::AdapterInfo,
     hw: Option<HwVideo>,
     text: Text,
+    /// Slides that were laid out elsewhere (wire.rs).
+    ready: wire::Ready,
     sampler: wgpu::Sampler,
     globals_layout: wgpu::BindGroupLayout,
     tex_layout: wgpu::BindGroupLayout,
@@ -1399,6 +1416,7 @@ impl Renderer {
             retired_decoders: Vec::new(),
             layers: HashMap::new(),
             layer_tick: 0,
+            ready: Default::default(),
             cache: budget::Cache::default(),
             #[cfg(windows)]
             preview_device: Default::default(),
@@ -1928,6 +1946,14 @@ impl Renderer {
     }
 
     fn prepare_layer(&mut self, slide: &Slide, width: u32, height: u32, mut group: Option<(TextGroup, TextOrder, &mut reveal::Track)>) -> Drawing {
+        if let Some(ready) = self.ready.slides.get(&slide.id) {
+            let drawing = ready.at(width);
+            for (source, _) in &drawing.quads {
+                if let Source::Layer((id, w, h)) = *source { self.ensure_layer(&Slide { id, elements: Vec::new() }, w, h); }
+            }
+            self.upload_slug();
+            return drawing;
+        }
         // Lay out text first: it may add glyph data, which must be uploaded before drawing.
         let mut slugs: Vec<SlugInstance> = Vec::new();
         let mut groups = Vec::new();
@@ -2112,10 +2138,7 @@ impl Renderer {
     fn ensure_layer(&mut self, slide: &Slide, width: u32, height: u32) {
         let key = (slide.id, width, height);
         self.layer_tick += 1;
-        let entry = slide.elements.iter().find_map(|e| match e {
-            Element::Text { style, .. } => style.stage_entry,
-            _ => None,
-        });
+        let entry = slide.stage_entry();
         if let Some(layer) = self.layers.get_mut(&key) {
             layer.used = self.layer_tick;
             match (&layer.stage, entry) {
@@ -2159,6 +2182,11 @@ impl Renderer {
         }
         if self.lines.len() >= 4 * LAYER_CACHE {
             self.lines.clear();
+        }
+        if let Some(ready) = self.ready.slides.get(&slide.id) {
+            let lines = ready.lines_at(width);
+            self.lines.insert(key, lines.clone());
+            return lines;
         }
         let mut lines = Vec::new();
         for element in &slide.elements {
@@ -2212,6 +2240,11 @@ impl Renderer {
         }
         if self.glass.len() >= 4 * LAYER_CACHE {
             self.glass.clear();
+        }
+        if let Some(ready) = self.ready.slides.get(&slide.id) {
+            let found = ready.glass_at(width);
+            self.glass.insert(key, found);
+            return found;
         }
         let mut found: Option<[f32; 5]> = None;
         for element in &slide.elements {

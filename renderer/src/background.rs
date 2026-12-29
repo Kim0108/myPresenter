@@ -8,8 +8,11 @@ use ::background::{Moment, Phases, Picture, Recipe, SIZE, START};
 use std::{
     path::{Path, PathBuf},
     sync::{Arc, LazyLock, Mutex, Weak, mpsc},
-    time::{Duration, Instant},
 };
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::{Duration, Instant};
+#[cfg(target_arch = "wasm32")]
+use web_time::{Duration, Instant};
 
 const HDR: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 /// The last pass writes encoded colours; the compositor reads the same texture as sRGB.
@@ -24,6 +27,7 @@ const LENS: &str = concat!(include_str!("background/common.wgsl"), include_str!(
 
 /// The rendered objects: beside the program on Windows, in the Mac app's resources, and the source
 /// folder in development.
+#[cfg(not(target_arch = "wasm32"))]
 static OBJECTS: LazyLock<Option<PathBuf>> = LazyLock::new(|| {
     let program = std::env::current_exe().ok()?.parent()?.to_path_buf();
     [program.join("backgrounds"), program.join("../Resources/data/backgrounds"),
@@ -205,12 +209,20 @@ impl Kit {
     /// Err: the graphics card is full. None: the file is gone or unreadable.
     fn object(&self, picture: &Picture) -> Result<Option<Arc<Object>>, Full> {
         let path = match picture {
+            #[cfg(target_arch = "wasm32")]
+            _ => PathBuf::from(picture_file(picture)),
+            #[cfg(not(target_arch = "wasm32"))]
             Picture::Object(key) => match OBJECTS.as_ref() { Some(dir) => dir.join(format!("{key}.webp")), None => return Ok(None) },
+            #[cfg(not(target_arch = "wasm32"))]
             Picture::File(path) => PathBuf::from(path),
         };
         let _reading = self.reading.lock().unwrap();
         if let Some(o) = self.pictures.lock().unwrap().get(&path).and_then(Weak::upgrade) { return Ok(Some(o)); }
-        let Ok(img) = image::open(&path).inspect_err(|e| eprintln!("background picture {}: {e}", path.display())) else { return Ok(None) };
+        #[cfg(target_arch = "wasm32")]
+        let img = { let name = picture_file(picture); image::load_from_memory(&crate::player::files::read(&name).ok_or(Full)?).inspect(|_| crate::player::files::used(&name)) };
+        #[cfg(not(target_arch = "wasm32"))]
+        let img = image::open(&path);
+        let Ok(img) = img.inspect_err(|e| eprintln!("background picture {}: {e}", path.display())) else { return Ok(None) };
         // An object is a sheet of 3 x 3 pictures: keep its cells whole when this card takes no larger one.
         let most = self.device.limits().max_texture_dimension_2d;
         let img = if img.width().max(img.height()) > most {
@@ -272,7 +284,13 @@ impl Kit {
     }
 }
 
-/// The graphics card has no memory left, also when other programs hold it.
+/// The name a page fetches a picture by. A picture of the church itself comes from its booth.
+#[cfg(target_arch = "wasm32")]
+fn picture_file(picture: &Picture) -> String {
+    match picture { Picture::Object(key) => format!("objects/{key}.webp"), Picture::File(path) => path.to_string() }
+}
+
+/// The graphics card has no memory left, also when other programs hold it. In a browser also: a file is still on its way.
 struct Full;
 
 /// Makes something on the graphics card and says when there is no room for it. Nothing may use it then.
@@ -369,7 +387,7 @@ impl Made {
         };
         self.coming = None;
         let Some(mut got) = got else {
-            self.retry = Some(Instant::now() + Duration::from_secs(2));
+            self.retry = Some(Instant::now() + if cfg!(target_arch = "wasm32") { Duration::from_millis(100) } else { Duration::from_secs(2) });
             return false;
         };
         let current = fits(&got.recipe, &self.wanted);
@@ -377,6 +395,14 @@ impl Made {
         // While someone goes back and forth, the picture on screen can be the wanted one already.
         if current || !self.ready.as_ref().is_some_and(|r| fits(&r.recipe, &self.wanted)) { self.ready = Some(got); }
         !self.ready.as_ref().is_some_and(|r| fits(&r.recipe, &self.wanted))
+    }
+
+    pub(super) fn clock(&self) -> (f64, Vec<f64>) { (self.clock, self.phases.to_vec()) }
+
+    /// Goes on from where another renderer is.
+    pub(super) fn set_clock(&mut self, clock: f64, phases: &[f64]) {
+        self.clock = clock;
+        for (p, v) in self.phases.iter_mut().zip(phases) { *p = *v; }
     }
 
     fn seen(&self, time: f64) -> bool { self.drawn.is_some_and(|at| (0. ..2.).contains(&(time - at))) }
@@ -412,6 +438,10 @@ impl Renderer {
         } else if made.coming.is_none() {
             made.ask(&self.background, &self.device, &self.queue);
         }
+    }
+
+    pub(super) fn set_made_clock(&mut self, id: MediaId, clock: f64, phases: &[f64]) {
+        if let Some(Media::Made(made)) = self.media.get_mut(&id) { made.set_clock(clock, phases); }
     }
 
     pub fn made_ready(&self, id: MediaId) -> bool {

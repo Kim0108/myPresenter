@@ -44,3 +44,4 @@ pub mod system;
 pub mod update;
 pub mod videos;
 pub mod wall;
+pub mod web_scene;

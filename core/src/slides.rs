@@ -28,7 +28,7 @@ enum State {
 
 type Decoded = (String, u64, Source, Result<(image::RgbaImage, Option<u32>), String>);
 
-struct Decode {
+pub struct Decode {
     ticket: u64,
     key: String,
     video: Option<(String, renderer::video::Clip)>,
@@ -36,7 +36,10 @@ struct Decode {
 }
 
 impl Decode {
-    fn decode(&self) -> Result<(image::RgbaImage, Option<u32>), String> {
+    #[cfg(test)]
+    pub(crate) fn of_file(key: String) -> Self { Decode { ticket: 0, key, video: None, shape: None } }
+
+    pub(crate) fn decode(&self) -> Result<(image::RgbaImage, Option<u32>), String> {
         if let Some(job) = &self.shape {
             return Ok((crate::shapes::draw(job).0, None));
         }
@@ -69,6 +72,8 @@ pub(crate) fn picture(path: &std::path::Path) -> image::ImageResult<(image::Dyna
 /// slide that uses them; drop cold images first as the driver budget changes.
 pub struct Media {
     images: HashMap<String, (State, u64)>, // state, last use
+    /// How each picture was made, for a browser that draws the screens itself.
+    sources: HashMap<String, std::sync::Arc<Decode>>,
     bytes: usize,
     /// The next background may still be decoding when its slide is preloaded.
     pub(crate) next_backgrounds: HashSet<String>,
@@ -78,7 +83,7 @@ pub struct Media {
     pub generation: u64,
     /// Set when a conversion asked for an image that is still decoding.
     pending_seen: bool,
-    jobs: std::sync::mpsc::Sender<Decode>,
+    jobs: std::sync::mpsc::Sender<std::sync::Arc<Decode>>,
     done: std::sync::mpsc::Receiver<Decoded>,
     /// Lays out the text of ready-made elements, to size the shapes that follow it.
     measure: Option<renderer::Measure>,
@@ -89,7 +94,7 @@ pub static SYSTEM_FONTS: std::sync::atomic::AtomicBool = std::sync::atomic::Atom
 
 impl Default for Media {
     fn default() -> Self {
-        let (jobs, queue) = std::sync::mpsc::channel::<Decode>();
+        let (jobs, queue) = std::sync::mpsc::channel::<std::sync::Arc<Decode>>();
         // at most 4 decoded images wait for upload (8 MB each at 1080p); decoders block beyond that
         let (out, done) = std::sync::mpsc::sync_channel::<Decoded>(4);
         let queue = std::sync::Arc::new(std::sync::Mutex::new(queue));
@@ -104,7 +109,7 @@ impl Default for Media {
                         }; // Media dropped
                         let source = Source::read(job.video.as_ref().map_or(&job.key, |v| &v.0));
                         let img = renderer::video::guarded(|| job.decode());
-                        if out.send((job.key, job.ticket, source, img)).is_err() {
+                        if out.send((job.key.clone(), job.ticket, source, img)).is_err() {
                             return;
                         }
                     }
@@ -113,6 +118,7 @@ impl Default for Media {
         }
         Self {
             images: HashMap::new(),
+            sources: HashMap::new(),
             bytes: 0,
             next_backgrounds: HashSet::new(),
             draft: None,
@@ -144,6 +150,12 @@ impl Media {
         let changed = self.images.len() != before;
         if changed { self.generation += 1; }
         changed
+    }
+
+    /// How the picture `id` was made.
+    pub(crate) fn source(&self, id: MediaId) -> Option<std::sync::Arc<Decode>> {
+        let key = self.images.iter().find(|(_, (s, _))| matches!(s, State::Ready(own, ..) if *own == id))?.0;
+        self.sources.get(key).cloned()
     }
 
     pub(crate) fn begin_draft(&mut self) {
@@ -212,7 +224,9 @@ impl Media {
         }
         self.tick += 1;
         let entry = self.images.entry(path.to_owned()).or_insert_with(|| {
-            let _ = self.jobs.send(Decode { ticket: self.tick, key: path.to_owned(), video: video.map(|(file, clip)| (file.to_owned(), clip)), shape });
+            let job = std::sync::Arc::new(Decode { ticket: self.tick, key: path.to_owned(), video: video.map(|(file, clip)| (file.to_owned(), clip)), shape });
+            self.sources.insert(path.to_owned(), job.clone());
+            let _ = self.jobs.send(job);
             (State::Decoding(self.tick), 0)
         });
         entry.1 = self.tick;

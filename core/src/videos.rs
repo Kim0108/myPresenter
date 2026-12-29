@@ -117,7 +117,7 @@ impl Drop for Videos {
         }
         for (_, _, _, source) in self.done.try_iter() {
             if let Ok(source) = source {
-                let _ = source.retire().join();
+                if let Some(worker) = source.retire() { let _ = worker.join(); }
             }
         }
     }
@@ -439,7 +439,7 @@ mod tests {
                 "{}",
                 video.info
             );
-            video.retire().join().unwrap();
+            video.retire().unwrap().join().unwrap();
         }
 
         let mut videos = Videos::default();

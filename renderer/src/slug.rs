@@ -32,6 +32,8 @@ pub struct Store {
     pub curves: Vec<[f32; 4]>,
     /// Per glyph: (count, offset) for each horizontal then each vertical band, then the curve lists.
     pub bands: Vec<u32>,
+    /// How many of a glyph's first numbers in `bands` say where its lists are, by its start.
+    pub heads: std::collections::HashMap<u32, u32>,
     pub dirty: bool,
 }
 
@@ -122,6 +124,7 @@ impl Store {
             self.bands[start + 2 * i + 1] = offset;
             self.bands.extend(list);
         }
+        self.heads.insert(start as u32, 2 * (h.len() + v.len()) as u32);
         self.dirty = true;
         let scale = |n: usize, lo: f64, hi: f64| if hi > lo { n as f64 / (hi - lo) } else { 0.0 };
         let (sx, sy) = (

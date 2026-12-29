@@ -19,10 +19,18 @@ const STYLES: &[(&str, &str, &str)] = styles![
 ];
 
 /// Per symbol, the distance to its outline and lines, its colours in stained glass, and a wide smooth distance.
-const SYMBOLS: &[u8] = include_bytes!("../../../assets/backgrounds/art/symbols.webp");
-const COLOURS: &[u8] = include_bytes!("../../../assets/backgrounds/art/tones.webp");
-const FAR: &[u8] = include_bytes!("../../../assets/backgrounds/art/distance.bin");
-/// Side of one symbol in FAR.
+#[cfg(not(target_arch = "wasm32"))]
+fn files() -> Option<[&'static [u8]; 3]> {
+    Some([include_bytes!("../../../assets/backgrounds/art/symbols.webp"), include_bytes!("../../../assets/backgrounds/art/tones.webp"),
+        include_bytes!("../../../assets/backgrounds/art/distance.bin")])
+}
+/// A page fetches them for its first work.
+#[cfg(target_arch = "wasm32")]
+fn files() -> Option<[Arc<Vec<u8>>; 3]> {
+    let [a, b, c] = ["art/symbols.webp", "art/tones.webp", "art/distance.bin"].map(crate::player::files::read);
+    Some([a?, b?, c?])
+}
+/// Side of one symbol in distance.bin.
 const FAR_CELL: u32 = 96;
 const GRAIN: u32 = 256;
 
@@ -61,8 +69,9 @@ impl Works {
     pub(super) fn pictures(&self, kit: &Kit) -> Result<Arc<Pictures>, Full> {
         let mut kept = self.pictures.lock().unwrap();
         if let Some(p) = &*kept { return Ok(p.clone()); }
-        let read = |bytes| image::load_from_memory_with_format(bytes, image::ImageFormat::WebP).expect("a picture of the program");
-        let (symbols, colours, grain) = (read(SYMBOLS), read(COLOURS), grain());
+        let [symbols, colours, far] = files().ok_or(Full)?;
+        let read = |bytes: &[u8]| image::load_from_memory_with_format(bytes, image::ImageFormat::WebP).expect("a picture of the program");
+        let (symbols, colours, grain) = (read(&symbols), read(&colours), grain());
         let raw = |format, w, h, bytes: &[u8]| kit.device.create_texture_with_data(&kit.queue, &wgpu::TextureDescriptor {
             label: Some("work"), size: extent(w, h), mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2,
             format, usage: wgpu::TextureUsages::TEXTURE_BINDING, texture_binding_view_dimension: None, view_formats: &[],
@@ -70,7 +79,7 @@ impl Works {
         let (cols, rows) = (::background::CATALOG.art.cols as u32, ::background::CATALOG.art.rows as u32);
         // The shaders read the symbols at their full size, a half and a quarter.
         let made = room(&kit.device, || [kit.upload(symbols, 3), kit.upload(colours, 1),
-            raw(wgpu::TextureFormat::R16Float, cols * FAR_CELL, rows * FAR_CELL, FAR), raw(wgpu::TextureFormat::R8Unorm, GRAIN, GRAIN, &grain)])?;
+            raw(wgpu::TextureFormat::R16Float, cols * FAR_CELL, rows * FAR_CELL, &far), raw(wgpu::TextureFormat::R8Unorm, GRAIN, GRAIN, &grain)])?;
         Ok(kept.insert(Arc::new(made.map(|t| t.create_view(&Default::default())))).clone())
     }
 

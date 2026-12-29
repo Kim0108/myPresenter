@@ -3,7 +3,7 @@
 use crate::{Draw, Drawing, LyricMotion, Slide, SlugInstance, Source, text::{Placed, join_hyphens}};
 use parley::Layout;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum TextGroup {
     Fade,
     Rise,
@@ -29,7 +29,7 @@ pub enum TextGroup {
 }
 
 /// All glyphs in a word or line scale about the same point, even across font runs.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, serde::Serialize, serde::Deserialize)]
 pub(super) struct Group {
     step: usize,
     accent: u8,
@@ -43,7 +43,15 @@ pub(super) struct Group {
     alternate: bool,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+impl Group {
+    pub(super) fn scaled(&mut self, k: f32) {
+        self.anchor = self.anchor.map(|v| v * k);
+        if let Some([x, y, _]) = &mut self.from { (*x, *y) = (*x * k, *y * k); }
+        for v in [&mut self.left, &mut self.right, &mut self.middle, &mut self.em] { *v *= k; }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum TextOrder {
     #[default]
     Start,
@@ -124,13 +132,17 @@ impl Prepared {
     /// Reuse the static layer for every other exit.
     pub fn new(renderer: &mut crate::Renderer, slide: &Slide, previous: Option<&Slide>,
         group: TextGroup, order: TextOrder, w: u32, h: u32) -> Self {
+        let key = (slide.id, previous.map(|s| s.id), group, order);
+        if let Some(e) = renderer.ready.entrances.get(&key) {
+            let (current, previous) = e.at(w);
+            return Self { key, current, previous, continuity: e.continuity };
+        }
         let continuity = slide.elements.iter().find_map(|e| match e {
             crate::Element::Text { style, .. } => style.lyric.as_ref().map(|m| m.continuity),
             _ => None,
         }).unwrap_or_default();
         let mut track = Track { continuity, ..Default::default() };
         let mut current = renderer.prepare_layer(slide, w, h, Some((group, order, &mut track)));
-        let key = (slide.id, previous.map(|s| s.id), group, order);
         let previous = previous.filter(|_| matches!(continuity, 1 | 2 | 5)).and_then(|old| {
             let mut prior = Track { continuity, ..Default::default() };
             let mut drawing = renderer.prepare_layer(old, w, h, Some((TextGroup::Line, TextOrder::Start, &mut prior)));

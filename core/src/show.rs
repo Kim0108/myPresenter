@@ -3702,6 +3702,12 @@ impl Cache {
         }
     }
 
+    /// Where a medium on screen comes from, for a browser that draws it itself. None: a video or a camera.
+    pub fn known(&self, id: MediaId) -> Option<crate::web_scene::Known> {
+        use crate::web_scene::Known;
+        self.made.values().find(|m| m.0 == id).map(|m| Known::Made(m.1.clone())).or_else(|| self.media.source(id).map(Known::Picture))
+    }
+
     /// The background a dissolve leaves, while it is still loaded.
     fn background_before(&self, path: &str) -> Option<MediaId> {
         self.made.get(path).map(|m| m.0).or_else(|| self.videos.id(&format!("bg:{path}")))
