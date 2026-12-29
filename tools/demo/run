@@ -22,7 +22,8 @@ if [[ ! -x $CORE || -n ${REBUILD:-} ]]; then
   cargo build --locked --release --manifest-path core/Cargo.toml --target-dir target --bin mypresenter
 fi
 if [[ ! -f $web/index.html || -n ${REBUILD:-} ]]; then
-  need flutter; echo 'Building the operator app (Flutter)...'
+  need cargo; need flutter; echo 'Building the operator app (Flutter), and the engine for the browser...'
+  cargo run --release --locked --manifest-path tools/scene/Cargo.toml --target-dir target
   (cd ui && flutter pub get --enforce-lockfile && flutter build web --release --no-pub --wasm --no-web-resources-cdn --base-href /)
 fi
 if [[ ! -x $venv/bin/python ]]; then

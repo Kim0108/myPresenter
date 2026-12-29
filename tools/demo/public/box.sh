@@ -6,7 +6,7 @@ rm -f /run/box/*; mkfifo /run/box/go
 exec 3< /run/box/go; read -r -t 10 commit zone <&3
 [[ $commit =~ ^[0-9a-f]{40}$ ]]; app=/releases/$commit; [ -x "$app/mypresenter" ]; [ -e "/usr/share/zoneinfo/$zone" ] || zone=UTC
 export TZ=$zone HOME=/data LD_LIBRARY_PATH=$app/lib MYPRESENTER_PDFIUM=$app/lib MYPRESENTER_NO_HW_VIDEO=1 LP_NUM_THREADS=4 \
-  CORE=$app/mypresenter BIBLES=$app/bibles CORE_ARGS=--system-fonts SOCKET=/run/box/web.sock PYTHONDONTWRITEBYTECODE=1
+  CORE=$app/mypresenter BIBLES=$app/bibles CORE_ARGS="--system-fonts --monitors-only" SOCKET=/run/box/web.sock PYTHONDONTWRITEBYTECODE=1
 mkdir -p /data/web; cp -r /library/. /data/; ln -s "$app/data" /data/data; cd /data
 # The sample service starts in a few minutes, on the clock of the visitor
 python3 - <<'P'

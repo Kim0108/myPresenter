@@ -78,7 +78,8 @@ if ($Rebuild -or -not (Test-Path "$web\index.html")) {
   Get-Pinned "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_$($sdk.version)-stable.zip" `
     $sdk.windows_x64_sha256 $flutter 'flutter\bin\flutter.bat'
   $env:Path = "$flutter\flutter\bin;$env:Path"
-  Write-Host 'Building the operator app (Flutter)...'
+  Write-Host 'Building the operator app (Flutter), and the engine for the browser...'
+  Invoke-Checked 'The build of the engine for the browser' { cargo run --release --locked --manifest-path tools/scene/Cargo.toml --target-dir target }
   Push-Location ui
   Invoke-Checked 'Flutter' { flutter pub get --enforce-lockfile }
   Invoke-Checked 'The build of the operator app' { flutter build web --release --no-pub --wasm --no-web-resources-cdn --base-href / }

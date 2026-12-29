@@ -91,6 +91,7 @@ rust() {
   for c in background engine api audio display renderer core; do
     nice cargo test --locked -j 16 --no-run --manifest-path $c/Cargo.toml || return 1
   done
+  nice cargo run --release --locked -j 16 --manifest-path tools/scene/Cargo.toml -- "$logs/scene" || return 1 # the engine for the browser
   for c in background engine api audio display renderer; do cargo_test $c >"$logs/rust-$c.log" 2>&1 & pids+=("$c:$!"); done
   for c in "${pids[@]}"; do wait "${c#*:}" || { bad=1; echo "${c%:*} failed"; grep -E 'FAILED|panicked' -A4 "$logs/rust-${c%:*}.log"; }; done
   wait_for_others
@@ -143,6 +144,7 @@ qa() {
   [[ -x tools/qa/run ]] || { echo 'tools/qa/run is not in the public copy: it needs our own song library. Use tools/demo/run.'; return 1; }
   (cd apps/myplan && pnpm install --frozen-lockfile) || return 1 # the browser driver
   local web
+  cargo run --release --locked -j 16 --manifest-path tools/scene/Cargo.toml || return 1
   (cd ui && flutter pub get --enforce-lockfile && flutter build web --release --no-pub --wasm --no-web-resources-cdn --base-href /) & web=$!
   cargo build --locked --offline --release -j 16 --manifest-path core/Cargo.toml --bin mypresenter || { wait $web; return 1; }
   wait $web || return 1

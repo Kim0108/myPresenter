@@ -44,7 +44,7 @@ powershell -ExecutionPolicy Bypass -File tools\demo\run.ps1
 
 | Tool | Version | Needed for |
 | --- | --- | --- |
-| Rust | The version in `rust-toolchain.toml`, which `rustup` installs by itself | Engine |
+| Rust | The version in `rust-toolchain.toml`, which `rustup` installs by itself | Engine, also in the browser |
 | Clang and libclang | 16 or later | FFmpeg bindings |
 | FFmpeg | 8, shared libraries with headers | Video and sound |
 | Flutter | 3.50.3 | Operator app |

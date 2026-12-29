@@ -19,11 +19,14 @@
 !tools/lyricref
 !tools/package/flutter-sdk.json
 !tools/qa/gateway.py
+!tools/scene
 !ui
+!web
 **/target
 **/__pycache__
 ui/.dart_tool
 ui/build
+ui/web/scene
 data/bibles/*.json
 !data/bibles/KJV.json
 !data/bibles/CUVS.json

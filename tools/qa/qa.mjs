@@ -1,5 +1,6 @@
 // Web QA for tools/qa/run: Chrome without a screen drives the shared Web build against a real core.
-//   node qa.mjs run [task...]   run the operator tasks in tasks.mjs and check each against its step budget
+//   node qa.mjs run [task...]   run the operator tasks in tasks.mjs and check each against its step budget. The last
+//                               task, `screens`, compares the screens that the browser draws with the booth's pictures
 //   node qa.mjs serve           keep Chrome open for hand steps (DevTools port QA_CDP, default 9333)
 //   node qa.mjs drive STEP...   run steps in the Chrome of `serve`
 // Steps: open URL | size W H | shot NAME [X Y W H] | click X Y | rclick X Y | dbl X Y | move X Y
@@ -122,10 +123,71 @@ async function steps(page, list, log = console.log) {
   return { count, slowest };
 }
 
+// The screens in Live, first drawn by the browser itself, then as the pictures that the booth sends: both show the same.
+// Chrome has no graphics card here, so a processor imitates one, and it draws only a few frames in a second.
+async function screens() {
+  const webgpu = ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--ignore-gpu-blocklist', '--use-angle=gl-egl', '--no-sandbox', '--disable-gpu-sandbox'];
+  let places, own;
+  const open = async (drawn, work) => {
+    const browser = await chromium.launch({ executablePath: env.CHROME, chromiumSandbox: false, args: [...args, '--no-sandbox', ...(drawn ? webgpu : [])] });
+    try {
+      const context = await browser.newContext({ viewport });
+      await context.addInitScript(init);
+      if (drawn) await context.addInitScript(() => localStorage.setItem('scene', 'software'));
+      const page = await context.newPage();
+      await load(page);
+      await work(page);
+    } finally { await browser.close(); }
+  };
+  const shoot = async (page, name) => {
+    const list = [];
+    for (const [i, clip] of places.entries()) list.push((await page.screenshot({ path: path.join(out, `screens-${name}-${i}.png`), clip })).toString('base64'));
+    return list;
+  };
+  // Mean difference of two pictures at a size where the sharper letters of the browser no longer count, and the brightest point
+  const compare = (page, a, b) => page.evaluate(async (files) => {
+    const [x, y] = await Promise.all(files.map(async (f) => {
+      const c = new OffscreenCanvas(64, 36).getContext('2d');
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(await createImageBitmap(await (await fetch(`data:image/png;base64,${f}`)).blob()), 0, 0, 64, 36);
+      return c.getImageData(0, 0, 64, 36).data;
+    }));
+    return [x.reduce((sum, v, i) => sum + Math.abs(v - y[i]), 0) / (64 * 36 * 3), Math.max(...x.filter((_, i) => i % 4 < 3))];
+  }, [a, b]);
+  await open(true, async (page) => {
+    const canvases = () => page.evaluate(() => {
+      const all = [], walk = (root) => root.querySelectorAll('*').forEach((e) => {
+        if (e.tagName === 'CANVAS' && e.style.visibility === 'visible') { const r = e.getBoundingClientRect(); all.push({ x: r.x, y: r.y, width: r.width, height: r.height }); }
+        if (e.shadowRoot) walk(e.shadowRoot);
+      });
+      walk(document);
+      return all.sort((a, b) => b.width - a.width);
+    });
+    await steps(page, ['clickl', 'Hai Dunia Gembiralah', 'clickl', 'Slide 1 dari 9', 'wait', '3000'], () => {});
+    for (const end = Date.now() + 20000; (places = await canvases()).length < 3; await page.waitForTimeout(100)) {
+      if (Date.now() > end) throw new Error(`the browser draws ${places.length} of 3 screens`);
+    }
+    const first = await shoot(page, 'moving'); await page.waitForTimeout(900);
+    const [moved] = await compare(page, first[0], (await shoot(page, 'moving'))[0]);
+    if (moved < 0.2) throw new Error('the background stands still');
+    await steps(page, ['clickl', 'Ibrani 10_17-18', 'clickl', 'Slide 1 dari 1', 'wait', '3500'], () => {});
+    own = await shoot(page, 'browser');
+  });
+  await open(false, async (page) => {
+    await page.waitForTimeout(2500);
+    const sent = await shoot(page, 'booth');
+    for (const i of places.keys()) {
+      const [apart, bright] = await compare(page, own[i], sent[i]);
+      console.log(`screen ${i}: ${apart.toFixed(2)} apart, brightest ${bright}`);
+      if (apart > 5 || bright < 90) throw new Error(`screen ${i} is not what the booth shows`);
+    }
+  });
+}
+
 const [mode, ...rest] = process.argv.slice(2);
 if (mode === 'run') {
   const tasks = (await import('./tasks.mjs')).default;
-  const unknown = rest.filter((name) => !tasks.some((t) => t.name === name));
+  const unknown = rest.filter((name) => name !== 'screens' && !tasks.some((t) => t.name === name));
   if (unknown.length) { console.error(`unknown task: ${unknown.join(' ')}`); process.exit(2); }
   const browser = await chromium.launch({ executablePath: env.CHROME, args });
   const context = await browser.newContext({ viewport });
@@ -151,6 +213,11 @@ if (mode === 'run') {
     rows.push(row);
   }
   await browser.close();
+  if (!rest.length || rest.includes('screens')) {
+    const began = Date.now();
+    const said = await screens().then(() => 'ok', (e) => { failed++; return `FAIL: ${e.message.split('\n')[0]}`; });
+    rows.push(['screens', '-', '-', Date.now() - began, '-', '-', said]);
+  }
   const width = rows[0].map((_, i) => Math.max(...rows.map((r) => String(r[i]).length)));
   const table = rows.map((r) => r.map((v, i) => (i ? String(v).padStart(width[i]) : String(v).padEnd(width[i]))).join('  ')).join('\n');
   fs.writeFileSync(path.join(out, 'report.txt'), `${table}\n`);

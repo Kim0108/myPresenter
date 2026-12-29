@@ -28,8 +28,16 @@ RUN --mount=type=cache,target=/home/ubuntu/.cargo/registry,uid=1000,gid=1000 \
     cargo build --locked --release --manifest-path core/Cargo.toml --target-dir target --bin mypresenter \
     && cp target/release/mypresenter /home/ubuntu/mypresenter
 
+# The same engine for the browser
+FROM tools AS scene
+COPY --chown=ubuntu . .
+RUN --mount=type=cache,target=/home/ubuntu/.cargo/registry,uid=1000,gid=1000 \
+    --mount=type=cache,target=/src/target,uid=1000,gid=1000 \
+    cargo run --release --locked --manifest-path tools/scene/Cargo.toml --target-dir target -- /home/ubuntu/scene
+
 FROM tools AS app
 COPY --chown=ubuntu ui ui
+COPY --chown=ubuntu --from=scene /home/ubuntu/scene ui/web/scene
 RUN --mount=type=cache,target=/home/ubuntu/.pub-cache,uid=1000,gid=1000 \
     cd ui && flutter pub get --enforce-lockfile \
     && flutter build web --release --no-pub --wasm --no-web-resources-cdn --base-href /
