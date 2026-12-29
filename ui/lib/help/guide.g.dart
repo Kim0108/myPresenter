@@ -1850,7 +1850,7 @@ This setting affects all songs on this screen. Use the booth computer when the s
 1. In **Edit**, select the song card.
 2. Select **Edit layout**.
 3. Select the output, for example, **Screen**.
-4. In **Background and animation for**, select **All slides of this song** or **Only slide 1**.
+4. In **Background and animation for**, select **All slides of this song**, or **Only slide** and its number.
 5. Open **Lyric animation**.
 6. Open **How lyrics appear**.
 7. Select **By mood**.
@@ -4674,7 +4674,7 @@ Pengaturan ini berlaku untuk semua lagu di layar tersebut. Ubah pengaturan di ko
 1. Di **Edit**, pilih kartu lagu.
 2. Pilih **Atur tata letak**.
 3. Pilih layar tujuan, misalnya **Screen**.
-4. Di **Latar dan animasi untuk**, pilih **Semua slide lagu ini** atau **Hanya slide 1**.
+4. Di **Latar dan animasi untuk**, pilih **Semua slide lagu ini**, atau **Hanya slide** dan nomornya.
 5. Buka **Animasi lirik**.
 6. Buka **Cara lirik muncul**.
 7. Pilih **Ikuti suasana**.

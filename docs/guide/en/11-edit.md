@@ -214,7 +214,7 @@ This setting affects all songs on this screen. Use the booth computer when the s
 1. In **Edit**, select the song card.
 2. Select **Edit layout**.
 3. Select the output, for example, **Screen**.
-4. In **Background and animation for**, select **All slides of this song** or **Only slide 1**.
+4. In **Background and animation for**, select **All slides of this song**, or **Only slide** and its number.
 5. Open **Lyric animation**.
 6. Open **How lyrics appear**.
 7. Select **By mood**.

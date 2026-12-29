@@ -212,7 +212,7 @@ Pengaturan ini berlaku untuk semua lagu di layar tersebut. Ubah pengaturan di ko
 1. Di **Edit**, pilih kartu lagu.
 2. Pilih **Atur tata letak**.
 3. Pilih layar tujuan, misalnya **Screen**.
-4. Di **Latar dan animasi untuk**, pilih **Semua slide lagu ini** atau **Hanya slide 1**.
+4. Di **Latar dan animasi untuk**, pilih **Semua slide lagu ini**, atau **Hanya slide** dan nomornya.
 5. Buka **Animasi lirik**.
 6. Buka **Cara lirik muncul**.
 7. Pilih **Ikuti suasana**.
