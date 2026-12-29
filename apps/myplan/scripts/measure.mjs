@@ -15,13 +15,13 @@ try {
     page.on("pageerror", (e) => console.error(e.message));
     try {
       await page.goto(site);
-      const field = page.getByRole("textbox", { name: "Phone number" });
+      const field = page.getByRole("textbox", { name: "Access ID" });
       await field.waitFor();
       const openMs = await page.evaluate(() => Math.round(performance.now()));
-      await field.fill(example.phone);
+      await field.fill(example.accessId);
+      await page.getByTestId("passcode").fill(example.passcode);
+      await page.getByTestId("name").fill(example.member);
       await page.getByRole("button", { name: example.label }).click();
-      await page.getByLabel("Verification code", { exact: true }).fill(example.otp);
-      await page.getByRole("button", { name: "Sign in", exact: true }).click();
       const row = page.getByRole("button", { name: new RegExp(example.name) }).first();
       await row.waitFor();
       const click = () =>

@@ -1,56 +1,40 @@
 appId: org.gkbj.myplan.test
-name: PIC signs in, opens a service and saves a card
+name: PIC connects to a booth, opens a service and saves a card
 ---
 # The device harness starts from a fresh install. Clearing app storage here
 # would also discard the compatible OTA selected by the release check.
 - launchApp
 - extendedWaitUntil:
     visible:
-      id: phone
+      id: access-id
     timeout: 60000
 - assertVisible: "${LABEL}"
 - waitForAnimationToEnd
-- takeScreenshot: phone
+- takeScreenshot: connect
 - tapOn:
-    id: phone
-    point: "50%,50%"
-    retryTapIfNoChange: false
-- waitForAnimationToEnd
-- inputText: "1"
-# A cold iOS number pad can appear after the first character is inserted.
-# Wait for the keyboard and the form above it to settle before tapping.
-- waitForAnimationToEnd
-- assertNotVisible: "Go"
-- takeScreenshot: typing
-- tapOn:
-    id: submit-login
+    id: connect-booth
 - assertVisible: "${INVALID}"
 - takeScreenshot: validation
 - tapOn:
-    id: phone
-- eraseText: 1
-- inputText: "${NATIONAL}"
-- assertVisible: "WhatsApp"
-- tapOn: "SMS"
-- takeScreenshot: choose-sms
-- tapOn:
-    id: submit-login
-- extendedWaitUntil:
-    visible:
-      id: otp
-    timeout: 30000
-- assertVisible: ".*via SMS.*"
-- takeScreenshot: sms-code
-- tapOn:
-    id: otp
+    id: access-id
+    point: "50%,50%"
     retryTapIfNoChange: false
 - waitForAnimationToEnd
-- inputText: "${OTP}"
-- waitForAnimationToEnd
-- assertNotVisible: "Go"
-- takeScreenshot: code-ready
+- inputText: "${ACCESS_ID}"
 - tapOn:
-    id: submit-login
+    id: passcode
+    retryTapIfNoChange: false
+- waitForAnimationToEnd
+- inputText: "${PASSCODE}"
+- tapOn:
+    id: name
+    retryTapIfNoChange: false
+- waitForAnimationToEnd
+- inputText: "${MEMBER}"
+# The keyboard and the form above it have to settle before the button is pressed.
+- waitForAnimationToEnd
+- takeScreenshot: typing
+- pressKey: Enter
 - extendedWaitUntil:
     visible: ".*${NAME}.*"
     timeout: 60000
@@ -141,9 +125,9 @@ name: PIC signs in, opens a service and saves a card
 - tapOn: "Templates"
 - assertVisible: "Add template"
 - takeScreenshot: templates
-- tapOn: "Account"
+- tapOn: "Settings"
 - tapOn: "Bahasa Indonesia"
-- assertVisible: "Akun"
+- assertVisible: "Pengaturan"
 - assertVisible: "Templat"
 - assertVisible: ".*Booth terhubung.*"
 - takeScreenshot: bahasa

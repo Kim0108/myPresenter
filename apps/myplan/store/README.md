@@ -2,16 +2,16 @@
 
 Use the [Indonesian and English texts](listing.json) for both stores. The name on the device stays **myPlan**. Google Play takes `short`; the App Store takes `subtitle`, `promo` and `keywords`. Both take `description`. The `captions` are the titles of the screenshots.
 
-The texts speak to worship leaders, musicians, speakers and the media team. For now a team administrator gives access through a connected FaithFlow directory, and an Indonesian phone number is needed. Check this statement again when churches can register by themselves.
+The texts speak to worship leaders, musicians, speakers and the media team. Nobody needs an account: a phone connects with the access ID and passcode of a booth.
 
 ## Access for reviewers
 
 1. In App Store Connect, turn on **Sign-in required**. Fill in the user name and password from the private Apple file. Copy the [Apple notes](review-apple.txt) to **Notes**.
 2. In the Play Console, open **App access** and mark the access as restricted. Add instructions with the name **Worship planner demo**. Fill in the user name and password from the private Google file. Copy the [Google instructions](review-google.txt) to the extra information.
-3. Use `number` exactly as stored: the prefix +62 is already on the screen. Enter `code` in the password field. Keep both only in the private fields, and leave them out of screenshots.
-4. Test each pair on the package that you submit. Open **Sunday Worship** and **Preview service**. Check that the lyrics of **Light at the Window** appear in the second part. Sign out through **Account**. The same code still works after the session ends.
+3. `number` goes in **Access ID** and `code` in **Passcode**, exactly as stored. Keep both only in the private fields, and leave them out of screenshots.
+4. Test each pair on the package that you submit. Open **Sunday Worship** and **Preview service**. Check that the lyrics of **Light at the Window** appear in the second part. Open **Settings** and disconnect the device. The same code still works afterwards.
 
-The sample accounts use invented data, separate for each store. A reviewer can prepare a service while the presentation computer is off. Sending to a real device, access to other booths and administrator rights are not available. The reviewer notes name the sample account and the way to sign in. If Apple asks about distribution, describe the approval by the team and the current scope exactly.
+The sample accounts use invented data, separate for each store. A reviewer can prepare a service while the presentation computer is off. Sending to a real device, access to other booths and the recovery code are not available. The reviewer notes name the sample account and the way to sign in. If Apple asks about distribution, say that a church installs myPresenter itself and hands out the access ID and passcode of its own booth.
 
 ## Manage the demo access
 
@@ -22,7 +22,7 @@ python3 scripts/review-account.py create apple --database "$DB" --church "$CHURC
 python3 scripts/review-account.py create google --database "$DB" --church "$CHURCH" --output "$PRIVATE/google.json"
 ```
 
-Each store gets one random numeric alias, one code of four digits and one sample workspace. The gateway stores only a keyed hash of them. Access control ties the session to one demo workspace. Other registered numbers keep the normal one-time code. The account works from any place, and a demo session ends after 12 hours. Keep the access during the first review and later updates.
+Each store gets one random numeric alias, one code of four digits and one sample workspace. The gateway stores only a keyed hash of them. Access control ties the session to one demo workspace. The account works from any place, and a demo session ends after 12 hours. Keep the access during the first review and later updates.
 
 To revoke access, run the script with `revoke` for that store, without `--output`. Its sessions and account end too. For new credentials, create an account with a new file name and update the private fields of the store.
 

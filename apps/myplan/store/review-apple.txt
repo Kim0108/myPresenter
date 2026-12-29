@@ -1,16 +1,15 @@
-myPlan helps worship leaders, musicians, speakers and presentation volunteers prepare a church service together. Team administrators grant access through a configured FaithFlow directory. The current deployment uses myGKBJ and Indonesian phone numbers. The app does not offer self-registration.
+myPlan helps worship leaders, musicians, speakers and presentation volunteers prepare a church service together. A phone connects to the myPresenter computer of a church with the access ID and passcode shown on that computer. The app has no user accounts and no registration.
 
-Use the dedicated planner account in the sign-in fields. This account contains fictional content and is already connected to Hope Chapel · Demo.
+Use the example booth below. It contains fictional content and appears as Hope Chapel · Demo.
 
-1. Choose English at the top if needed. Stay on Sign in. Admin access is a separate operator role.
-2. The +62 prefix is already filled in. Enter the username digits exactly as supplied.
-3. Tap Send verification code. Either delivery option works for this account. No message is sent. Enter the four-digit password in Verification code and tap Sign in.
-4. If prompted, review Team guidelines and tap Agree and continue. Open Sunday Worship. Select Welcome to edit its title, timing or operator note. Changes save automatically.
-5. Open More actions (…) and choose Preview service. Go to the second item, Light at the Window, to see the lyrics. Close the preview and open Readiness to find items that need attention.
-6. Open Templates to try Weekly service. You can also use Print and export from More actions in the rundown.
+1. Choose English at the top if needed. The first screen is Connect to your booth.
+2. Enter the username above in Access ID, the password in Passcode, and any name in Your name. Tap Connect booth.
+3. If prompted, review Team guidelines and tap Agree and continue. Open Sunday Worship. Select Welcome to edit its title, timing or operator note. Changes save automatically.
+4. Open More actions (…) and choose Preview service. Go to the second item, Light at the Window, to see the lyrics. Close the preview and open Readiness to find items that need attention.
+5. Open Templates to try Weekly service. You can also use Print and export from More actions in the rundown.
 
-The presentation computer is intentionally offline in this workspace. No external hardware or pairing code is needed to review the planning tools. Changes stay in this example workspace. Live presentation, confirmation of delivery to a physical computer, pairing with other computers and administration of real accounts are unavailable to this planner. Use sample files only.
+The presentation computer is intentionally offline in this workspace. No external hardware is needed to review the planning tools. Changes stay in this example workspace. Live presentation, confirmation of delivery to a physical computer and the recovery code are unavailable here. Use sample files only.
 
-To start a new session, open Account and tap Sign out. You can use the same credentials again from any location. No personal phone, subscription or access to a church network is required for this account.
+To start again, open Settings and tap Disconnect this device. You can use the same access ID and passcode again from any location. No personal phone, subscription or access to a church network is required.
 
-Team rules and reporting are available in Account > Report a concern. The same form opens from More actions on a service. Reports go to administrators, who can investigate, arrange removal and revoke access.
+Team rules and reporting are available in Settings > Report a concern. The same form opens from More actions on a service. Reports go to the makers of myPlan, who can investigate and remove material. The operator of a booth can disconnect a device at any time.

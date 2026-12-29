@@ -88,7 +88,7 @@ export async function probe({ root, hash }, origin = site) {
     return { headers: reply.headers, body: Buffer.from(await reply.arrayBuffer()) };
   }
   const html = digest(join(root, "index.html"));
-  for (const path of ["/", "/?akses=superadmin", "/rundowns", "/templates", "/account", "/admin"]) {
+  for (const path of ["/", "/rundowns", "/templates", "/account"]) {
     const { headers, body } = await get(path);
     assert.equal(sha(body), html, `Unexpected Web release on ${path}`);
     assert.match(headers.get("content-type"), /^text\/html/);
@@ -118,11 +118,10 @@ export async function probe({ root, hash }, origin = site) {
   assert.match(worker.headers.get("cache-control"), /no-store/);
   assert.equal(sha(worker.body), digest(join(root, "myplan-sw.js")));
   await get("/plan/api/me", 401);
-  await get("/plan/api/admin/session", 401);
 }
 
 // Exercise the real Gateway twice on the same listener. Never write the
-// production link, mutate the active installation or send an OTP.
+// production link, or mutate the active installation.
 export async function rehearse(directory, manifest, old) {
   const stage = mkdtempSync(join(tmpdir(), "myplan-switch-"));
   const link = join(stage, "current");

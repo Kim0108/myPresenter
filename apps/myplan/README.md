@@ -19,9 +19,8 @@ pnpm build:web
 python -u tests/server.py --port 18745 --sources
 ```
 
-Open `http://127.0.0.1:18745/`. Sign in with `phone` and `otp` from [the local example](tests/service.json); **+62** is
-already filled in. The WhatsApp and SMS buttons use a stand-in identity service in this test server. The aiohttp
-gateway, SQLite, the access checks and the file storage are the real ones, on your computer. `--sources` adds test
+Open `http://127.0.0.1:18745/`. Connect with `accessId` and `passcode` from [the local example](tests/service.json) and any
+name. The aiohttp gateway, SQLite, the access checks and the file storage are the real ones, on your computer. `--sources` adds test
 sources for Drive and Canva. Without it you can also test Drive files through the system file picker. Control-C stops
 the server. It uses a temporary folder and listens on loopback only.
 
@@ -33,16 +32,16 @@ to the same local port.
 
 ## One place for each change
 
-| Task                      | Shared implementation and what to check                                                                                                                                                                                                                                                                                                                           |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign in and manage access | [auth](src/features/auth/): phone number, choice of channel, code, profile and signing out. [booths](src/features/booths/): booth pairing and private aliases. `/admin` or `/?akses=superadmin` gives and withdraws permission.                                                                                                                                   |
-| Choose a schedule         | [plans](src/features/rundowns/plans.tsx) and [templates](src/features/templates/): search, history, copies, date and time. Locked parts keep pointing at their source.                                                                                                                                                                                            |
-| Build the service         | [rundowns](src/features/rundowns/): timeline, segments, cards, durations, notes for the operator, search, drag, move by button, delete with confirmation and autosave. Details move from the side panel to the bottom sheet without changing the document.                                                                                                        |
-| Prepare the content       | [library](src/features/library/): Library categories, search, lyrics, slide breaks, review results, song order and verses.                                                                                                                                                                                                                                        |
-| Send and use files        | [attachments](src/features/attachments/): Share, the file picker, drag and drop, and import by link. A card takes a PDF, PPTX, public Canva design, picture sequence, poster or video. Keep progress, the booth's receipt and the source a card uses apart.                                                                                                       |
-| Invite a speaker          | [speakers](src/features/speakers/): the same link and QR code, file versions, video positions and timer. The files are locked during Live. The guest page waits for the speaker's card before it gives control.                                                                                                                                                   |
-| Check readiness           | [readiness](src/features/readiness/): one result for the badge, the card row and the next action. Check the files and the change from slide to video, also after a new revision. The [service clock](src/features/rundowns/service-clock.tsx) uses service events. The simulation and the [preview](src/features/rundowns/service-preview.tsx) never change Live. |
-| Share the rundown         | [printout](src/features/rundowns/printout.ts): summary, details and CSV. The web uses the print dialog to save a PDF. Phones print or share a PDF through the system.                                                                                                                                                                                             |
+| Task                | Shared implementation and what to check                                                                                                                                                                                                                                                                                                                           |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Connect a device    | [auth](src/features/auth/): the first screen, the name, team rules and disconnecting. [booths](src/features/booths/): more booths, private aliases and the recovery code for a new computer.                                                                                                                                                                      |
+| Choose a schedule   | [plans](src/features/rundowns/plans.tsx) and [templates](src/features/templates/): search, history, copies, date and time. Locked parts keep pointing at their source.                                                                                                                                                                                            |
+| Build the service   | [rundowns](src/features/rundowns/): timeline, segments, cards, durations, notes for the operator, search, drag, move by button, delete with confirmation and autosave. Details move from the side panel to the bottom sheet without changing the document.                                                                                                        |
+| Prepare the content | [library](src/features/library/): Library categories, search, lyrics, slide breaks, review results, song order and verses.                                                                                                                                                                                                                                        |
+| Send and use files  | [attachments](src/features/attachments/): Share, the file picker, drag and drop, and import by link. A card takes a PDF, PPTX, public Canva design, picture sequence, poster or video. Keep progress, the booth's receipt and the source a card uses apart.                                                                                                       |
+| Invite a speaker    | [speakers](src/features/speakers/): the same link and QR code, file versions, video positions and timer. The files are locked during Live. The guest page waits for the speaker's card before it gives control.                                                                                                                                                   |
+| Check readiness     | [readiness](src/features/readiness/): one result for the badge, the card row and the next action. Check the files and the change from slide to video, also after a new revision. The [service clock](src/features/rundowns/service-clock.tsx) uses service events. The simulation and the [preview](src/features/rundowns/service-preview.tsx) never change Live. |
+| Share the rundown   | [printout](src/features/rundowns/printout.ts): summary, details and CSV. The web uses the print dialog to save a PDF. Phones print or share a PDF through the system.                                                                                                                                                                                             |
 
 [src/app](src/app/) holds the Expo Router routes, [components](src/components/) the controls, [theme](src/theme/) the
 tokens and [i18n](src/i18n/) the texts. [platform](src/platform/) connects device features such as tabs, TrueSheet,
@@ -53,11 +52,11 @@ dates, keyboard, focus, files and storage. Lint refuses a platform-specific scre
 
 - HTTP and SSE are defined in [OpenAPI](../../contracts/myplan/openapi.yaml). Change that file, run `pnpm contract` and
   commit the generated result with it. Stay compatible with the releases people still have installed.
-- The [gateway](../../gateway/myplan.py) checks the one-time code of the identity service, the church, the permission
-  and the booth pairing. The web session uses an HttpOnly cookie and an Origin check. On a phone, SecureStore keeps the
-  session for the API and SSE headers. Registration and device sessions do not expire on the server. After 12 hours the
-  offline copy of the identity needs an online check. An operator can disconnect a device per booth, and signing out
-  ends the session. Withdrawing a permission ends every session of that person. Never put a token, a guest link or
+- The [gateway](../../gateway/myplan.py) checks the booth ID and passcode when a device connects, and the connection of
+  that device to the booth on each request. The web session uses an HttpOnly cookie and an Origin check. On a phone, SecureStore keeps the
+  session for the API and SSE headers. A connection does not expire on the server. After 12 hours the
+  offline copy of the identity needs an online check. An operator can disconnect one device or, with a new passcode,
+  all of them. What a team still has waiting belongs to the booth, not to the device. Never put a token, a guest link or
   content in a log or a Sentry report.
 - TanStack Query keeps request results. [sync](src/services/sync/) merges revisions with local work per account,
   church, booth, document and tab. Zustand keeps interface choices. After a lost connection, get the newest state and

@@ -9,8 +9,8 @@ mkdir -p artifacts
 read_example() { node -p "require('./tests/service.json')['$1']"; }
 flow() {
   maestro --device "$device" test --test-output-dir artifacts --debug-output artifacts/maestro \
-    -e LABEL="$(read_example label)" -e INVALID="$(read_example invalidPhone)" \
-    -e NATIONAL="$(node -p "require('./tests/service.json').phone.slice(1)")" -e OTP="$(read_example otp)" -e CARD="$(read_example card)" \
+    -e LABEL="$(read_example label)" -e INVALID="$(read_example invalidName)" \
+    -e ACCESS_ID="$(read_example accessId)" -e PASSCODE="$(read_example passcode)" -e MEMBER="$(read_example member)" -e CARD="$(read_example card)" \
     -e TITLE_SUFFIX="$(node -p "const x=require('./tests/service.json');x.newTitle.slice(x.card.length)")" \
     -e NAME="$(read_example name)" -e NEW_TITLE="$(read_example newTitle)" \
     -e DRIVE_LINK="$(read_example driveLink)" -e DRIVE_FILE="$(read_example driveFile)" \

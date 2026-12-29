@@ -343,9 +343,10 @@
 - **Preview the service.** Go through the planned service and its slides without touching the live screens.
 - **Print and export.** Print a short or detailed run sheet, save it as PDF or export CSV.
 - **Speaker links.** Share the speaker’s Remote invitation as a link or QR.
-- **Sign-in by phone number.** Planners sign in with a one-time code, and an admin gives and withdraws access.
+- **No account needed.** Planners connect with the access ID and passcode of the booth and their name. The operator can disconnect a device.
+- **Recovery code on the phone.** When the booth computer breaks, a connected phone shows the code that brings the cloud backup to a new one.
 - **Delete requests.** A planner asks to delete a rundown the booth has worked on, and the operator decides.
-- **Team rules and reports.** Planners accept team rules and can report a problem to an admin.
+- **Team rules and reports.** Planners accept team rules and can report a problem to the makers of myPlan.
 - **Placement note.** A planner can say where an item belongs, before or after another card.
 - **Receipts on the phone.** The planner’s phone can report when the booth has received a file.
 
