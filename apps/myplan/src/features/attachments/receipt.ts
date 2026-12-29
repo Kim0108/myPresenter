@@ -1,4 +1,5 @@
 import { t } from "@/i18n";
+import { localTime } from "@/i18n/local-time";
 import type { Attachment } from "@/services/api/routes";
 import { dateLabel, today } from "../rundowns/model";
 import type { Step } from "./transfers";
@@ -29,8 +30,7 @@ export function receiptLabel(file: Attachment, online = false) {
   );
 }
 export function receiptTime(seconds: number) {
-  const received = new Date(seconds * 1000);
-  const date = new Date(received.getTime() + 7 * 3600000).toISOString();
-  const stamp = `${date.slice(11, 16)} WIB`;
+  const date = localTime(seconds * 1000);
+  const stamp = date.slice(11, 16);
   return date.slice(0, 10) === today() ? stamp : `${dateLabel(date.slice(0, 10))} · ${stamp}`;
 }

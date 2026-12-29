@@ -159,7 +159,7 @@ test("Each upload keeps its own retry time and identity across focus and a resta
     { name: "Pagi.pdf", mimeType: "application/pdf", buffer: bytes },
     { name: "Sore.pdf", mimeType: "application/pdf", buffer: large(128) },
   ]);
-  const notice = page.getByText(/myPlan will retry at \d\d:\d\d:\d\d WIB\./);
+  const notice = page.getByText(/myPlan will retry at \d\d:\d\d:\d\d\./);
   await expect(notice).toHaveCount(2);
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await page.reload({ waitUntil: "domcontentloaded" });

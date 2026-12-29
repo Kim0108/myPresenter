@@ -1,9 +1,6 @@
 //! Local wall-clock time in the PC's own short time format, so the stage clock reads like the
 //! Windows clock ("07.05" under an Indonesian locale, "7:05 AM" under US English).
 
-#[cfg(target_os = "linux")]
-const WIB_SECONDS: libc::time_t = 7 * 3600;
-
 /// Local hours, minutes, seconds.
 pub fn now() -> (u32, u32, u32) {
     #[cfg(windows)]
@@ -29,15 +26,6 @@ pub fn now() -> (u32, u32, u32) {
 #[cfg(not(windows))]
 fn local_time(seconds: u64) -> Option<libc::tm> {
     let seconds = libc::time_t::try_from(seconds).ok()?;
-    // Our servers run on UTC, and their checks use WIB, UTC+7. The demo booth sets TZ to the zone of its visitor.
-    #[cfg(target_os = "linux")]
-    if std::env::var_os("TZ").is_none() {
-        let mut out = std::mem::MaybeUninit::uninit();
-        // SAFETY: gmtime_r fills this caller-owned struct on success.
-        let mut wib = unsafe { (!libc::gmtime_r(&(seconds + WIB_SECONDS), out.as_mut_ptr()).is_null()).then(|| out.assume_init()) }?;
-        wib.tm_gmtoff = WIB_SECONDS;
-        return Some(wib);
-    }
     let mut out = std::mem::MaybeUninit::uninit();
     // SAFETY: localtime_r fills this caller-owned struct on success.
     unsafe {

@@ -1,10 +1,11 @@
 import { ApiError } from "@/services/api/client";
 import { SessionError } from "@/services/session-error";
 import { t } from "./index";
+import { localTime } from "./local-time";
 
 export function retryNotice(until: number) {
   return t("myPlan will retry at {{time}}.", {
-    time: `${new Date(until + 7 * 3600000).toISOString().slice(11, 19)} WIB`,
+    time: localTime(until).slice(11, 19),
   });
 }
 

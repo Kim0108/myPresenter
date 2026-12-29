@@ -1,4 +1,5 @@
 import { locale, t } from "@/i18n";
+import { localTime } from "@/i18n/local-time";
 import type {
   Item,
   Kind,
@@ -136,7 +137,7 @@ export function playbackSections(doc: LibrarySlides, link?: Item["presentation"]
     .filter((group) => group.slides.length);
 }
 export function today() {
-  return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+  return localTime(Date.now()).slice(0, 10);
 }
 // The booth protocol uses seconds. Only the planning controls enter whole minutes.
 export function parseDuration(text: string) {

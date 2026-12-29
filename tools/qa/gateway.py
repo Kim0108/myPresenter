@@ -1,7 +1,7 @@
 """Local stand-in for presenter.gkbj.org, for tools/demo/run and tools/qa/run: serves the Web build, accepts any browser
 and plays the gateway's side of the booth tunnel, so the browser takes the real Web path (previews,
 control) to a real core. It has no file uploads, accounts or myPlan.
-usage: python3 gateway.py <data dir> <web build dir> [port]   (env CORE, BIBLES, CORE_API, CORE_AUDIO, CORE_ARGS, HOST)"""
+usage: python3 gateway.py <data dir> <web build dir> [port]   (env CORE, BIBLES, CORE_API, CORE_AUDIO, CORE_ARGS, HOST, SOCKET)"""
 import asyncio, json, mimetypes, os, secrets, sys, signal
 from pathlib import Path
 from aiohttp import web, WSMsgType
@@ -63,6 +63,7 @@ async def browser_core(r):
     await target.close(); await ws.close(); log('browser tunnel closed')
     return ws
 
+async def ready(r): return web.Response(status=200 if control['ws'] else 503)
 async def index(r): return web.FileResponse(webdir / 'index.html')
 
 app.router.add_post('/access/resume', resume)
@@ -72,12 +73,14 @@ app.router.add_post('/access/control', handover)
 app.router.add_get('/access/core', browser_core)
 app.router.add_get('/agent/control/{id}', agent_control)
 app.router.add_get('/agent/core', agent_core)
+app.router.add_get('/ready', ready)
 app.router.add_get('/', index)
 app.router.add_static('/', webdir)
 
 async def main():
     runner = web.AppRunner(app); await runner.setup()
     await web.TCPSite(runner, os.environ.get('HOST', '127.0.0.1'), port).start()
+    if os.environ.get('SOCKET'): await web.UnixSite(runner, os.environ['SOCKET']).start()  # tools/demo/public
     log(f'gateway http://127.0.0.1:{port}/')
     env = os.environ | {'MP_ACCESS_GATEWAY': f'ws://127.0.0.1:{port}', 'MYPRESENTER_TEST_PROFILE': str(data),
         'XDG_CONFIG_HOME': str(data), 'XDG_DATA_HOME': str(data), 'XDG_RUNTIME_DIR': str(data),

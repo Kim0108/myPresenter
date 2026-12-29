@@ -114,7 +114,7 @@ test("Edits and a restart respect the gateway retry time and preserve the save o
   const title = page.getByTestId("card-title");
   const status = page.getByTestId("save-status");
   await title.fill("Bahasan");
-  await expect(status).toHaveText(/myPlan will retry at \d\d:\d\d:\d\d WIB\./);
+  await expect(status).toHaveText(/myPlan will retry at \d\d:\d\d:\d\d\./);
   await expect(button(page, "Try again")).toHaveCount(0);
   await title.fill("Bahasan Minggu pagi");
   await expect(status).toContainText("myPlan will retry");
