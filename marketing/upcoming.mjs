@@ -30,6 +30,8 @@ const after = {
   'Google Slides link': '0.4.30',
   'Chinese Bible in both scripts': '0.4.29',
   'Book names in 15 languages': '0.4.29',
+  'Smooth monitors in the browser': '0.4.34',
+  'New passcode': '0.4.34',
   '23-bring-songs': '0.4.26',
   '24-camera': '0.4.26',
   '25-midi-osc': '0.4.26'
