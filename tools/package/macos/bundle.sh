@@ -50,7 +50,7 @@ cp "$PDFIUM_DIR/VERSION" "$notices/pdfium-VERSION"
 cp -R "$PDFIUM_DIR/licenses" "$notices/pdfium"
 # yt-dlp and QuickJS sit beside the core, which looks for them there (core/src/music.rs).
 cp "$YOUTUBE_DIR/yt-dlp" "$YOUTUBE_DIR/qjs" "$c/Helpers/"
-echo "yt-dlp $(cat "$YOUTUBE_DIR/VERSION") from https://github.com/yt-dlp/yt-dlp/releases, released into the public domain (The Unlicense)." > "$notices/yt-dlp.txt"
+echo "yt-dlp $(cat "$YOUTUBE_DIR/VERSION") from https://github.com/yt-dlp/yt-dlp/releases, a separate program. Its own code is in the public domain (The Unlicense); this file also holds libraries under the GPL and is under GPL-3.0-or-later (LICENSE). Source: https://github.com/yt-dlp/yt-dlp" > "$notices/yt-dlp.txt"
 { echo 'QuickJS-ng 0.18.0 from https://github.com/quickjs-ng/quickjs, built from source.'; cat "$YOUTUBE_DIR/quickjs-ng-LICENSE"; } > "$notices/quickjs-ng.txt"
 cp "$FFMPEG_DIR/COPYING.LGPLv2.1" "$notices/FFmpeg-LICENSE.txt"
 cp tools/package/macos/dependencies.sh "$notices/FFmpeg-build.txt"

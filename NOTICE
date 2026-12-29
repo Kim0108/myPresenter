@@ -47,7 +47,9 @@ Libraries the program uses
 The lock files (Cargo.lock, pubspec.lock, pnpm-lock.yaml, gateway/requirements.txt) name each library and its
 version. All allow use in a GPL-3.0 program: MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0, CDLA-Permissive-2.0,
 IJG, WTFPL, Unlicense, CC0-1.0 and BlueOak-1.0.0. MPL-2.0 applies to the Rust crates imbl, imbl-sized-chunks,
-spellbook and eotrs and to the Python packages pywebpush and py-vapid; those files stay under MPL-2.0.
+spellbook and eotrs and to the Python packages pywebpush and py-vapid; those files stay under MPL-2.0, and
+https://crates.io and https://pypi.org have their source code. node-forge in the phone apps offers a choice of two
+licences, and we use it under BSD-3-Clause.
 
 Shipped next to the program in the installers
 ---------------------------------------------
@@ -58,7 +60,9 @@ FFmpeg       shared libraries built without GPL parts, LGPL-2.1-or-later. The bu
 pdfium       BSD-3-Clause and Apache-2.0
 libjpeg-turbo  BSD-3-Clause, IJG and Zlib
 QuickJS-ng   MIT
-yt-dlp       a separate program, released into the public domain (Unlicense)
+yt-dlp       a separate program that myPresenter starts. Its own code is in the public domain (Unlicense). The
+             ready-made file of its makers also holds libraries under the GPL, so that file is under
+             GPL-3.0-or-later (see LICENSE). Source: https://github.com/yt-dlp/yt-dlp
 NDI          the runtime library of Vizrt NDI AB under its own terms. NDI(R) is a registered trademark of
              Vizrt NDI AB. More at https://ndi.video
 

@@ -466,7 +466,7 @@ function New-PresenterAppFolder {
   Copy-Item -Recurse "$env:TURBOJPEG_DIR\doc" "$app\licenses\libjpeg-turbo"
   'libjpeg-turbo 3.2.2. This software is based in part on the work of the Independent JPEG Group.' | Set-Content "$app\licenses\libjpeg-turbo\NOTICE.txt"
   Copy-Item "$env:YTDLP_DIR\yt-dlp.exe" $app
-  "yt-dlp $env:YTDLP_VERSION from https://github.com/yt-dlp/yt-dlp/releases, released into the public domain (The Unlicense)." | Set-Content "$app\licenses\yt-dlp.txt"
+  "yt-dlp $env:YTDLP_VERSION from https://github.com/yt-dlp/yt-dlp/releases, a separate program. Its own code is in the public domain (The Unlicense); this file also holds libraries under the GPL and is under GPL-3.0-or-later (LICENSE). Source: https://github.com/yt-dlp/yt-dlp" | Set-Content "$app\licenses\yt-dlp.txt"
   Copy-Item "$env:QJS_DIR\qjs.exe" $app
   'QuickJS-ng 0.18.0 from https://github.com/quickjs-ng/quickjs, MIT License. Copyright (c) 2017-2026 Fabrice Bellard, 2017-2024 Charlie Gordon, 2023-2026 Ben Noordhuis and other contributors.' | Set-Content "$app\licenses\quickjs-ng.txt"
   Get-ChildItem $env:PDFIUM_DIR -File | Where-Object { $_.Name -match '^(LICENSE|VERSION)' } | ForEach-Object { Copy-Item $_.FullName "$app\licenses\pdfium-$($_.Name)" }

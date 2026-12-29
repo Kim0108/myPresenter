@@ -4,10 +4,10 @@ The operator app, browsers and other programs all talk to the myPresenter core o
 
 You can send binary protobuf frames, or the JSON form of the same messages in text frames. Your first frame, `hello`, picks the format for the connection. In JSON:
 
-- Field names are `lowerCamelCase`
-- Enum values use their string names
-- 64-bit integers are strings
-- Absent fields mean default values
+- A field such as `protocol_major` in the `.proto` file is written as `protocolMajor`.
+- An enum value is its name in the `.proto` file, as a string.
+- A field of type `uint64` or `int64` is a string, such as `"id": "7"`.
+- The core leaves a field out when it has its default value: `0`, `false` or empty.
 
 ## 1. Start the demo
 
