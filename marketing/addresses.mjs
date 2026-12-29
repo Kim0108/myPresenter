@@ -1,12 +1,21 @@
 // Every address of the site and of the apps beside it, in one place.
-export const pages = { id: ['/id/', '/id/misi/'], en: ['/', '/mission/'] }
+import { languages } from './languages.mjs'
+
+// An address in Indonesian, one in English, and below the folder of each other language the English name.
+const each = (id, en) => Object.fromEntries(languages.map(({ code, path }) => [code, code === 'id' ? id : path + en.slice(1)]))
+// These pages are in Indonesian and English only, so every other language leads to the English one.
+const two = (id, en) => Object.fromEntries(languages.map(({ code }) => [code, code === 'id' ? id : en]))
+export const homes = each('/id/', '/')
+/** A page that this language has itself, and does not borrow from English. */
+export const own = (paths, lang) => lang === 'en' || (paths[lang] ?? paths.en) !== paths.en
+export const missionPages = two('/id/misi/', '/mission/')
 // The real operator app with a real booth and sample data: tools/demo/public. It is not a page of this site.
 export const demo = '/try/'
-export const downloadPages = { id: '/id/download/', en: '/download/' }
-export const featurePages = { id: '/id/fitur/', en: '/features/' }
-export const guideHome = { id: '/id/panduan/', en: '/guide/' }
-export const comparePages = { id: '/id/perbandingan/', en: '/compare/' }
-export const remotePages = { id: '/id/remote/', en: '/remote/' }
+export const downloadPages = each('/id/download/', '/download/')
+export const featurePages = two('/id/fitur/', '/features/')
+export const guideHome = two('/id/panduan/', '/guide/')
+export const comparePages = each('/id/perbandingan/', '/compare/')
+export const remotePages = each('/id/remote/', '/remote/')
 export const repository = 'https://github.com/blackshrub/myPresenter'
 export const app = 'https://access.mypresenter.app/'
 export const plan = 'https://plan.mypresenter.app/'

@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { featurePages, repository } from './addresses.mjs'
+import { languages } from './languages.mjs'
 import { since } from './upcoming.mjs'
 
 const root = resolve(import.meta.dirname, '..')
@@ -25,7 +26,7 @@ ${pages.map(({ path, sources }) => `  <url><loc>${origin}${path}</loc>${day(sour
 `)
   writeFileSync(join(out, indexNowKey + '.txt'), indexNowKey)
   const row = ({ path, title, summary }) => `- [${title}](${origin}${path}): ${summary}`
-  const english = pages.filter(p => p.title && !p.path.startsWith('/id/')), guide = english.filter(p => p.path.startsWith('/guide/'))
+  const english = pages.filter(p => p.title && !languages.some(l => l.path !== '/' && p.path.startsWith(l.path))), guide = english.filter(p => p.path.startsWith('/guide/'))
   writeFileSync(join(out, 'llms.txt'), `# myPresenter
 
 > Free, open-source church presentation software for Windows and macOS. It shows song lyrics, Bible verses, sermon slides and video on the room, stage and stream screens at the same time, each with its own layout.

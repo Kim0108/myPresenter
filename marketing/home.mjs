@@ -1,8 +1,9 @@
 // The home page. It reads like the rundown of a week: planning, preparing, the service, the stream, and what comes after.
-import { comparePages, demo, featurePages, guideHome, pages, repository } from './addresses.mjs'
-import { icon } from './icons.mjs'
+import { comparePages, demo, featurePages, guideHome, homes, repository } from './addresses.mjs'
 import { formats, questions } from './content.mjs'
 import { featureCount } from './features.mjs'
+import { icon } from './icons.mjs'
+import { pictureOf, translate } from './languages.mjs'
 import { mission, missionCss } from './mission.mjs'
 import { origin } from './preview.mjs'
 import { get, page, shot, style, ways } from './page.mjs'
@@ -10,13 +11,15 @@ import { appSchema, faqSchema, organization } from './schema.mjs'
 
 const css = style('home.css') + missionCss
 // The song of the opening, in the words of the sample service in the app.
-const song = {
-  id: [['Bait 1', 'Dalam setiap langkahku', 'kasih-Mu menyertai'], ['Bait 1', 'Saat jalanku gelap', 'Kau menuntun aku'], ['Refrein', 'Kau terang hidupku', 'teguh janji-Mu'], ['Refrein', 'Selamanya kupercaya', 'pada kasih-Mu']],
-  en: [['Verse 1', 'In every step I take', 'Your love goes with me'], ['Verse 1', 'And when the path grows dark', 'You lead the way'], ['Chorus', 'You are my light, O Lord', 'Your word stands sure'], ['Chorus', 'Forever I will trust', 'in Your love']]
-}
+const song = t => [
+  [t('Bait 1', 'Verse 1'), t('Dalam setiap langkahku', 'In every step I take'), t('kasih-Mu menyertai', 'Your love goes with me')],
+  [t('Bait 1', 'Verse 1'), t('Saat jalanku gelap', 'And when the path grows dark'), t('Kau menuntun aku', 'You lead the way')],
+  [t('Refrein', 'Chorus'), t('Kau terang hidupku', 'You are my light, O Lord'), t('teguh janji-Mu', 'Your word stands sure')],
+  [t('Refrein', 'Chorus'), t('Selamanya kupercaya', 'Forever I will trust'), t('pada kasih-Mu', 'in Your love')]
+]
 
 function opening(lang, download) {
-  const t = (id, en) => lang === 'id' ? id : en, slides = song[lang], words = ([, a, b]) => `<span>${a}</span><span>${b}</span>`
+  const t = translate(lang), slides = song(t), words = ([, a, b]) => `<span>${a}</span><span>${b}</span>`
   const screen = (id, name, text, inner, more = '') => `<div class="${id}"><div class="screen">${inner}</div><div class="under"><p><b>${name}</b> ${text}</p>${more}</div></div>`
   return `<section class="opening wrap" aria-labelledby="title">
   <div class="say">
@@ -49,9 +52,9 @@ function opening(lang, download) {
 }
 
 export function homePage({ lang, download, version }) {
-  const t = (id, en) => lang === 'id' ? id : en, guide = guideHome[lang], features = featurePages[lang]
-  const picture = (name, height, id, en, more) => shot(lang, `/assets/features/${name}-${lang}.webp`, height, t(id, en), more)
-  const clip = name => `<video src="/assets/features/lyrics-${name}-${lang}.mp4" poster="/assets/features/lyrics-${name}-${lang}.webp" width="640" height="360" muted loop playsinline preload="none" aria-hidden="true"></video>`
+  const t = translate(lang), guide = guideHome[lang], features = featurePages[lang]
+  const picture = (name, height, id, en, more) => shot(lang, `/assets/features/${name}-${pictureOf(lang)}.webp`, height, t(id, en), more)
+  const clip = name => `<video src="/assets/features/lyrics-${name}-${pictureOf(lang)}.mp4" poster="/assets/features/lyrics-${name}-${pictureOf(lang)}.webp" width="640" height="360" muted loop playsinline preload="none" aria-hidden="true"></video>`
   const faq = questions(t, { guide, repository })
   // [id, time, name in the rail, heading, body]
   const parts = [
@@ -67,7 +70,7 @@ export function homePage({ lang, download, version }) {
       ${picture('songs', 1147, 'Lirik yang ditempel, bagian lagunya, dan pratinjau slide', 'Pasted lyrics, their song sections and a preview of the slides')}
       <p>${t(`Lagu dan Alkitab bisa dalam bahasa apa pun, dengan terjemahan di bawah setiap baris. Lagu yang sudah Anda punya di ProPresenter, EasyWorship, OpenLP, atau FreeShow <a href="${guide}impor-lagu-dan-alkitab/">bisa dipindahkan</a>.`,
         `Songs and Bibles can be in any language, with a translation under each line. The songs that you already have in ProPresenter, EasyWorship, OpenLP or FreeShow <a href="${guide}import-songs-and-bibles/">come along</a>.`)}</p>
-      <ul class="formats" aria-label="${t('Materi yang bisa dijadikan slide', 'Files that become slides')}">${formats(t).map(([id, name]) => `<li><a href="${features}#${id}"><img src="/assets/formats/${id}.png" width="28" height="28" alt="" loading="lazy">${name}</a></li>`).join('')}</ul>`],
+      <ul class="formats" aria-label="${t('Materi yang bisa dijadikan slide', 'Files that become slides')}">${formats((id, en) => en).map(([id, name]) => `<li><a href="${features}#${id}"><img src="/assets/formats/${id}.png" width="28" height="28" alt="" loading="lazy">${name}</a></li>`).join('')}</ul>`],
     ['readiness', t('09.30', '9:30'), t('Kesiapan', 'Readiness'), t('Setengah jam sebelumnya, masalah sudah ketahuan', 'Half an hour before, you know what is wrong'), `
       <p>${t('Kesiapan menggambar setiap slide di rundown dan mengukurnya. Anda melihat baris yang terpotong ke bawah, teks yang sulit dibaca di atas video, berkas yang hilang, dan ayat yang berbeda dari teks Alkitab.',
         'Readiness draws every slide of the rundown and measures it. You see lines that wrap, words that are hard to read over a video, missing files, and verses that differ from the Bible text.')}</p>
@@ -92,7 +95,7 @@ export function homePage({ lang, download, version }) {
     ['siaran', t('Di rumah', 'At home'), t('Siaran', 'Stream'), t('Di rumah, lirik tampil di atas gambar kamera', 'At home, the words sit over the camera'), `
       <p>${t(`myPresenter mengirim lirik dengan latar transparan lewat NDI. OBS atau vMix meletakkannya di atas gambar kamera, lalu menyiarkannya. <a href="${guide}lirik-di-obs-dan-vmix/">Ikuti langkahnya di panduan</a>.`,
         `myPresenter sends the lyrics over NDI with a transparent background. OBS or vMix puts them over the camera picture and streams the result. <a href="${guide}lyrics-in-obs-and-vmix/">Follow the steps in the guide</a>.`)}</p>
-      <div class="over" role="img" aria-label="${t('Lirik dua bahasa di bagian bawah gambar kamera', 'Lyrics in two languages in the lower part of a camera picture')}"><img src="/assets/broadcast.webp" width="1818" height="865" alt="" loading="lazy" decoding="async"><p><b>${song[lang][2][1]}</b><span>${song[lang === 'id' ? 'en' : 'id'][2][1]}</span></p></div>
+      <div class="over" role="img" aria-label="${t('Lirik dua bahasa di bagian bawah gambar kamera', 'Lyrics in two languages in the lower part of a camera picture')}"><img src="/assets/broadcast.webp" width="1818" height="865" alt="" loading="lazy" decoding="async"><p><b>${song(t)[2][1]}</b><span>${song((id, en) => lang === 'en' ? id : en)[2][1]}</span></p></div>
       <p>${t('Memakai switcher video? Lirik keluar juga lewat HDMI, atau lewat SDI dengan key dan fill.', 'Do you use a video switcher? The lyrics also go out over HDMI, or over SDI with key and fill.')}</p>`],
     ['trouble', 'F9', t('Kalau ada gangguan', 'If something fails'), t('Kalau ada gangguan, layar tetap menyala', 'When something fails, the screens stay on'), `
       <p>${t('Jendela operator boleh berhenti mendadak: tayangan jalan terus, dan dalam uji kami jendelanya kembali setelah 3,3 detik. Kalau mesinnya sendiri yang berhenti, gambar terakhir tetap di layar sampai mesin menyala lagi dan memasang slidenya kembali.',
@@ -116,8 +119,8 @@ export function homePage({ lang, download, version }) {
   const title = t('myPresenter: Aplikasi presentasi gereja gratis, open source', 'myPresenter: Free, open-source church presentation software')
   const description = t('Aplikasi gratis untuk menayangkan lirik lagu, ayat Alkitab, slide khotbah, dan video di setiap layar gereja. Untuk Windows dan Mac, dengan NDI untuk OBS dan vMix.',
     'Free church presentation software for Windows and Mac. Show song lyrics, Bible verses, sermon slides and video on every screen, with NDI for OBS and vMix.')
-  const home = origin + pages[lang][0]
-  return page({ lang, download, paths: { id: pages.id[0], en: pages.en[0] }, title, description, css, script: 'home.js', preload: ['/assets/opening/hills.webp'],
+  const home = origin + homes[lang]
+  return page({ lang, download, paths: homes, title, description, css, script: 'home.js', preload: ['/assets/opening/hills.webp'],
     schema: [organization, { '@type': 'WebSite', '@id': origin + '/#site', name: 'myPresenter', url: home, inLanguage: lang, description, publisher: { '@id': organization['@id'] } },
       appSchema({ lang, description, home, download: download && origin + download, version, help: origin + guide, features: origin + features }), faqSchema(faq, home)],
     main: `${opening(lang, download)}

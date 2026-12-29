@@ -43,7 +43,7 @@ addEventListener('pageshow', () => { if (field.value) search() })
 const reveal = () => { const target = document.getElementById(location.hash.slice(1)); if (target?.matches('details')) { target.open = true; target.scrollIntoView() } }
 addEventListener('hashchange', reveal); reveal()
 
-const box = one('.rail'), rail = all('.rail a'), language = one('[data-language]'), away = language.getAttribute('href')
+const box = one('.rail'), rail = all('.rail a'), languages = all('[data-same]').map(link => [link, link.getAttribute('href')])
 let here
 const spy = new IntersectionObserver(entries => {
   for (const { isIntersecting, target } of entries) {
@@ -53,7 +53,7 @@ const spy = new IntersectionObserver(entries => {
   rail.forEach((link, i) => { link.toggleAttribute('aria-current', i === here); link.classList.toggle('next', i === here + 1) })
   if (here !== undefined && box.scrollHeight > box.clientHeight) box.scrollTop = rail[here].offsetTop - box.clientHeight / 2
   if (here !== undefined && box.scrollWidth > box.clientWidth) box.scrollTo({ left: rail[here].offsetLeft - (box.clientWidth - rail[here].offsetWidth) / 2 })
-  language.setAttribute('href', here === undefined ? away : away + '#' + chapters[here].id)
+  for (const [link, page] of languages) link.setAttribute('href', here === undefined ? page : page + '#' + chapters[here].id)
 }, { rootMargin: '-30% 0px -69% 0px' })
 for (const chapter of chapters) spy.observe(chapter)
 

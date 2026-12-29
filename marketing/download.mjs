@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
-import { icon } from './icons.mjs'
 import { apps, downloadPages, guideHome } from './addresses.mjs'
+import { icon } from './icons.mjs'
+import { language, translate } from './languages.mjs'
 import { page, style, ways } from './page.mjs'
 
 export function readDownloads(path) {
@@ -21,8 +22,8 @@ export function readDownloads(path) {
 const css = style('download.css')
 
 export function renderDownload({ lang, download, downloads }) {
-  const t = (id, en) => lang === 'id' ? id : en, { version } = downloads
-  const unit = new Intl.NumberFormat(lang, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 0 })
+  const t = translate(lang), { version } = downloads
+  const unit = new Intl.NumberFormat(language(lang).format, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 0 })
   const target = (os, name, system, suffix, note) => `<li data-os="${os}">
       <h2>${name}</h2><p>${system}</p>
       <a class="button" href="/download/myPresenter-${version}-${suffix}" download>${icon(os === 'macos' ? 'apple' : os)} ${t('Unduh untuk', 'Download for')} ${name}</a>
@@ -44,8 +45,8 @@ export function renderDownload({ lang, download, downloads }) {
     <p>${t('myPresenter dipasang di komputer Windows atau Mac. Kirim tautan halaman ini ke komputer itu.', 'myPresenter runs on a Windows computer or a Mac. Send the link of this page to that computer.')}</p>
     <button type="button" class="button" data-done="${t('Tautan disalin', 'Link copied')}">${icon('launch')} <span>${t('Kirim tautan', 'Send the link')}</span></button></div>
   <ul class="systems">
-    ${target('windows', 'Windows', t('Windows 10 atau 11, x64', 'Windows 10 or 11, x64'), 'Windows-x64.exe', downloads.windows.authenticode ? t('Aplikasi memeriksa tanda tangan setiap pembaruan.', 'The app checks the signature of each update.')
-      : t('Windows bisa menampilkan “penerbit tidak dikenal”, karena kami belum memakai sertifikat berbayar. Pilih “Info selengkapnya”, lalu “Tetap jalankan”.', 'Windows can show “Unknown publisher”, because we have no paid certificate yet. Choose “More info” and then “Run anyway”.'))}
+    ${target('windows', 'Windows', t('Windows 10 atau 11, x64', 'Windows 10 or 11, x64'), 'Windows-x64.exe', [t('Windows bisa menampilkan “penerbit tidak dikenal”, karena kami belum memakai sertifikat berbayar. Pilih “Info selengkapnya”, lalu “Tetap jalankan”.', 'Windows can show “Unknown publisher”, because we have no paid certificate yet. Choose “More info” and then “Run anyway”.'),
+      t('Aplikasi memeriksa tanda tangan setiap pembaruan.', 'The app checks the signature of each update.')][Number(downloads.windows.authenticode)])}
     ${target('macos', 'Mac', t('macOS 13 ke atas, Apple silicon dan Intel', 'macOS 13 or later, Apple silicon and Intel'), 'macOS-Universal.pkg',
       t('Proyektor, audio USB, clicker, dan kamera siaran belum kami uji di Mac dalam ibadah. Uji peralatan Anda lebih dulu.', 'We have not yet tested a projector, USB audio, a clicker and a broadcast camera on a Mac in a service. Test your equipment first.'))}
   </ul>

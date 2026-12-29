@@ -17,6 +17,11 @@ h1 { font-size:clamp(2.375rem,1.5rem + 3.6vw,4rem); line-height:1.06; letter-spa
 h2 { font-size:clamp(1.75rem,1.35rem + 1.7vw,2.5rem); line-height:1.15; letter-spacing:-.02em }
 h3 { font-size:1.3125rem; line-height:1.3; letter-spacing:-.01em }
 p { text-wrap:pretty }
+/* Tight letters and lines are for Latin type. Devanagari has marks above and below, Chinese and Korean fill their square. */
+:is(h1,h2,h3):lang(hi,ko,zh) { letter-spacing:0 }
+h1:lang(hi,ko,zh) { font-size:clamp(2.125rem,1.4rem + 3vw,3.5rem); line-height:1.25 }
+h2:lang(hi,ko,zh) { line-height:1.35 }
+:lang(ko) { word-break:keep-all }
 a { color:var(--ink); text-underline-offset:.2em; text-decoration-thickness:1px; text-decoration-color:color-mix(in srgb,currentColor 45%,transparent) }
 b,strong { font-weight:640; color:var(--ink) }
 kbd { font:inherit; font-size:.88em; font-weight:600; padding:.05em .45em .1em; border:1px solid var(--line); border-bottom-width:2px; border-radius:.35em; background:var(--panel); color:var(--ink) }
@@ -36,13 +41,24 @@ kbd { font:inherit; font-size:.88em; font-weight:600; padding:.05em .45em .1em; 
 
 .top { display:flex; align-items:center; gap:.5rem 1.75rem; padding-block:1.1rem }
 .brand { display:flex; align-items:center; min-height:2.75rem; margin-right:auto; color:var(--ink) }
-.top nav { display:flex; gap:1.75rem }
-.top :is(nav a,.language) { display:inline-flex; align-items:center; min-height:2.75rem; font-size:1.0625rem; font-weight:500; text-decoration:none }
-.top nav a[aria-current] { box-shadow:inset 0 -2px var(--live) }
+.top nav:not([popover]) { display:flex; gap:1.75rem }
+.top :is(nav:not([popover]) a,.language) { display:inline-flex; align-items:center; min-height:2.75rem; font-size:1.0625rem; font-weight:500; text-decoration:none }
+.top nav:not([popover]) a[aria-current] { box-shadow:inset 0 -2px var(--live) }
+.language { justify-content:center; min-width:2.75rem; padding:0; border:0; border-radius:.75rem; background:none; cursor:pointer }
+.language .icon { width:1.4rem; height:1.4rem }
+/* Every language in its own name, below the globe. */
+.languages { position:absolute; inset:4.5rem var(--edge) auto auto; margin:0; min-width:13rem; max-height:calc(100dvh - 6rem); overflow-y:auto; padding:.4rem; border:1px solid var(--line); border-radius:.875rem; background:var(--panel); box-shadow:0 1rem 2.5rem #0003 }
+@supports (position-area:block-end span-inline-start) { .languages { position:fixed; inset:auto; position-area:block-end span-inline-start; margin-top:.25rem } }
+.languages a { display:flex; align-items:center; min-height:2.75rem; padding-inline:.9rem; border-radius:.6rem; font-size:1.0625rem; text-decoration:none }
+.languages a[aria-current] { background:color-mix(in srgb,var(--ink) 8%,transparent); font-weight:640 }
 footer { margin-top:clamp(4rem,9vw,7rem); border-top:1px solid var(--line); padding-block:3rem 3.5rem; font-size:1rem }
 footer .wrap { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:2rem }
 footer h2 { font-size:1rem; line-height:1.4; letter-spacing:0 }
 footer li a { display:inline-block; padding-block:.4rem; color:var(--text); text-decoration:none }
+footer small { font-size:.9375rem; color:var(--dim) }
+.tongues { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:0 1.5rem; padding-top:1.25rem; border-top:1px solid var(--line) }
+.tongues a { display:inline-flex; align-items:center; min-height:2.5rem; color:var(--text); text-decoration:none }
+.tongues a[aria-current] { color:var(--ink); font-weight:640 }
 footer p { grid-column:1/-1; color:var(--dim) }
 
 .crumbs { display:flex; flex-wrap:wrap; align-items:center; gap:.2rem .6rem; font-size:1rem; color:var(--dim) }
@@ -64,9 +80,10 @@ footer p { grid-column:1/-1; color:var(--dim) }
 
 @media (hover:hover) {
   a:hover { text-decoration-color:currentColor; text-decoration-thickness:2px }
-  :is(.top nav a,.language,footer li a):hover { text-decoration:underline; text-decoration-thickness:1px }
+  :is(.top nav:not([popover]) a,footer li a,.tongues a):hover { text-decoration:underline; text-decoration-thickness:1px }
   .button:hover { text-decoration:none; background:color-mix(in srgb,var(--strong) 86%,var(--bg)) }
   .button.quiet:hover { background:color-mix(in srgb,var(--ink) 7%,transparent) }
+  :is(.languages a,.language):hover { background:color-mix(in srgb,var(--ink) 6%,transparent) }
   .rail a:hover { background:color-mix(in srgb,var(--ink) 6%,transparent) }
   .picture { cursor:zoom-in }
   .picture > span { position:absolute; right:.85rem; bottom:.85rem; margin:0; padding:.4rem .9rem; border-radius:.75rem; background:#111317; color:#fff; opacity:0 }
@@ -92,7 +109,7 @@ footer p { grid-column:1/-1; color:var(--dim) }
 @media (max-width:46rem) {
   .top { flex-wrap:wrap; gap:0 .9rem; padding-block:.75rem .25rem } .top .button { padding-inline:.95rem }
   .part img { aspect-ratio:var(--ratio); object-fit:cover; object-position:var(--at) 0 }
-  .top nav { order:1; width:100%; gap:1.5rem }
+  .top nav:not([popover]) { order:1; width:100%; gap:1.5rem }
   .brand svg { width:8.25rem }
   footer .wrap { grid-template-columns:minmax(0,1fr) }
   footer li a { padding-block:.55rem }

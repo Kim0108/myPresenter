@@ -1,11 +1,11 @@
 // Public help and data handling for the companion app. No account or JavaScript required.
 import { remotePages } from './addresses.mjs'
+import { translate } from './languages.mjs'
 import { page, style, trail, ways } from './page.mjs'
 const css = style('reading.css')
 
 export function remotePage({ lang, download }) {
-  const id = lang === 'id'
-  const t = (indonesian, english) => id ? indonesian : english
+  const t = translate(lang)
   const title = t('Bantuan dan privasi', 'Help and privacy')
   const description = t('Cara memakai myPresenter Remote di Android, iPhone, dan browser: masuk dengan kode, mengirim materi, dan mengganti slide saat giliran Anda. Juga privasi data Anda.','How to use myPresenter Remote on Android, iPhone and in the browser: enter your code, send your slides and move them on your turn. And how it treats your data.')
   const contact = '<a href="mailto:privacy@gerejaku.org?subject=myPresenter%20Remote">privacy@gerejaku.org</a>'

@@ -1,6 +1,7 @@
 // The user guide as pages, /guide/ and /id/panduan/. The text is docs/guide/{en,id}, which the app shows too.
 import { readFileSync, readdirSync } from 'node:fs'
 import { guideHome, repository } from './addresses.mjs'
+import { translate } from './languages.mjs'
 import { attr, page, shot, style, trail } from './page.mjs'
 import { origin } from './preview.mjs'
 import { upcoming } from './upcoming.mjs'
@@ -89,7 +90,7 @@ function read(row, lang) {
 }
 
 export function guidePages({ lang, download, version }) {
-  const t = (id, en) => lang === 'id' ? id : en, pick = pair => pair[lang === 'id' ? 0 : 1]
+  const t = translate(lang), pick = pair => pair[lang === 'id' ? 0 : 1]
   const texts = new Map(order.map(row => [row, read(row, lang)])), home = t('Panduan', 'Guide')
   // The rail has every page, with the one you read in red and the next one in green.
   const rail = now => `<nav class="rail" aria-label="${t('Semua halaman panduan', 'All guide pages')}">${topics.map(([name, rows]) => `<b>${pick(name)}</b><ul>${rows.map(r => `<li><a href="${path(r, lang)}"${r === now ? ' aria-current="page"' : r === order[order.indexOf(now) + 1] ? ' class="next"' : ''}>${attr(texts.get(r).title)}</a></li>`).join('')}</ul>`).join('')}</nav>`
