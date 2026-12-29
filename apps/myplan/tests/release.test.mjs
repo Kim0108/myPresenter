@@ -17,7 +17,7 @@ import {
 } from "../scripts/release-eas.mjs";
 import { toProduction } from "../scripts/release-play.mjs";
 import { submit } from "../scripts/release-stores.mjs";
-import { exchange, installed, site } from "../scripts/release-web.mjs";
+import { exchange, installed, storeOrigin } from "../scripts/release-web.mjs";
 import { combined, expectedJourney, identity, read, sha, targets, tree } from "../scripts/report.mjs";
 import { phones } from "../scripts/runtime.mjs";
 
@@ -140,7 +140,7 @@ test("Unlinked, local, simulator, wrong project and incompatible native builds f
     ios: { bundleIdentifier: application },
     android: { package: application },
     runtimeVersion: { policy: "fingerprint" },
-    extra: { origin: site, eas: { projectId: candidate.project } },
+    extra: { origin: storeOrigin, eas: { projectId: candidate.project } },
     updates: {
       url: `https://u.expo.dev/${candidate.project}`,
       checkAutomatically: "ON_ERROR_RECOVERY",
@@ -173,7 +173,10 @@ test("Unlinked, local, simulator, wrong project and incompatible native builds f
 function update(p, revision = candidate) {
   const asset = (hex) => ({ fileSHA256: Buffer.from(hex, "hex").toString("base64url") });
   const b = revision.bundles[p];
-  const config = { version: id.version, extra: { origin: site, eas: { projectId: candidate.project } } };
+  const config = {
+    version: id.version,
+    extra: { origin: storeOrigin, eas: { projectId: candidate.project } },
+  };
   return {
     platform: p,
     runtime: { version: runtimes[p] },

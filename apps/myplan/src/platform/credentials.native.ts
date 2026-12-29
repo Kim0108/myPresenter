@@ -29,14 +29,9 @@ export async function storeToken(token?: string, admin = false) {
 }
 export const cookiePolicy = "omit" as const;
 export function apiOrigin(): string {
-  const url = Constants.expoConfig?.extra?.origin;
-  if (
-    url !== "https://plan.mypresenter.app" &&
-    !(
-      Constants.expoConfig?.scheme === "myplan-test" &&
-      (url === "http://127.0.0.1:18745" || url === "http://127.0.0.1:18753")
-    )
-  )
+  if (Constants.expoConfig?.scheme !== "myplan-test") return "https://plan.mypresenter.app";
+  const url = Constants.expoConfig.extra?.origin;
+  if (url !== "http://127.0.0.1:18745" && url !== "http://127.0.0.1:18753")
     throw new SessionError("The myPlan address is missing. Check this installation.");
   return url;
 }

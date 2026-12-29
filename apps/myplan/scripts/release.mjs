@@ -28,7 +28,7 @@ import {
   verifyUpdates,
 } from "./release-eas.mjs";
 import { submit } from "./release-stores.mjs";
-import { exchange, installed, probe, rehearse, site, stage, webReleases } from "./release-web.mjs";
+import { exchange, installed, probe, rehearse, stage, storeOrigin, webReleases } from "./release-web.mjs";
 import { checkTarget, digest, git, identity, read, tree } from "./report.mjs";
 import { phones, runtimes } from "./runtime.mjs";
 
@@ -57,7 +57,7 @@ export function checkConfig(config, version, project) {
   assert.equal(config.slug, "myplan");
   assert.equal(config.ios.bundleIdentifier, application);
   assert.equal(config.android.package, application);
-  assert.equal(config.extra.origin, site);
+  assert.equal(config.extra.origin, storeOrigin);
   assert.equal(config.runtimeVersion.policy, "fingerprint");
   if (project) {
     assert.match(project, uuid);

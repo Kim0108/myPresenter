@@ -107,7 +107,10 @@ const config: ExpoConfig = {
     : { enabled: false },
   extra: {
     ...(!testing ? { eas: { projectId } } : {}),
-    origin: testing ? testOrigin : "https://plan.mypresenter.app",
+    // Phones connect to the address in src/platform/credentials.native.ts, not to this one. This text is
+    // part of the runtime of version 1.0.2, and an update reaches only phones with the same runtime. So
+    // it changes with the next store version, together with storeOrigin in scripts/release-web.mjs.
+    origin: testing ? testOrigin : "https://plan.gkbj.org",
   },
 };
 export default config;

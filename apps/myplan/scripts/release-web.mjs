@@ -22,6 +22,8 @@ import { createInterface } from "node:readline";
 import { digest, sha, tree } from "./report.mjs";
 
 export const site = "https://plan.mypresenter.app";
+// What app.config.ts says for the phone builds in the stores. A change there needs a new store version.
+export const storeOrigin = "https://plan.gkbj.org";
 
 // Only the configured link is exchanged. Both immutable trees survive a
 // rollback. The live gateway pins the target of each request on its own.

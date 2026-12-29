@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, isAbsolute, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { site } from "./release-web.mjs";
+import { storeOrigin } from "./release-web.mjs";
 import { digest, read } from "./report.mjs";
 import { phones } from "./runtime.mjs";
 
@@ -202,7 +202,7 @@ export function verifyUpdates(pair, candidate) {
     assert.equal(row.version, candidate.identity.version);
     assert.equal(row.message, candidate.message);
     assert.equal(row.project, candidate.project);
-    assert.equal(row.origin, site);
+    assert.equal(row.origin, storeOrigin);
     assert.equal(row.environment, "production");
     assert.deepEqual(row.bundle, candidate.bundles[platform], `${platform} OTA content mismatch`);
     return row.id;
