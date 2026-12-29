@@ -41,12 +41,27 @@ class SlidePager extends StatelessWidget {
     final t = MpTheme.of(context), s = S.of(context);
     VoidCallback? to(int step) => move != null ? move!(step)
         : index + step < 0 || index + step >= count ? null : () => select(index + step);
+    final width = (compact ? 92 : 152) * t.textScale;
     return Row(mainAxisSize: MainAxisSize.min, children: [
       MpButton(icon: MpIcons.left, tooltip: s.prevSlideTip, kind: ButtonKind.ghost, onPressed: to(-1)),
-      SizedBox(width: (compact ? 92 : 152) * t.textScale, child: SlidePicker(order: order, count: count, index: index,
-        position: label ?? slidePosition(s, order, index, count, compact: compact), select: select)),
+      SizedBox(width: width, child: SlidePicker(order: order, count: count, index: index,
+        position: _position(context, width), select: select)),
       MpButton(icon: MpIcons.right, tooltip: s.nextSlideTip, kind: ButtonKind.ghost, onPressed: to(1)),
     ]);
+  }
+
+  /// Many languages need more room than English, and a text that is cut hides how many slides there are. Then the
+  /// numbers stand alone.
+  String _position(BuildContext context, double width) {
+    final s = S.of(context);
+    final full = label ?? slidePosition(s, order, index, count, compact: compact);
+    final text = TextPainter(text: TextSpan(text: full, style: MpTheme.of(context).body), textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context))..layout();
+    final fits = text.width <= width - 3 * MpSpace.s1 - 18; // the padding, the gap, the arrow and the border
+    text.dispose();
+    if (fits) return full;
+    final reading = order?.elementAtOrNull(index)?.reading;
+    return reading == null ? slidePosition(s, order, index, count, compact: true) : '${reading.page}.${reading.part}';
   }
 }
 

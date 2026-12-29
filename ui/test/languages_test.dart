@@ -1,15 +1,23 @@
 // What a new language of the operator app needs before and after its first texts.
+import 'dart:io';
+
+import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mypresenter_ui/design/icons.dart';
 import 'package:mypresenter_ui/design/theme.dart';
 import 'package:mypresenter_ui/design/widgets.dart';
+import 'package:mypresenter_ui/editors/fields.dart' show SlidePager;
 import 'package:mypresenter_ui/help/guide.dart';
 import 'package:mypresenter_ui/l10n/languages.dart';
 import 'package:mypresenter_ui/l10n/strings.dart';
 import 'package:mypresenter_ui/state/show.dart';
 
 void main() {
+  // The test font draws every letter as a square. The width of a text needs the real one.
+  setUpAll(() => (FontLoader(MpFont.text.first)
+    ..addFont(Future.value(File('assets/fonts/Inter-latin.ttf').readAsBytesSync().buffer.asByteData()))).load());
+
   test('the saved code and the locale of the app are the same language', () {
     for (final locale in S.supportedLocales) {
       expect(operatorLocale(locale.toLanguageTag()), locale);
@@ -52,6 +60,18 @@ void main() {
       final tooltip = tester.widget<MpTooltip>(find.byType(MpTooltip));
       expect(tooltip.message, startsWith('$name (F9)'));
       semantics.dispose();
+    });
+  }
+
+  for (final (locale, position) in [(const Locale('en'), 'Slide 3 of 24'), (const Locale('zh', 'TW'), '3 / 24')]) {
+    testWidgets('the number of slides is never cut off: $locale', (tester) async {
+      await tester.pumpWidget(WidgetsApp(color: const Color(0xff232323), locale: locale,
+        supportedLocales: S.supportedLocales, localizationsDelegates: S.localizationsDelegates,
+        builder: (_, _) => MpTheme(reducedMotion: true, textScale: 1, highContrast: false, child: Overlay(initialEntries: [
+          OverlayEntry(builder: (_) => Center(child: SlidePager(order: null, count: 24, index: 2, select: (_) {}))),
+        ]))));
+      await tester.pumpAndSettle();
+      expect(find.text(position), findsOneWidget);
     });
   }
 }
