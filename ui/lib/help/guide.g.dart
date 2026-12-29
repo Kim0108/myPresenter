@@ -1113,6 +1113,22 @@ You can also select **Import presentation**. The file size limit is 64 MB. The n
 
 If the transfer status is unclear, check the card before you send the file again.
 
+## Make slides from pictures
+
+If your slides are PNG or JPG files, make one presentation from them. Each picture becomes one slide.
+
+1. In **Library**, select **Presentations**.
+2. Select **Slides from images**.
+3. Select **Choose images**.
+4. Select all the pictures that you need.
+5. Check the name in **Presentation title**.
+6. To change the order, drag a picture up or down.
+7. Select **Create presentation**.
+
+The app sorts the files by name, and file 2 comes before file 10. The new presentation stays in the library, and the screens do not change. If the library already contains presentations, the button shows only a picture icon.
+
+On the Web, **Choose images** shows the pictures that are already in the library.
+
 ## Import from Canva or Google Slides
 
 First, get a link that opens without a sign-in:
@@ -3897,6 +3913,22 @@ Jika Anda membatalkan pemilihan file, isi rundown tetap sama.
 Anda juga dapat memilih **Impor presentasi**. Ukuran file maksimal 64 MB. Kartu baru tidak langsung tayang.
 
 Jika status pengiriman belum jelas, periksa kartu sebelum mengirim file lagi.
+
+## Membuat slide dari gambar
+
+Jika slide Anda berupa file PNG atau JPG, jadikan semuanya satu presentasi. Setiap gambar menjadi satu slide.
+
+1. Di **Pustaka**, pilih **Presentasi**.
+2. Pilih **Slide dari gambar**.
+3. Pilih **Pilih gambar**.
+4. Pilih semua gambar yang Anda perlukan.
+5. Periksa nama di **Judul presentasi**.
+6. Untuk mengubah urutan, seret gambar ke atas atau ke bawah.
+7. Pilih **Buat presentasi**.
+
+Aplikasi mengurutkan file menurut nama, dan file 2 muncul sebelum file 10. Presentasi baru tersimpan di pustaka, dan layar tidak berubah. Jika pustaka sudah berisi presentasi, tombolnya hanya menampilkan ikon gambar.
+
+Di Web, **Pilih gambar** menampilkan gambar yang sudah ada di pustaka.
 
 ## Mengimpor dari Canva atau Google Slides
 

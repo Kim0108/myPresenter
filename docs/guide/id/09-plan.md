@@ -170,6 +170,22 @@ Anda juga dapat memilih **Impor presentasi**. Ukuran file maksimal 64 MB. Kartu 
 
 Jika status pengiriman belum jelas, periksa kartu sebelum mengirim file lagi.
 
+## Membuat slide dari gambar
+
+Jika slide Anda berupa file PNG atau JPG, jadikan semuanya satu presentasi. Setiap gambar menjadi satu slide.
+
+1. Di **Pustaka**, pilih **Presentasi**.
+2. Pilih **Slide dari gambar**.
+3. Pilih **Pilih gambar**.
+4. Pilih semua gambar yang Anda perlukan.
+5. Periksa nama di **Judul presentasi**.
+6. Untuk mengubah urutan, seret gambar ke atas atau ke bawah.
+7. Pilih **Buat presentasi**.
+
+Aplikasi mengurutkan file menurut nama, dan file 2 muncul sebelum file 10. Presentasi baru tersimpan di pustaka, dan layar tidak berubah. Jika pustaka sudah berisi presentasi, tombolnya hanya menampilkan ikon gambar.
+
+Di Web, **Pilih gambar** menampilkan gambar yang sudah ada di pustaka.
+
 ## Mengimpor dari Canva atau Google Slides
 
 Siapkan dulu tautan yang terbuka tanpa login:

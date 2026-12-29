@@ -170,6 +170,22 @@ You can also select **Import presentation**. The file size limit is 64 MB. The n
 
 If the transfer status is unclear, check the card before you send the file again.
 
+## Make slides from pictures
+
+If your slides are PNG or JPG files, make one presentation from them. Each picture becomes one slide.
+
+1. In **Library**, select **Presentations**.
+2. Select **Slides from images**.
+3. Select **Choose images**.
+4. Select all the pictures that you need.
+5. Check the name in **Presentation title**.
+6. To change the order, drag a picture up or down.
+7. Select **Create presentation**.
+
+The app sorts the files by name, and file 2 comes before file 10. The new presentation stays in the library, and the screens do not change. If the library already contains presentations, the button shows only a picture icon.
+
+On the Web, **Choose images** shows the pictures that are already in the library.
+
 ## Import from Canva or Google Slides
 
 First, get a link that opens without a sign-in:
