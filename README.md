@@ -9,8 +9,8 @@
 
 <!-- download -->
 <p align="center">
-  <a href="https://github.com/blackshrub/myPresenter/releases/download/v0.4.34/myPresenter-0.4.34-Windows-x64.exe"><img src="docs/readme/download-windows.svg" alt="Download for Windows, Windows 10 or 11" width="296" height="76"></a>
-  <a href="https://mypresenter.app/download/myPresenter-0.4.34-macOS-Universal.pkg"><img src="docs/readme/download-mac.svg" alt="Download for Mac, macOS 13 or later" width="296" height="76"></a>
+  <a href="https://github.com/blackshrub/myPresenter/releases/download/v0.4.35/myPresenter-0.4.35-Windows-x64.exe"><img src="docs/readme/download-windows.svg" alt="Download for Windows, Windows 10 or 11" width="296" height="76"></a>
+  <a href="https://mypresenter.app/download/myPresenter-0.4.35-macOS-Universal.pkg"><img src="docs/readme/download-mac.svg" alt="Download for Mac, macOS 13 or later" width="296" height="76"></a>
 </p>
 <!-- /download -->
 
@@ -216,8 +216,8 @@ The longest run on a Windows booth computer took eight hours, with OBS, vMix and
 
 <!-- desktop -->
 <p>
-  <a href="https://github.com/blackshrub/myPresenter/releases/download/v0.4.34/myPresenter-0.4.34-Windows-x64.exe"><img src="docs/readme/download-windows.svg" alt="Download for Windows, Windows 10 or 11" width="296" height="76"></a>
-  <a href="https://mypresenter.app/download/myPresenter-0.4.34-macOS-Universal.pkg"><img src="docs/readme/download-mac.svg" alt="Download for Mac, macOS 13 or later" width="296" height="76"></a>
+  <a href="https://github.com/blackshrub/myPresenter/releases/download/v0.4.35/myPresenter-0.4.35-Windows-x64.exe"><img src="docs/readme/download-windows.svg" alt="Download for Windows, Windows 10 or 11" width="296" height="76"></a>
+  <a href="https://mypresenter.app/download/myPresenter-0.4.35-macOS-Universal.pkg"><img src="docs/readme/download-mac.svg" alt="Download for Mac, macOS 13 or later" width="296" height="76"></a>
 </p>
 <!-- /desktop -->
 

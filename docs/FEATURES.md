@@ -353,9 +353,9 @@
 
 - **The same app in the browser.** Open the booth’s operator app in a browser with an access ID and a passcode.
 - **Watch, prepare or control.** Follow the live pictures, edit the rundown, or take control from another room.
-- **Smooth monitors in the browser.** The browser draws the booth’s screens on the graphics card of your computer, so moving backgrounds and transitions look smooth. A browser that cannot do this still gets pictures from the booth. *(In the next version.)*
+- **Smooth monitors in the browser.** The browser draws the booth’s screens on the graphics card of your computer, so moving backgrounds and transitions look smooth. A browser that cannot do this still gets pictures from the booth.
 - **Smaller pictures on slow links.** Preview pictures adapt to the connection, and a slow upload does not hold up a click.
-- **New passcode.** Make a new passcode in Settings when too many people know the old one. Every device then connects again with the new one. *(In the next version.)*
+- **New passcode.** Make a new passcode in Settings when too many people know the old one. Every device then connects again with the new one.
 - **Device list.** See the browsers and phones that are connected and disconnect one.
 - **Off switch.** Turn remote access off on the booth computer. The choice is kept.
 - **Access log.** See when myPlan or a browser opened the booth, and from which device.
