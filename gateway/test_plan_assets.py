@@ -1015,12 +1015,12 @@ class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(pending.status,409,await pending.text())
         self.assertEqual(len(self.plan.speakers.files(code)),1)
 
-    async def test_faith_reuses_connections_without_forwarding_credentials_to_another_pic(self):
+    async def test_faith_reuses_connections_without_sharing_cookies_between_pics(self):
         connections = set()
 
         async def identity(request):
             connections.add(request.transport)
-            response = web.json_response([request.headers.get("Authorization"), request.headers.get("Cookie")])
+            response = web.json_response(request.headers.get("Cookie"))
             response.set_cookie("session", "first")
             return response
 
@@ -1028,8 +1028,8 @@ class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
         app.router.add_get("/identity", identity)
         async with TestServer(app) as server:
             self.plan.faithflow = str(server.make_url("/").with_host("localhost")).rstrip("/")
-            self.assertEqual(await self.plan.faith("GET", "/identity", token="first"), ["first", None])
-            self.assertEqual(await self.plan.faith("GET", "/identity"), [None, None])
+            for _ in range(2):
+                self.assertIsNone(await self.plan.faith("GET", "/identity"))
             self.assertEqual(len(connections), 1)
 
     async def test_drive_checks_access_and_version_and_sends_the_same_bytes_to_both_clients(self):

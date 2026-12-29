@@ -1,7 +1,15 @@
-"""myPlan team rules and private reports. Keep moderation separate from Live data."""
+"""myPlan team rules and private reports. Keep moderation separate from Live data.
 
+The maintainer of the gateway reads the open reports, and closes one, with this file:
+  python3 plan_safety.py --database gateway.sqlite
+  python3 plan_safety.py --database gateway.sqlite <report> acted|dismissed
+"""
+
+import argparse
 import re
 import secrets
+import sqlite3
+import sys
 import time
 import unicodedata
 
@@ -113,30 +121,38 @@ class Safety:
                      details, context, int(time.time())))
         return self.response({})
 
-    async def inbox(self, request):
-        self.plan.check(request)
-        token = self.plan.admin_token(request)
-        data = await object_body(request) if request.method == "POST" else None
-        actor = (await self.plan.superadmin(token))["id"]
-        self.plan.admin_token(request)
-        self.cleanup()
-        if data is None:
-            rows = self.db.execute("""SELECT id,name,kind,subject,details,context,created FROM plan_reports
-                WHERE church=? AND resolved IS NULL ORDER BY created, rowid LIMIT 50""", (self.church,))
-            return self.response([dict(r) for r in rows])
-        outcome = data.get("outcome")
-        if outcome not in ("acted", "dismissed"):
-            raise web.HTTPBadRequest()
-        with self.db:
-            changed = self.db.execute("""UPDATE plan_reports SET resolved=?, actor=?, outcome=?
-                WHERE church=? AND id=? AND resolved IS NULL""",
-                (int(time.time()), actor, outcome, self.church, request.match_info["report"])).rowcount
-            if not changed:
-                raise web.HTTPNotFound()
-        return self.response({})
-
     def register(self, app):
         app.router.add_post("/plan/api/guidelines", self.accept)
         app.router.add_post("/plan/api/reports", self.report)
-        app.router.add_get("/plan/api/admin/reports", self.inbox)
-        app.router.add_post("/plan/api/admin/reports/{report}", self.inbox)
+
+
+def open_reports(db):
+    return db.execute("""SELECT id,name,kind,subject,details,context,created FROM plan_reports
+        WHERE resolved IS NULL ORDER BY created, rowid LIMIT 50""").fetchall()
+
+
+def close_report(db, report, outcome, actor="maintainer"):
+    with db:
+        return db.execute("UPDATE plan_reports SET resolved=?, actor=?, outcome=? WHERE id=? AND resolved IS NULL",
+                          (int(time.time()), actor, outcome, report)).rowcount == 1
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--database", required=True)
+    parser.add_argument("report", nargs="?")
+    parser.add_argument("outcome", nargs="?", choices=("acted", "dismissed"))
+    args = parser.parse_args()
+    db = sqlite3.connect(f"file:{args.database}?mode=rw", uri=True)
+    db.row_factory = sqlite3.Row
+    if args.report:
+        if not args.outcome:
+            parser.error("say acted or dismissed")
+        sys.exit(None if close_report(db, args.report, args.outcome) else "No open report has this number.")
+    for row in open_reports(db):
+        print(row["id"], time.strftime("%Y-%m-%d %H:%M", time.localtime(row["created"])), row["kind"], row["name"],
+              row["subject"], row["details"], row["context"], sep=" | ")
+
+
+if __name__ == "__main__":
+    main()

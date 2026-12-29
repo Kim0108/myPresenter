@@ -396,21 +396,12 @@ class Backups:
         await self.g.revoke_booth(booth)
         return reply(ok=True)
 
-    async def admin(self, request):
-        self.plan.check(request)
-        actor = (await self.plan.superadmin(self.plan.admin_token(request)))["id"]
-        if "id" not in request.match_info:
-            rows = self.db.execute("""SELECT b.id,b.name FROM booths b JOIN backup_owner o ON b.id=o.booth
-                                      ORDER BY b.name,b.id""")
-            return reply(booths=[dict(b) for b in rows])
-        booth = request.match_info["id"]
+    def recovery(self, booth):
         row = self.db.execute("SELECT nonce FROM backup_owner WHERE booth=?", (booth,)).fetchone()
-        if not row:
-            raise web.HTTPNotFound()
-        logging.info("Backup code retrieved by superadmin %s for %s", actor, booth)
-        return reply(code=self.code(booth, row[0]))
+        saved = self.get(booth, "data")
+        return row and saved and {"code": self.code(booth, row[0]), "saved": saved["saved"]}
 
-    def routes(self, app, plan):
+    def routes(self, app):
         base = "/agent/backup/"
         slot = base + "{slot:data|event|move}"
         key = "/{key:[0-9a-f]{64}}"
@@ -422,8 +413,4 @@ class Backups:
         app.router.add_get(slot, self.fetch)
         app.router.add_get(slot + key, self.fetch)
         app.router.add_post(slot + "/claim", self.claim)
-        if plan:
-            self.plan = plan
-            app.router.add_get("/plan/api/admin/recovery", self.admin)
-            app.router.add_post("/plan/api/admin/recovery/{id}", self.admin)
         app.cleanup_ctx.append(self.maintenance)

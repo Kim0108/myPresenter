@@ -105,7 +105,7 @@ class Review(test_plan_devices.PlanDeviceCase):
                          json={"accessId": BOOTH, "passcode": pin})).status, 403)
         self.assertEqual((await self.client.get(BASE+"/plans", headers=a)).status, 404)
         self.assertEqual(len(await (await self.client.get(API+"/booths", headers=a)).json()), 1)
-        self.assertEqual((await self.client.get(API+"/admin/session", headers=a)).status, 401)
+        self.assertEqual((await self.client.post(denied+"/recovery", headers=a)).status, 403)
         self.assertEqual(self.writes, 0)
 
     async def test_expiry_revocation_and_reuse_are_scoped(self):

@@ -2,8 +2,8 @@ openapi: 3.1.0
 info:
   title: myPlan
   version: 1.0.0
-  description: PIC accounts require a current church grant and an enabled paired booth. Superadmin routes verify FaithFlow
-    permissions. Send a same-origin HttpOnly cookie on Web. Native requests must omit cookies and browser origin headers.
+  description: Nobody has an account. The ID and passcode of a booth connect a phone or browser, and a name tells the
+    team who it is. Send a same-origin HttpOnly cookie on Web. Native requests must omit cookies and browser origin headers.
 servers:
 - {url: /plan/api}
 security:
@@ -69,14 +69,9 @@ x-booth:
   PlanAttachmentCard: {schema: PreviewCard, local: [revision]}
   Done: {schema: Done, booth: [liveFrame], local: [queued, pendingToken, draft, restore]}
 paths:
-  /otp/{stage}:
-    parameters:
-    - name: stage
-      in: path
-      required: true
-      schema: {enum: [send, verify, select]}
+  /join:
     post:
-      operationId: authenticate
+      operationId: join
       security: []
       parameters:
       - {$ref: '#/components/parameters/Client'}
@@ -84,19 +79,15 @@ paths:
         required: true
         content:
           application/json:
-            schema:
-              oneOf:
-              - {$ref: '#/components/schemas/SendOtp'}
-              - {$ref: '#/components/schemas/VerifyOtp'}
-              - {$ref: '#/components/schemas/SelectMember'}
-      description: send accepts SendOtp. verify accepts VerifyOtp. select accepts SelectMember. Only assigned members can
-        sign in. All stages are rate limited.
+            schema: {$ref: '#/components/schemas/Join'}
+      description: Connects this phone or browser to a booth. Works while the booth computer is off. Rate limited per
+        booth and per address.
       responses:
         '200':
-          description: OK
+          description: Connected
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/AuthResult'}
+              schema: {$ref: '#/components/schemas/SignIn'}
         default: {$ref: '#/components/responses/Failure'}
   /me/notifications:
     get:
@@ -156,6 +147,26 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Identity'}
         default: {$ref: '#/components/responses/Failure'}
+    patch:
+      operationId: changeName
+      parameters:
+      - {$ref: '#/components/parameters/Account'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: {$ref: '#/components/schemas/PersonName'}
+      responses:
+        '200':
+          description: The operator and the team see this name from now on
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Identity'}
+        default: {$ref: '#/components/responses/Failure'}
     delete:
       operationId: logout
       parameters:
@@ -200,209 +211,10 @@ paths:
             schema: {$ref: '#/components/schemas/Concern'}
       responses:
         '200':
-          description: Received for private review by an administrator
+          description: Received for private review by the maintainer of the gateway
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Empty'}
-        default: {$ref: '#/components/responses/Failure'}
-  /admin/reports:
-    get:
-      operationId: listReports
-      security:
-      - {adminCookie: []}
-      - {device: [], native: []}
-      responses:
-        '200':
-          description: Up to 50 open reports in order of arrival
-          content:
-            application/json:
-              schema:
-                type: array
-                items: {$ref: '#/components/schemas/SafetyReport'}
-        default: {$ref: '#/components/responses/Failure'}
-  /admin/reports/{report}:
-    post:
-      operationId: resolveReport
-      security:
-      - {adminCookie: []}
-      - {device: [], native: []}
-      parameters:
-      - name: report
-        in: path
-        required: true
-        schema: {type: string}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [outcome]
-              properties:
-                outcome: {enum: [acted, dismissed]}
-      responses:
-        '200':
-          description: Resolution recorded
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Empty'}
-        default: {$ref: '#/components/responses/Failure'}
-  /admin/session:
-    get:
-      operationId: adminIdentity
-      security:
-      - {adminCookie: []}
-      - {device: [], native: []}
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/SignIn'}
-        default: {$ref: '#/components/responses/Failure'}
-    post:
-      operationId: adminLogin
-      security: []
-      parameters:
-      - {$ref: '#/components/parameters/Client'}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [email, password]
-              properties:
-                email: {type: string}
-                password: {type: string}
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/SignIn'}
-        default: {$ref: '#/components/responses/Failure'}
-    delete:
-      operationId: adminLogout
-      security:
-      - {adminCookie: []}
-      - {device: [], native: []}
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Empty'}
-        default: {$ref: '#/components/responses/Failure'}
-  /admin/members:
-    get:
-      operationId: members
-      security:
-      - {adminCookie: []}
-      - {device: [], native: []}
-      parameters:
-      - name: q
-        in: query
-        schema: {type: string}
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema: {type: array, items: {$ref: '#/components/schemas/Access'}}
-        default: {$ref: '#/components/responses/Failure'}
-    options:
-      operationId: memberSearchPreflight
-      security: []
-      parameters:
-      - {$ref: '#/components/parameters/Client'}
-      responses:
-        '204': {description: No content}
-        default: {$ref: '#/components/responses/Failure'}
-  /admin/members/{id}:
-    parameters:
-    - name: id
-      in: path
-      required: true
-      schema: {type: string}
-    put:
-      operationId: grant
-      security:
-      - {adminCookie: []}
-      - {device: [], native: []}
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [assigned]
-                properties:
-                  assigned: {type: boolean}
-        default: {$ref: '#/components/responses/Failure'}
-    delete:
-      operationId: revoke
-      security:
-      - {adminCookie: []}
-      - {device: [], native: []}
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [assigned]
-                properties:
-                  assigned: {type: boolean}
-        default: {$ref: '#/components/responses/Failure'}
-    options:
-      operationId: assignmentPreflight
-      security: []
-      parameters:
-      - {$ref: '#/components/parameters/Client'}
-      responses:
-        '204': {description: No content}
-        default: {$ref: '#/components/responses/Failure'}
-  /admin/recovery:
-    get:
-      operationId: recoveryBooths
-      security:
-      - {adminCookie: []}
-      - {device: [], native: []}
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [booths]
-                properties:
-                  booths: {type: array, items: {$ref: '#/components/schemas/Member'}}
-        default: {$ref: '#/components/responses/Failure'}
-  /admin/recovery/{id}:
-    parameters:
-    - name: id
-      in: path
-      required: true
-      schema: {type: string}
-    post:
-      operationId: recoveryCode
-      security:
-      - {adminCookie: []}
-      - {device: [], native: []}
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [code]
-                properties:
-                  code: {type: string}
         default: {$ref: '#/components/responses/Failure'}
   /booths:
     get:
@@ -457,6 +269,24 @@ paths:
           content:
             application/json:
               schema: {type: array, items: {$ref: '#/components/schemas/Booth'}}
+        default: {$ref: '#/components/responses/Failure'}
+  /booths/{id}/recovery:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema: {type: string}
+    post:
+      operationId: recoveryCode
+      parameters:
+      - {$ref: '#/components/parameters/Account'}
+      description: The code that brings this booth to another computer. It stays valid until a computer uses it.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Recovery'}
         default: {$ref: '#/components/responses/Failure'}
   /booths/{id}/events:
     parameters:
@@ -1523,11 +1353,10 @@ paths:
 components:
   securitySchemes:
     picCookie: {type: apiKey, in: cookie, name: myplan_session}
-    adminCookie: {type: apiKey, in: cookie, name: myplan_admin}
     device:
       type: http
       scheme: bearer
-      description: Revocable native session. Separate credentials for PIC and admin.
+      description: Revocable credential of one connected phone.
     native:
       type: apiKey
       in: header
@@ -1649,15 +1478,6 @@ components:
         subject: {type: string, minLength: 1, maxLength: 140}
         details: {type: string, minLength: 1, maxLength: 1200}
         context: {type: string, maxLength: 300}
-    SafetyReport:
-      allOf:
-      - {$ref: '#/components/schemas/Concern'}
-      - type: object
-        required: [id, name, created]
-        properties:
-          id: {type: string}
-          name: {type: string}
-          created: {type: integer}
     Identity:
       type: object
       required: [name, account, expires]
@@ -1666,66 +1486,14 @@ components:
         account: {$ref: '#/components/schemas/Digest'}
         needsGuidelines: {type: boolean}
         expires: {type: integer}
-      description: Opaque account scope includes church ID. Expires is the offline cache freshness deadline in Unix seconds. Refresh online without signing in again.
-    Member:
+      description: Opaque scope of this device. Expires is the offline cache freshness deadline in Unix seconds. Refresh online without connecting again.
+    PersonName: {type: string, minLength: 1, maxLength: 60}
+    Recovery:
       type: object
-      required: [id, name]
+      required: [code, saved]
       properties:
-        id: {type: string}
-        name: {type: string}
-    Access:
-      type: object
-      required: [id, name, assigned, canSignIn]
-      properties:
-        id: {type: string}
-        name: {type: string}
-        assigned: {type: boolean}
-        canSignIn: {type: boolean}
-        photo: {type: string}
-    Selection:
-      type: object
-      required: [selectionToken, members]
-      properties:
-        selectionToken: {type: string}
-        members: {type: array, items: {$ref: '#/components/schemas/Member'}}
-    OtpChannel:
-      type: string
-      enum: [whatsapp, sms]
-    SendOtp:
-      type: object
-      required: [phone]
-      properties:
-        phone: {type: string}
-        channel: {$ref: '#/components/schemas/OtpChannel', default: whatsapp}
-      additionalProperties: false
-    VerifyOtp:
-      type: object
-      required: [phone, otp]
-      properties:
-        phone: {type: string}
-        otp: {type: string, pattern: '^[0-9]{4}$'}
-      additionalProperties: false
-    SelectMember:
-      type: object
-      required: [selectionToken, memberId]
-      properties:
-        selectionToken: {type: string}
-        memberId: {type: string}
-      additionalProperties: false
-    AuthResult:
-      type: object
-      properties:
-        sent: {type: boolean}
-        channel: {$ref: '#/components/schemas/OtpChannel', description: Delivery channel after any provider fallback.}
-        name: {type: string}
-        token: {type: string}
-        expires: {type: integer}
-        selectionToken: {type: string}
-        members: {type: array, items: {$ref: '#/components/schemas/Member'}}
-      oneOf:
-      - {required: [sent]}
-      - {required: [name]}
-      - {required: [selectionToken]}
+        code: {type: string, pattern: '^[0-9A-F]{24}$'}
+        saved: {type: integer, description: Time of the last backup in Unix seconds}
     Booth:
       type: object
       required: [id, name, enabled, online]
@@ -1743,6 +1511,13 @@ components:
       properties:
         accessId: {type: string, pattern: '^([A-Z0-9]{6}|[A-Z0-9]{12,24})$'}
         passcode: {type: string, pattern: '^([0-9]{4}|[0-9]{6,12})$'}
+    Join:
+      allOf:
+      - {$ref: '#/components/schemas/Pair'}
+      - type: object
+        required: [name]
+        properties:
+          name: {$ref: '#/components/schemas/PersonName'}
     Original:
       type: object
       required: [name, bytes, version]

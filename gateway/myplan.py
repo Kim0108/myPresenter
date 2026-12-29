@@ -11,7 +11,6 @@ import secrets
 import time
 from contextlib import suppress
 from pathlib import Path
-from urllib.parse import quote
 from uuid import NAMESPACE_URL, uuid5
 
 from aiohttp import ClientError, ClientSession, ClientTimeout, DummyCookieJar, web
@@ -34,13 +33,9 @@ from speakers import Speakers
 
 WEB = Path(__file__).resolve().parents[1] / "apps" / "myplan" / "dist" / "web"
 COOKIE = "myplan_session"
-# Only the local offline cache needs a freshness deadline. PIC registration
-# and its revocable device grant do not expire. Admin access is separate.
+# Only the local offline cache needs a freshness deadline. A connected device does not expire.
 CACHE_TTL = 12 * 3600
 PIC_DEVICE = -1
-ADMIN_COOKIE = "myplan_admin"
-ADMIN_TTL = 3600
-ADMIN_PATH = "/plan/api/admin"
 # Nobody has an account: a phone or browser is a device, and what waits for a booth belongs to its team.
 DEVICE, TEAM = "device:", "team:"
 KEY = re.compile(r"[A-Za-z0-9_-]{1,96}\Z")
@@ -94,20 +89,12 @@ class MyPlan:
                 raise ValueError("Use an HTTPS public myPlan Sentry DSN")
             host, prefix, project = match.groups()
             self.web_diagnostics = f"https://{host}{prefix}/api/{project}/envelope/"
-        self.admin_origin = os.environ.get("MP_PLAN_ADMIN_ORIGIN", "").rstrip("/")
-        if self.admin_origin:
-            admin = URL(self.admin_origin)
-            if not admin.host or admin.user or str(admin.origin()) != self.admin_origin or not (
-                admin.scheme == "https" or admin.scheme == "http" and admin.host in ("127.0.0.1", "localhost")
-            ):
-                raise ValueError("MP_PLAN_ADMIN_ORIGIN must be the exact HTTPS origin of myGKBJ admin")
         self.faithflow = faithflow and faithflow.rstrip("/")
         self.church = church
         self.db = gateway.db
         self.snapshot_reads = {}
         self.sending = set()
         self.operations = set()
-        self.admin_sessions = {}
         self.db.executescript("""
             CREATE TABLE IF NOT EXISTS plan_access (
               church TEXT NOT NULL, member TEXT NOT NULL,
@@ -167,19 +154,15 @@ class MyPlan:
         async with ClientSession(timeout=ClientTimeout(total=10), cookie_jar=DummyCookieJar()) as self.http:
             yield
 
-    async def faith(self, method, path, *, data=None, token=None, query=None):
+    async def faith(self, method, path, *, data=None):
         if not self.faithflow:
             raise web.HTTPNotFound()
         headers = {"Accept": "application/json", "Accept-Encoding": "identity"}
-        if token:
-            headers["Authorization"] = token
         try:
             async with self.http.request(method, self.faithflow + path, headers=headers, json=data,
-                                         params=query, allow_redirects=False) as response:
+                                         allow_redirects=False) as response:
                 if response.status == 429:
                     raise web.HTTPTooManyRequests()
-                if token and response.status == 401:
-                    raise web.HTTPUnauthorized()
                 if 400 <= response.status < 500:
                     raise web.HTTPForbidden()
                 if response.status >= 300:
@@ -214,15 +197,15 @@ class MyPlan:
         if (request.method not in ("GET", "HEAD") or "Origin" in request.headers) and not self.same_site(request, request.headers.get("Origin")):
             raise web.HTTPForbidden()
 
-    def session_key(self, request, *, admin=False):
-        kind = "plan-admin" if admin else "pic"
+    def session_key(self, request):
+        kind = "pic"
         if self.native(request):
             kind += "-device"
             scheme, _, token = request.headers.get("Authorization", "").partition(" ")
             if scheme != "Bearer":
                 return ""
         else:
-            token = request.cookies.get(ADMIN_COOKIE if admin else COOKIE, "")
+            token = request.cookies.get(COOKIE, "")
         return self.gateway.digest(kind, self.church, token) if re.fullmatch(r"[A-Za-z0-9_-]{43}", token) else ""
 
     def scope(self, row):
@@ -472,157 +455,6 @@ class MyPlan:
         for booth in self.gateway.plan_list(account):
             self.gateway.plans_changed(booth["id"])
 
-    async def assignment(self, request):
-        self.check_host(request)
-        origin = request.headers.get("Origin", "")
-        cross_origin = bool(self.admin_origin and origin == self.admin_origin and origin not in (self.origin, *self.more_origins))
-        if not cross_origin:
-            self.check(request)
-            if origin and not self.same_site(request, origin):
-                raise web.HTTPForbidden()
-        headers = ({"Access-Control-Allow-Origin": origin, "Vary": "Origin"} if cross_origin else {})
-        if request.method == "OPTIONS":
-            if not cross_origin or request.headers.get("Access-Control-Request-Method") not in ("GET", "PUT", "DELETE"):
-                raise web.HTTPForbidden()
-            return web.Response(status=204, headers=headers | {
-                "Access-Control-Allow-Methods": "GET, PUT, DELETE",
-                "Access-Control-Allow-Headers": "Authorization", "Access-Control-Max-Age": "600",
-            })
-        try:
-            token = request.headers.get("Authorization", "")
-            if not cross_origin and (self.native(request) or not token):
-                token = self.admin_token(request)
-            result = await self.change_assignment(request, token)
-        except web.HTTPException as error:
-            error.headers.update(headers | NO_STORE)
-            raise
-        result.headers.update(headers)
-        return result
-
-    def admin_session_key(self, request):
-        return self.session_key(request, admin=True)
-
-    def admin_token(self, request):
-        session = self.admin_sessions.get(self.admin_session_key(request))
-        if not session or session[0] <= time.time():
-            raise web.HTTPUnauthorized()
-        return session[1]
-
-    async def superadmin(self, token):
-        if not token.startswith("Bearer ") or not 30 < len(token) < 4000:
-            raise web.HTTPUnauthorized()
-        admin = await self.faith("GET", "/auth/me", token=token)
-        actor = admin.get("id", "")
-        if admin.get("role") != "super_admin" or admin.get("is_active") is not True or not isinstance(actor, str) or not KEY.fullmatch(actor):
-            raise web.HTTPForbidden()
-        return admin
-
-    async def admin_session(self, request):
-        self.check(request)
-        session = self.admin_session_key(request)
-        if request.method == "DELETE":
-            self.admin_sessions.pop(session, None)
-            result = json_response({})
-            if not self.native(request):
-                result.del_cookie(ADMIN_COOKIE, path=ADMIN_PATH)
-            return result
-        if request.method == "GET":
-            admin = await self.superadmin(self.admin_token(request))
-            return json_response({"name": clean(admin.get("full_name"), 120) or "Superadmin"})
-        peer = self.gateway.client(request)[1]
-        self.gateway.spend(f"plan-admin-login:{peer}", 8, 600)
-        body = await object_body(request)
-        email, password = body.get("email"), body.get("password")
-        if not isinstance(email, str) or not isinstance(password, str) or not 1 <= len(password) <= 1024:
-            raise web.HTTPBadRequest()
-        email = email.strip().lower()
-        if len(email) > 254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
-            raise web.HTTPBadRequest(text="Enter the email address linked to your myGKBJ account.")
-        account = self.gateway.digest("plan-admin-email", self.church, email)
-        self.gateway.spend(f"plan-admin-login-account:{account}", 5, 600)
-        now = int(time.time())
-        self.admin_sessions = {key: value for key, value in self.admin_sessions.items() if value[0] > now}
-        if len(self.admin_sessions) >= 128 and session not in self.admin_sessions:
-            raise web.HTTPServiceUnavailable()
-        try:
-            login = await self.faith("POST", "/auth/login",
-                                     data={"email": email, "password": password, "church_id": self.church})
-        except web.HTTPForbidden:
-            raise web.HTTPForbidden(text="Sign-in failed. Check your myGKBJ email and password.") from None
-        access = login.get("access_token", "")
-        if not isinstance(access, str):
-            raise web.HTTPUnauthorized()
-        token = "Bearer " + access
-        admin = await self.superadmin(token)
-        if len(self.admin_sessions) >= 128 and session not in self.admin_sessions:
-            raise web.HTTPServiceUnavailable()
-        self.admin_sessions.pop(session, None)
-        cookie = secrets.token_urlsafe(32)
-        native = self.native(request)
-        kind = "plan-admin-device" if native else "plan-admin"
-        self.admin_sessions[self.gateway.digest(kind, self.church, cookie)] = (now + ADMIN_TTL, token)
-        if native:
-            return json_response({"name": clean(admin.get("full_name"), 120) or "Superadmin",
-                                  "token": cookie, "expires": now + ADMIN_TTL})
-        result = json_response({"name": clean(admin.get("full_name"), 120) or "Superadmin"})
-        result.set_cookie(ADMIN_COOKIE, cookie, path=ADMIN_PATH, max_age=ADMIN_TTL,
-                          httponly=True, secure=self.origin.startswith("https:"), samesite="Strict")
-        return result
-
-    async def change_assignment(self, request, token):
-        self.gateway.spend(f"plan-admin:{self.gateway.client(request)[1]}", 90, 60)
-        actor = (await self.superadmin(token))["id"]
-        if request.method == "GET":
-            query = clean(request.query.get("q"), 120)
-            if len(query) < 2:
-                return json_response([])
-            members = await self.faith("GET", "/members/", token=token,
-                                       query={"search": query, "is_active": "true", "limit": 20})
-            results = []
-            for member in members:
-                if member.get("church_id") != self.church:
-                    continue
-                result = {
-                    "id": member["id"], "name": clean(member.get("full_name"), 120), "canSignIn": bool(member.get("phone")),
-                    "assigned": bool(self.db.execute("SELECT 1 FROM plan_access WHERE church=? AND member=?",
-                                                     (self.church, member["id"])).fetchone()),
-                }
-                for field in ("photo_thumbnail_url", "photo_url"):
-                    raw = member.get(field)
-                    if not isinstance(raw, str):
-                        continue
-                    try:
-                        photo = URL(raw)
-                        if (photo.scheme == "https" and photo.host == "files.flow.gkbj.org" and photo.port == 443
-                                and photo.raw_user is None and photo.raw_password is None):
-                            result["photo"] = str(photo)
-                            break
-                    except ValueError:
-                        continue
-                results.append(result)
-            return json_response(results)
-        member_id = request.match_info["id"]
-        if not KEY.fullmatch(member_id):
-            raise web.HTTPBadRequest()
-        member = await self.faith("GET", "/members/" + quote(member_id, safe=""), token=token)
-        if member.get("church_id") != self.church:
-            raise web.HTTPForbidden()
-        assigned = request.method == "PUT"
-        if assigned and (not member.get("is_active") or not member.get("phone")):
-            raise web.HTTPUnprocessableEntity(text="Members need an active profile and a phone number.")
-        operation = "INSERT OR IGNORE INTO plan_access VALUES (?,?)" if assigned else "DELETE FROM plan_access WHERE church=? AND member=?"
-        with self.db:
-            changed = self.db.execute(operation, (self.church, member_id)).rowcount
-            if changed:
-                self.db.execute("INSERT INTO plan_access_events VALUES (?,?,?,?,?)",
-                                (self.church, actor, member_id, int(assigned), int(time.time())))
-                if not assigned:
-                    account = self.account({"church": self.church, "member": member_id})
-                    self.db.execute("UPDATE plan_pending SET issue='PIC access was revoked.' WHERE account=?", (account,))
-                    self.db.execute("UPDATE plan_library_queue SET issue='access' WHERE account=?", (account,))
-                    self.notify_account(account)
-        return json_response({"assigned": assigned})
-
     def paired(self, booth, account):
         if not plan_demo.allowed(account.partition(":")[2], booth):
             raise web.HTTPNotFound()
@@ -651,6 +483,21 @@ class MyPlan:
             if item["id"] == paired:
                 item["paired"] = True
         return json_response(booths)
+
+    async def recovery(self, request):
+        """The code that brings this booth to another computer. A connected device keeps it within reach when the
+        booth computer is broken."""
+        row = self.identity(request)
+        booth = request.match_info["id"]
+        if row["member"].startswith(plan_demo.MEMBER):
+            raise web.HTTPForbidden(text="A demo account can only use its sample workspace.")
+        self.paired(booth, self.account(row))
+        self.gateway.spend("plan-recovery:" + self.account(row), 12, 3600)
+        found = self.gateway.backups and self.gateway.backups.recovery(booth)
+        if not found:
+            raise web.HTTPNotFound(text="This booth has no backup yet.")
+        LOG.info("Recovery code of %s shown to %s", booth, self.scope(row))
+        return json_response(found)
 
     def check_live(self, booth, kind, identifier):
         if kind == "editRundown" and identifier and self.speakers.live(booth) == identifier:
@@ -2157,8 +2004,7 @@ class MyPlan:
                 raise web.HTTPNotFound()
             raise web.HTTPServiceUnavailable(text="myPlan is offline. Try again later.")
         # React Native Web generates styles at runtime. Scripts remain same-origin.
-        csp = "default-src 'self'; img-src 'self' https://files.flow.gkbj.org"
-        csp += " data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
+        csp = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
         if self.web_diagnostics:
             csp += "; connect-src 'self' " + self.web_diagnostics
         csp += "; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
@@ -2201,7 +2047,7 @@ class MyPlan:
         app.cleanup_ctx.append(self.sync_context)
         app.router.add_get("/", self.asset)
         app.router.add_get("/myplan-sw.js", self.web_worker)
-        for route in ("rundowns", "templates", "account", "admin"):
+        for route in ("rundowns", "templates", "account"):
             app.router.add_get("/" + route, self.asset)
         app.router.add_get(r"/{asset:(?:_expo|assets)/.+|favicon\.ico|privacy\.html}", self.asset)
         app.router.add_post("/plan/api/join", self.join)
@@ -2210,16 +2056,10 @@ class MyPlan:
         app.router.add_get("/plan/api/me", self.me)
         app.router.add_patch("/plan/api/me", self.me)
         app.router.add_delete("/plan/api/me", self.me)
-        for method in ("GET", "POST", "DELETE"):
-            app.router.add_route(method, ADMIN_PATH + "/session", self.admin_session)
-        app.router.add_get("/plan/api/admin/members", self.assignment)
-        app.router.add_put("/plan/api/admin/members/{id}", self.assignment)
-        app.router.add_delete("/plan/api/admin/members/{id}", self.assignment)
-        app.router.add_options("/plan/api/admin/members", self.assignment)
-        app.router.add_options("/plan/api/admin/members/{id}", self.assignment)
         app.router.add_get("/plan/api/booths", self.booths)
         app.router.add_post("/plan/api/booths", self.booths)
         app.router.add_patch("/plan/api/booths/{id}", self.booths)
+        app.router.add_post("/plan/api/booths/{id}/recovery", self.recovery)
         app.router.add_get("/plan/api/booths/{id}/plans", self.plans)
         app.router.add_post("/plan/api/booths/{id}/plans", self.plans)
         app.router.add_delete("/plan/api/booths/{id}/rundowns/{doc}", self.delete_rundown)

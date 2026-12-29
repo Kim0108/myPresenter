@@ -15,6 +15,7 @@ BASE = "/agent/backup/"
 BOOTH = "A" * 20
 ENROLL = "b" * 40
 NEW = "c" * 48
+NOBODY = {"X-MyPlan-Client": "native"}
 
 
 def digest(data):
@@ -222,23 +223,35 @@ class BackupTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.client.post(BASE+"adopt", headers=headers)).status, 200)
         self.assertEqual((await self.client.post(BASE+"adopt", headers=headers)).status, 403)
 
-    async def test_only_current_superadmin_can_view_the_code(self):
-        role = "super_admin"
-
-        async def faith(method, path, **kwargs):
-            if path == "/auth/login":
-                return {"access_token": "a"*48}
-            return {"id": "admin", "role": role, "is_active": True}
-        self.plan.faith = faith
-        url = "/plan/api/admin/recovery"
-        headers = {"Origin": self.plan.origin}
-        self.assertEqual((await self.client.get(url, headers=headers)).status, 401)
-        login = await self.client.post("/plan/api/admin/session", headers=headers,
-                                       json={"email": "user@example.test", "password": "test-only"})
-        headers["Cookie"] = "myplan_admin="+login.cookies["myplan_admin"].value
-        self.assertEqual((await (await self.client.get(url, headers=headers)).json())["booths"][0]["id"], BOOTH)
-        response = await self.client.post(url+"/"+BOOTH, headers=headers)
-        self.assertEqual((await response.json())["code"], self.status["code"])
+    async def test_a_connected_phone_shows_the_code_when_the_computer_is_broken(self):
+        def device(member, *booths):
+            token = member[-1] * 43
+            with self.g.db:
+                self.g.db.execute("INSERT INTO plan_access VALUES ('test',?)", (member,))
+                self.g.db.execute("INSERT INTO plan_guidelines VALUES ('test',?,1,1)", (member,))
+                self.g.db.execute("INSERT INTO plan_sessions VALUES (?,'test',?,'Ana',-1)",
+                                  (self.g.digest("pic-device", "test", token), member))
+                for booth in booths:
+                    self.g.db.execute("INSERT INTO pairings(account,booth) VALUES (?,?)", ("test:"+member, booth))
+            return {"X-MyPlan-Client": "native", "Authorization": "Bearer "+token}
+        ana, stranger = device("device:a", BOOTH), device("device:b")
+        url = f"/plan/api/booths/{BOOTH}/recovery"
+        with self.g.db:
+            self.g.db.execute("UPDATE booths SET enabled=1 WHERE id=?", (BOOTH,))
+        self.assertEqual((await self.client.post(url, headers=ana)).status, 404)
+        rev, _ = await self.stage("data", b"lyrics")
+        await self.upload("data", rev, b"lyrics")
+        await self.commit("data", rev)
+        self.assertEqual((await self.client.post(url, headers=stranger)).status, 404)
+        self.assertEqual((await self.client.post(url, headers=NOBODY)).status, 401)
+        response = await self.client.post(url, headers=ana)
+        found = await response.json()
+        self.assertEqual(found["code"], self.status["code"])
+        self.assertGreater(found["saved"], 0)
         self.assertEqual(response.headers["Cache-Control"], "no-store")
-        role = "staff"
-        self.assertEqual((await self.client.post(url+"/"+BOOTH, headers=headers)).status, 403)
+        # The booth keeps its ID on the new computer, and the phone keeps the booth.
+        headers = self.new | {"Authorization": "Recovery "+found["code"], "If-Match": rev}
+        self.assertEqual((await self.client.post(BASE+"data/claim", headers=headers)).status, 200)
+        with self.g.db:
+            self.g.db.execute("UPDATE booths SET enabled=1 WHERE id=?", (BOOTH,))
+        self.assertNotEqual((await (await self.client.post(url, headers=ana)).json())["code"], found["code"])

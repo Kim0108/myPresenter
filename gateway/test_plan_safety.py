@@ -1,7 +1,9 @@
-"""Reports remain separate from the plan, Live, other teams and user sessions."""
+"""Reports remain separate from the plan, Live and user sessions. Only the maintainer of the gateway reads them."""
 
 from unittest.mock import patch
 import time
+
+import plan_safety
 
 import test_plan_devices
 from test_plan_devices import API, BASE, NATIVE
@@ -34,37 +36,19 @@ class TeamSafety(test_plan_devices.PlanDeviceCase):
         self.assertFalse(self.db.execute("SELECT 1 FROM plan_pending").fetchone())
         self.assertEqual(self.writes, 0)
 
-    async def test_private_reports_require_an_active_admin_and_a_scoped_decision(self):
+    async def test_reports_wait_for_the_maintainer_and_leave_30_days_after_the_decision(self):
         report = API+"/reports"
-        inbox = API+"/admin/reports"
         body = {"kind":"person","subject":"Team member","details":"Repeated threats", "name":"Spoofed"}
         for invalid in [{"subject":"  "}, {"details":"x"*1201}, {"kind":"unknown"}]:
             self.assertEqual((await self.client.post(report, headers=self.headers, json=body|invalid)).status, 400)
         for _ in range(2):
             self.assertEqual((await self.client.post(report, headers=self.headers, json=body)).status, 200)
-        self.assertEqual((await self.client.get(inbox, headers=self.headers)).status, 401)
-        admin = await self.client.post(API+"/admin/session", headers=NATIVE,
-                                       json={"email":"admin@example.test","password":"abc"})
-        auth = NATIVE | {"Authorization":"Bearer "+(await admin.json())["token"]}
-        r = await self.client.get(inbox, headers=auth)
-        self.assertEqual(r.headers["Cache-Control"], "no-store")
-        entry, = await r.json()
+        entry, = plan_safety.open_reports(self.db)
         self.assertEqual(entry["name"], "PIC one")
-        self.assertNotIn("reporter", entry)
-        close = inbox+"/"+entry["id"]
-        with self.db:
-            self.db.execute("UPDATE plan_reports SET church='other'")
-        self.assertEqual(await (await self.client.get(inbox, headers=auth)).json(), [])
-        choice = {"outcome":"acted"}
-        self.assertEqual((await self.client.post(close, headers=auth, json=choice)).status, 404)
-        with self.db:
-            self.db.execute("UPDATE plan_reports SET church='church'")
-        self.assertEqual((await self.client.post(close, headers=self.headers, json=choice)).status, 401)
-        self.assertEqual((await self.client.post(close, headers=auth, json={})).status, 400)
-        self.assertEqual((await self.client.post(close, headers=auth, json=choice)).status, 200)
-        self.assertEqual((await self.client.post(close, headers=auth, json=choice)).status, 404)
-        self.assertEqual(await (await self.client.get(inbox, headers=auth)).json(), [])
-        self.assertEqual(tuple(self.db.execute("SELECT actor,outcome FROM plan_reports").fetchone()), ("admin","acted"))
+        self.assertNotIn("reporter", entry.keys())
+        self.assertTrue(plan_safety.close_report(self.db, entry["id"], "acted"))
+        self.assertFalse(plan_safety.close_report(self.db, entry["id"], "acted"))
+        self.assertEqual(plan_safety.open_reports(self.db), [])
         with patch("plan_safety.time.time",return_value=time.time()+31*86400):
             self.plan.safety.cleanup()
         self.assertFalse(self.db.execute("SELECT 1 FROM plan_reports").fetchone())

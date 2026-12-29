@@ -146,6 +146,7 @@ class Gateway:
         self.lyrics_core = lyrics_core
         self.lyric_slots = asyncio.Semaphore(2)
         self.plan_assets = None
+        self.backups = None
         self.plan_file_booths = set()
         self.plan_features = {}
         self.control_booths = {}
@@ -1237,7 +1238,7 @@ class Gateway:
         backup_root = os.environ.get("MP_BACKUP_DIR") or (path and path + ".backups")
         if backup_root:
             self.backups = Backups(self, backup_root)
-            self.backups.routes(app, plan)
+            self.backups.routes(app)
         if plan:
             self.plan = plan
             plan.routes(app)

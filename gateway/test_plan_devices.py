@@ -76,12 +76,6 @@ class PlanDeviceCase(unittest.IsolatedAsyncioTestCase):
                   "full_name": "PIC " + self.member}
         if path == "/member-auth/verify-otp":
             return {"access_token": "faithflow", "member": member}
-        if path == "/auth/login":
-            return {"access_token": "a"*36}
-        if path == "/auth/me" and kwargs.get("token") == "Bearer "+"a"*36:
-            return {"id": "admin", "role": "super_admin", "is_active": True}
-        if path == "/members/" + self.member:
-            return member
         raise web.HTTPUnauthorized()
 
     async def login(self, headers=NATIVE):
@@ -479,16 +473,9 @@ class Devices(PlanDeviceCase):
         self.assertEqual(await stream.content.readuntil(b"\n\n"), b": Ready\n\n")
         self.gateway.plans_changed(BOOTH)
         self.assertIn(b"event: booth", await asyncio.wait_for(stream.content.readuntil(b"\n\n"), 2))
-        admin = await self.client.post(API+"/admin/session", headers=NATIVE,
-                                       json={"email": "a@example.test", "password": "local"})
-        auth = NATIVE | {"Authorization": "Bearer "+(await admin.json())["token"]}
-        self.assertNotIn("Set-Cookie", admin.headers)
-        self.assertEqual((await self.client.get(API+"/me", headers=auth)).status, 401)
-        self.assertEqual((await self.client.delete(API+"/admin/members/two", headers=auth)).status, 200)
+        self.assertEqual((await self.client.delete(API+"/me", headers=headers)).status, 200)
         self.assertIn(b"event: expired", await asyncio.wait_for(stream.read(), 2))
         self.assertEqual((await self.client.get(API+"/me", headers=headers)).status, 401)
-        self.assertEqual((await self.client.delete(API+"/admin/session", headers=auth)).status, 200)
-        self.assertEqual((await self.client.get(API+"/admin/session", headers=auth)).status, 401)
         self.member = "one"
         login = await self.login()
         self.assertEqual((await self.client.delete(API+"/me", headers=login)).status, 200)
@@ -1084,7 +1071,7 @@ class Devices(PlanDeviceCase):
         session = {"Cookie": COOKIE+"="+login.cookies[COOKIE].value}
         switch(expo)
         self.assertEqual((await self.client.get(API+"/me", headers=session)).status, 200)
-        for route in ("/", "/?akses=superadmin", "/admin", "/rundowns?card=talk", "/templates", "/account"):
+        for route in ("/", "/rundowns?card=talk", "/templates", "/account"):
             reply = await self.client.get(route)
             self.assertEqual(await reply.text(), "expo")
             policy = reply.headers["Content-Security-Policy"]
