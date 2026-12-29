@@ -19,17 +19,18 @@ async def seed(port, device_forward):
                 if response.status != 204:
                     return await response.json()
 
-        await request("POST", "otp/send", {"phone": EXAMPLE["phone"]})
-        login = await request("POST", "otp/verify", {"phone": EXAMPLE["phone"], "otp": EXAMPLE["otp"]})
-        client.headers["Authorization"] = "Bearer "+login["token"]
-        me = await request("GET", "me")
-        client.headers["X-MyPlan-Account"] = me["account"]
-        for _ in range(8):
+        for left in reversed(range(8)):
             try:
-                await request("POST", "booths", {"accessId": BOOTH, "passcode": EXAMPLE["passcode"]})
+                joined = await request("POST", "join", {"accessId": BOOTH, "passcode": EXAMPLE["passcode"],
+                                                        "name": EXAMPLE["member"]})
                 break
             except ClientError:
+                if not left:
+                    raise
                 await asyncio.sleep(1)
+        client.headers["Authorization"] = "Bearer "+joined["token"]
+        me = await request("GET", "me")
+        client.headers["X-MyPlan-Account"] = me["account"]
         path = "booths/"+BOOTH+"/plans"
         initial = await request("GET", path)
         assert initial["confirmed"] and not initial["rundowns"], "Use a fresh disposable core"

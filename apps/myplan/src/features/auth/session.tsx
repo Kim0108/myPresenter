@@ -25,7 +25,7 @@ const expired = (me: Identity) => !(me.expires * 1000 > Date.now());
 const Session = createContext<State | null>(null);
 export function useSession() {
   const session = useContext(Session);
-  if (!session) throw Error("Sign in first");
+  if (!session) throw Error("Connect a booth first");
   return session;
 }
 export async function verify(account?: string, signal?: AbortSignal) {
@@ -75,7 +75,7 @@ function closeSession() {
 }
 export function revalidate() {
   // The deadline protects the offline copy. Online, the same device can
-  // renew that copy until the PIC signs out or the grant is revoked.
+  // renew that copy until someone disconnects it.
   return queries.invalidateQueries({ queryKey: ["identity"] });
 }
 export function SessionGate({ children }: { children: ReactNode }) {
@@ -91,7 +91,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     // The workspace takes over connectivity once the identity is known.
     // Before the first successful /me, recover a failed transport on return
-    // without resending a login code or retrying a gateway rejection.
+    // without retrying a gateway rejection.
     if (auth.data) return;
     return onConnectivity((active) => {
       const state = queries.getQueryState(["identity"]);

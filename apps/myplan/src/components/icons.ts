@@ -28,6 +28,7 @@ export { FileArrowDownIcon as FileArrowDown } from "phosphor-react-native/src/ic
 export { FilesIcon as Files } from "phosphor-react-native/src/icons/Files";
 export { FileVideoIcon as FileVideo } from "phosphor-react-native/src/icons/FileVideo";
 export { FlagIcon as Flag } from "phosphor-react-native/src/icons/Flag";
+export { GearIcon as Gear } from "phosphor-react-native/src/icons/Gear";
 export { GlobeIcon as Globe } from "phosphor-react-native/src/icons/Globe";
 export { HandsPrayingIcon as HandsPraying } from "phosphor-react-native/src/icons/HandsPraying";
 export { ImageIcon as Image } from "phosphor-react-native/src/icons/Image";
@@ -59,7 +60,6 @@ export { TextAlignLeftIcon as TextAlignLeft } from "phosphor-react-native/src/ic
 export { TimerIcon as Timer } from "phosphor-react-native/src/icons/Timer";
 export { TrashIcon as Trash } from "phosphor-react-native/src/icons/Trash";
 export { UploadSimpleIcon as UploadSimple } from "phosphor-react-native/src/icons/UploadSimple";
-export { UserIcon as User } from "phosphor-react-native/src/icons/User";
 export { WarningCircleIcon as WarningCircle } from "phosphor-react-native/src/icons/WarningCircle";
 export { WifiSlashIcon as WifiSlash } from "phosphor-react-native/src/icons/WifiSlash";
 export { XIcon as X } from "phosphor-react-native/src/icons/X";

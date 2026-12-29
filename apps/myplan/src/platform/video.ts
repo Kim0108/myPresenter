@@ -19,7 +19,7 @@ export async function privateMedia(
     throw Error("Invalid preview source");
   const auth = await credentials();
   if (!auth["X-MyPlan-Client"]) return { uri: source.href };
-  if (!auth.Authorization) throw Error("Sign in again");
+  if (!auth.Authorization) throw Error("Connect again");
   return { uri: source.href, headers: { ...auth, "X-MyPlan-Account": account } };
 }
 

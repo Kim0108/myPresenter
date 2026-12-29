@@ -23,7 +23,7 @@ export function Rules() {
       </Text>
       <Text muted>
         {t(
-          "Report a person or content from Account or the rundown menu. Administrators can request removal of material and revoke access.",
+          "Report a person or content from Settings or the rundown menu. The operator can disconnect a device at any time.",
         )}
       </Text>
     </View>
@@ -95,7 +95,12 @@ export function Guidelines({
             label={t("Agree and continue")}
             onPress={() => void submit(true)}
           />
-          <Button tone="quiet" disabled={busy} label={t("Sign out")} onPress={() => void submit(false)} />
+          <Button
+            tone="quiet"
+            disabled={busy}
+            label={t("Disconnect this device")}
+            onPress={() => void submit(false)}
+          />
         </View>
       </ScrollView>
     </SafeAreaView>

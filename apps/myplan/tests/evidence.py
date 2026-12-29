@@ -18,10 +18,8 @@ def observe(app, example):
             return response
         route = request.path
         if request.method == "POST":
-            if route == "/plan/api/otp/send" and (await request.json()).get("channel") == "sms":
-                steps.add("sms")
-            if route == "/plan/api/otp/verify":
-                steps.add("login")
+            if route == "/plan/api/join":
+                steps.add("join")
             if route == card + "/uploads":
                 steps.add("startUpload")
             if route.startswith(card + "/uploads/") and route.endswith("/complete"):

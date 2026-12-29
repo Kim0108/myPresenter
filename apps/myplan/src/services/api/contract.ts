@@ -4,19 +4,17 @@
  */
 
 export interface paths {
-    "/otp/{stage}": {
+    "/join": {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                stage: "send" | "verify" | "select";
-            };
+            path?: never;
             cookie?: never;
         };
         get?: never;
         put?: never;
-        /** @description send accepts SendOtp. verify accepts VerifyOtp. select accepts SelectMember. Only assigned members can sign in. All stages are rate limited. */
-        post: operations["authenticate"];
+        /** @description Connects this phone or browser to a booth. Works while the booth computer is off. Rate limited per booth and per address. */
+        post: operations["join"];
         delete?: never;
         options?: never;
         head?: never;
@@ -52,7 +50,7 @@ export interface paths {
         delete: operations["logout"];
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["changeName"];
         trace?: never;
     };
     "/guidelines": {
@@ -81,122 +79,6 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["reportConcern"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/reports": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["listReports"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/reports/{report}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["resolveReport"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/session": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["adminIdentity"];
-        put?: never;
-        post: operations["adminLogin"];
-        delete: operations["adminLogout"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/members": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["members"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options: operations["memberSearchPreflight"];
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/members/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["grant"];
-        post?: never;
-        delete: operations["revoke"];
-        options: operations["assignmentPreflight"];
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/recovery": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["recoveryBooths"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/recovery/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["recoveryCode"];
         delete?: never;
         options?: never;
         head?: never;
@@ -235,6 +117,25 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["rename"];
+        trace?: never;
+    };
+    "/booths/{id}/recovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The code that brings this booth to another computer. It stays valid until a computer uses it. */
+        post: operations["recoveryCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/booths/{id}/events": {
@@ -945,58 +846,19 @@ export interface components {
             details: string;
             context?: string;
         };
-        SafetyReport: components["schemas"]["Concern"] & {
-            id: string;
-            name: string;
-            created: number;
-        };
-        /** @description Opaque account scope includes church ID. Expires is the offline cache freshness deadline in Unix seconds. Refresh online without signing in again. */
+        /** @description Opaque scope of this device. Expires is the offline cache freshness deadline in Unix seconds. Refresh online without connecting again. */
         Identity: {
             name: string;
             account: components["schemas"]["Digest"];
             needsGuidelines?: boolean;
             expires: number;
         };
-        Member: {
-            id: string;
-            name: string;
+        PersonName: string;
+        Recovery: {
+            code: string;
+            /** @description Time of the last backup in Unix seconds */
+            saved: number;
         };
-        Access: {
-            id: string;
-            name: string;
-            assigned: boolean;
-            canSignIn: boolean;
-            photo?: string;
-        };
-        Selection: {
-            selectionToken: string;
-            members: components["schemas"]["Member"][];
-        };
-        /** @enum {string} */
-        OtpChannel: "whatsapp" | "sms";
-        SendOtp: {
-            phone: string;
-            /** @default whatsapp */
-            channel: components["schemas"]["OtpChannel"];
-        };
-        VerifyOtp: {
-            phone: string;
-            otp: string;
-        };
-        SelectMember: {
-            selectionToken: string;
-            memberId: string;
-        };
-        AuthResult: {
-            sent?: boolean;
-            /** @description Delivery channel after any provider fallback. */
-            channel?: components["schemas"]["OtpChannel"];
-            name?: string;
-            token?: string;
-            expires?: number;
-            selectionToken?: string;
-            members?: components["schemas"]["Member"][];
-        } & (unknown | unknown | unknown);
         Booth: {
             id: string;
             name: string;
@@ -1010,6 +872,9 @@ export interface components {
         Pair: {
             accessId: string;
             passcode: string;
+        };
+        Join: components["schemas"]["Pair"] & {
+            name: components["schemas"]["PersonName"];
         };
         Original: {
             name: string;
@@ -1840,30 +1705,28 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    authenticate: {
+    join: {
         parameters: {
             query?: never;
             header?: {
                 "X-MyPlan-Client"?: components["parameters"]["Client"];
             };
-            path: {
-                stage: "send" | "verify" | "select";
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SendOtp"] | components["schemas"]["VerifyOtp"] | components["schemas"]["SelectMember"];
+                "application/json": components["schemas"]["Join"];
             };
         };
         responses: {
-            /** @description OK */
+            /** @description Connected */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AuthResult"];
+                    "application/json": components["schemas"]["SignIn"];
                 };
             };
             default: components["responses"]["Failure"];
@@ -1995,6 +1858,35 @@ export interface operations {
             default: components["responses"]["Failure"];
         };
     };
+    changeName: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-MyPlan-Account"?: components["parameters"]["Account"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: components["schemas"]["PersonName"];
+                };
+            };
+        };
+        responses: {
+            /** @description The operator and the team see this name from now on */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Identity"];
+                };
+            };
+            default: components["responses"]["Failure"];
+        };
+    };
     acceptGuidelines: {
         parameters: {
             query?: never;
@@ -2040,301 +1932,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Received for private review by an administrator */
+            /** @description Received for private review by the maintainer of the gateway */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Empty"];
-                };
-            };
-            default: components["responses"]["Failure"];
-        };
-    };
-    listReports: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Up to 50 open reports in order of arrival */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SafetyReport"][];
-                };
-            };
-            default: components["responses"]["Failure"];
-        };
-    };
-    resolveReport: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                report: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @enum {unknown} */
-                    outcome: "acted" | "dismissed";
-                };
-            };
-        };
-        responses: {
-            /** @description Resolution recorded */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Empty"];
-                };
-            };
-            default: components["responses"]["Failure"];
-        };
-    };
-    adminIdentity: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SignIn"];
-                };
-            };
-            default: components["responses"]["Failure"];
-        };
-    };
-    adminLogin: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-MyPlan-Client"?: components["parameters"]["Client"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    email: string;
-                    password: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SignIn"];
-                };
-            };
-            default: components["responses"]["Failure"];
-        };
-    };
-    adminLogout: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Empty"];
-                };
-            };
-            default: components["responses"]["Failure"];
-        };
-    };
-    members: {
-        parameters: {
-            query?: {
-                q?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Access"][];
-                };
-            };
-            default: components["responses"]["Failure"];
-        };
-    };
-    memberSearchPreflight: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-MyPlan-Client"?: components["parameters"]["Client"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            default: components["responses"]["Failure"];
-        };
-    };
-    grant: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        assigned: boolean;
-                    };
-                };
-            };
-            default: components["responses"]["Failure"];
-        };
-    };
-    revoke: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        assigned: boolean;
-                    };
-                };
-            };
-            default: components["responses"]["Failure"];
-        };
-    };
-    assignmentPreflight: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-MyPlan-Client"?: components["parameters"]["Client"];
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            default: components["responses"]["Failure"];
-        };
-    };
-    recoveryBooths: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        booths: components["schemas"]["Member"][];
-                    };
-                };
-            };
-            default: components["responses"]["Failure"];
-        };
-    };
-    recoveryCode: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        code: string;
-                    };
                 };
             };
             default: components["responses"]["Failure"];
@@ -2416,6 +2020,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Booth"][];
+                };
+            };
+            default: components["responses"]["Failure"];
+        };
+    };
+    recoveryCode: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-MyPlan-Account"?: components["parameters"]["Account"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recovery"];
                 };
             };
             default: components["responses"]["Failure"];

@@ -29,7 +29,7 @@ class Traffic:
         self.client = client
         self.auth = NATIVE
         self.params = {"id": BOOTH, "doc": EXAMPLE["document"], "item": EXAMPLE["item"],
-                       "stage": "verify", "upload": secrets.token_hex(16)}
+                       "upload": secrets.token_hex(16)}
         self.calls = 0
 
     async def request(self, method, path, body=None, *, headers=None, binary=None, **params):
@@ -370,32 +370,28 @@ class Traffic:
     async def exercise(self, real):
         post = lambda path, body=None, **kw: self.request("POST", path, body, **kw)
         get = lambda path: self.request("GET", path)
-        sent = await post("/otp/{stage}", {"phone": EXAMPLE["phone"], "channel": "sms"}, stage="send")
-        assert sent == {"sent": True, "channel": "sms"}
-        signed_in = await post("/otp/{stage}", {"phone": EXAMPLE["phone"], "otp": EXAMPLE["otp"]})
-        self.auth = NATIVE | {"Authorization": "Bearer "+signed_in["token"]}
+        code = {"accessId": BOOTH, "passcode": EXAMPLE["passcode"]}
+        for left in reversed(range(40 if real else 1)):
+            try:
+                joined = await post("/join", code | {"name": EXAMPLE["member"]})
+                break
+            except AssertionError as error:
+                if not left or not any(f"HTTP {status}" in str(error) for status in (401, 404, 503)):
+                    raise
+                await asyncio.sleep(0.3)
+        self.auth = NATIVE | {"Authorization": "Bearer "+joined["token"]}
         identity = await get("/me")
         self.auth["X-MyPlan-Account"] = identity["account"]
+        assert identity["name"] == EXAMPLE["member"] and identity["needsGuidelines"]
         await post("/guidelines", {"version": 1})
+        assert (await self.request("PATCH", "/me", {"name": "Dewi Lestari"}))["name"] == "Dewi Lestari"
         prefs = "/me/notifications"
         assert not (await get(prefs))["enabled"]
         subscription = {"endpoint": "ExpoPushToken[local-fixture-only]", "language": "id"}
         assert (await self.request("PUT", prefs, subscription))["enabled"]
         assert not (await self.request("DELETE", prefs))["enabled"]
         await post("/reports", {"kind": "content", "subject": "Fixture", "details": "Check this example."})
-        if real:
-            for _ in range(40):
-                try:
-                    paired = await post("/booths", {"accessId": BOOTH, "passcode": EXAMPLE["passcode"]})
-                    break
-                except AssertionError as error:
-                    if not any(f"HTTP {code}" in str(error) for code in (401, 404, 503)):
-                        raise
-                    await asyncio.sleep(0.3)
-            else:
-                raise AssertionError("No local booth connection")
-        else:
-            paired = await post("/booths", {"accessId": BOOTH, "passcode": EXAMPLE["passcode"]})
+        paired = await post("/booths", code)
         assert paired[0]["id"] == BOOTH and paired[0]["online"]
         assert (await self.request("PATCH", "/booths/{id}", {"alias": "Balai"}))[0]["alias"] == "Balai"
         await get("/booths")
@@ -506,27 +502,21 @@ class Traffic:
             assert await frame("transfers") == activity
             await booth_change(activity={})
             assert await frame("transfers") == {}
+            await booth_change(backup={"code": "0123456789ABCDEF01234567", "saved": 1})
+            assert (await post("/booths/{id}/recovery"))["code"] == "0123456789ABCDEF01234567"
             print("Verified Live, stale, transfer and cleared SSE frames")
         else:
             await self.round_trip(latest["epoch"], bible)
         await self.request("DELETE", "/me")
         await frame("expired")
         stream.close()
-        self.auth = NATIVE
-        admin = await post("/admin/session", {"email": "admin@example.test", "password": "test"})
-        self.auth = NATIVE | {"Authorization": "Bearer "+admin["token"]}
-        await get("/admin/session")
-        report, = await get("/admin/reports")
-        await post("/admin/reports/{report}", {"outcome": "dismissed"}, report=report["id"])
-        await get("/admin/recovery")
-        await self.request("DELETE", "/admin/session")
         print(self.calls, "verified HTTP exchanges plus booth and expired SSE frames")
 
 
 async def main(args):
     validate(SPEC)
     args.operator_port = None
-    args.pair = True
+    args.check_rules = True
     args.extra = 0
     with tempfile.TemporaryDirectory() as folder, socket.socket() as http:
         http.bind(("127.0.0.1", args.port))
@@ -536,8 +526,9 @@ async def main(args):
         routes = {(r.resource.canonical.removeprefix(PREFIX), r.method.lower()) for r in app.router.routes()
                   if r.resource.canonical.startswith(PREFIX) and r.method != "HEAD"}
         declared = {(path, op) for path, operations in SPEC["paths"].items() for op in operations if op != "parameters"}
-        assert routes == declared, routes ^ declared
-        print("OpenAPI 3.1 matches all", len(routes), "gateway routes")
+        # Phones that still have the old app ask for a code here. The route goes once they have the update.
+        assert routes - {("/otp/{stage}", "post")} == declared, routes ^ declared
+        print("OpenAPI 3.1 matches all", len(declared), "gateway routes")
         runner = web.AppRunner(app, access_log=None, shutdown_timeout=1)
         await runner.setup()
         try:

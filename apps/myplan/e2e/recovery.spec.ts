@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { api, button, expect, open, scenario, signin, test } from "./site";
+import { api, button, connect, expect, open, scenario, signin, test } from "./site";
 
 test("Offline restart keeps the chosen card, verifies access and merges a different field", async ({
   origin,
@@ -179,43 +179,28 @@ test("An interrupted rundown names its draft. Closing the resumed form clears it
   expect((await change()).writes).toBe(0);
 });
 
-test("Two PICs using the same device and booth only see their own rundown drafts", async ({
+test("A rundown draft stays on the device for the booth team after it connects again", async ({
   page,
   origin,
   change,
 }) => {
-  await change({ secondPic: true });
   const draft = page.getByText(/New rundown draft · Ibadah sore/);
-  const home = page.getByTestId("new-document");
-  async function signOut() {
-    await page.goto(`${origin}/account`);
-    await button(page, "Sign out").click();
-    await page.getByRole("dialog").getByRole("button", { name: "Sign out", exact: true }).click();
-    await expect(page.getByTestId("phone")).toBeVisible();
-  }
   await signin(page, origin);
-  await home.click();
+  await page.getByTestId("new-document").click();
   await page.getByRole("textbox", { name: "Rundown name" }).fill("Ibadah sore");
   await page.waitForFunction(() => Object.keys(sessionStorage).some((key) => key.endsWith(":form:form:")));
   await page.reload();
   await expect(draft).toBeVisible();
   const first = await (await page.request.get(origin + api)).json();
-  await signOut();
+  await page.goto(`${origin}/account`);
+  await button(page, "Disconnect this device").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Disconnect", exact: true }).click();
+  await expect(page.getByTestId("access-id")).toBeVisible();
+  expect((await page.request.get(origin + api)).status()).toBe(401);
 
-  await signin(page, origin, "081299998877");
-  await expect(page.getByText(scenario.name, { exact: true }).first()).toBeVisible();
-  const second = await (await page.request.get(origin + api)).json();
-  expect(second.draftKey).toBeTruthy();
-  expect(second.draftKey).not.toBe(first.draftKey);
-  await expect(draft).toHaveCount(0);
-  await expect(button(page, "Continue")).toHaveCount(0);
-  await home.click();
-  await expect(page.getByRole("textbox", { name: "Rundown name" })).toHaveValue("");
-  await page.keyboard.press("Escape");
-  await signOut();
-
-  await signin(page, origin);
+  await signin(page, origin, "Budi");
   await expect(draft).toBeVisible();
+  expect((await (await page.request.get(origin + api)).json()).draftKey).toBe(first.draftKey);
   await button(page, "Continue").click();
   await expect(page.getByRole("textbox", { name: "Rundown name" })).toHaveValue("Ibadah sore");
   expect((await change()).writes).toBe(0);
@@ -513,17 +498,13 @@ test("Revoke PIC access before reconnecting and retain unsent work only for the 
   await page.context().setOffline(true);
   await page.getByTestId("card-title").fill("Draf terbatas");
   await expect(page.getByTestId("save-status")).toHaveText("Saved on this device only");
-  await change({ access: false });
+  await change({ forget: true, reviewRules: true });
   await page.context().setOffline(false);
-  await expect(page.getByTestId("phone")).toBeVisible();
+  await expect(page.getByTestId("access-id")).toBeVisible();
   expect(writes.length).toBe(0);
   expect((await change()).writes).toBe(0);
-  await change({ access: true });
-  await page.getByTestId("phone").fill(scenario.phone);
-  await page.getByTestId("submit-login").click();
-  await page.getByTestId("otp").fill(scenario.otp);
-  await page.getByTestId("submit-login").click();
-  // A new grant needs fresh consent before the saved local draft can leave this device.
+  await connect(page);
+  // A new connection needs fresh consent before the saved local draft can leave this device.
   const accept = button(page, "Agree and continue");
   await expect(accept).toBeVisible();
   expect(writes).toHaveLength(0);
@@ -534,7 +515,7 @@ test("Revoke PIC access before reconnecting and retain unsent work only for the 
     .toBe("Draf terbatas");
   expect(writes.length).toBe(1);
 });
-for (const reason of ["expiry on resume", "sign-out in another tab"]) {
+for (const reason of ["expiry on resume", "disconnect in another tab"]) {
   test(`Offline ${reason} closes the editor and preserves the PIC's draft`, async ({
     page,
     origin,
@@ -556,20 +537,17 @@ for (const reason of ["expiry on resume", "sign-out in another tab"]) {
     } else {
       const other = await page.context().newPage();
       await other.goto(`${origin}/account`);
-      await button(other, "Sign out").click();
-      await other.getByRole("dialog").getByRole("button", { name: "Sign out", exact: true }).click();
-      await expect(other.getByTestId("phone")).toBeVisible();
+      await button(other, "Disconnect this device").click();
+      await other.getByRole("dialog").getByRole("button", { name: "Disconnect", exact: true }).click();
+      await expect(other.getByTestId("access-id")).toBeVisible();
       await other.close();
     }
-    await expect(page.getByTestId("phone")).toBeVisible();
+    await expect(page.getByTestId("access-id")).toBeVisible();
     await expect(title).toHaveCount(0);
     expect((await change()).writes).toBe(0);
     await page.unroute("**/plan/api/**");
     if (reason === "expiry on resume") await page.clock.setFixedTime(new Date());
-    await page.getByTestId("phone").fill(scenario.phone);
-    await page.getByTestId("submit-login").click();
-    await page.getByTestId("otp").fill(scenario.otp);
-    await page.getByTestId("submit-login").click();
+    await connect(page);
     await expect.poll(async () => (await change()).writes).toBe(1);
     expect((await change()).document.segments[1].items[1].placeholder).toBe("Draf untuk PIC pertama");
   });

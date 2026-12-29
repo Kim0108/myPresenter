@@ -11,20 +11,17 @@ type Fixture = {
   origin: string;
   change: (data?: Record<string, unknown>) => Promise<State>;
   extra: number;
-  pair: boolean;
   sources: boolean;
   core: string;
 };
 export const test = base.extend<Fixture>({
   extra: [0, { option: true }],
   sources: [true, { option: true }],
-  pair: [false, { option: true }],
   core: ["", { option: true }],
-  origin: async ({ page, extra, pair, core, sources }, use) => {
+  origin: async ({ page, extra, core, sources }, use) => {
     const args = ["-u", "tests/server.py", "--port", "0", "--extra", String(extra)];
     args.push("--check-contract");
     if (sources) args.push("--sources");
-    if (pair) args.push("--pair");
     if (core) args.push("--core", core);
     const server = spawn(process.env.PYTHON || "python3", args, { stdio: ["ignore", "pipe", "pipe"] });
     const done = once(server, "exit");
@@ -83,12 +80,15 @@ export const test = base.extend<Fixture>({
   },
 });
 export const button = (p: Page, name: string) => p.getByRole("button", { name, exact: true });
-export async function signin(page: Page, origin: string, phone = scenario.phone) {
+export async function connect(page: Page, name = scenario.member) {
+  await page.getByTestId("access-id").fill(scenario.accessId);
+  await page.getByTestId("passcode").fill(scenario.passcode);
+  await page.getByTestId("name").fill(name);
+  await page.getByTestId("connect-booth").click();
+}
+export async function signin(page: Page, origin: string, name = scenario.member) {
   await page.goto(origin);
-  await page.getByTestId("phone").fill(phone);
-  await page.getByTestId("submit-login").click();
-  await page.getByTestId("otp").fill(scenario.otp);
-  await page.getByTestId("submit-login").click();
+  await connect(page, name);
 }
 export async function open(page: Page, origin: string) {
   await signin(page, origin);

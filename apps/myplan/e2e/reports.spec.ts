@@ -1,6 +1,6 @@
 import { button, expect, scenario, signin, test } from "./site";
 
-test("A team member accepts the rules and privately reports a service or person for admin review", async ({
+test("A team member accepts the rules and privately reports a service or a person", async ({
   page,
   origin,
   change,
@@ -26,7 +26,7 @@ test("A team member accepts the rules and privately reports a service or person 
   await expect(button(page, "More actions")).toBeFocused();
   await page.reload();
   await expect(button(page, "More actions")).toBeVisible();
-  await page.getByLabel("Account", { exact: true }).first().click();
+  await page.getByLabel("Settings", { exact: true }).first().click();
   await button(page, "Report a concern").click();
   await button(page, "Person").click();
   await page.getByRole("textbox").first().fill(scenario.member);
@@ -35,21 +35,5 @@ test("A team member accepts the rules and privately reports a service or person 
   await expect(page.getByText("Report received")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(button(page, "Report a concern")).toBeFocused();
-  await button(page, "Admin access").click();
-  await page.getByRole("textbox", { name: "Email address" }).fill("admin@example.test");
-  await page.getByLabel("Password", { exact: true }).last().fill("test");
-  await button(page, "Sign in").click();
-  await button(page, "Reports").click();
-  await button(page, scenario.name).click();
-  await expect(page.getByText("The last slide contains a threat.")).toBeVisible();
-  await expect(button(page, "Close report")).toBeDisabled();
-  await page.screenshot({ path: "artifacts/admin-report.png" });
-  await button(page, "Action taken").click();
-  await button(page, "Close report").click();
-  await expect(button(page, scenario.name)).toHaveCount(0);
-  await button(page, scenario.member).click();
-  await button(page, "Find this member").click();
-  await expect(page.getByRole("textbox", { name: "Find a member" })).toHaveValue(scenario.member);
-  await expect(button(page, "Revoke access")).toBeVisible();
   expect((await change()).writes).toBe(0);
 });

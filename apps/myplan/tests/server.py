@@ -1,4 +1,4 @@
-"""Loopback-only myPlan test site. No production keys, OTP, storage or outputs."""
+"""Loopback-only myPlan test site. No production keys, storage or outputs."""
 import argparse
 import asyncio
 import copy
@@ -23,29 +23,20 @@ EXAMPLE = json.loads((APP / "tests/service.json").read_text())
 BOOTH = EXAMPLE["accessId"]
 
 
-async def directory(method, path, **options):
-    person = {"id": "pic", "church_id": "test", "full_name": EXAMPLE["member"],
-              "is_active": True, "phone": EXAMPLE["phone"]}
-    if path == "/member-auth/send-otp":
-        return {"success": True, "channel_used": options["data"]["channel"]}
-    if path == "/member-auth/verify-otp":
-        if options["data"]["otp_code"] != EXAMPLE["otp"]:
-            raise web.HTTPForbidden()
-        if options["data"]["phone"].endswith("81299998877"):
-            person.update(id="pic2", full_name="PIC 2")
-        return {"access_token": "local", "member": person}
-    if path == "/auth/login" and options["data"]["email"] == "admin@example.test":
-        return {"access_token": "x" * 40}
-    if options.get("token") == "Bearer " + "x" * 40:
-        return {"/auth/me": {"id": "a", "role": "super_admin", "is_active": True},
-                "/members/": [person], "/members/pic": person}[path]
-    raise web.HTTPForbidden()
-
-
 def song(ident="song", title="Nyanyian harapan", text="Harapan baru", chorus="Bersama kembali"):
     return {"id": ident, "name": title, "library": "Song", "groups": [
         {"id": key, "name": label, "slides": [{"id": key, "enabled": True, "elements": [{"text": {"text": words}}]}]}
         for key, label, words in [("v", "Verse", text), ("c", "Chorus", chorus)] if words]}
+
+
+class Backup:
+    """Stands in for the cloud backup of a booth, which needs storage of its own."""
+
+    def __init__(self, found):
+        self.found = found
+
+    def recovery(self, _booth):
+        return self.found
 
 
 class TestBooth:
@@ -73,7 +64,7 @@ class TestBooth:
         with gateway.db:
             gateway.db.execute("INSERT INTO booths VALUES (?,?,?,?,1,?)", (
                 BOOTH, "test", gateway.digest("code", BOOTH, EXAMPLE["passcode"]), EXAMPLE["booth"], int(time.time())))
-            gateway.store_code(BOOTH, "A2BC34", gateway.digest("code", BOOTH, "0042"))
+            gateway.store_code(BOOTH, EXAMPLE["shortId"], gateway.digest("code", BOOTH, EXAMPLE["shortPasscode"]))
         gateway.plan_call = self.exchange
         gateway.controls[BOOTH] = self
         gateway.plan_file_booths.add(BOOTH)
@@ -210,18 +201,13 @@ class TestBooth:
             self.plan.disconnect(BOOTH, device["id"])
         if update.get("reviewRules"):
             with self.gateway.db:
-                self.gateway.db.execute("DELETE FROM plan_guidelines WHERE member='pic'")
-        if update.get("secondPic"):
+                self.gateway.db.execute("DROP TRIGGER accept_rules")
+        if update.get("forget"):
+            # The gateway no longer knows any phone, for example after a restored backup.
             with self.gateway.db:
-                self.gateway.db.execute("INSERT INTO plan_access VALUES ('test','pic2')")
-                self.gateway.db.execute("INSERT INTO plan_guidelines VALUES ('test','pic2',1,1)")
-                self.gateway.db.execute("INSERT INTO pairings(account,booth) VALUES ('test:pic2',?)", (BOOTH,))
-        if "access" in update:
-            with self.gateway.db:
-                if update["access"]:
-                    self.gateway.db.execute("INSERT OR IGNORE INTO plan_access VALUES ('test','pic')")
-                else:
-                    self.gateway.db.execute("DELETE FROM plan_access WHERE member='pic'")
+                self.gateway.db.execute("DELETE FROM plan_access WHERE member LIKE 'device:%'")
+        if "backup" in update:
+            self.gateway.backups = Backup(update["backup"])
         doc = next(d for d in self.snapshot["rundowns"] if d["id"] == EXAMPLE["document"])
         if any(key in update for key in ("patch", "section", "details", "restart")):
             if "patch" in update:
@@ -256,10 +242,10 @@ def site(root, args):
                       lyrics_core=getattr(args, "preparation_worker", None))
     public = "http://127.0.0.1:18745" if getattr(args, "device_forward", False) else origin
     plan = MyPlan(gateway, public, origin + "/no-upstream", "test")
-    plan.faith = directory
-    with gateway.db:
-        gateway.db.execute("INSERT INTO plan_access VALUES ('test','pic')")
-        gateway.db.execute("INSERT INTO plan_guidelines VALUES ('test','pic',1,1)")
+    if not getattr(args, "check_rules", False):
+        # Every phone that connects has read the rules, except where a test is about them.
+        gateway.db.execute("""CREATE TRIGGER accept_rules AFTER INSERT ON plan_access WHEN NEW.member LIKE 'device:%'
+            BEGIN INSERT INTO plan_guidelines VALUES (NEW.church, NEW.member, 1, 1); END""")
     if link := getattr(args, "web_link", None):
         plan.web_root = link.absolute()
         plan.active_root()
@@ -314,9 +300,6 @@ def site(root, args):
     else:
         booth = TestBooth(plan, args.extra)
         app.router.add_post("/fixture", booth.change)
-        if not args.pair:
-            with gateway.db:
-                gateway.db.execute("INSERT INTO pairings(account,booth) VALUES ('test:pic',?)", (BOOTH,))
     if getattr(args, "sources", False):
         import plan_drive
         from evidence import observe
@@ -346,7 +329,6 @@ if __name__ == "__main__":
     parser.add_argument("--preparation-worker", help="Local read-only worker WebSocket for song analysis and offline Bible tests")
     parser.add_argument("--updates", type=Path, help="Local test-only Expo export directory")
     parser.add_argument("--extra", type=int, default=0)
-    parser.add_argument("--pair", action="store_true")
     parser.add_argument("--sources", action="store_true", help="Local Drive source for all targets and Canva fixture for TestBooth")
     parser.add_argument("--device-forward", action="store_true", help="App connects from loopback port 18745 via adb reverse")
     opts = parser.parse_args()

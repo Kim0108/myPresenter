@@ -3,29 +3,19 @@ import type { components, operations } from "./contract";
 
 export const prefix = "/plan/api";
 export const routes = {
-  authenticate: ["POST", "/otp/{stage}"],
+  join: ["POST", "/join"],
   deliveryPreferences: ["GET", "/me/notifications"],
   enableDelivery: ["PUT", "/me/notifications"],
   disableDelivery: ["DELETE", "/me/notifications"],
   identity: ["GET", "/me"],
+  changeName: ["PATCH", "/me"],
   logout: ["DELETE", "/me"],
   acceptGuidelines: ["POST", "/guidelines"],
   reportConcern: ["POST", "/reports"],
-  listReports: ["GET", "/admin/reports"],
-  resolveReport: ["POST", "/admin/reports/{report}"],
-  adminIdentity: ["GET", "/admin/session"],
-  adminLogin: ["POST", "/admin/session"],
-  adminLogout: ["DELETE", "/admin/session"],
-  members: ["GET", "/admin/members"],
-  memberSearchPreflight: ["OPTIONS", "/admin/members"],
-  grant: ["PUT", "/admin/members/{id}"],
-  revoke: ["DELETE", "/admin/members/{id}"],
-  assignmentPreflight: ["OPTIONS", "/admin/members/{id}"],
-  recoveryBooths: ["GET", "/admin/recovery"],
-  recoveryCode: ["POST", "/admin/recovery/{id}"],
   booths: ["GET", "/booths"],
   pair: ["POST", "/booths"],
   rename: ["PATCH", "/booths/{id}"],
+  recoveryCode: ["POST", "/booths/{id}/recovery"],
   watch: ["GET", "/booths/{id}/events"],
   snapshot: ["GET", "/booths/{id}/plans"],
   save: ["POST", "/booths/{id}/plans"],
@@ -87,18 +77,12 @@ export type Empty = components["schemas"]["Empty"];
 export type Error = components["schemas"]["Error"];
 export type SignIn = components["schemas"]["SignIn"];
 export type Concern = components["schemas"]["Concern"];
-export type SafetyReport = components["schemas"]["SafetyReport"];
 export type Identity = components["schemas"]["Identity"];
-export type Member = components["schemas"]["Member"];
-export type Access = components["schemas"]["Access"];
-export type Selection = components["schemas"]["Selection"];
-export type OtpChannel = components["schemas"]["OtpChannel"];
-export type SendOtp = components["schemas"]["SendOtp"];
-export type VerifyOtp = components["schemas"]["VerifyOtp"];
-export type SelectMember = components["schemas"]["SelectMember"];
-export type AuthResult = components["schemas"]["AuthResult"];
+export type PersonName = components["schemas"]["PersonName"];
+export type Recovery = components["schemas"]["Recovery"];
 export type Booth = components["schemas"]["Booth"];
 export type Pair = components["schemas"]["Pair"];
+export type Join = components["schemas"]["Join"];
 export type Original = components["schemas"]["Original"];
 export type FileChoice = components["schemas"]["FileChoice"];
 export type Presentation = components["schemas"]["Presentation"];

@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { useT } from "@/i18n";
 import { color } from "@/theme/tokens";
 import { Button, Row, Text } from "./controls";
-import { CalendarBlank, Stack, User } from "./icons";
+import { CalendarBlank, Gear, Stack } from "./icons";
 import { useLayout } from "./layout";
 
 export const sections = [
@@ -26,10 +26,10 @@ export const sections = [
   {
     name: "account",
     path: "/account",
-    label: "Account",
-    icon: User,
-    sf: "person.crop.circle",
-    md: "account_circle",
+    label: "Settings",
+    icon: Gear,
+    sf: "gearshape",
+    md: "settings",
   },
 ] as const;
 export function Navigation({ rail }: { rail: boolean }) {

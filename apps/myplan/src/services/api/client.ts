@@ -85,10 +85,9 @@ export function endpoint(key: Name, params?: Record<string, string>) {
 }
 
 async function headers(key: Name, options: Transport) {
-  const admin = routes[key][1].startsWith("/admin/");
   const scope = options.account ?? currentAccount;
-  const result = await credentials(admin);
-  if (!admin && scope && key !== "authenticate") result["X-MyPlan-Account"] = scope;
+  const result = await credentials();
+  if (scope && key !== "join") result["X-MyPlan-Account"] = scope;
   for (const [name, value] of Object.entries(options.header ?? {})) result[name] = String(value);
   if (options.binary) result["Content-Type"] = "application/octet-stream";
   return result;

@@ -328,7 +328,7 @@ export function Workspace() {
             tone="quiet"
             icon={SignOut}
             onPress={() => void signOut().catch((e) => setError(problem(e)))}
-            label={t("Sign out")}
+            label={t("Disconnect this device")}
           />
         </Centered>
       )}

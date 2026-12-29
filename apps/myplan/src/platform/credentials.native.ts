@@ -4,10 +4,10 @@ import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import { SessionError } from "@/services/session-error";
 
-const session = (admin: boolean) => (admin ? "myplan.admin" : "myplan.pic");
+const session = "myplan.pic";
 
-export async function credentials(admin = false): Promise<Record<string, string>> {
-  const token = await SecureStore.getItemAsync(session(admin)).catch(() => {
+export async function credentials(): Promise<Record<string, string>> {
+  const token = await SecureStore.getItemAsync(session).catch(() => {
     throw new SessionError("Unlock the device to access your secure session.");
   });
   return {
@@ -16,13 +16,13 @@ export async function credentials(admin = false): Promise<Record<string, string>
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 }
-export async function storeToken(token?: string, admin = false) {
+export async function storeToken(token?: string) {
   try {
     if (token)
-      await SecureStore.setItemAsync(session(admin), token, {
+      await SecureStore.setItemAsync(session, token, {
         keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
       });
-    else await SecureStore.deleteItemAsync(session(admin));
+    else await SecureStore.deleteItemAsync(session);
   } catch {
     throw new SessionError("This device could not save the secure session.");
   }

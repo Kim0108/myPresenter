@@ -1,10 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { call } from "@/services/api/client";
 import scenario from "../../../tests/service.json";
-import { Pair, pairSchema } from "./pair";
+import { pairSchema } from "./credentials";
+import { Pair } from "./pair";
 
 jest.mock("../auth/session", () => ({ revalidate: jest.fn() }));
-jest.mock("@/services/api/client", () => ({ call: jest.fn() }));
+jest.mock("@/services/api/client", () => ({
+  ...jest.requireActual("@/services/api/client"),
+  call: jest.fn(),
+}));
 
 test("a six-character access ID selects the matched booth and keeps PIN leading zeroes", async () => {
   const booths = [

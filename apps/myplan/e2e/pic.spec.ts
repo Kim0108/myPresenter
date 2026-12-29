@@ -1,10 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { api, button, expect, scenario, test } from "./site";
+import { api, button, connect, expect, scenario, test } from "./site";
 
 test.use({ core: process.env.MYPLAN_BOOTH_BIN || "" });
 
-test("PIC journey from SMS to saved card, print and two distinct booth receipts", async ({
+test("PIC journey from the booth ID to a saved card, print and two distinct booth receipts", async ({
   page,
   origin,
   core,
@@ -30,25 +30,12 @@ test("PIC journey from SMS to saved card, print and two distinct booth receipts"
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(origin);
   await expect(page).toHaveTitle("myPlan: Worship & Service");
-  const phone = page.getByTestId("phone");
   const submit = button(page, scenario.label);
   await expect(submit).toHaveCSS("border-top-left-radius", `${scenario.buttonRadius}px`);
-  await expect(page.getByText("+62", { exact: true })).toBeVisible();
-  await phone.fill("1");
   await submit.click();
-  await expect(page.getByText(scenario.invalidPhone)).toBeVisible();
+  await expect(page.getByText(scenario.invalidName)).toBeVisible();
   await capture("validation");
-  await phone.fill(scenario.phone.slice(1));
-  await press("SMS");
-  await expect(button(page, "SMS")).toHaveAttribute("aria-pressed", "true");
-  await expect(button(page, "WhatsApp")).toHaveAttribute("aria-pressed", "false");
-  const sent = page.waitForRequest((r) => r.url().endsWith("/otp/send"));
-  await submit.click();
-  expect((await sent).postDataJSON()).toEqual({ phone: scenario.phone.replace(/^0/, "+62"), channel: "sms" });
-  await expect(page.getByText(/via SMS/)).toBeVisible();
-  await capture("sms-code");
-  await page.getByTestId("otp").fill(scenario.otp);
-  await page.getByTestId("submit-login").click();
+  await connect(page);
   await page.getByText(scenario.name, { exact: true }).first().click();
   await expect(button(page, `Details for ${scenario.card}`)).toBeVisible();
   await expect(page.getByTestId("readiness")).toContainText("Readiness");

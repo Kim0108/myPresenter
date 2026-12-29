@@ -14,8 +14,8 @@ export function problem(error: unknown) {
   if (!(error instanceof ApiError)) return t("Check your internet connection and try again.");
   const common: Record<number, string> = {
     400: "Check the information and try again.",
-    401: "Your session ended. Sign in again.",
-    403: "Ask your team administrator for access.",
+    401: "This device is no longer connected. Connect it to the booth again.",
+    403: "Ask the booth operator for access.",
     404: "This item is no longer available.",
     409: "The booth copy changed. Review the latest version.",
     413: "The file is too large or storage is full.",

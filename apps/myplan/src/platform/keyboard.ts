@@ -4,7 +4,6 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 export const FormScroll = Platform.OS === "web" ? ScrollView : KeyboardAwareScrollView;
 export const keyboardSpace = (space: number) => (Platform.OS === "web" ? {} : { bottomOffset: space });
-export const otpHint = (sms: boolean) => (Platform.OS === "android" && sms ? "sms-otp" : "one-time-code");
 
 export function useDragCancel(cancel: () => boolean) {
   const stop = useEffectEvent(cancel);

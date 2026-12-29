@@ -5,11 +5,11 @@ import { button, expect, scenario, test } from "./site";
 if (process.env.MYPLAN_TEST_UPDATES === "1") {
   test("Shared theme on Web updates and rolls back at one origin", async ({ page, origin, change }) => {
     const submit = button(page, scenario.label);
-    const phone = page.getByTestId("phone");
+    const name = page.getByTestId("name");
     for (const [i, expected] of [8, scenario.buttonRadius, 8, scenario.buttonRadius].entries()) {
       await change({ baseline: i % 2 === 0 });
       if (i) {
-        await expect(phone).toHaveValue("81");
+        await expect(name).toHaveValue(scenario.member);
         await expect(submit).toHaveCSS(
           "border-top-left-radius",
           i % 2 ? "8px" : `${scenario.buttonRadius}px`,
@@ -19,7 +19,7 @@ if (process.env.MYPLAN_TEST_UPDATES === "1") {
       await expect(submit).toHaveCSS("border-top-left-radius", `${expected}px`);
       await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
       await submit.screenshot({ path: `artifacts/web-button-${i}.png` });
-      await phone.fill("81");
+      await name.fill(scenario.member);
     }
   });
 }
