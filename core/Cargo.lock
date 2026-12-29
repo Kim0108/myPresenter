@@ -1167,6 +1167,7 @@ dependencies = [
  "encoding_rs",
  "eotrs",
  "prost",
+ "regex",
  "roxmltree",
  "rusqlite",
  "serde",

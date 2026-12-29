@@ -6,6 +6,49 @@ import { changeText, textBox } from "./lyric-lines";
 import { blankLyric, insertSection } from "./lyric-pages";
 
 const marker = /^\s*\[(.*)\]\s*$/;
+const letters: Record<string, string> = {
+  nbsp: " ",
+  quot: '"',
+  apos: "'",
+  lt: "<",
+  gt: ">",
+  amp: "&",
+  copy: "©",
+  lsquo: "‘",
+  rsquo: "’",
+  ldquo: "“",
+  rdquo: "”",
+  ndash: "–",
+  mdash: "—",
+  hellip: "…",
+};
+const pageBreak =
+  /\n?(?:(?:<\/?\s*|\b)p\s+style\s*=\s*["'“”]?\s*(?:page-)?break-(?:after|before)\s*:\s*(?:always|page)\s*;?\s*["'“”]?\s*\/?>?(?:\s*<\/p>)?|\[--(?:-|\}\{--)\])\n?/gi;
+
+// Lyrics copied from another program without its codes: a page break starts a
+// slide, marks of HTML go (#31). Same rule as engine/src/import/markup.rs and
+// ui/lib/edit/lyrics.dart, tested with contracts/myplan/lyric-codes.json.
+export function plainLyrics(raw: string) {
+  if (!/[<&]|break-|\[--|--\[/.test(raw)) return raw;
+  return raw
+    .replace(/&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|([a-z]{2,6}));/g, (whole, ten, hex, name) => {
+      if (name) return letters[name] ?? whole;
+      const code = ten ? Number(ten) : Number.parseInt(hex, 16);
+      const letter = code >= 32 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff);
+      return letter ? String.fromCodePoint(code) : whole;
+    })
+    .replace(pageBreak, "\n\n")
+    .replace(
+      /^[ \t]*-{2,}\[([^\]:\n]+):?([^\]\n]*)\]-{2,}[ \t]*$/gm,
+      (_, name, n) => `[${`${name} ${n}`.trim()}]`,
+    )
+    .replace(/<\/?(?:br|p|div|li|ul|ol|tr|h[1-6])(?:\s[^<>]*)?\/?>/gi, "\n")
+    .replace(
+      /<\/?(?:b|i|u|s|em|strong|span|font|a|sub|sup|small|big|center|mark|tt|img|html|body|td)(?:\s[^<>]*)?\/?>/gi,
+      "",
+    );
+}
+
 const visible = (s: SongSlide) => !!textBox(s)?.text.trim();
 
 export function fullLyrics(song: Song) {

@@ -5,7 +5,7 @@
 
 mod tables;
 
-use super::songs::text;
+use super::{markup, songs::text};
 use crate::bible::{Bible, Book, book_name, find_book, language_of};
 use crate::book_names::NAMES;
 use roxmltree::Node;
@@ -57,7 +57,7 @@ impl Text {
         if chapters.len() < chapter { chapters.resize(chapter, Vec::new()); }
         let verses = &mut chapters[chapter - 1];
         if verses.len() < verse { verses.resize(verse, String::new()); }
-        verses[verse - 1].push_str(words);
+        verses[verse - 1].push_str(&markup::plain(words));
     }
 
     /// The verses `first` to `last` share the text of the first one.
@@ -503,6 +503,18 @@ mod tests {
         bible
     }
     fn verse(b: &Bible, book: u8, chapter: usize, verse: usize) -> &str { &b.book(book).unwrap().chapters[chapter - 1][verse - 1] }
+
+    /// A file made from a web page keeps the marks of HTML as text. "<<" is a quotation in others.
+    #[test]
+    fn marks_of_html_are_not_words_of_a_verse() {
+        let z = r#"<XMLBIBLE biblename="Sample"><BIBLEBOOK bnumber="43" bname="John"><CHAPTER cnumber="1"><VERS vnumber="1">In &lt;i&gt;the&lt;/i&gt;&lt;br/&gt;beginning&amp;nbsp;was</VERS><VERS vnumber="2">&lt;&lt;Come and see&gt;&gt;, he said</VERS></CHAPTER></BIBLEBOOK></XMLBIBLE>"#;
+        let usfm = "\\id JHN\n\\c 1\n\\p\n\\v 1 In <i>the</i> beginning&nbsp;was\n\\v 2 <<Come and see>>, he said";
+        let csv = "book,chapter,verse,text\nJohn,1,1,In <i>the</i> beginning&nbsp;was\nJohn,1,2,\"<<Come and see>>, he said\"";
+        for (name, words) in [("html.xml", z), ("html.usfm", usfm), ("html.csv", csv)] {
+            let b = file(name, words).unwrap();
+            assert_eq!(b.books[0].chapters[0][..2], ["In the beginning was", "<<Come and see>>, he said"], "{name}");
+        }
+    }
 
     #[test]
     fn osis_with_verses_as_containers_or_as_marks() {

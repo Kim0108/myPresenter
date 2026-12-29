@@ -1,0 +1,15 @@
+[
+  {"pasted": "First line\n<p style=\"page-break-after: always;\"/>\nSecond line", "words": "First line\n\nSecond line"},
+  {"pasted": "First line<p style=\"page-break-after: always;\"/>Second line", "words": "First line\n\nSecond line"},
+  {"pasted": "First line\np style=\"page-break-after: always;\"/\nSecond line", "words": "First line\n\nSecond line"},
+  {"pasted": "First line\n<P STYLE='page-break-after:always'></P>\nSecond line", "words": "First line\n\nSecond line"},
+  {"pasted": "First line\n[---]\nSecond line", "words": "First line\n\nSecond line"},
+  {"pasted": "First line[--}{--]Second line", "words": "First line\n\nSecond line"},
+  {"pasted": "---[Verse:1]---\nFirst line\n---[Chorus:1]---\nSecond line", "words": "[Verse 1]\nFirst line\n[Chorus 1]\nSecond line"},
+  {"pasted": "Kau <b>baik</b>,<br/>ya&nbsp;Tuhan &amp; <span class=\"x\">Raja</span>", "words": "Kau baik,\nya Tuhan & Raja"},
+  {"pasted": "It&#8217;s &#x2018;well&rsquo;", "words": "It’s ‘well’"},
+  {"pasted": "<<Come and see>>, he said", "words": "<<Come and see>>, he said"},
+  {"pasted": "I <3 You & Yours", "words": "I <3 You & Yours"},
+  {"pasted": "[Chorus]\nWe break-forth - and sing", "words": "[Chorus]\nWe break-forth - and sing"},
+  {"pasted": "a < b > c", "words": "a < b > c"}
+]

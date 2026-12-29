@@ -121,7 +121,7 @@ pub fn parse(rtf: &[u8]) -> Rtf {
                             rgb[["red", "green", "blue"].iter().position(|w| *w == word).expect("channel")] = param.unwrap_or(0).clamp(0, 255) as u8
                         }
                         _ if top.dest != Dest::Text => {}
-                        "par" | "line" => emit('\n', top, &mut out, &mut first_run),
+                        "par" | "line" | "page" => emit('\n', top, &mut out, &mut first_run),
                         "tab" => emit('\t', top, &mut out, &mut first_run),
                         "lquote" => emit('\u{2018}', top, &mut out, &mut first_run),
                         "rquote" => emit('\u{2019}', top, &mut out, &mut first_run),

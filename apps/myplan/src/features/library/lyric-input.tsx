@@ -8,7 +8,7 @@ import { Disclosure, Reveal } from "@/components/motion";
 import { useT } from "@/i18n";
 import { color } from "@/theme/tokens";
 import { NewSection } from "./lyric-section";
-import { parseLyrics } from "./lyric-text";
+import { parseLyrics, plainLyrics } from "./lyric-text";
 
 // Match the gateway limit in Unicode code points without truncating a paste.
 export const tooLong = (text: string) => text.length > 32000 && Array.from(text).length > 32000;
@@ -168,7 +168,15 @@ export function LyricInput({
           paddingHorizontal: 14,
           paddingVertical: 14,
         }}
-        onChangeText={(raw) => change(raw, !value.trim() && raw.trim().includes("\n"))}
+        onChangeText={(typed) => {
+          const raw = plainLyrics(typed);
+          change(raw, !value.trim() && raw.trim().includes("\n"));
+          if (raw === typed) return;
+          // Keep the caret behind the pasted words: what follows them did not change.
+          let after = 0;
+          while (after < value.length && value.at(-1 - after) === typed.at(-1 - after)) after++;
+          move(plainLyrics(typed.slice(0, typed.length - after)).length);
+        }}
       />
       {full ? (
         <Text variant="caption" muted>

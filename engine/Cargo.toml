@@ -8,6 +8,7 @@ publish = false
 [dependencies]
 background = { path = "../background" }
 prost = "0.14"
+regex = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Bundled: the store gets SQLite 3.55.0 with FTS5 on every machine, whatever Windows ships.

@@ -1,4 +1,5 @@
 import type { Song } from "@/services/api/routes";
+import codes from "../../../../../contracts/myplan/lyric-codes.json";
 import { content, pairLines } from "./lyric-lines";
 import {
   appendLyric,
@@ -12,7 +13,7 @@ import {
   savedBlock,
   shortParts,
 } from "./lyric-pages";
-import { applyLyrics, fullLyrics } from "./lyric-text";
+import { applyLyrics, fullLyrics, plainLyrics } from "./lyric-text";
 
 jest.mock("@/services/sync/keys", () => {
   let id = 0;
@@ -171,4 +172,8 @@ it("keeps every remaining translation attached after removing an automatic root"
   expect(b.lyricLanguages?.continuationOf).toBe(a.id);
   expect(a.lyricLanguages?.translations[0].text).toBe("Two");
   expect(group.slides[1].lyricLanguages?.continuationOf).toBe(group.slides[0].id);
+});
+
+test.each(codes)("codes of another program are not lyrics: $pasted", ({ pasted, words }) => {
+  expect(plainLyrics(pasted)).toBe(words);
 });

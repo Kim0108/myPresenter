@@ -11,6 +11,30 @@ export '../api/id.dart' show newId;
 
 final _header = RegExp(r'^\s*\[(.*)\]\s*$');
 
+const _letters = {'nbsp': ' ', 'quot': '"', 'apos': "'", 'lt': '<', 'gt': '>', 'amp': '&', 'copy': '©', 'lsquo': '‘',
+  'rsquo': '’', 'ldquo': '“', 'rdquo': '”', 'ndash': '–', 'mdash': '—', 'hellip': '…'};
+final _letter = RegExp(r'&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|([a-z]{2,6}));');
+final _page = RegExp(r'''\n?(?:(?:</?\s*|\b)p\s+style\s*=\s*["'“”]?\s*(?:page-)?break-(?:after|before)\s*:\s*(?:always|page)\s*;?\s*["'“”]?\s*/?>?(?:\s*</p>)?|\[--(?:-|\}\{--)\])\n?''', caseSensitive: false);
+final _part = RegExp(r'^[ \t]*-{2,}\[([^\]:\n]+):?([^\]\n]*)\]-{2,}[ \t]*$', multiLine: true);
+final _line = RegExp(r'</?(?:br|p|div|li|ul|ol|tr|h[1-6])(?:\s[^<>]*)?/?>', caseSensitive: false);
+final _tag = RegExp(r'</?(?:b|i|u|s|em|strong|span|font|a|sub|sup|small|big|center|mark|tt|img|html|body|td)(?:\s[^<>]*)?/?>', caseSensitive: false);
+
+/// Lyrics copied from another program without its codes: a page break starts a slide, marks of HTML go (#31).
+/// Same rule as engine/src/import/markup.rs and myPlan, tested with contracts/myplan/lyric-codes.json.
+String plainLyrics(String text) {
+  if (!text.contains(RegExp(r'[<&]|break-|\[--|--\['))) return text;
+  return text
+    .replaceAllMapped(_letter, (m) {
+      final code = m[1] != null ? int.parse(m[1]!) : m[2] != null ? int.parse(m[2]!, radix: 16) : null;
+      if (code != null) return code >= 32 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff) ? String.fromCharCode(code) : m[0]!;
+      return _letters[m[3]] ?? m[0]!;
+    })
+    .replaceAll(_page, '\n\n')
+    .replaceAllMapped(_part, (m) => '[${'${m[1]} ${m[2]}'.trim()}]')
+    .replaceAll(_line, '\n')
+    .replaceAll(_tag, '');
+}
+
 /// Only these libraries keep song order, section markers and lyric review.
 bool isSongLibrary(String? library) => library == 'Song' || library == 'SING';
 

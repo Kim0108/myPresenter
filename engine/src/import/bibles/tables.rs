@@ -1,7 +1,7 @@
 //! Bibles that stand in tables: databases of OpenLP, MyBible, MySword and e-Sword, Excel and CSV, plain lines
 //! ("GEN 1:1 In the beginning"), and JSON of any of the usual shapes.
 
-use super::{Bible, Node, OSIS, Text, USFM, code, find_book, numbers, text};
+use super::{Bible, Node, OSIS, Text, USFM, code, find_book, markup, numbers, text};
 use std::collections::HashMap;
 use std::io::Read;
 
@@ -50,6 +50,13 @@ pub(super) fn without_tags(words: &str) -> String {
     let mut rest = words;
     while let Some((before, after)) = rest.split_once('<') {
         out.push_str(before);
+        // "<<" opens a quotation, not a tag
+        if after.starts_with('<') {
+            let words = after.trim_start_matches('<');
+            out.push_str(&rest[before.len()..rest.len() - words.len()]);
+            rest = words;
+            continue;
+        }
         let Some((tag, tail)) = after.split_once('>').filter(|(t, _)| t.starts_with(|c: char| c.is_ascii_alphabetic() || c == '/' || c == '!')) else {
             out.push('<');
             rest = after;
@@ -70,10 +77,7 @@ pub(super) fn without_tags(words: &str) -> String {
         if matches!(name.trim_start_matches('/'), "br" | "pb" | "p" | "t" | "div" | "li" | "CM" | "CL" | "h1" | "h2" | "td") { out.push(' '); }
     }
     out.push_str(rest);
-    for (from, to) in [("&nbsp;", " "), ("&quot;", "\""), ("&#39;", "'"), ("&apos;", "'"), ("&lt;", "<"), ("&gt;", ">"), ("&copy;", "©"), ("&amp;", "&")] {
-        if out.contains(from) { out = out.replace(from, to); }
-    }
-    out
+    markup::letters(&out).into_owned()
 }
 
 /// Tells which column is what from their names, or from what stands in them.

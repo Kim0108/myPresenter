@@ -2,7 +2,7 @@
 //! Windows clock ("07.05" under an Indonesian locale, "7:05 AM" under US English).
 
 #[cfg(target_os = "linux")]
-const WIB_MINUTES: i32 = 7 * 60;
+const WIB_SECONDS: libc::time_t = 7 * 3600;
 
 /// Local hours, minutes, seconds.
 pub fn now() -> (u32, u32, u32) {
@@ -16,37 +16,28 @@ pub fn now() -> (u32, u32, u32) {
         };
         (t.wHour as u32, t.wMinute as u32, t.wSecond as u32)
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(not(windows))]
     {
         let seconds = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs();
         local_time(seconds).map_or((0, 0, 0), |t| (t.tm_hour as u32, t.tm_min as u32, t.tm_sec as u32))
     }
-    #[cfg(target_os = "linux")]
-    {
-        // Server checks use WIB, UTC+7.
-        let s = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_secs())
-            + WIB_MINUTES as u64 * 60;
-        (
-            (s / 3600 % 24) as u32,
-            (s / 60 % 60) as u32,
-            (s % 60) as u32,
-        )
-    }
 }
 
 /// Resolve each saved version at its own date. Today's offset (or comparing
 /// two clocks without dates) cannot handle daylight saving or midnight.
-#[cfg(target_os = "linux")]
-pub fn offset_minutes_at(_unix_ms: u64) -> Option<i32> {
-    Some(WIB_MINUTES)
-}
-
-#[cfg(target_os = "macos")]
+#[cfg(not(windows))]
 fn local_time(seconds: u64) -> Option<libc::tm> {
     let seconds = libc::time_t::try_from(seconds).ok()?;
+    // Our servers run on UTC, and their checks use WIB, UTC+7. The demo booth sets TZ to the zone of its visitor.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("TZ").is_none() {
+        let mut out = std::mem::MaybeUninit::uninit();
+        // SAFETY: gmtime_r fills this caller-owned struct on success.
+        let mut wib = unsafe { (!libc::gmtime_r(&(seconds + WIB_SECONDS), out.as_mut_ptr()).is_null()).then(|| out.assume_init()) }?;
+        wib.tm_gmtoff = WIB_SECONDS;
+        return Some(wib);
+    }
     let mut out = std::mem::MaybeUninit::uninit();
     // SAFETY: localtime_r fills this caller-owned struct on success.
     unsafe {
@@ -54,7 +45,7 @@ fn local_time(seconds: u64) -> Option<libc::tm> {
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(not(windows))]
 pub fn offset_minutes_at(unix_ms: u64) -> Option<i32> {
     (local_time(unix_ms / 1000)?.tm_gmtoff / 60).try_into().ok()
 }

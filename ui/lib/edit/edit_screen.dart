@@ -852,6 +852,7 @@ class _LyricsEditorState extends State<LyricsEditor> implements TextSelectionGes
                     autofillHints: null,
                     scrollController: _scroll,
                     controller: c,
+                    inputFormatters: [plainPaste],
                     readOnly: widget.readOnly,
                     focusNode: widget.focus,
                     style: style,

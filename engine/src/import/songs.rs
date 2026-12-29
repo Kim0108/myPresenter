@@ -2,7 +2,7 @@
 //! FreeShow, and single files of ProPresenter 6 and 7. Only the words, the sections and their order are read: a song
 //! then gets this church's own style.
 
-use super::{propresenter, rtf};
+use super::{markup, propresenter, rtf};
 use crate::model::Element;
 use crate::sections;
 use serde_json::Value;
@@ -188,12 +188,20 @@ impl Parts {
     }
 }
 
-/// Trims, drops what has no words, and plays a section with the same words again instead of keeping it twice.
+/// Takes out the codes of the program the song came from and starts a slide at each page break, trims, drops what has no
+/// words, and plays a section with the same words again instead of keeping it twice.
 fn finish(mut song: Song) -> Result<Song, String> {
     let mut place = vec![None; song.sections.len()];
     let mut kept: Vec<Section> = Vec::new();
     let words = |s: &Section| s.slides.iter().flatten().flat_map(|l| l.split_whitespace()).collect::<Vec<_>>().join(" ").to_lowercase();
     for (i, mut section) in std::mem::take(&mut song.sections).into_iter().enumerate() {
+        section.slides = section.slides.iter().flat_map(|lines| {
+            let words = lines.join("\n");
+            let words = markup::plain(&words);
+            let pages: Vec<Vec<String>> = words.split(markup::PAGE).map(|p| p.split('\n').map(str::to_owned).collect()).collect();
+            song.authored |= pages.len() > 1;
+            pages
+        }).collect();
         for slide in &mut section.slides {
             slide.iter_mut().for_each(|l| *l = l.split_whitespace().collect::<Vec<_>>().join(" "));
             slide.retain(|l| !l.is_empty());
@@ -206,7 +214,7 @@ fn finish(mut song: Song) -> Result<Song, String> {
     let order = if song.order.is_empty() { (0..place.len()).collect() } else { std::mem::take(&mut song.order) };
     song.order = order.into_iter().filter_map(|i| place.get(i).copied().flatten()).collect();
     if song.order.is_empty() { song.order = (0..kept.len()).collect(); }
-    song.title = song.title.split_whitespace().collect::<Vec<_>>().join(" ");
+    song.title = markup::plain(&song.title).split_whitespace().collect::<Vec<_>>().join(" ");
     song.sections = kept;
     Ok(song)
 }
@@ -229,6 +237,7 @@ fn openlyrics(root: roxmltree::Node) -> Song {
             match n.tag_name().name() {
                 _ if n.is_text() => out.push_str(&n.text().unwrap_or_default().replace(['\r', '\n', '\t'], " ")),
                 "br" => out.push('\n'),
+                "p" if n.attribute("style").is_some_and(|s| s.contains("break-")) => out.push_str("\n\u{c}\n"),
                 "comment" => {}
                 _ => words(n, out),
             }
@@ -658,6 +667,31 @@ mod tests {
         assert_eq!((sung(&all[0]).as_str(), all[0].ccli), ("Verse 1, Chorus", Some(12)));
         assert_eq!(all[0].sections[0].slides, [vec!["Amazing grace", "how sweet"], vec!["I once was lost"]]);
         assert_eq!(all[0].sections[1].slides[0][0], "God\u{2019}s praise");
+    }
+
+    /// #31: FreeShow keeps the page breaks of a song that came from OpenLP as text.
+    #[test]
+    fn page_breaks_and_codes_of_other_programs_never_reach_a_slide() {
+        let whole = std::fs::read_to_string(data("Amazing Grace.show")).unwrap();
+        let line = "That saved a wretch like me";
+        for code in [r#"<p style=\"page-break-after: always;\"/>"#, r#"p style=\"page-break-after: always;\"/"#, "[--}{--]"] {
+            for (at, slides) in [
+                (format!("{code}{line}"), [vec!["Amazing grace, how sweet the sound"], vec![line]]),
+                (format!(r#"{line}"}}]}},{{"text":[{{"value":"{code}"}}]}},{{"text":[{{"value":"I once was lost"#), [vec!["Amazing grace, how sweet the sound", line], vec!["I once was lost"]]),
+            ] {
+                let song = finish(freeshow(&whole.replacen(line, &at, 1)).unwrap()).unwrap();
+                assert_eq!(song.sections[0].slides[..2], slides, "{at}");
+            }
+        }
+        let xml = |words: &str| finish(xml(&format!(r#"<song xmlns="http://openlyrics.info/namespace/2009/song"><properties><titles><title>Rock &amp;amp; Hill</title></titles></properties><lyrics><verse name="v1"><lines>{words}</lines></verse></lyrics></song>"#)).unwrap()).unwrap();
+        let song = xml(r#"First<br/><p style="page-break-after: always;"/>Second&amp;nbsp;<b>line</b><br/>Third"#);
+        assert!(song.authored);
+        assert_eq!((song.title.as_str(), song.sections[0].slides.clone()), ("Rock & Hill", vec![vec!["First".to_owned()], vec!["Second line".into(), "Third".into()]]));
+        assert!(!xml("First<br/>Second").authored);
+        let song = easyworship("T".into(), r"{\rtf1\ansi First\page Second}", "").unwrap();
+        assert_eq!(song.sections[0].slides, [["First", "Second"]]);
+        let song = openlp("T".into(), r#"<song><lyrics><verse type="v" label="1"><![CDATA[First<p style="page-break-after: always;"/>Second]]></verse></lyrics></song>"#, "", "").unwrap();
+        assert_eq!(song.sections[0].slides, [["First"], ["Second"]]);
     }
 
     #[test]

@@ -28,7 +28,7 @@ import '../state/show.dart';
 import '../state/slides.dart';
 import 'edit_controller.dart' show LyricsField, saveNew;
 import 'edit_screen.dart';
-import 'lyrics.dart' show isSongLibrary, lyricsOf, newId, parseLyrics, rebuild, setSongOrder, shownGroups, textBox, textSlides;
+import 'lyrics.dart' show isSongLibrary, lyricsOf, newId, parseLyrics, plainLyrics, rebuild, setSongOrder, shownGroups, textBox, textSlides;
 import 'lyric_tools.dart';
 import 'song_order.dart';
 
@@ -314,7 +314,7 @@ class PastePaneState extends State<PastePane> {
     }
   }
 
-  late final _text = LyricsField()..text = widget.initialText;
+  late final _text = LyricsField()..text = plainLyrics(widget.initialText);
   late final _name = TextEditingController(text: widget.initialName);
   final _textFocus = FocusNode(debugLabel: 'lyrics to paste');
   final _nameFocus = FocusNode(debugLabel: 'song name');

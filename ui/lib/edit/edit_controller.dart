@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:fixnum/fixnum.dart';
+import 'package:flutter/services.dart' show TextInputFormatter;
 import 'package:flutter/widgets.dart' hide Element;
 
 import '../api/client.dart';
@@ -12,6 +13,14 @@ import '../state/slides.dart' show SlideRef;
 import 'lyrics.dart';
 
 enum Mark { suggestion, corrected, header }
+
+/// Lyrics typed or pasted from another program lose its codes. A saved song that is only opened stays as it is.
+final plainPaste = TextInputFormatter.withFunction((_, v) {
+  final text = plainLyrics(v.text);
+  if (text == v.text) return v;
+  final at = v.selection.isValid ? plainLyrics(v.text.substring(0, v.selection.extentOffset)).length : text.length;
+  return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: at.clamp(0, text.length)));
+});
 
 /// The lyric field: plain text with the spelling marks drawn under their words.
 class LyricsField extends TextEditingController {

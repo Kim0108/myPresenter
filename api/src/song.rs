@@ -871,6 +871,7 @@ pub fn propose(
     if draft.auto_reflow {
         draft.lines_per_slide = 1;
     }
+    draft.text = engine::import::markup::plain(&draft.text).into_owned();
     if let Some((head, title)) = draft.text.lines().find(|line| !line.trim().is_empty()).and_then(|line| line.split_once(':'))
         && matches!(head.trim().to_ascii_lowercase().as_str(), "judul" | "title") && !title.trim().is_empty()
     {
@@ -880,10 +881,13 @@ pub fn propose(
             draft.text.replace_range(start..end, "");
         }
     }
+    // A page break is an empty line here. Without headings that would start a new part of the song.
+    let page = format!("\n{}\n", engine::import::markup::PAGE);
+    let whole = draft.text.replace(&page, "\n");
     let has_headings = draft.text.lines().filter(|l| label(l).is_some()).take(2).count() + verse_numbers(&draft.text).len() >= 2;
     let authored_breaks = p.check_references && has_headings && blocks(&draft.text, true)
         .iter().any(|block| block.lines.iter().any(String::is_empty));
-    if authored_breaks { draft.lines_per_slide = u32::MAX; }
+    if authored_breaks { draft.lines_per_slide = u32::MAX; } else { draft.text = whole; }
     let blocks = blocks(&draft.text, authored_breaks);
     let inferred = if draft.auto_reflow {
         match blocks.as_slice() {
@@ -1200,6 +1204,27 @@ mod tests {
             panic!("expected a song");
         };
         assert_eq!(proposal.presentation.unwrap().library, "Song");
+    }
+
+    /// #31, for lyrics copied from another program
+    #[test]
+    fn page_breaks_in_pasted_lyrics_start_a_slide_and_are_not_sung() {
+        let words = |text: &str, check: bool| {
+            let request = pb::ProposeSong { name: "A song".into(), text: text.into(), auto_reflow: true, check_references: check, ..Default::default() };
+            let pb::response::Result::SongProposal(p) = propose(&Library::default(), None, &[], &request).unwrap() else { panic!("expected a song") };
+            let doc = convert::presentation_back(&p.presentation.unwrap());
+            let slides: Vec<String> = doc.slides_in_order().iter().map(|s| match s.elements.as_slice() { [Element::Text(t)] => t.text.clone(), _ => panic!("expected text") }).collect();
+            (doc.groups.iter().map(|g| g.name.clone()).collect::<Vec<_>>(), slides)
+        };
+        for code in [r#"<p style="page-break-after: always;"/>"#, "[---]", "[--}{--]"] {
+            let song = format!("Verse 1\nFirst line\nSecond line\n{code}\nThird line\n\nChorus\nWe &amp; they <b>sing</b>");
+            let (groups, slides) = words(&song, true);
+            assert_eq!(groups, ["Verse 1", "Chorus"]);
+            assert_eq!(slides, ["First line\nSecond line", "Third line", "We & they sing"], "{code}");
+            // The booth sets the slides itself: the code goes, and the verse stays whole
+            assert_eq!(words(&song, false), (groups, ["First line", "Second line", "Third line", "We & they sing"].map(str::to_owned).to_vec()), "{code}");
+        }
+        assert_eq!(words("---[Verse:1]---\nFirst line\n---[Chorus:1]---\nSecond line", true).0, ["Verse 1", "Chorus 1"]);
     }
 
     #[test]
