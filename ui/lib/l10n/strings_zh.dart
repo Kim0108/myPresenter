@@ -16321,7 +16321,25 @@ class SZhTw extends SZh {
   SZhTw() : super('zh_TW');
 
   @override
+  String get editUndoRemove => '還原已移除的卡片';
+
+  @override
+  String get editUndoDisplay => '取消變更顯示';
+
+  @override
+  String get editUndoClear => '還原先前輸出';
+
+  @override
+  String get editUndoClearAll => '還原「清空全部」移除的所有內容：投影片、背景、音樂、講台訊息、計時器和圖形';
+
+  @override
+  String get editUndoTimer => '取消重設計時器';
+
+  @override
   String get plan => '計畫';
+
+  @override
+  String get edit => '編輯';
 
   @override
   String get live => 'Live';
@@ -16330,19 +16348,285 @@ class SZhTw extends SZh {
   String get liveDuration => 'Live 時長';
 
   @override
+  String get editDiscardText => '草稿有未儲存的文字';
+
+  @override
+  String get editDiscardTitle => '確定放棄這份草稿？';
+
+  @override
+  String get editDiscardBody => '標題和歌詞尚未儲存';
+
+  @override
+  String get editKeepEditing => '繼續編輯';
+
+  @override
+  String editSongDraft(String shortcut) {
+    return '草稿 · 按 $shortcut 精修或儲存';
+  }
+
+  @override
   String get liveEditBar => '輸入時畫面會即時更新';
 
   @override
-  String get planPdfUnavailable => '後台無法使用 PDFium。請後台主責人員更新 myPresenter，然後再試一次。';
+  String get editArrangement => '資料庫中的歌曲順序';
 
   @override
-  String get planPdfUnreadable => '後台無法開啟這個 PDF。請重新匯出，並選擇新檔案。';
+  String get editEveryGroup => '不重複的歌詞順序';
+
+  @override
+  String editAddTo(String group) {
+    return '將 $group 加入順序';
+  }
+
+  @override
+  String get editMoveEarlier => '上移';
+
+  @override
+  String get editMoveLater => '下移';
+
+  @override
+  String get editTakeOut => '從順序中移除';
+
+  @override
+  String get editHelp => '[Verse 1] 表示新歌曲段落開始。空行表示新投影片開始。';
+
+  @override
+  String get editLyrics => '歌詞';
+
+  @override
+  String get editName => '名稱';
+
+  @override
+  String get editSaved => '已儲存';
+
+  @override
+  String get editSaving => '儲存中';
+
+  @override
+  String get planPdfUnavailable => '控制台無法使用 PDFium。請控制台操作人員更新 myPresenter，然後再試一次。';
+
+  @override
+  String get planPdfUnreadable => '控制台無法開啟這個 PDF。請重新匯出，並選擇新檔案。';
 
   @override
   String get planPdfPassword => '需要密碼。請選擇未上鎖的 PDF。';
 
   @override
   String get planDeckEmpty => '找不到投影片。請選擇有投影片的檔案。';
+
+  @override
+  String get editConflict => '這份簡報已在控制台變更。你的變更尚未儲存。';
+
+  @override
+  String get editUseBooth => '使用控制台版本…';
+
+  @override
+  String get editUseMine => '使用我的版本…';
+
+  @override
+  String get editDiscardDraft => '放棄你的變更？';
+
+  @override
+  String get editDiscardEffect => '控制台的最新版本將取代這份草稿';
+
+  @override
+  String get editReplaceBooth => '取代控制台版本？';
+
+  @override
+  String get editReplaceEffect => '這會覆寫其他操作人員的變更。如果簡報正在播出，畫面會立即更新。';
+
+  @override
+  String get editReplaceAction => '取代控制台版本';
+
+  @override
+  String get editReloadFailed => '無法載入控制台版本。你的草稿還在這裡。';
+
+  @override
+  String get editHeld => '未儲存';
+
+  @override
+  String get editNotSaved => '離線中。控制台重新連線時會同步變更。';
+
+  @override
+  String editRefused(String reason) {
+    return '未儲存：$reason';
+  }
+
+  @override
+  String get editOnAir => '輸入時畫面會同步更新';
+
+  @override
+  String editMeaning(String changes) {
+    return '這次編輯可能改變歌曲的意思（$changes）。請選擇要保留的文字。';
+  }
+
+  @override
+  String editChange(String before, String after) {
+    return '「$before」改為「$after」';
+  }
+
+  @override
+  String get editKeepChange => '保留我的變更';
+
+  @override
+  String get editPutBack => '還原原始文字';
+
+  @override
+  String editSuggestion(String before, String after) {
+    return '建議：「$before」改為「$after」';
+  }
+
+  @override
+  String get editAccept => '接受';
+
+  @override
+  String get editKeepTyped => '保留輸入的文字';
+
+  @override
+  String editSuggestions(int n, String shortcut) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n 個拼字建議已加底線。');
+    return '$_temp0 按 $shortcut 查看下一個建議。';
+  }
+
+  @override
+  String editCorrected(String before, String after) {
+    return '已將「$before」修正為「$after」';
+  }
+
+  @override
+  String get editPictures => '這些投影片是圖片，無法編輯文字。';
+
+  @override
+  String editNothing(String shortcut) {
+    return '在 Live 中選擇一張卡片。按 $shortcut 編輯它。';
+  }
+
+  @override
+  String get editOpening => '正在開啟卡片…';
+
+  @override
+  String get editOpenFailed => '無法開啟這張卡片。請再試一次。';
+
+  @override
+  String get editSlides => '投影片';
+
+  @override
+  String get editPreviewAs => '預覽畫面';
+
+  @override
+  String get editReviewWrap => '檢查換行';
+
+  @override
+  String get editLowerThird => '文字會換行。請加寬文字方塊，或拆分投影片。';
+
+  @override
+  String get editNewSong => '建立歌曲';
+
+  @override
+  String get editNameHint => '歌曲標題（預設為第一行）';
+
+  @override
+  String get editLinesPerSlide => '每張投影片的行數';
+
+  @override
+  String get editPasteHint => '貼上或輸入歌詞';
+
+  @override
+  String editCorrections(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n 處拼字修正');
+    return '$_temp0';
+  }
+
+  @override
+  String editSave(String library) {
+    return '儲存到 $library';
+  }
+
+  @override
+  String get editCancel => '取消';
+
+  @override
+  String editAddToSegment(String segment) {
+    return '加入 $segment';
+  }
+
+  @override
+  String get editReflowOptions => '歌詞設定';
+
+  @override
+  String get editReflowAuto => '調整至符合畫面';
+
+  @override
+  String get editFitSaved => '檢查投影片分段';
+
+  @override
+  String get editFitSavedFits => '投影片符合畫面';
+
+  @override
+  String get editFitSavedApply => '套用分段';
+
+  @override
+  String get editFitSavedApplied => '已儲存投影片分段';
+
+  @override
+  String get editFitSavedChanged => '歌曲或畫面已變更。請再次檢查投影片分段。';
+
+  @override
+  String get editFitSavedOnAir => '這首歌不在播出時再套用分段';
+
+  @override
+  String get editFitSavedPending => '請先儲存歌詞';
+
+  @override
+  String get editFitSavedFailed => '無法檢查投影片分段。請再試一次。';
+
+  @override
+  String editFitSavedCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '新增 $n 張投影片');
+    return '$_temp0';
+  }
+
+  @override
+  String get editReflowPreparing => '正在檢查文字並安排投影片';
+
+  @override
+  String get editReflowRetry => '再試一次';
+
+  @override
+  String editReflowIssue(String section, String screen) {
+    return '$section 在 $screen 上需要更多空間。';
+  }
+
+  @override
+  String get editReflowSongBox => '歌詞方塊';
+
+  @override
+  String editSectionChoose(String heading) {
+    return '$heading 重複的是哪個部分？';
+  }
+
+  @override
+  String editSectionAmbiguous(int line, String heading) {
+    return '第 $line 行符合多個歌曲段落（$heading）。請加上段落編號。';
+  }
+
+  @override
+  String editSectionMissing(int line, String heading) {
+    return '第 $line 行參照 $heading。請補上缺少的歌詞，或修正標題。';
+  }
+
+  @override
+  String editSectionTooManyRepeats(int line) {
+    return '第 $line 行重複某個歌曲段落超過 100 次。請檢查是否為正確次數。';
+  }
+
+  @override
+  String editGoToLyricLine(int line) {
+    return '前往第 $line 行';
+  }
+
+  @override
+  String get editPasteMissingSegment => '部分無法使用。請選擇另一個部分。';
 
   @override
   String get liveNextCue => '下一個預備畫面';
@@ -16358,6 +16642,9 @@ class SZhTw extends SZh {
   }
 
   @override
+  String get editReviewHiddenTip => '檢查隱藏的畫面。會開啟 Live 中的「顯示」。所有畫面保持不變。按 F12 返回「編輯」。';
+
+  @override
   String get livePrepared => '已預備';
 
   @override
@@ -16365,6 +16652,9 @@ class SZhTw extends SZh {
 
   @override
   String get liveSongPointer => '點一下送出畫面。按右鍵預備。';
+
+  @override
+  String get editNextOnAir => 'Live 中的下一張';
 
   @override
   String get liveStageTimers => '講台計時器';
@@ -16500,6 +16790,19 @@ class SZhTw extends SZh {
   }
 
   @override
+  String editSongSaved(String name) {
+    return '已儲存 $name';
+  }
+
+  @override
+  String get editNoLyrics => '選擇「精修歌詞」以預覽投影片';
+
+  @override
+  String editBackToShow(String shortcut) {
+    return '返回 Live（$shortcut）';
+  }
+
+  @override
   String get planLibraries => '資料庫';
 
   @override
@@ -16548,7 +16851,7 @@ class SZhTw extends SZh {
   }
 
   @override
-  String get planAddSection => '新增段落';
+  String get planAddSection => '新增部分';
 
   @override
   String get planAddNote => '新增講台備註';
@@ -16563,10 +16866,10 @@ class SZhTw extends SZh {
   String get planCheckContent => '檢查內容';
 
   @override
-  String get planNewSection => '新段落';
+  String get planNewSection => '新部分';
 
   @override
-  String get planSectionField => '段落名稱';
+  String get planSectionField => '部分名稱';
 
   @override
   String get planNoteField => '講台備註';
@@ -16582,7 +16885,7 @@ class SZhTw extends SZh {
 
   @override
   String planHelp(String move, String undo, String add) {
-    return '$move 移動 · Delete 移除 · $undo 復原 · Enter 重新命名段落或編輯備註 · $add 加入結果';
+    return '$move 移動 · Delete 移除 · $undo 復原 · Enter 重新命名部分或編輯備註 · $add 加入結果';
   }
 
   @override
@@ -16625,7 +16928,7 @@ class SZhTw extends SZh {
   String get planChanged => '聚會流程已變更。請檢查卡片後再試一次。';
 
   @override
-  String get planRestoreGone => '無法還原這張卡片。它的段落已被刪除。';
+  String get planRestoreGone => '無法還原這張卡片。它的部分已被刪除。';
 
   @override
   String get planAlreadyRestored => '這張卡片已在聚會流程中';
@@ -16725,20 +17028,20 @@ class SZhTw extends SZh {
 
   @override
   String planFindItemMedia(String file) {
-    return '後台電腦找不到「$file」。請檢查檔案位置。';
+    return '控制台電腦找不到「$file」。請檢查檔案位置。';
   }
 
   @override
-  String get planFindItemMediaSame => '後台電腦找不到這個檔案。請檢查它的位置。';
+  String get planFindItemMediaSame => '控制台電腦找不到這個檔案。請檢查它的位置。';
 
   @override
   String planFindFileFor(String name) {
-    return '尋找檔案 $name';
+    return '為「$name」尋找檔案';
   }
 
   @override
   String planFileRepaired(String name) {
-    return '已更新檔案 $name ';
+    return '已更新「$name」的檔案';
   }
 
   @override
@@ -16787,11 +17090,11 @@ class SZhTw extends SZh {
 
   @override
   String planFindMedia(String file) {
-    return '後台電腦找不到「$file」。這張投影片會在沒有它的情況下播放。';
+    return '控制台電腦找不到「$file」。這張投影片會在沒有它的情況下播放。';
   }
 
   @override
-  String get planFindMediaList => '後台電腦找不到這些檔案。投影片會在沒有它們的情況下播放。';
+  String get planFindMediaList => '控制台電腦找不到這些檔案。投影片會在沒有它們的情況下播放。';
 
   @override
   String planFindFont(String font) {
@@ -16921,7 +17224,7 @@ class SZhTw extends SZh {
   String get frKeepOutputs => '保留目前的輸出';
 
   @override
-  String get frOutputsReplace => '使用這次設定指定的顯示器。這會取代目前的輸出，也可能影響預設顯示組合。';
+  String get frOutputsReplace => '使用這次設置指定的顯示器。這會取代目前的輸出，也可能影響預設顯示組合。';
 
   @override
   String get frCheckKept => '資料庫未變更';
@@ -16930,7 +17233,7 @@ class SZhTw extends SZh {
   String get frRoleChange => '變更輸出';
 
   @override
-  String get frCheckPending => '請等匯入完成後再變更設定';
+  String get frCheckPending => '請等匯入完成後再變更設置';
 
   @override
   String frRemoveOutput(String name) {
@@ -16968,7 +17271,7 @@ class SZhTw extends SZh {
   String get frStepLibrary => '資料庫';
 
   @override
-  String get frStepCheck => '摘要/確認';
+  String get frStepCheck => '摘要';
 
   @override
   String get frTryTip => '用範例投影片練習。內容不會送到會眾畫面或直播。';
@@ -16977,7 +17280,7 @@ class SZhTw extends SZh {
   String get frChooseStart => '選擇資料庫';
 
   @override
-  String get frRoom => '顯示設定';
+  String get frRoom => '顯示設置';
 
   @override
   String get frLocal => '僅限操作人員';
@@ -17009,16 +17312,16 @@ class SZhTw extends SZh {
   String get frLocalSummary => '準備開始練習。會眾、講台和 NDI 輸出都已關閉。';
 
   @override
-  String get frFirstService => '在 Live 中選擇「新增聚會流程」。使用大綱，或加入自己的段落。';
+  String get frFirstService => '在 Live 中選擇「新增聚會流程」。使用大綱，或加入自己的部分。';
 
   @override
-  String get frReturnSetup => '回到設定';
+  String get frReturnSetup => '回到設置';
 
   @override
   String get frNdiNameError => '每個 NDI 輸出都要取不同的名稱';
 
   @override
-  String get frWelcome => '歡迎使用 myPresenter!!';
+  String get frWelcome => '歡迎使用 myPresenter！';
 
   @override
   String get frWelcomeBody => '選擇資料庫。匯入內容包含輸出設定，可在「編輯」中更改。';
@@ -17047,7 +17350,7 @@ class SZhTw extends SZh {
     final String nString = nNumberFormat.format(n);
 
     String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: 'myPresenter 找到 $nString 台顯示器。');
-    return '$_temp0 選擇每台顯示器要用作⋯？';
+    return '$_temp0 選擇每台顯示器的用途。';
   }
 
   @override
@@ -17074,7 +17377,7 @@ class SZhTw extends SZh {
   String get frRoleUnused => '不使用';
 
   @override
-  String get frIdentify => '識別/偵測顯示器';
+  String get frIdentify => '識別顯示器';
 
   @override
   String get frIdentifyHint => '顯示顯示器編號 3 秒';
@@ -17086,13 +17389,13 @@ class SZhTw extends SZh {
   String get frNdiYes => '已安裝 NDI 執行環境，輸出也能透過網路送到 vMix、OBS 或其他程式';
 
   @override
-  String get frNdiNo => '這台電腦無法使用 NDI。連接混音器前，請先檢查 NDI 執行環境。';
+  String get frNdiNo => '這台電腦無法使用 NDI。連接切換台前，請先檢查 NDI 執行環境。';
 
   @override
   String get frAddNdi => '新增 NDI 輸出';
 
   @override
-  String get frMixerRate => '混音器幀率';
+  String get frMixerRate => '切換台幀率';
 
   @override
   String get frNoOutputs => '還沒有輸出。請把一台顯示器指定給會眾或講台，或新增 NDI 輸出。';
@@ -17211,10 +17514,1088 @@ class SZhTw extends SZh {
   String get frApiSettings => '管理 API 存取權';
 
   @override
-  String get frApiSettingsTip => '管理 API 存取權。會關閉設定並開啟「設定」中的「本機 API」。存取權限不會改變。';
+  String get frApiSettingsTip => '管理 API 存取權。會關閉設置並開啟「設定」中的「本機 API」。存取權限不會改變。';
 
   @override
   String get frFinishHint => 'myPresenter 每晚會備份資料庫';
+
+  @override
+  String get scrDefaultsLive => '聚會進行中。變更會立即儲存。';
+
+  @override
+  String get scrDefaultsUnlock => '解除預設設定的鎖定';
+
+  @override
+  String get scrDefaultsSave => '變更會立即儲存';
+
+  @override
+  String get scrStageSyncHint => '選擇預設顯示組合時，也會選取對應的講台版面（如有）';
+
+  @override
+  String get scrPresetLive => '這個預設顯示組合正在播出。儲存後，使用它的畫面會立即更新。';
+
+  @override
+  String get scrPresetLater => '這個預設顯示組合未在播出。儲存的變更會在下次使用時出現。';
+
+  @override
+  String get scrPresetUnlock => '解鎖預設顯示組合';
+
+  @override
+  String get scrEmpty => '新增輸出，選擇目的地';
+
+  @override
+  String get scrLayoutLive => '套用會儲存所有待處理的變更。使用已變更設定的畫面會立即更新。';
+
+  @override
+  String get scrLocked => '聚會進行中。套用會立即更新畫面。';
+
+  @override
+  String get scrUnlock => '解鎖輸出';
+
+  @override
+  String scrPending(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n 項待處理的變更');
+    return '$_temp0';
+  }
+
+  @override
+  String get scrApplied => '已套用。畫面現在顯示變更。';
+
+  @override
+  String get scrOutputs => '輸出';
+
+  @override
+  String get scrScreen => '畫面';
+
+  @override
+  String get scrKind => '種類';
+
+  @override
+  String get scrDestination => '目的地';
+
+  @override
+  String get scrFormat => '格式';
+
+  @override
+  String get scrAlpha => 'Alpha';
+
+  @override
+  String get scrStatus => '狀態';
+
+  @override
+  String get scrTally => '來自 vMix 的 Tally';
+
+  @override
+  String get scrDisplay => '顯示器';
+
+  @override
+  String get scrNotSent => '未送出';
+
+  @override
+  String scrSending(String receivers) {
+    return '送出中 · $receivers';
+  }
+
+  @override
+  String scrMonitorOn(int n) {
+    return '螢幕 $n 已連接';
+  }
+
+  @override
+  String get scrMonitorOff => '螢幕未連接';
+
+  @override
+  String get scrTallyNone => '未回報';
+
+  @override
+  String get scrAlphaNone => '無';
+
+  @override
+  String get scrAlphaStraight => '直出';
+
+  @override
+  String get scrAlphaPremultiplied => '預乘';
+
+  @override
+  String get scrKey => '供影像切換台使用';
+
+  @override
+  String get scrKeyOff => '關閉';
+
+  @override
+  String get scrKeyBlack => '黑底歌詞';
+
+  @override
+  String get scrKeyGreen => '綠底歌詞';
+
+  @override
+  String get scrKeyHint => '切換台會用攝影機畫面取代這個顏色。這個輸出不會顯示背景。';
+
+  @override
+  String get scrKeyFill => '遮罩 與 填充畫面';
+
+  @override
+  String get scrKeyFillHint => '這張卡會在一條 SDI 接頭送出歌詞，在另一條送出對應的 Key。在 ATEM 上啟用「Pre Multiplied Key（預乘/去背）」。這個輸出不會顯示背景。';
+
+  @override
+  String get scrSdiOff => 'SDI 卡未連接';
+
+  @override
+  String scrSdiSignal(String signal) {
+    return 'SDI 訊號：$signal';
+  }
+
+  @override
+  String get scrSdiMissing => '連接這張SDI卡並安裝 Blackmagic 的 Desktop Video，或選擇其他目的地。';
+
+  @override
+  String get scrSdiBusy => '另一個程式正在使用這張SDI卡。請關閉該程式。';
+
+  @override
+  String get scrSdiFormat => '這張SDI卡無法以這個幀率送出這個尺寸。請選擇其他尺寸或幀率。';
+
+  @override
+  String get scrSdiNoKey => '這張SDI卡只有一個接頭。請選擇黑底或綠底歌詞。';
+
+  @override
+  String get scrAddDisplay => '新增顯示器輸出';
+
+  @override
+  String get scrAddOutput => '新增輸出';
+
+  @override
+  String get scrPresentationScreen => '會眾';
+
+  @override
+  String get scrOutputApplied => '輸出已更新';
+
+  @override
+  String get scrRestore => '檢視先前的設定。選擇「套用」可還原。';
+
+  @override
+  String get scrAssign => '使用顯示預設組合變更版面';
+
+  @override
+  String get scrLocalOnly => '在「編輯」中預覽這個輸出。選擇目的地才能送出。';
+
+  @override
+  String get scrPrimaryWarning => '這個輸出可能會蓋住主要顯示器上的操作人員視窗。';
+
+  @override
+  String get scrDraft => '未儲存';
+
+  @override
+  String get scrOutputUndo => '復原會還原草稿。套用會變更輸出。';
+
+  @override
+  String get scrOmtLimit => 'OMT 最高支援 3840 × 2160';
+
+  @override
+  String get scrWidthStep => '請使用 4 的倍數';
+
+  @override
+  String get scrRole => '輸出類型';
+
+  @override
+  String get scrReconnect => '連接螢幕，或選擇其他目的地。';
+
+  @override
+  String get scrNameRequired => '輸入畫面名稱';
+
+  @override
+  String get scrDuplicate => '另一個畫面已使用這個名稱。';
+
+  @override
+  String get scrNoDestination => '僅預覽';
+
+  @override
+  String get scrRemoveOutput => '移除輸出';
+
+  @override
+  String get scrAdvancedOutput => '進階設定';
+
+  @override
+  String get scrPixelWidth => '寬度（px）';
+
+  @override
+  String get scrPixelHeight => '高度（px）';
+
+  @override
+  String scrDimensionRange(int max) {
+    return '輸入 16 到 $max 之間的值';
+  }
+
+  @override
+  String get scrRemove => '移除';
+
+  @override
+  String get scrName => '名稱';
+
+  @override
+  String get scrMonitor => '螢幕';
+
+  @override
+  String get scrSize => '解析度';
+
+  @override
+  String get scrIsStage => '講台';
+
+  @override
+  String get scrLooks => '顯示預設組合';
+
+  @override
+  String get scrLooksBody => '為每個輸出選擇圖層';
+
+  @override
+  String get scrSlides => '投影片';
+
+  @override
+  String get scrBackground => '背景';
+
+  @override
+  String get scrMessages => '訊息';
+
+  @override
+  String get scrAnnouncements => '公告';
+
+  @override
+  String get scrLiveVideo => '即時影像';
+
+  @override
+  String get scrThemed => '主題投影片會改變這個畫面投影片的樣式（如：下三分之一字幕）';
+
+  @override
+  String get scrTextBehind => '在歌詞文字後方';
+
+  @override
+  String get scrBackdropSlide => '跟隨投影片';
+
+  @override
+  String get scrBackdropSoften => '柔化背景';
+
+  @override
+  String get scrEntrance => '文字動畫';
+
+  @override
+  String get scrEntranceNone => '使用投影片轉場';
+
+  @override
+  String get scrEntranceFade => '淡入';
+
+  @override
+  String get scrEntranceRise => '上升';
+
+  @override
+  String get scrEntranceLines => '逐行';
+
+  @override
+  String get scrEntranceWords => '逐詞';
+
+  @override
+  String get scrEntranceCharacters => '逐字';
+
+  @override
+  String get scrEntrancePreview => '預覽動畫';
+
+  @override
+  String get scrEntranceDuration => '時長（秒）';
+
+  @override
+  String get scrEntranceOrder => '方向';
+
+  @override
+  String get scrEntranceStart => '從開頭';
+
+  @override
+  String get scrEntranceCenter => '從中央';
+
+  @override
+  String get scrEntranceEnd => '從結尾';
+
+  @override
+  String get scrEntranceAfter => '進入後';
+
+  @override
+  String get scrEntranceStill => '靜止';
+
+  @override
+  String get scrEntranceGrow => '放大';
+
+  @override
+  String get scrEntranceShrink => '縮小';
+
+  @override
+  String get scrEntranceUp => '上移';
+
+  @override
+  String get scrEntranceDown => '下移';
+
+  @override
+  String get scrEntranceAmount => '強度';
+
+  @override
+  String get scrEntranceSubtle => '輕微';
+
+  @override
+  String get scrEntranceStandard => '中等';
+
+  @override
+  String get scrEntranceDramatic => '強烈';
+
+  @override
+  String get scrEntranceReset => '重設時長與動態';
+
+  @override
+  String get scrEntranceDefault => '用作所有歌詞的預設值';
+
+  @override
+  String get scrEntranceInherit => '歌曲預設值';
+
+  @override
+  String get scrEntranceOff => '無文字動畫';
+
+  @override
+  String get scrEntranceMore => '方向與動態';
+
+  @override
+  String get scrLookBackground => '預設背景';
+
+  @override
+  String get scrLookBackgroundHint => '沒有背景播出時顯示。按 F3 可清空。';
+
+  @override
+  String get scrNone => '無';
+
+  @override
+  String get scrRename => '重新命名';
+
+  @override
+  String get scrNewName => '新名稱';
+
+  @override
+  String get scrRenameHint => '使用這個預設顯示組合的投影片會跟隨新名稱';
+
+  @override
+  String get scrStageRenameHint => '投影片、講台輸出與自動設定會跟隨新名稱';
+
+  @override
+  String scrNameTaken(String name) {
+    return '已有名稱為「$name」的預設顯示組合。';
+  }
+
+  @override
+  String scrStageNameTaken(String name) {
+    return '講台版面 $name 已存在。請選擇其他名稱。';
+  }
+
+  @override
+  String get scrStageLayouts => '講台版面';
+
+  @override
+  String get scrStartLayout => '開始時的版面';
+
+  @override
+  String get scrNoLooks => '這個資料庫沒有顯示預設組合';
+
+  @override
+  String get scrFrameRate => '所有輸出的幀率';
+
+  @override
+  String get scrFrameRateHint => '請配合影像切換台。播放中的影片會保持原有時序。';
+
+  @override
+  String get scrRenameNdi => '重新命名後，在 vMix 或 OBS 中選擇新的 NDI 來源';
+
+  @override
+  String scrNdiSource(String name) {
+    return 'NDI 來源：$name';
+  }
+
+  @override
+  String get scrChangeNote => '只把變更套用到你編輯過的輸出';
+
+  @override
+  String edArchived(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+
+    return '已封存（$nString）';
+  }
+
+  @override
+  String get edLook => '預設顯示組合';
+
+  @override
+  String get edStageLayout => '講台版面';
+
+  @override
+  String get edUnlocked => '已解鎖。選擇「套用」以更新畫面。';
+
+  @override
+  String get edLockAgain => '再次鎖定';
+
+  @override
+  String get edNoPending => '沒有待處理的變更';
+
+  @override
+  String edAppliedOnAir(String names) {
+    return '已套用「$names」。畫面現在顯示它。';
+  }
+
+  @override
+  String edAppliedLater(String names) {
+    return '已套用「$names」。下次投影片使用它時會顯示。';
+  }
+
+  @override
+  String edApplyUndone(String names) {
+    return '已還原「$names」';
+  }
+
+  @override
+  String get edEditUndone => '已取消變更';
+
+  @override
+  String get edDiscarded => '已放棄變更';
+
+  @override
+  String get edWaits => '選擇「套用」以更新輸出';
+
+  @override
+  String edUsedBy(int n, int p) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+    final intl.NumberFormat pNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String pString = pNumberFormat.format(p);
+
+    String _temp0 = intl.Intl.pluralLogic(p, locale: localeName, other: '$pString 份簡報');
+    String _temp1 = intl.Intl.pluralLogic(n, locale: localeName, other: '$nString 張投影片');
+    return '在 $_temp0 中被 $_temp1 使用';
+  }
+
+  @override
+  String edOwn(int n, String name) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$nString 張投影片');
+    return '「$name」是直接在 $_temp0 上選取的。';
+  }
+
+  @override
+  String edAuto(int n, String kind) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$nString 張投影片使用 $kind 的預設顯示組合。');
+    return '$_temp0';
+  }
+
+  @override
+  String get edArchivedNote => '資料庫中沒有投影片使用這個預設顯示組合。';
+
+  @override
+  String get edOnAirApply => '套用後會立即更新播出中的畫面。復原可還原先前的設定。';
+
+  @override
+  String edNotOnAir(String name) {
+    return '套用後，下次投影片使用 $name 時會顯示變更。';
+  }
+
+  @override
+  String get edAudience => '會眾';
+
+  @override
+  String edKeyedOver(String top, String below) {
+    return '$top 去背疊加在 $below 上';
+  }
+
+  @override
+  String edOver(String top, String below) {
+    return '$top 疊加在 $below 上';
+  }
+
+  @override
+  String get edLowerThird => '下三分之一';
+
+  @override
+  String get edLowerThirdSub => '去背疊加在攝影機畫面上';
+
+  @override
+  String get edStageGroup => '講台';
+
+  @override
+  String get edKeyed => '去背疊加';
+
+  @override
+  String get edText => '文字';
+
+  @override
+  String get edAsDesigned => '使用投影片樣式';
+
+  @override
+  String get edOneStyle => '使用預設顯示組合樣式';
+
+  @override
+  String edStylesToday(int n, int s, int p) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+    final intl.NumberFormat sNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String sString = sNumberFormat.format(s);
+    final intl.NumberFormat pNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String pString = pNumberFormat.format(p);
+
+    String _temp0 = intl.Intl.pluralLogic(p, locale: localeName, other: '$pString 個位置');
+    return '資料庫中有 $nString 張投影片，在 $_temp0 使用 $sString 種文字樣式';
+  }
+
+  @override
+  String get edRestyled => '由預設顯示組合設定樣式';
+
+  @override
+  String get edNoSlides => '這個畫面沒有投影片';
+
+  @override
+  String edStagePair(String name, String kind) {
+    return '$kind 的講台版面 $name';
+  }
+
+  @override
+  String get edStageNone => '講台版面依投影片類型而定';
+
+  @override
+  String get edEditStage => '編輯講台版面';
+
+  @override
+  String edKeepsOwn(String name) {
+    return '講台版面 · $name';
+  }
+
+  @override
+  String get edPreview => '預覽';
+
+  @override
+  String get edPreviewOnly => '選擇「套用」以更新畫面';
+
+  @override
+  String get edNow => '已儲存';
+
+  @override
+  String get edWithChanges => '草稿';
+
+  @override
+  String get edSafe => '安全區域';
+
+  @override
+  String get edMask => 'LED 遮罩';
+
+  @override
+  String get edOff => '關閉';
+
+  @override
+  String get edSample => '範例';
+
+  @override
+  String get edTypical => '來自資料庫';
+
+  @override
+  String get edLongest => '最長的一行';
+
+  @override
+  String get edMost => '行數最多';
+
+  @override
+  String edSlideOf(int i, int n) {
+    final intl.NumberFormat iNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String iString = iNumberFormat.format(i);
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+
+    return '第 $iString 張投影片，共 $nString 張';
+  }
+
+  @override
+  String edChars(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+
+    return '一行 $nString 個字元';
+  }
+
+  @override
+  String edLinesN(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+
+    return '$nString 行';
+  }
+
+  @override
+  String get edPrevSample => '上一個範例';
+
+  @override
+  String get edNextSample => '下一個範例';
+
+  @override
+  String edStyleOn(String screen) {
+    return '$screen 上的樣式';
+  }
+
+  @override
+  String get edElText => '文字';
+
+  @override
+  String get edElRef => '經文出處';
+
+  @override
+  String get edElVerse => '經文';
+
+  @override
+  String get edElBand => '底帶圖片';
+
+  @override
+  String get edFont => '字型';
+
+  @override
+  String get edEnterNumber => '輸入數字';
+
+  @override
+  String get edSize => '大小';
+
+  @override
+  String get edCaps => '大寫';
+
+  @override
+  String get edColour => '顏色';
+
+  @override
+  String get edOutline => '描邊';
+
+  @override
+  String get edBand => '文字底帶';
+
+  @override
+  String get edBandNone => '無';
+
+  @override
+  String get edBandSoft => '柔和';
+
+  @override
+  String get edBandSolid => '實色';
+
+  @override
+  String get edOpacity => '不透明度';
+
+  @override
+  String get edPosition => '位置';
+
+  @override
+  String get edLyricPosition => '歌詞位置';
+
+  @override
+  String get edUsePresetStyle => '使用預設顯示組合的文字樣式';
+
+  @override
+  String get edLyricsHidden => '這個畫面上隱藏了歌詞';
+
+  @override
+  String get edCustomPosition => '自訂位置';
+
+  @override
+  String get edDragLyrics => '在預覽中拖曳文字方塊';
+
+  @override
+  String get edPLower => '下三分之一';
+
+  @override
+  String get edPCentre => '置中';
+
+  @override
+  String get edPTop => '上方';
+
+  @override
+  String edLinesFit(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+
+    return '可容納 $nString 行';
+  }
+
+  @override
+  String get edReplace => '取代…';
+
+  @override
+  String get edRemove => '移除';
+
+  @override
+  String get edFile => '檔案';
+
+  @override
+  String edCut(int n, int total, String look) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+    final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return '在 $totalString 張 $look 投影片中，有 $nString 張的文字超出這個方塊。';
+  }
+
+  @override
+  String edWraps(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+
+    return '另有 $nString 張投影片的文字會換行。';
+  }
+
+  @override
+  String edAllFit(String look) {
+    return '每張 $look 投影片都放得下';
+  }
+
+  @override
+  String get edFitNote => '以這台電腦上的字型測量';
+
+  @override
+  String get edNotInstalled => '字型無法使用，會以另一種字型取代。';
+
+  @override
+  String edMissingTag(String font) {
+    return '$font（缺少）';
+  }
+
+  @override
+  String edStageUse(String kind, int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+
+    return '$kind 的自動講台版面（$nString 張投影片）';
+  }
+
+  @override
+  String edStageUnsent(String screen) {
+    return '$screen 沒有目的地。';
+  }
+
+  @override
+  String get edStageNoUse => '沒有講台輸出會自動使用這個版面';
+
+  @override
+  String get edOnStageApply => '套用後會立即更新講台。取消可還原先前的版面。';
+
+  @override
+  String get edStageNotOn => '套用後，下次講台使用這個版面時會顯示變更。';
+
+  @override
+  String edStageSaved(String names) {
+    return '已儲存 $names。下次講台使用這個版面時會顯示變更。';
+  }
+
+  @override
+  String get edSeenOn => '顯示於';
+
+  @override
+  String edSeenScreen(String name, int w, int h) {
+    final intl.NumberFormat wNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String wString = wNumberFormat.format(w);
+    final intl.NumberFormat hNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String hString = hNumberFormat.format(h);
+
+    return '$name · $wString × $hString';
+  }
+
+  @override
+  String edSeenLayout(int w, int h) {
+    final intl.NumberFormat wNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String wString = wNumberFormat.format(w);
+    final intl.NumberFormat hNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String hString = hNumberFormat.format(h);
+
+    return '版面 · $wString × $hString';
+  }
+
+  @override
+  String edStretch(String name, int x, int y, int t) {
+    final intl.NumberFormat xNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String xString = xNumberFormat.format(x);
+    final intl.NumberFormat yNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String yString = yNumberFormat.format(y);
+    final intl.NumberFormat tNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String tString = tNumberFormat.format(t);
+
+    return '在 $name 上，方塊縮放為寬度 $xString%、高度 $yString%。文字縮放為 $tString%。';
+  }
+
+  @override
+  String edAsShown(String name, int w, int h) {
+    final intl.NumberFormat wNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String wString = wNumberFormat.format(w);
+    final intl.NumberFormat hNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String hString = hNumberFormat.format(h);
+
+    return '依 $name 顯示的方式放置：$wString × $hString';
+  }
+
+  @override
+  String edDeleted(String name) {
+    return '已刪除 $name';
+  }
+
+  @override
+  String get edAdd => '新增';
+
+  @override
+  String get edACur => '目前投影片文字';
+
+  @override
+  String get edANext => '下一張投影片文字';
+
+  @override
+  String get edACurPic => '目前投影片圖片';
+
+  @override
+  String get edANextPic => '下一張投影片圖片';
+
+  @override
+  String edATimer(String name) {
+    return '計時器：$name';
+  }
+
+  @override
+  String get edAClock => '時鐘';
+
+  @override
+  String get edAMsg => '講台訊息';
+
+  @override
+  String edAOut(String name) {
+    return '輸出：$name';
+  }
+
+  @override
+  String get edALabel => '標籤';
+
+  @override
+  String edALabelText(String text) {
+    return '標籤：$text';
+  }
+
+  @override
+  String edAOther(String name) {
+    return '未顯示：$name';
+  }
+
+  @override
+  String get edAlL => '靠左對齊';
+
+  @override
+  String get edAlC => '水平置中';
+
+  @override
+  String get edAlR => '靠右對齊';
+
+  @override
+  String get edAlT => '靠上對齊';
+
+  @override
+  String get edAlM => '垂直置中';
+
+  @override
+  String get edAlB => '靠下對齊';
+
+  @override
+  String get edFwd => '向前移一層';
+
+  @override
+  String get edBack => '向後移一層';
+
+  @override
+  String get edDel => '刪除';
+
+  @override
+  String get edElements => '元素';
+
+  @override
+  String get edFrontFirst => '由前到後';
+
+  @override
+  String get edShows => '顯示';
+
+  @override
+  String get edFit => '適應方式';
+
+  @override
+  String get edFitGrow => '縮小和放大以符合';
+
+  @override
+  String get edFitShrink => '縮小以符合';
+
+  @override
+  String get edFitFixed => '固定大小';
+
+  @override
+  String edOnProjector(String name, int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+
+    return '在 $name 上：$nString px';
+  }
+
+  @override
+  String get edSampleMsg => '範例訊息';
+
+  @override
+  String edFallback(String name) {
+    return '匯入的輸出無法使用。目前顯示 $name。';
+  }
+
+  @override
+  String get edLabelText => '標籤文字';
+
+  @override
+  String get edAlign => '對齊';
+
+  @override
+  String get edValign => '垂直';
+
+  @override
+  String get edSavedAsYouGo => '投影片編輯會自動儲存，並套用到所有使用此內容的卡片';
+
+  @override
+  String edSlideN(int i, int n) {
+    final intl.NumberFormat iNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String iString = iNumberFormat.format(i);
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+
+    return '第 $iString 張投影片，共 $nString 張';
+  }
+
+  @override
+  String get edAddText => '文字';
+
+  @override
+  String get edAddPic => '圖片';
+
+  @override
+  String get edNewText => '新文字';
+
+  @override
+  String get edOnAirSlide => '每輸入一段文字或放下元素後，畫面就會更新；最後一次按方向鍵後 1 秒也會更新。';
+
+  @override
+  String edChosenHere(String name) {
+    return '$name，在這張投影片上選取';
+  }
+
+  @override
+  String edUseAuto(String name) {
+    return '使用預設顯示組合「$name」';
+  }
+
+  @override
+  String edAutoNow(String name) {
+    return '自動 · $name';
+  }
+
+  @override
+  String edOnScreens(String name) {
+    return '「$name」預設顯示組合的預覽';
+  }
+
+  @override
+  String edThemedOn(String screen, String name) {
+    return '編輯 $name，更改 $screen 上所有符合投影片的這種文字樣式';
+  }
+
+  @override
+  String edSameBox(int n, String p) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$p 中的其他 $nString 張投影片有相同的文字方塊。');
+    return '$_temp0';
+  }
+
+  @override
+  String get edSameChange => '套用到符合的投影片';
+
+  @override
+  String edSameDone(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '已在另外 $nString 張投影片上變更');
+    return '$_temp0';
+  }
+
+  @override
+  String edSafeWarn(int px) {
+    final intl.NumberFormat pxNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String pxString = pxNumberFormat.format(px);
+
+    return '文字超出安全區域 $pxString px。有些畫面可能會裁掉它。';
+  }
+
+  @override
+  String edMaskWarn(String mask) {
+    return '這段文字的一部分位於 $mask 使 LED 牆變暗的位置。';
+  }
+
+  @override
+  String get edTextBox => '文字方塊';
+
+  @override
+  String get edPicture => '圖片';
+
+  @override
+  String get edEnterEdit => '按 Enter 編輯文字，按 Esc 結束';
+
+  @override
+  String get edKeysCanvas => '方向鍵移動選取的方塊，按住 Shift 移動 10 px，按住 Ctrl 調整大小。拖曳時按住 Alt：不吸附。F1–F6 仍可清空畫面。';
+
+  @override
+  String get edTyping => '正在文字方塊中輸入。按 Esc 將按鍵操作交回畫布。';
+
+  @override
+  String get edNothingSel => '在畫布或清單中選擇一個元素';
+
+  @override
+  String edCanvasLabel(int w, int h) {
+    final intl.NumberFormat wNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String wString = wNumberFormat.format(w);
+    final intl.NumberFormat hNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String hString = hNumberFormat.format(h);
+
+    return '畫布，$wString × $hString。按 Tab 選擇下一個元素。用方向鍵移動它。';
+  }
+
+  @override
+  String get edNoPicture => '找不到圖片檔案';
+
+  @override
+  String get edChoosePicture => '圖片檔案路徑';
+
+  @override
+  String get edLeft => '左';
+
+  @override
+  String get edCentre => '置中';
+
+  @override
+  String get edRight => '右';
+
+  @override
+  String get edTop => '上';
+
+  @override
+  String get edMiddle => '中';
+
+  @override
+  String get edBottom => '下';
+
+  @override
+  String get editSavedLine => '已儲存。變更會顯示在 Live 中。';
 
   @override
   String planReview(int count) {
@@ -17235,12 +18616,363 @@ class SZhTw extends SZh {
   String get planReviewAgain => '再次標記為待檢視';
 
   @override
+  String get editInTemplate => '在範本中編輯';
+
+  @override
+  String get editLyricsAction => '編輯歌詞';
+
+  @override
+  String get editSlidesAction => '編輯投影片';
+
+  @override
   String get planFindUnchecked => '歌詞未檢查。請連上網路，然後選擇「精修歌詞」。';
+
+  @override
+  String get editSaveUnconfirmed => '控制台尚未確認儲存。請先檢查聚會流程，並再試一次。';
+
+  @override
+  String get editSaveFailed => '未儲存。請檢查控制台電腦的磁碟機，然後再試一次。';
 
   @override
   String planFindFloor(int n, String screen) {
     return '文字在 $screen 上以 $n% 顯示時放不下。請拆分投影片或放大文字框。';
   }
+
+  @override
+  String get outputPreviousSlide => '上一張投影片';
+
+  @override
+  String get outputNextSlide => '下一張投影片';
+
+  @override
+  String get outputDestinations => '輸出畫面';
+
+  @override
+  String get outputRoom => '會眾';
+
+  @override
+  String get outputStream => '直播';
+
+  @override
+  String get outputAlpha => '透明輸出';
+
+  @override
+  String get outputStage => '講台';
+
+  @override
+  String get outputLayers => '元素';
+
+  @override
+  String get outputAddLayer => '新增元素';
+
+  @override
+  String outputLayerSettings(String name) {
+    return '排列 $name';
+  }
+
+  @override
+  String outputHide(String name) {
+    return '隱藏 $name';
+  }
+
+  @override
+  String outputShow(String name) {
+    return '顯示 $name';
+  }
+
+  @override
+  String get outputLock => '鎖定位置與大小';
+
+  @override
+  String get outputUnlock => '解鎖位置與大小';
+
+  @override
+  String get outputCopyLayer => '複製元素';
+
+  @override
+  String get outputDeleteLayer => '刪除元素';
+
+  @override
+  String outputLayerHidden(String screen) {
+    return '元素已在 $screen 上隱藏';
+  }
+
+  @override
+  String get outputBackLayout => '畫面版面';
+
+  @override
+  String get outputLayout => '版面';
+
+  @override
+  String get outputStageLayout => '講台版面';
+
+  @override
+  String get outputStageNotes => '文字與備註';
+
+  @override
+  String get outputStagePair => '目前與下一張';
+
+  @override
+  String get outputStagePreview => '投影片預覽';
+
+  @override
+  String get outputStageTime => '文字與計時器';
+
+  @override
+  String get outputStageMirror => '會眾畫面';
+
+  @override
+  String get outputStageSong => '歌曲段落';
+
+  @override
+  String get outputStageSection => '目前的歌曲段落';
+
+  @override
+  String get outputStageNextSection => '下一個歌曲段落';
+
+  @override
+  String get outputStageTitle => '卡片標題';
+
+  @override
+  String get outputTryClock => '預覽 15:00';
+
+  @override
+  String get outputClockExample => '15:00 範例 · 僅編輯器';
+
+  @override
+  String get outputEnableClock => '要在聚會中顯示倒數，請在「音樂、背景與倒數」中開啟';
+
+  @override
+  String get outputStageCountdown => '部分倒數';
+
+  @override
+  String get outputStageVideoLeft => '影片剩餘時間';
+
+  @override
+  String get outputStageContent => '投影片';
+
+  @override
+  String get outputStageCues => '備註與預備項目';
+
+  @override
+  String get outputStageTimeList => '時鐘與計時器';
+
+  @override
+  String get outputStageScreens => '即時畫面訊號';
+
+  @override
+  String outputStageOn(String screen) {
+    return '只有 $screen 會變更';
+  }
+
+  @override
+  String get outputStageEmpty => '選擇版面或新增元素';
+
+  @override
+  String outputOverlap(String name) {
+    return '這個文字方塊與「$name」重疊。請移動或調整大小。';
+  }
+
+  @override
+  String get outputStageUnavailable => '有內容可用前保持空白';
+
+  @override
+  String get outputDynamic => '顯示';
+
+  @override
+  String get outputDefaultSong => 'Verse 1';
+
+  @override
+  String get outputDefaultChorus => 'Chorus';
+
+  @override
+  String get outputDefaultLine => '讓大家一起唱';
+
+  @override
+  String get outputExampleTitle => '主日聚會';
+
+  @override
+  String get outputExampleNotes => '邀請大家站起來。';
+
+  @override
+  String get outputLocked => '位置與大小已鎖定';
+
+  @override
+  String get editVerseLayout => '經文版面';
+
+  @override
+  String get outputSelectTip => '拖曳排序。最上層會顯示在最前方。';
+
+  @override
+  String get outputMainText => '投影片文字';
+
+  @override
+  String get outputPicture => '圖片或影片';
+
+  @override
+  String get outputWidth => '寬度';
+
+  @override
+  String get outputHeight => '高度';
+
+  @override
+  String get outputLeft => '距左側';
+
+  @override
+  String get outputTop => '距頂部';
+
+  @override
+  String get outputBackground => '畫面背景';
+
+  @override
+  String get outputContrast => '文字可讀性';
+
+  @override
+  String get outputSafe => '顯示安全邊界';
+
+  @override
+  String get outputHideSafe => '隱藏安全邊界';
+
+  @override
+  String get outputUnconfirmed => '儲存未確認。請檢查連線，並用這個草稿重試。';
+
+  @override
+  String get outputPresetConflict => '這個預設顯示組合已在其他地方變更。重新開啟即可查看變更。';
+
+  @override
+  String get outputResetScreen => '還原已儲存的版面';
+
+  @override
+  String get outputLayoutReplace => '新版面會取代目前版面。';
+
+  @override
+  String get outputRestoreSaved => '檢視先前的版面';
+
+  @override
+  String get outputRestoredDraft => '檢視先前的版面。儲存預設顯示組合即可還原。';
+
+  @override
+  String get outputLoadLatest => '放棄變更並重新載入';
+
+  @override
+  String outputSaved(String name) {
+    return '預設顯示組合「$name」已儲存';
+  }
+
+  @override
+  String get outputOverview => '所有畫面';
+
+  @override
+  String get outputOverviewHint => '選擇要編輯的畫面。Live 保持不變。';
+
+  @override
+  String get outputLoading => '正在載入預覽…';
+
+  @override
+  String outputFontSubstitution(String font) {
+    return '缺少字型 · $font';
+  }
+
+  @override
+  String get outputHiddenSlide => '投影片已隱藏';
+
+  @override
+  String outputBackTo(String screen) {
+    return '返回 $screen';
+  }
+
+  @override
+  String get outputShowProgram => '預覽';
+
+  @override
+  String get outputBackToEditor => '返回編輯器';
+
+  @override
+  String get outputCustomColour => '自訂顏色';
+
+  @override
+  String get outputColourHelp => '輸入顏色，例如 #224466';
+
+  @override
+  String get outputHue => '色相';
+
+  @override
+  String get outputSaturation => '飽和度';
+
+  @override
+  String get outputBrightness => '亮度';
+
+  @override
+  String get outputShadow => '文字陰影';
+
+  @override
+  String get outputShadowBlur => '模糊';
+
+  @override
+  String get outputShadowX => '水平偏移';
+
+  @override
+  String get outputShadowY => '垂直偏移';
+
+  @override
+  String get outputAssetGroup => '圖片與形狀';
+
+  @override
+  String get outputChooseImage => '選擇圖片';
+
+  @override
+  String get outputBrowseFile => '選擇本機檔案';
+
+  @override
+  String get outputFindImage => '尋找圖片';
+
+  @override
+  String get outputEmptyImage => '媒體資料庫中沒有圖片';
+
+  @override
+  String get outputNoImageMatch => '沒有符合搜尋的圖片';
+
+  @override
+  String get outputSelectToReplace => '選擇替代圖片';
+
+  @override
+  String get outputChooseBackdrop => '選擇圖片或影片…';
+
+  @override
+  String get outputCommonSettings => '除講台外的所有輸出';
+
+  @override
+  String get outputShowProps => '跨投影片在畫面上保留圖形';
+
+  @override
+  String get outputStagePictureHelp => '預設顯示組合啟用時，這張圖片會留在講台上';
+
+  @override
+  String get outputShapeFill => '填滿顏色';
+
+  @override
+  String get outputMediaExample => '預覽圖片或影片';
+
+  @override
+  String get outputSampleCard => '用卡片預覽';
+
+  @override
+  String get outputSampleFromLibrary => '尋找卡片';
+
+  @override
+  String get outputExampleOnly => '僅編輯器預覽';
+
+  @override
+  String get outputUseSegmentLogo => '允許部分 Logo';
+
+  @override
+  String get outputUseSegmentCountdown => '允許部分倒數';
+
+  @override
+  String get outputSegmentExplain => '在「音樂、背景與倒數」中設定 Logo 與倒數';
+
+  @override
+  String get outputPlace => '在畫面上的位置';
 
   @override
   String get planCheckAtBooth => '請在控制台電腦上檢查聚會流程。這個控制台不支援從瀏覽器檢查。';
@@ -17329,7 +19061,7 @@ class SZhTw extends SZh {
 
   @override
   String planPlacementReference(String position, String item, String slide) {
-    return '$position $item$slide';
+    return '$item$slide $position';
   }
 
   @override
@@ -17340,6 +19072,9 @@ class SZhTw extends SZh {
 
   @override
   String get planAttachmentCardChanged => '卡片已變更。請重新開啟它以加入檔案。';
+
+  @override
+  String get editStageMessage => '傳送前編輯訊息';
 
   @override
   String get liveLyricsDraft => '歌詞草稿';
@@ -17372,7 +19107,7 @@ class SZhTw extends SZh {
   String get liveLyricsSave => '儲存變更';
 
   @override
-  String get liveAddMissing => '原本的段落已不存在。請檢查聚會流程。';
+  String get liveAddMissing => '原本的部分已不存在。請檢查聚會流程。';
 
   @override
   String get liveMediaMoved => '目標卡片已移動或被移除。請關閉這個面板，重新選擇目的地。';
@@ -17443,13 +19178,21 @@ class SZhTw extends SZh {
   String get liveCardAppearanceTip => '卡片外觀。開啟這張卡片的外觀設定。畫面不會改變。';
 
   @override
-  String get liveAddSongTip => '加入歌曲。開啟清單，為這個段落選擇歌曲。在你選擇之前，什麼都不會加入。';
+  String get editLyricsAtSlideTip => '編輯歌詞。在這張投影片開啟歌曲編輯器。畫面不會改變。';
 
   @override
-  String get liveAddTextTip => '加入文字。開啟面板，把文字卡片加入這個段落。在你確認之前，什麼都不會加入。';
+  String get liveAddSongTip => '加入歌曲。開啟清單，為這個部分選擇歌曲。在你選擇之前，什麼都不會加入。';
 
   @override
-  String get frReturnSetupTip => '回到設定。離開練習並回到設定步驟。實際畫面不會改變。';
+  String get liveAddTextTip => '加入文字。開啟面板，把文字卡片加入這個部分。在你確認之前，什麼都不會加入。';
+
+  @override
+  String get frReturnSetupTip => '回到設置。離開練習並回到設置步驟。實際畫面不會改變。';
+
+  @override
+  String editAddToSegmentTip(String segment) {
+    return '加入 $segment。將經文加入聚會流程中的 $segment。畫面不會改變。';
+  }
 
   @override
   String get livePrepareNextTip => '預備這張卡片。按空白鍵會接著顯示這張卡片。選擇「取消預備」可恢復先前的順序。';
@@ -17491,10 +19234,53 @@ class SZhTw extends SZh {
   String get liveToolCloseTip => '關閉。關閉這個工具面板。畫面上的內容保持不變。';
 
   @override
+  String get editStageMessageTip => '傳送前編輯訊息。將訊息放入文字方塊供你修改。選擇「顯示」之前，講台訊息不會改變。';
+
+  @override
+  String get outputLayoutTip => '版面。開啟這張卡片的版面編輯器。儲存前不會有任何變更。';
+
+  @override
+  String get outputLayoutMenuTip => '版面。開啟選單，編輯這張卡片的版面。儲存前不會有任何變更。';
+
+  @override
   String get liveLyricsApplyTip => '套用到 Live。儲存變更並立即更新畫面。要改回來，請再次編輯歌詞。';
 
   @override
   String get liveLyricsSaveTip => '儲存變更。把變更儲存到歌曲。畫面不會改變。';
+
+  @override
+  String get editLyricsTip => '編輯歌詞。開啟這首歌的歌詞供編輯。對播出中投影片的變更不會顯示在畫面上，直到你選擇「套用到 Live」。';
+
+  @override
+  String get editLiturgyTip => '編輯禮拜。開啟這份禮拜供編輯。如果正在播出，輸入時畫面會同步更新。';
+
+  @override
+  String get editSlidesTip => '編輯投影片。開啟這張卡片的投影片供編輯。如果投影片正在播出，輸入時畫面會同步更新。';
+
+  @override
+  String get editPowerPointTip => '編輯 PowerPoint。在編輯器中開啟這個檔案的投影片。儲存之前，什麼都不會改變。';
+
+  @override
+  String get editInTemplateTip => '在範本中編輯。開啟這個聚會流程來源的範本。儲存之前，什麼都不會改變。';
+
+  @override
+  String get editStageTip => '編輯講台版面。在編輯器中開啟這個預設顯示組合的講台版面。你未儲存的變更會保留。';
+
+  @override
+  String outputBackToTip(String screen) {
+    return '返回 $screen。關閉所有畫面的總覽。不會有任何變更。';
+  }
+
+  @override
+  String get editCardLayoutTip => '編輯這張卡片的版面。開啟這張卡片的版面編輯器。儲存之前，什麼都不會改變。';
+
+  @override
+  String editPresetTip(String name) {
+    return '編輯預設顯示組合「$name」。在版面編輯器中開啟這個預設顯示組合。在那裡儲存之前，什麼都不會改變。';
+  }
+
+  @override
+  String get scrFrameRateTip => '所有輸出的幀率。選擇影像切換台的幀率。選擇「套用」後畫面會變更。';
 
   @override
   String frBackTip(String step) {
@@ -17554,7 +19340,7 @@ class SZhTw extends SZh {
   String get planAddHitTip => '加入。把這個項目加到聚會流程中選取卡片之後。畫面不會改變。';
 
   @override
-  String get planAddSectionTip => '新增段落。開啟一列輸入段落名稱。按 Enter 之前，什麼都不會加入。';
+  String get planAddSectionTip => '新增部分。開啟一列輸入部分名稱。按 Enter 之前，什麼都不會加入。';
 
   @override
   String get planAddNoteTip => '新增講台備註。開啟一列輸入講台畫面的備註。按 Enter 之前，什麼都不會加入。';
