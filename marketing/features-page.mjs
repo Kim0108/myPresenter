@@ -1,21 +1,13 @@
 // The page with every feature, /features/ and /id/fitur/. The features come from features.mjs, the figures from charts.mjs.
-import { readFileSync } from 'node:fs'
-import { icon } from './icons.mjs'
+import { app, featurePages, plan, planStores, remoteStores, repository } from './addresses.mjs'
 import { beforeAfter, charts, number, rangeText } from './charts.mjs'
+import { formats, methods, specs } from './content.mjs'
 import { chapters, featureCount } from './features.mjs'
-import { preview } from './preview.mjs'
+import { icon } from './icons.mjs'
+import { page, shot, style } from './page.mjs'
 import { upcoming } from './upcoming.mjs'
 
-export const featurePages = { id: '/id/fitur/', en: '/features/' }
-export const guideHome = { id: '/id/panduan/', en: '/guide/' }
-export const comparePages = { id: '/id/perbandingan/', en: '/compare/' }
-export const repository = 'https://github.com/blackshrub/myPresenter'
-const stores = { android: 'https://play.google.com/store/apps/details?id=org.gkbj.myplan', ios: 'https://apps.apple.com/app/id6847911756' }
-export const remoteStores = { android: 'https://play.google.com/store/apps/details?id=org.gkbj.presenter.remote', ios: 'https://apps.apple.com/app/id6848158462' }
-export const remoteLinks = lang => lang === 'id'
-  ? `<a href="${remoteStores.android}">myPresenter Remote untuk Android</a> · <a href="${remoteStores.ios}">untuk iPhone dan iPad</a> · atau langsung di browser`
-  : `<a href="${remoteStores.android}">myPresenter Remote for Android</a> · <a href="${remoteStores.ios}">for iPhone and iPad</a> · or straight in the browser`
-const css = readFileSync(new URL('./features.css', import.meta.url), 'utf8')
+const css = style('features.css')
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
 const leads = {
@@ -27,8 +19,8 @@ const leads = {
     'F1 clears the screens from any page. F9 helps you find the cause of a black screen or missing sound.'],
   screens: ['Ubah lirik sekali saja. Layar jemaat, Stage, dan Broadcast punya tata letak dan ukuran huruf sendiri.',
     'Edit the lyrics once. The Audience, Stage and Broadcast screens each keep their own layout and type size.'],
-  songs: ['Tempel lirik. Aplikasi menemukan bait dan refreinnya, lalu membagi baris sesuai layar Anda. Lagu bisa ditulis dalam 101 bahasa, dengan terjemahan di bawahnya.',
-    'Paste the lyrics. The app finds the verses and the chorus and breaks the lines to fit your screens. Songs can be in 101 languages, with a translation below.'],
+  songs: ['Tempel lirik. Aplikasi menemukan bait dan refreinnya, lalu membagi baris sesuai layar Anda. Lagunya bisa dalam bahasa apa pun, dengan terjemahan di bawah setiap baris.',
+    'Paste the lyrics. The app finds the verses and the chorus and breaks the lines to fit your screens. Songs can be in any language, with a translation under each line.'],
   backgrounds: ['Kartu grafis Anda menggambar 262 latar bergerak secara langsung, dan 150 di antaranya mengikuti kalender gereja. Anda tidak perlu membeli video latar.',
     'Your graphics card draws 262 moving backgrounds live, and 150 of them follow the church year. There are no video loops to buy.'],
   bible: ['Tekan Ctrl+K, ketik kitab dan ayatnya, lalu tayangkan. Nama kitab dikenali dalam 15 bahasa. Bacaan bertanggapan membedakan bagian pemimpin dan jemaat.',
@@ -44,7 +36,7 @@ const leads = {
   engine: ['Engine menggambar setiap layar di kartu grafis. Semua angka di bawah berasal dari pengujian kami sendiri, dengan mesin dan tanggalnya.',
     'The engine draws every screen on the graphics card. All figures below come from our own tests, with the machine and the date.']
 }
-// Alternative text of the picture `assets/features/<chapter>-<language>.webp`, and its height at a width of 1920.
+// [height at a width of 1920, Indonesian and English description, the place that a phone shows] of `assets/features/<chapter>-<language>.webp`.
 const pictures = {
   prepare: [1147, 'Ruang Edit: seluruh rundown sebagai gambar, dan pratinjau kartu yang dipilih', 'The Edit workspace: the whole rundown in pictures and a preview of the selected card'],
   live: [1147, 'Ruang Live: rundown di kiri, slide lagu di tengah, dan tiga layar dengan slide berikutnya di kanan', 'The Live workspace: the rundown on the left, the slides of a song in the middle, and three screens with the next slide on the right'],
@@ -79,102 +71,73 @@ function chart(name, lang) {
         <figcaption>${c.source[lang]}</figcaption></figure>`
 }
 
-export function renderFeatures({ lang, pages, origin, app, plan, brand, download, version }) {
-  const t = (id, en) => lang === 'id' ? id : en, other = t('en', 'id'), pick = pair => pair[lang === 'id' ? 0 : 1]
-  const url = origin + featurePages[lang], title = t('Semua fitur myPresenter', 'All myPresenter features')
+// The work of the engine on three NDI screens before and after December 2026, as [Indonesian, English, before, after, unit].
+const optimised = [
+  ['Kerja per frame, lirik diam, median', 'Work for one frame, static lyrics, median', 28.9, 2.0, 'ms'],
+  ['Kerja per frame, lirik diam, p99', 'Work for one frame, static lyrics, p99', 41.8, 14.8, 'ms'],
+  ['Kerja per frame, lirik di atas video, median', 'Work for one frame, lyrics over video, median', 34.2, 11.8, 'ms'],
+  ['Kerja per frame, lirik di atas video, p99', 'Work for one frame, lyrics over video, p99', 51.9, 19.9, 'ms'],
+  ['GPU (SM), lirik diam', 'GPU (SM), static lyrics', 9.3, 0.8, '%'],
+  ['GPU (SM), lirik di atas video', 'GPU (SM), lyrics over video', 10.9, 7.8, '%']
+]
+
+export function renderFeatures({ lang, download, version }) {
+  const id = lang === 'id', t = (a, b) => id ? a : b, pick = pair => pair[id ? 0 : 1]
+  const title = t('Semua fitur myPresenter', 'All myPresenter features')
   const description = t(`${featureCount} fitur untuk operator, pembicara, dan tim teknis: lirik, ayat, latar bergerak, tiga layar, remote pembicara, dan myPlan.`,
     `${featureCount} features for operators, speakers and the technical team: lyrics, Scripture, moving backgrounds, three screens, the speaker’s remote and myPlan.`)
   const count = c => c.sections.reduce((n, [, rows]) => n + rows.length, 0)
-  const get = download ? `<a class="button primary" href="${download}">${icon('download')} ${t('Unduh gratis', 'Free download')}</a>` : `<a class="button primary" href="${app}">${t('Buka di browser', 'Open in the browser')} ${icon('launch')}</a>`
-  const file = id => `/assets/features/${id}-${lang}.webp`
-  const picture = c => pictures[c.id] ? `<a class="picture" href="${file(c.id)}" target="_blank" rel="noopener">
-        <img src="${file(c.id)}" width="1920" height="${pictures[c.id][0]}" loading="lazy" decoding="async" alt="${pictures[c.id][lang === 'id' ? 1 : 2]}">
-        <span>${icon('zoom')}<span class="sr">${t('Buka ukuran asli', 'Open full size')}</span></span></a>` : ''
-  const clip = (name, w, h) => `<video src="/assets/features/${name}-${lang}.mp4" poster="/assets/features/${name}-${lang}.webp" width="${w}" height="${h}" muted loop playsinline preload="none" aria-hidden="true"></video>`
+  const picture = c => pictures[c.id] ? shot(lang, `/assets/features/${c.id}-${lang}.webp`, pictures[c.id][0], pictures[c.id][id ? 1 : 2], { plain: ['speakers', 'plan'].includes(c.id), eager: c.id === chapters[0].id }) : ''
+  const clip = name => `<video src="/assets/features/lyrics-${name}-${lang}.mp4" poster="/assets/features/lyrics-${name}-${lang}.webp" width="640" height="360" muted loop playsinline preload="none" aria-hidden="true"></video>`
+  const n = (v, unit) => v.toLocaleString(id ? 'id-ID' : 'en-GB', { minimumFractionDigits: 1 }) + (unit === '%' ? '%' : ' ' + unit)
+  const server = t(`Perlu server yang mengenali penggunanya. Server kami melayani gereja kami sendiri, dan <a href="${repository}/tree/main/gateway">kodenya terbuka</a> untuk gereja yang ingin menjalankan server sendiri.`,
+    `This needs a server that knows its users. Ours serves our own church, and <a href="${repository}/tree/main/gateway">its code is open</a> for a church that wants to run its own.`)
   const extra = {
     songs: `<h3>${t('Enam dari 22 cara lirik muncul', 'Six of the 22 ways for lyrics to appear')}</h3>
-      <ul class="clips">${entrances.map(([id, a, b]) => `<li>${clip('lyrics-' + id, 640, 360)}<span>${t(a, b)}</span></li>`).join('')}</ul>`,
+      <ul class="clips">${entrances.map(([name, a, b]) => `<li>${clip(name)}<span>${t(a, b)}</span></li>`).join('')}</ul>
+      <button type="button" class="still js-only" data-play="${t('Putar gerakan', 'Play motion')}" data-pause="${t('Jeda gerakan', 'Pause motion')}">${t('Jeda gerakan', 'Pause motion')}</button>`,
     backgrounds: `<h3>${t('24 gaya gambar', '24 styles of drawing')}</h3>
-      <ul class="styles">${styles.map(([id, a, b]) => `<li><img src="/assets/features/style-${id}.webp" width="480" height="270" loading="lazy" decoding="async" alt=""><span>${t(a, b)}</span></li>`).join('')}</ul>
-      <p class="note">${t('Ganti lapisan, warna, dan cahayanya untuk membuat latar sendiri.', 'Change the layers, colours and light to make your own.')}</p>`,
-    plan: `<p class="links"><a class="button" href="${stores.android}">${t('myPlan di Google Play', 'myPlan on Google Play')}</a><a class="button" href="${stores.ios}">${t('myPlan di App Store', 'myPlan on the App Store')}</a><a class="button" href="${plan}">${t('Buka myPlan di browser', 'Open myPlan in the browser')}</a></p>
-      <p class="note">${t('Admin gereja memberi akses lebih dulu. Untuk saat ini masuknya memakai nomor ponsel Indonesia.', 'An administrator of the church gives access first. Signing in needs an Indonesian phone number for now.')}</p>`,
-    speakers: `<p class="links"><a class="button" href="${remoteStores.android}">${t('Remote di Google Play', 'Remote on Google Play')}</a><a class="button" href="${remoteStores.ios}">${t('Remote di App Store', 'Remote on the App Store')}</a></p>
-      <p class="note">${t('Remote juga terbuka di browser ponsel, tanpa memasang apa pun, dan di semua negara.', 'Remote also opens in the browser of a phone, with nothing to install, and in every country.')}</p>`,
-    install: `<p class="links">${get}</p>`,
+      <ul class="styles">${styles.map(([name, a, b]) => `<li><img src="/assets/features/style-${name}.webp" width="480" height="270" loading="lazy" decoding="async" alt=""><span>${t(a, b)}</span></li>`).join('')}</ul>
+      <p>${t('Ganti lapisan, warna, dan cahayanya untuk membuat latar sendiri.', 'Change the layers, colours and light to make your own.')}</p>`,
+    plan: `<p>${t(`myPlan ada di <a href="${planStores.android}">Google Play</a>, di <a href="${planStores.ios}">App Store</a>, dan <a href="${plan}">di browser</a>. Admin gereja memberi akses lebih dulu, dan masuknya memakai nomor ponsel Indonesia.`,
+      `myPlan is on <a href="${planStores.android}">Google Play</a>, on the <a href="${planStores.ios}">App Store</a> and <a href="${plan}">in the browser</a>. An administrator of the church gives access first, and signing in needs an Indonesian phone number.`)}</p><p class="fine">${server}</p>`,
+    speakers: `<p>${t(`Remote ada di <a href="${remoteStores.android}">Google Play</a> dan di <a href="${remoteStores.ios}">App Store</a>, dan terbuka juga di browser ponsel tanpa memasang apa pun.`,
+      `Remote is on <a href="${remoteStores.android}">Google Play</a> and on the <a href="${remoteStores.ios}">App Store</a>. It also opens in the browser of a phone, with nothing to install.`)}</p><p class="fine">${server}</p>`,
+    install: `<p><a class="button" href="${download || app}">${icon(download ? 'download' : 'launch')} ${download ? t('Unduh gratis', 'Free download') : t('Buka di browser', 'Open in the browser')}</a></p>`,
     engine: `<div class="charts">${Object.keys(charts).map(name => chart(name, lang)).join('')}</div>`
   }
   const chapter = c => `<section class="chapter" id="${c.id}" aria-labelledby="${c.id}-title">
       <h2 id="${c.id}-title">${esc(pick(c.name))}</h2>
-      <p class="lead">${leads[c.id][lang === 'id' ? 0 : 1]}</p>
+      <p class="lead">${leads[c.id][id ? 0 : 1]}</p>
       <div class="show">${picture(c)}${extra[c.id] ?? ''}</div>
-      <button type="button" class="button more" aria-expanded="false" aria-controls="${c.id}-list">${t(`Lihat ${count(c)} fitur`, `See ${count(c)} features`)} ${icon('down')}</button>
-      <div class="lists" id="${c.id}-list">${c.sections.map(([name, rows]) => `<div class="group">${c.sections.length > 1 ? `<h3>${esc(pick(name))}</h3>` : ''}
-        <dl>${rows.map(r => `<div><dt>${esc(r[lang === 'id' ? 1 : 3])}${upcoming(r[0], version) ? ` <small>${t('Versi berikutnya', 'Next version')}</small>` : ''}</dt><dd>${esc(r[lang === 'id' ? 2 : 4])}</dd></div>`).join('\n        ')}</dl></div>`).join('')}</div>
+      <button type="button" class="button quiet more js-only" aria-expanded="false" aria-controls="${c.id}-list">${t(`Lihat ${count(c)} fitur`, `See ${count(c)} features`)} ${icon('chevron')}</button>
+      <div class="lists" id="${c.id}-list" hidden="until-found">${c.sections.map(([name, rows]) => `<div class="group">${c.sections.length > 1 ? `<h3>${esc(pick(name))}</h3>` : ''}
+        <dl>${rows.map(r => `<div><dt>${esc(r[id ? 1 : 3])}${upcoming(r[0], version) ? ` <small>${t('Versi berikutnya', 'Next version')}</small>` : ''}</dt><dd>${esc(r[id ? 2 : 4])}</dd></div>`).join('\n        ')}</dl></div>`).join('')}</div>
     </section>`
-  const doors = [['live', 'screen', t('Saya operator', 'I run the slides'), t('Kendali Live dan tombol darurat', 'Live control and the emergency keys')],
-    ['speakers', 'slides', t('Saya pendeta atau pembicara', 'I preach or speak'), t('Slide dari ponsel atau laptop sendiri', 'Slides from your own phone or laptop')],
-    ['engine', 'gpu', t('Saya teknisi', 'I look after the system'), t('Hasil uji, NDI, dan API', 'Test results, NDI and the API')]]
-  return `<!doctype html>
-<html lang="${lang}">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${title}</title>
-  <meta name="description" content="${description}">
-  <meta name="theme-color" content="#08090d">
-  <link rel="canonical" href="${url}">
-  <link rel="alternate" hreflang="id" href="${origin}${featurePages.id}">
-  <link rel="alternate" hreflang="en" href="${origin}${featurePages.en}">
-  <link rel="alternate" hreflang="x-default" href="${origin}${featurePages.en}">
-  <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
-  <link rel="apple-touch-icon" href="/assets/icon-256.png">
-  ${preview({ lang, path: featurePages[lang], title, description, picture: 'features/social', alt: 'myPlan, myPresenter, myPresenter Remote' })}
-  <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/assets/features/cue-${lang}.webp" as="image" fetchpriority="high">
-  <style>${css}</style>
-  <script>document.documentElement.classList.add('js')</script>
-  <script src="/assets/features.js" defer></script>
-</head>
-<body>
-<a class="skip" href="#main">${t('Langsung ke isi', 'Skip to content')}</a>
-<header class="top wrap">
-  <a class="brand" href="${pages[lang][0]}" aria-label="myPresenter · ${t('Beranda', 'Home')}">${brand}</a>
-  <a class="plain" href="${repository}">GitHub</a>
-  <a class="plain" lang="${other}" hreflang="${other}" href="${featurePages[other]}" data-language>${icon('globe')} ${t('English', 'Indonesia')}</a>
-  ${get}
-</header>
-<main id="main">
-  <div class="hero wrap">
-    <div>
-      <h1>${t('Semua yang bisa dilakukan myPresenter', 'Everything myPresenter does')}</h1>
-      <p class="lead">${t(`${featureCount} fitur, urut dari persiapan sampai ibadah selesai. Gratis untuk Windows dan Mac.`, `${featureCount} features, in the order of a service. Free for Windows and Mac.`)}</p>
-      <ul class="doors">${doors.map(([id, graphic, name, text]) => `<li><a href="#${id}">${icon(graphic)}<span><b>${name}</b><small>${text}</small></span>${icon('down')}</a></li>`).join('')}</ul>
-    </div>
-    <figure class="stagepic">${clip('cue', 1680, 800)}
-      <figcaption class="sr">${t('Satu tekan Spasi mengubah layar jemaat, Broadcast, dan Stage sekaligus.', 'One press of Space changes the Audience, Broadcast and Stage screens together.')}</figcaption>
-      <button type="button" class="still" hidden data-play="${t('Putar gerakan', 'Play motion')}" data-pause="${t('Jeda gerakan', 'Pause motion')}">${t('Jeda gerakan', 'Pause motion')}</button></figure>
-  </div>
-  <div class="layout wrap">
-    <div class="side">
-      <search class="find" hidden><label class="sr" for="find">${t('Cari fitur', 'Search features')}</label>${icon('search')}<input id="find" type="search" placeholder="${t('Cari fitur', 'Search features')}" autocomplete="off" enterkeyhint="search"></search>
-      <nav aria-label="${t('Bab', 'Chapters')}"><ul>${chapters.map(c => `<li><a href="#${c.id}">${esc(pick(c.name))} <small>${count(c)}</small></a></li>`).join('')}</ul></nav>
-    </div>
-    <div class="chapters">
+  const fold = (name, heading, body) => `<details id="${name}"><summary>${icon('chevron')}${heading}</summary><div>${body}</div></details>`
+  const technical = `<section class="chapter technical" id="spesifikasi" aria-labelledby="spesifikasi-title">
+      <h2 id="spesifikasi-title">${t('Rincian teknis', 'Technical details')}</h2>
+      <p class="lead">${t('Format, codec, keluaran, dan jaringan, untuk Anda yang menyiapkan sistemnya.', 'Formats, codecs, outputs and networks, for the person who sets up the system.')}</p>
+      <div class="folds">
+      ${specs(t).map(([name, , heading, rows]) => fold(name, heading, `<dl>${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`)).join('\n      ')}
+      ${formats(t).map(([name, heading, , text]) => fold(name, `<img src="/assets/formats/${name}.png" width="24" height="24" alt="" loading="lazy">${heading}`, `<p>${text}</p>`)).join('\n      ')}
+      ${fold('pengujian', t('Cara kami menguji', 'How we test'), `<dl>${methods(t).map(([name, first, last]) => `<div><dt>${name}</dt><dd>${first}</dd><dd>${last}</dd></div>`).join('')}</dl>
+        <h3>${t('Tiga layar NDI, sebelum dan sesudah pengirimannya dipisah', 'Three NDI screens, before and after delivery moved to its own thread')}</h3>
+        <table><thead><tr><td></td><th scope="col">${t('Sebelum', 'Before')}</th><th scope="col">${t('Sesudah', 'After')}</th></tr></thead><tbody>${optimised.map(([a, b, from, to, unit]) => `<tr><th scope="row">${t(a, b)}</th><td>${n(from, unit)}</td><td><b>${n(to, unit)}</b></td></tr>`).join('')}</tbody></table>`)}
+      </div>
+    </section>`
+  return page({ lang, download, paths: featurePages, title, description, css, script: 'features.js', preload: [`/assets/features/${chapters[0].id}-${lang}.webp`], picture: 'features/social', alt: 'myPlan, myPresenter, myPresenter Remote',
+    main: `<div class="hero wrap">
+  <h1>${t('Semua yang bisa dilakukan myPresenter', 'Everything myPresenter does')}</h1>
+  <p class="lead">${t(`${featureCount} fitur, urut dari persiapan sampai ibadah selesai. Semuanya gratis.`, `${featureCount} features, in the order of a service. All of them are free.`)}</p>
+  <search class="find js-only"><label class="sr" for="find">${t('Cari fitur', 'Search features')}</label>${icon('search')}<input id="find" type="search" placeholder="${t('Cari fitur', 'Search features')}" autocomplete="off" enterkeyhint="search"></search>
+</div>
+<div class="layout wrap railed">
+  <nav class="rail" aria-label="${t('Bab', 'Chapters')}"><ul>${chapters.map(c => `<li><a href="#${c.id}">${esc(pick(c.name))}</a></li>`).join('')}<li><a href="#spesifikasi">${t('Rincian teknis', 'Technical details')}</a></li></ul></nav>
+  <div class="chapters">
     <p class="result" role="status" data-one="${t('1 fitur cocok', '1 feature found')}" data-many="${t('{n} fitur cocok', '{n} features found')}" data-none="${t('Tidak ada fitur yang cocok. Coba satu kata saja, misalnya “lirik”.', 'No feature found. Try a single word, such as “lyrics”.')}"></p>
     ${chapters.map(chapter).join('\n    ')}
-    </div>
+    ${technical}
   </div>
-  <section class="source wrap" aria-labelledby="source-title">
-    <h2 id="source-title">${t('Kode sumbernya terbuka', 'The source code is open')}</h2>
-    <p class="lead">${t('myPresenter memakai lisensi GPL-3.0. Laporkan masalah, usulkan terjemahan, atau kirim perbaikan. Issue berlabel “good first issue” cocok untuk mulai.',
-    'myPresenter has the GPL-3.0 licence. Report a problem, suggest a translation or send a fix. The issues marked “good first issue” are a good start.')}</p>
-    <p class="links"><a class="button" href="${repository}">${t('Buka di GitHub', 'Open on GitHub')} ${icon('launch')}</a><a class="button" href="${repository}/labels/good%20first%20issue">Good first issues ${icon('launch')}</a></p>
-  </section>
-</main>
-<footer class="wrap"><a href="${pages[lang][0]}">${t('Beranda', 'Home')}</a><a href="${pages[lang][2]}">${t('Coba tanpa akun', 'Try as guest')}</a>${download ? `<a href="${download}">${t('Unduh', 'Download')}</a>` : ''}<a href="${guideHome[lang]}">${t('Panduan', 'Guide')}</a><a href="${comparePages[lang]}">${t('Perbandingan', 'Compare')}</a>
-  <small>© 2026 GKBJ</small><small lang="en"><a href="https://ndi.video/">NDI®</a> is a registered trademark of Vizrt NDI AB.</small></footer>
-</body>
-</html>
-`
+</div>` })
 }

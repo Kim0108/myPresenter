@@ -7,21 +7,50 @@ node marketing/build.mjs
 python3 -m http.server 8080 --bind 127.0.0.1 --directory marketing/dist
 ```
 
-`build.mjs` makes the pages from `content.mjs`, `features.mjs`, `icons.mjs` and `assets/`. The page with every feature (`/features/`, `/id/fitur/`) is `features-page.mjs`; `node marketing/coverage.mjs LIST.md` proves that each feature is on it in both languages. The guide (`/guide/`, `/id/panduan/`) is made by `guide-page.mjs` from [docs/guide](../docs/guide/), the same text that the app shows, and a new guide page needs an address there. `compare-page.mjs` makes the comparison (`/compare/`, `/id/perbandingan/`): read the sources again before you change its date. `schema.mjs` and `discovery.mjs` write the structured data, `sitemap.xml`, `robots.txt`, `llms.txt` and the IndexNow key. `node marketing/pictures.mjs` draws the pictures with phones and monitors again, for the site and for the README. The file format icons are those of [the app](../ui/assets/formats/). There are no npm dependencies.
+There are no npm dependencies. Every page is complete HTML with its styles inside, so reading, search and navigation work without JavaScript.
+
+## Where each page comes from
+
+| Page | Text and layout | Styles |
+| --- | --- | --- |
+| Home, `/` and `/id/` | `home.mjs`, `content.mjs`, `mission.mjs` | `home.css`, `mission.css` |
+| Features, `/features/` and `/id/fitur/` | `features.mjs` (the list), `features-page.mjs`, `content.mjs` (the technical details) | `features.css` |
+| Guide, `/guide/` and `/id/panduan/` | [docs/guide](../docs/guide/), the same text that the app shows, through `guide-page.mjs` | `reading.css` |
+| Comparison, `/compare/` and `/id/perbandingan/` | `compare-page.mjs` | `reading.css` |
+| Remote help and privacy, `/remote/` and `/id/remote/` | `remote.mjs` | `reading.css` |
+| Download, `/download/` and `/id/download/` | `download.mjs` | `download.css` |
+| The church's apps, `/mission/` and `/id/misi/` | `mission.mjs` | `mission.css` |
+| Sample service, `/try/` and `/id/coba/` | `trial.mjs` | `trial.css` |
+
+- `page.mjs` and `page.css` hold what all pages share: the head, the header, the footer, colours, type and pictures. The sample service has its own frame.
+- `addresses.mjs` holds every address in both languages. A new guide page also needs an address in `guide-page.mjs`.
+- `schema.mjs` and `discovery.mjs` write the structured data, `sitemap.xml`, `robots.txt`, `llms.txt` and the IndexNow key.
+- `node marketing/pictures.mjs` draws the pictures with phones and monitors again, for the site and for the README. The icons of file formats are those of [the app](../ui/assets/formats/), and the PDF icon is drawn in [docs/brand/pdf.svg](../docs/brand/pdf.svg).
+- `node marketing/readme.mjs` writes the list of features, the buttons and the charts of the README.
+- `node marketing/coverage.mjs LIST.md` proves that each feature is on the features page in both languages.
+
+## How it looks
+
+- One column of text beside a list of the parts of the page. The list marks where the reader is.
+- Red marks what is on air and where you are. Green marks what comes next. Everything else is dark text on a light page, or the reverse when the system is dark.
+- A picture of the app opens in its full size. On a phone it shows the part that the text is about.
+- One way to act for each part. A second way is a link in the text.
 
 ## Download page
 
-Use `https://mypresenter.app/download/` in promotion, or `/id/download/` for Indonesian. The addresses from before 24 December 2026 (`/en/…`, `/misi/`, `/coba/`) still show their pages. Both pages come from `download.mjs`. They offer the Windows x64 installer and one Universal package for Apple silicon and Intel Macs, mark the one for the visitor's computer, and work without JavaScript.
+Use `https://mypresenter.app/download/` in promotion, or `/id/download/` for Indonesian. The addresses from before 24 December 2026 (`/en/…`, `/misi/`, `/coba/`) still show their pages. The page offers the Windows x64 installer and one Universal package for Apple silicon and Intel Macs, marks the one for the visitor's computer, and works without JavaScript.
 
 Without a release manifest the preview has no download data. To see it, add an output folder and a `release.json`: `node marketing/build.mjs marketing/dist /path/to/release.json`. This only makes pages. The installers and the update feed come from the release process, which also publishes the site. Do not copy a preview over the live site: that can remove the version people download.
 
-## Simulation
+## Sample service
 
-**Try without an account** opens a simulation with five sample slides in the browser (`trial.mjs`, `trial.css`, `assets/trial.js`). It has no connection to a booth. Switching the language keeps the slide, the selected screen and the cleared screens in the URL fragment.
+The simulation has five sample slides and no connection to a booth. A change of language keeps the slide, the selected screen and the cleared screens in the URL fragment.
 
 ## Content rules
 
-- The church's app list and the page to share (`/id/misi/`, `/mission/`) use one list, `ministryApps`. When it changes, make `assets/mission-{id,en}.jpg` again at 1200 × 630.
+- The page with the church's apps is made for sharing. When the list in `mission.mjs` changes, make `assets/mission-{id,en}.jpg` again at 1200 × 630.
 - Performance figures come from measurements in this repository. Give the machine, the date and the test conditions with each figure.
-- The screenshots show the app with sample content. The stage, singer and chip pictures were made for this site with an image generator.
-- The identity follows the [brand files](../docs/brand/final/). The licence of Inter is in [assets/inter-license.txt](assets/inter-license.txt).
+- Read the sources again before you change the date of the comparison.
+- Say what needs a server. The app works at every church, and Remote, myPlan and control over the internet do not work without one.
+- The screenshots show the app with sample content. The singer was made for this site with an image generator.
+- The identity follows the [brand files](../docs/brand/final/). The licence of Host Grotesk is in [assets/host-grotesk-license.txt](assets/host-grotesk-license.txt).

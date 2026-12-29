@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { featurePages, repository } from './features-page.mjs'
+import { featurePages, repository } from './addresses.mjs'
 import { since } from './upcoming.mjs'
 
 const root = resolve(import.meta.dirname, '..')
@@ -36,10 +36,11 @@ ${pages.map(({ path, sources }) => `  <url><loc>${origin}${path}</loc>${day(sour
 - Outputs: displays, NDI with transparency for OBS and vMix, and OMT. ${since('SDI with key and fill', version, 'SDI with key and fill through a Blackmagic card', 'The next version adds SDI with key and fill, MIDI and OSC')}. It has no CCLI report, and it does not stream or record.
 - Equipment: a USB camera, an HDMI capture device or an NDI source behind the lyrics. MIDI, OSC and Stream Deck (through Bitfocus Companion) change the slides.
 - Imports: ProPresenter 7 libraries, songs of OpenLP, EasyWorship, FreeShow, OpenSong, OpenLyrics and ChordPro, PowerPoint, PDF, Canva and Google Slides.${since('Single ProPresenter files', version, ' Single ProPresenter files (.pro and .pro6) add their songs to the library.', ' The next version adds single ProPresenter files (.pro and .pro6).')}
-- With it: myPlan to prepare the service on a phone or in a browser, and myPresenter Remote for each speaker, on Android, iPhone and in a browser. Speakers move only their own slides, on their turn, over any network.
-- Languages of songs: 101, from Afrikaans to Zulu, with Chinese (traditional and simplified), Japanese, Korean, Thai, Hindi, Tamil, Urdu, Sinhala and Arabic among them, and a translation under each line.
+- With it: myPlan to prepare the service on a phone or in a browser, and myPresenter Remote for each speaker, on Android, iPhone and in a browser. Speakers move only their own slides, on their turn, over any network. Both need a server that knows its users. Ours is for our own church, and its code is open (${repository}/tree/main/gateway).
+- Languages of songs and Bibles: any language, with a translation under each line. Traditional and Simplified Chinese are two separate languages.
 - Bibles: the King James Version and the Chinese Union Version of 1919 (和合本) in both scripts are included. Free Bibles in 1,000 languages can be downloaded in the app from eBible.org. Others come from files of ProPresenter, OpenLP, FreeShow, OpenSong, MyBible, MySword and e-Sword, or from OSIS, Zefania, USFM, USX, Excel, CSV and JSON. Book names are found in 15 languages.
-- Languages of the buttons and the guide: English and Indonesian. Made by GKBJ Taman Kencana, a church in Jakarta.
+- Languages of the buttons and the guide: English and Indonesian. A volunteer is translating the buttons into Traditional Chinese (Taiwan), and the parts that are not done yet show in English.
+- Made by GKBJ Taman Kencana, a church in Jakarta.
 
 ## Pages
 

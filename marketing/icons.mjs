@@ -14,6 +14,7 @@ const paths = {
   close: '<path d="m5 5 14 14M5 19 19 5"/>',
   menu: '<path d="M3 8h18M3 16h18"/>',
   globe: '<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/>',
+  pause: '<path stroke-width="3" d="M8 5v14M16 5v14"/>',
   play: '<path fill="currentColor" stroke-width="2.4" d="M6.5 4.5 19 12 6.5 19.5z"/>',
   screen: '<rect x="2" y="3.5" width="20" height="14" rx="1.8"/><path d="M12 18v2.5m-4 0h8"/>',
   stage: '<path d="M5.5 4h13a1.7 1.7 0 0 1 1.65 1.3l2 9A1.4 1.4 0 0 1 20.8 16H3.2a1.4 1.4 0 0 1-1.35-1.7l2-9A1.7 1.7 0 0 1 5.5 4ZM6 20h12M8 8.5h8M9 12h6"/>',

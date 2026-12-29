@@ -1,5 +1,5 @@
 'use strict'
-// Without this script the page shows every feature. It adds the search, the place in the chapter list and the videos.
+// Without this script the page shows every feature. It adds the search, the closed lists, the rail and the videos.
 const all = (selector, from = document) => [...from.querySelectorAll(selector)]
 const one = selector => document.querySelector(selector)
 const plain = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('’', "'")
@@ -7,6 +7,16 @@ const plain = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036
 const field = one('#find'), result = one('.result'), chapters = all('.chapter')
 const index = chapters.map(chapter => ({ chapter, groups: all('.group', chapter).map(group => ({ group,
   rows: all('dl > div', group).map(row => ({ row, text: plain(row.textContent + ' ' + chapter.querySelector('h2').textContent) })) })) }))
+const buttons = all('.more'), listOf = button => document.getElementById(button.getAttribute('aria-controls'))
+function open(button, yes) {
+  button.setAttribute('aria-expanded', yes)
+  if (yes || field.value) listOf(button).removeAttribute('hidden'); else listOf(button).setAttribute('hidden', 'until-found')
+}
+for (const button of buttons) {
+  button.addEventListener('click', () => open(button, button.getAttribute('aria-expanded') !== 'true'))
+  // The browser's own search found a feature in a closed list.
+  listOf(button).addEventListener('beforematch', () => open(button, true))
+}
 function search() {
   const words = plain(field.value).split(/\s+/).filter(Boolean)
   let found = 0
@@ -18,54 +28,41 @@ function search() {
       for (const { row, text } of rows) { row.hidden = !words.every(word => text.includes(word)); shown += !row.hidden }
       group.hidden = !shown; here += shown
     }
-    chapter.hidden = !here; found += here
+    chapter.hidden = words.length > 0 && !here; found += here
   }
+  for (const button of buttons) open(button, button.getAttribute('aria-expanded') === 'true')
   result.textContent = !words.length ? '' : !found ? result.dataset.none : found === 1 ? result.dataset.one : result.dataset.many.replace('{n}', found)
 }
-one('.find').hidden = false
-field.addEventListener('input', () => {
-  search()
-  // The answers start at the top of the list, also when the reader was further down.
-  const layout = one('.layout').getBoundingClientRect().top
-  if (layout < 0) scrollBy({ top: layout, behavior: 'instant' })
-})
-field.addEventListener('keydown', event => { if (event.key === 'Escape' && field.value) { field.value = ''; search() } })
+field.addEventListener('input', search)
 const clear = () => { if (field.value) { field.value = ''; search() } }
+field.addEventListener('keydown', event => { if (event.key === 'Escape') clear() })
 for (const link of all('a[href^="#"]')) link.addEventListener('click', clear)
 addEventListener('pageshow', () => { if (field.value) search() })
 
-for (const button of all('.more')) button.addEventListener('click', () => {
-  const open = button.getAttribute('aria-expanded') !== 'true'
-  button.setAttribute('aria-expanded', open)
-  document.getElementById(button.getAttribute('aria-controls')).classList.toggle('open', open)
-})
+// A link to a technical detail opens it.
+const reveal = () => { const target = document.getElementById(location.hash.slice(1)); if (target?.matches('details')) { target.open = true; target.scrollIntoView() } }
+addEventListener('hashchange', reveal); reveal()
 
-const list = one('nav ul'), links = new Map(all('nav a').map(link => [link.hash.slice(1), link]))
-const language = one('[data-language]'), away = language.getAttribute('href')
-let current
-const spy = new IntersectionObserver(entries => entries.forEach(mark), { rootMargin: '-25% 0px -74% 0px' })
-function mark({ isIntersecting, target, boundingClientRect }) {
-  // Above the first chapter no chapter is the current one.
-  if (!isIntersecting && target === chapters[0] && boundingClientRect.top > 0) { links.get(current)?.removeAttribute('aria-current'); current = ''; language.setAttribute('href', away) }
-  if (!isIntersecting || target.id === current) return
-  links.get(current)?.removeAttribute('aria-current')
-  current = target.id
-  const link = links.get(current)
-  link.setAttribute('aria-current', 'true')
-  language.setAttribute('href', away + '#' + current)
-  if (list.scrollWidth > list.clientWidth) list.scrollTo({ left: link.offsetLeft - (list.clientWidth - link.offsetWidth) / 2 })
-}
+const box = one('.rail'), rail = all('.rail a'), language = one('[data-language]'), away = language.getAttribute('href')
+let here
+const spy = new IntersectionObserver(entries => {
+  for (const { isIntersecting, target } of entries) {
+    const at = chapters.indexOf(target)
+    if (isIntersecting) here = at; else if (here === at) here = undefined
+  }
+  rail.forEach((link, i) => { link.toggleAttribute('aria-current', i === here); link.classList.toggle('next', i === here + 1) })
+  if (here !== undefined && box.scrollHeight > box.clientHeight) box.scrollTop = rail[here].offsetTop - box.clientHeight / 2
+  if (here !== undefined && box.scrollWidth > box.clientWidth) box.scrollTo({ left: rail[here].offsetLeft - (box.clientWidth - rail[here].offsetWidth) / 2 })
+  language.setAttribute('href', here === undefined ? away : away + '#' + chapters[here].id)
+}, { rootMargin: '-30% 0px -69% 0px' })
 for (const chapter of chapters) spy.observe(chapter)
 
-// Videos play only while they are in view, and not for people who ask for less motion.
-const videos = all('video'), still = one('.still')
+// Videos play only in view, and not for people who ask for less motion.
+const videos = all('video'), still = one('.still'), seen = new Set()
 let moving = !matchMedia('(prefers-reduced-motion:reduce)').matches
-const seen = new Set()
 const play = video => { if (moving && seen.has(video)) video.play().catch(() => {}); else video.pause() }
 const label = () => { still.textContent = moving ? still.dataset.pause : still.dataset.play }
-const view = new IntersectionObserver(entries => {
-  for (const { isIntersecting, target } of entries) { seen[isIntersecting ? 'add' : 'delete'](target); play(target) }
-}, { threshold: .25 })
+const view = new IntersectionObserver(entries => { for (const { isIntersecting, target } of entries) { seen[isIntersecting ? 'add' : 'delete'](target); play(target) } }, { threshold: .25 })
 for (const video of videos) view.observe(video)
-still.hidden = false; label()
+label()
 still.addEventListener('click', () => { moving = !moving; label(); videos.forEach(play) })

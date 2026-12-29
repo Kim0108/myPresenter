@@ -1,0 +1,79 @@
+.opening { padding-block:clamp(1rem,3.4vh,3rem) clamp(3.5rem,7vw,6rem) }
+.say { display:grid; grid-template-columns:minmax(0,7fr) minmax(0,5fr); gap:1.5rem clamp(2rem,5vw,4.5rem); align-items:end }
+.start { display:flex; flex-wrap:wrap; align-items:center; gap:.9rem 1.25rem; margin-top:1.4rem }
+.start span { flex:1 1 13rem; font-size:1rem; line-height:1.45; color:var(--dim) }
+.screens { margin-top:clamp(1.75rem,3.6vh,2.75rem) }
+.wall { display:grid; grid-template-columns:minmax(0,2.12fr) minmax(0,1fr); gap:1.1rem 1.25rem }
+.audience { grid-row:1/3 }
+.wall > div { display:flex; flex-direction:column }
+.under { display:flex; align-items:center; justify-content:space-between; gap:.6rem 1.25rem; margin-top:.6rem }
+.under p { font-size:1rem; line-height:1.4; color:var(--dim) }
+.under .button { flex:none; min-height:2.875rem; padding-inline:1.35rem; font-size:1.0625rem }
+.screen { position:relative; container-type:inline-size; aspect-ratio:16/9; overflow:hidden; border-radius:.875rem; background:#000; color:#fff }
+.screen :is(video,img) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+.words span { display:block }
+.screen .words { position:absolute; inset-inline:5%; text-align:center; font-weight:700; line-height:1.2; letter-spacing:-.01em; text-wrap:nowrap }
+.audience .words { top:50%; translate:0 -50%; font-size:5.7cqi; text-shadow:0 .04em .5em #0009 }
+.stage .words { top:18%; font-size:6.1cqi }
+.stage .then { top:58%; color:#f2b540; font-weight:600; font-size:5.4cqi }
+.stage time { position:absolute; right:4%; top:4%; font-size:5cqi; font-weight:600; font-variant-numeric:tabular-nums }
+.broadcast .words { bottom:7%; font-size:5cqi; text-shadow:0 .05em .4em #000c }
+.still { position:absolute; right:.85rem; bottom:.85rem; display:grid; place-items:center; width:2.75rem; height:2.75rem; border:0; border-radius:.75rem; background:#111317a6; color:#fff; cursor:pointer }
+.still .play,.still.stopped .pause { display:none } .still.stopped .play { display:block }
+.deck { display:grid; grid-template-columns:minmax(0,2.12fr) minmax(0,1fr); gap:1.25rem; align-items:center; margin-top:1.5rem }
+.deck ol { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.8rem }
+.deck li button { display:block; width:100%; padding:0; border:0; border-radius:.7rem; background:var(--panel); text-align:left; cursor:pointer; box-shadow:0 0 0 1px var(--line) }
+.thumb { display:grid; place-items:center; container-type:inline-size; aspect-ratio:16/9; border-radius:.7rem .7rem 0 0; background:url(/assets/opening/hills.webp) center/cover; color:#fff }
+.thumb .words { text-align:center; font-size:6.2cqi; font-weight:700; line-height:1.25; text-wrap:nowrap; text-shadow:0 0 .5em #000a }
+.tag { display:flex; align-items:center; justify-content:space-between; min-height:2.25rem; padding:.2rem .65rem; font-size:.9375rem; color:var(--dim); white-space:nowrap }
+.tag b { display:none; padding:.1rem .45rem; border-radius:.35rem; font-size:.875rem; line-height:1.35 }
+.on .is-on { display:block; background:var(--live); color:#fff }
+.next .is-next { display:block; background:#3fd2a4; color:#06241b }
+.deck li .on { box-shadow:0 0 0 3px var(--live) } .deck li .next { box-shadow:0 0 0 3px var(--next) }
+.under kbd { background:color-mix(in srgb,var(--on-strong) 16%,transparent); border-color:color-mix(in srgb,var(--on-strong) 30%,transparent); color:inherit }
+
+.moment { padding-block:0 clamp(3.75rem,6.5vw,5.5rem); scroll-margin-top:1rem }
+.moment > * { max-width:41rem }
+.moment h2 { max-width:17em }
+.moment > * + * { margin-top:1.15rem }
+.moment > h3 { margin-top:2.75rem }
+.moment > :is(.picture,.clips,.over) { max-width:none; margin-block:2rem }
+.moment .fine { margin-top:1.5rem }
+.formats { display:flex; flex-wrap:wrap; gap:.5rem 1.6rem; max-width:none!important }
+.formats a { display:flex; align-items:center; gap:.6rem; min-height:2.75rem; font-size:1rem; font-weight:500; text-decoration:none }
+.clips { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem }
+.clips video { width:100%; border-radius:.75rem; background:#111317 }
+.over { position:relative; container-type:inline-size; color:#fff; text-align:center; line-height:1.3 }
+.over img { width:100%; border-radius:.875rem }
+.over p { position:absolute; inset:auto 5% 7%; text-shadow:0 .05em .5em #000c }
+.over b { display:block; color:#fff; font-size:3.6cqi } .over span { font-size:2.5cqi }
+.figures { max-width:46rem; border-top:1px solid var(--line) }
+.figures div { display:grid; grid-template-columns:9.5rem minmax(0,1fr); gap:1.25rem; align-items:baseline; padding-block:1.15rem; border-bottom:1px solid var(--line) }
+.figures dt { font-size:2.125rem; font-weight:640; line-height:1.1; letter-spacing:-.03em; color:var(--ink) }
+.questions div { padding-block:1.5rem; border-top:1px solid var(--line) }
+.questions div:last-child { padding-bottom:0 }
+.questions dt { font-size:1.3125rem; font-weight:640; line-height:1.3; color:var(--ink) }
+.questions dd { margin-top:.5rem }
+.again { background:var(--panel); border-block:1px solid var(--line); padding-block:clamp(3.5rem,7vw,5.5rem); text-align:center }
+.again .lead { margin:1rem auto 1.75rem }
+.again .fine { margin-top:.9rem }
+
+@media (prefers-reduced-motion:no-preference) {
+  .swap .audience .words:not(.leave) span { animation:come .55s cubic-bezier(.2,.8,.2,1) both } .swap .audience .words:not(.leave) span + span { animation-delay:.12s }
+  .swap :is(.stage,.broadcast) .words:not(.leave) { animation:fade .25s both }
+  .leave { animation:leave .2s both }
+  @keyframes leave { to { opacity:0; filter:blur(.12em) } }
+  @keyframes come { from { opacity:0; filter:blur(.18em); translate:0 .16em } }
+  @keyframes fade { from { opacity:0 } }
+}
+@media (max-width:62rem) { .say { grid-template-columns:minmax(0,1fr) } .deck { grid-template-columns:minmax(0,1fr) } }
+@media (hover:none) { .under kbd { display:none } }
+@media (max-width:46rem) {
+  .wall { grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem .75rem }
+  .audience { grid-area:auto/1/auto/3 }
+  .deck ol { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .audience .under { flex-direction:column; align-items:stretch } .under .button { min-height:3.25rem }
+  .moment > .picture img { border-radius:.6rem }
+  .clips { grid-template-columns:minmax(0,1fr) }
+  .figures div { grid-template-columns:minmax(0,1fr); gap:.25rem }
+}

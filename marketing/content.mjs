@@ -1,4 +1,4 @@
-import { guideHome, remoteLinks } from './features-page.mjs'
+import { guideHome } from './addresses.mjs'
 // One source for the links under the stage and the matching import instructions.
 export function formats(t) {
   return [
@@ -20,75 +20,8 @@ export function formats(t) {
   ]
 }
 
-export function boothViews(t) {
-  return [
-    ['live', 'Live & Edit', t('Siapkan bagian berikutnya', 'Prepare the next cue'),
-      t('Buka Edit untuk menyiapkan lagu berikutnya. Tayangan yang sedang berjalan tetap terlihat. Kembali ke Live dengan Ctrl+Tab. Saat khotbah, sisipkan ayat lalu kembali ke slide dan langkah semula.',
-        'Open Edit to prepare the next song while the current slide stays on screen. Use Ctrl+Tab to return to Live. During a sermon, show a Bible passage and return to the same slide and build.')],
-    ['access', t('Akses booth', 'Booth access'), t('Pilih siapa yang terhubung', 'Manage connected devices'),
-      t('Bagikan ID enam karakter dan kode tetap empat digit kepada tim. Perangkat myPlan tetap terdaftar sampai aksesnya dicabut. Putuskan satu perangkat tanpa mengganggu perangkat lain atau tayangan.',
-        'Share the six-character ID and fixed four-digit passcode with your team. Paired myPlan devices stay registered until you revoke access. Disconnect one device without interrupting the others or the show.')],
-    ['backup', t('Cadangan', 'Backups'), t('Lanjutkan di komputer lain', 'Move to another computer'),
-      t('myPresenter Sync dapat mencadangkan lirik, rundown, pengaturan, dan media ibadah yang dipilih meski aplikasi ditutup. Saat Live, unggahan media dijeda. Pulihkan cadangan di Windows atau Mac dan periksa kembali layar serta audio.',
-        'myPresenter Sync can back up lyrics, rundowns, settings and media for the selected service after you close the app. Media uploads pause during Live. Restore on Windows or Mac and check the displays and audio.')]
-  ]
-}
 
-export function demos(t) {
-  return [
-    {
-      id: 'pengumuman-live', time: '0:22', icon: 'broadcast',
-      title: t('Ulangi pengumuman', 'Loop announcements'),
-      text: t('Beri waktu berbeda untuk setiap gambar. Musik berhenti sejenak saat video bersuara diputar, lalu berlanjut. Hitung mundur tetap terlihat.',
-        'Set a duration for each image. The music pauses for a video with sound, then resumes where it left off. The countdown stays on screen.'),
-      description: t('Operator memulai segmen. Gambar berganti ke video, lalu kembali ke gambar. Perhatikan status musik di atas dan hitung mundur di layar Audience.',
-        'The operator starts a segment. A video plays between two stills. Watch the music status at the top and the countdown on the Audience screen.')
-    },
-    {
-      id: 'kontras-ayat', time: '0:26', icon: 'type',
-      title: t('Atur tampilan ayat', 'Format Scripture'),
-      text: t('Bagi ayat panjang menjadi beberapa slide. Atur lebar teks, huruf, dan kontras pada pratinjau tiap layar. Simpan khusus untuk kartu itu.',
-        'Split a long verse across slides. Adjust text width, type and contrast on each display preview. Save the changes for one card.'),
-      description: t('Operator membuka slide kedua Yohanes 3:16, memilih teks di layar Audience, mengatur tampilannya, lalu memeriksa keterbacaan slide.',
-        'The operator opens the second slide of John 3:16, selects the text on the Audience screen, adjusts the layout and checks readability.')
-    },
-    {
-      id: 'atur-pemutaran', time: '0:31', icon: 'cut',
-      title: t('Potong video', 'Trim video'),
-      text: t('Tonton video sambil memilih titik awal dan akhir. Putar bagian pilihan sebelum menyimpannya ke kartu. File asli tetap utuh.',
-        'Watch the clip as you set the start and end points. Play the selection before you save it to the card. The source file stays intact.'),
-      description: t('Operator memilih kartu video, menggeser batas waktu, memutar bagian yang dipilih, lalu menerapkan potongan itu ke kartu.',
-        'The operator opens a video card, moves the trim handles, plays the selection and applies it to the card.')
-    },
-    {
-      id: 'pustaka-presentasi', time: '0:28', icon: 'slides',
-      title: t('Pustaka presentasi', 'Presentation library'),
-      text: t('Temukan materi khotbah dari gambar sampulnya. Periksa urutan slide PDF atau PowerPoint dan tambahkan ke segmen yang dituju.',
-        'Find a sermon presentation by its cover. Check the PDF or PowerPoint slides and add the presentation to the right segment.'),
-      description: t('Operator membuka Pustaka, melihat isi presentasi dari sampul, memilih materi, lalu menambahkannya ke rundown.',
-        'The operator browses covers in the library, previews slides and adds a presentation to the rundown.')
-    }
-  ]
-}
 
-// Sources in docs/perf: media-followup (Space), gpu-contention (run 4),
-// media-paths (Hap5, images and idle video). Keep the scope beside each result.
-export function benchmarks(t) {
-  return [
-    [t('37,8','37.8'), 'ms', t('Respons tiga layar', 'Three-display response'),
-      t('Median dari tombol Spasi di Web sampai ketiga pratinjau lokal berubah.',
-        'Median from Space in the browser to all three local previews changing.')],
-    [t('2,0','2.0'), 'ms', t('Kerja per frame', 'Frame processing'),
-      t('Median waktu kerja engine untuk lirik statis dengan NDI aktif.',
-        'Median engine work per frame for static lyrics with NDI active.')],
-    [t('0,8','0.8'), '%', t('Beban GPU', 'GPU activity'),
-      t('Aktivitas unit komputasi GPU untuk lirik statis, turun dari 9,3%.',
-        'GPU compute activity for static lyrics, down from 9.3%.')],
-    ['0', t('frame', 'frames'), t('Terlewat saat ganti slide', 'Skipped on slide changes'),
-      t('Dalam 1.551 pergantian slide pada 60 fps, tidak ada frame yang terlewat.',
-        'In 1,551 slide changes at 60 fps, the engine skipped no frame.')]
-  ]
-}
 
 export function methods(t) {
   return [
@@ -126,7 +59,7 @@ export function specs(t) {
       [t('Lagu dan medley', 'Songs and medleys'),
         t('Tempel lirik, periksa pembagian bait dan refrein, lalu susun urutan untuk ibadah ini. Tampilkan terjemahan di bawah lirik dan atur gaya tiap bahasa per layar.',
           'Paste lyrics, review verses and choruses, then set the order for this service. Add a translation under the lyrics and style each language per display.')],
-      [t('Lagu dalam 101 bahasa', 'Songs in 101 languages'),
+      [t('Lagu dalam bahasa apa pun', 'Songs in any language'),
         t('Pilih bahasa lagu, dari Afrikaans sampai Zulu, termasuk Mandarin, Jepang, Korea, Thai, Hindi, Tamil, Urdu, Sinhala, dan Arab. Aplikasi menebak bahasanya saat lirik ditempel dan mengenali judul bagian seperti Coro, Strophe, 副歌, dan 후렴.',
           'Choose the language of a song, from Afrikaans to Zulu, with Chinese, Japanese, Korean, Thai, Hindi, Tamil, Urdu, Sinhala and Arabic among them. The app suggests it when you paste the lyrics, and knows section names such as Coro, Strophe, 副歌 and 후렴.')],
       [t('Ayat Alkitab', 'Scripture'),
@@ -285,69 +218,39 @@ export function specs(t) {
   ]
 }
 
-export function questions(t, { trial, download, version, compare, guide, repository }) {
-  const install = download
-    ? t(`<a href="${download}">Unduh myPresenter</a> untuk Windows atau Mac.`,
-      `<a href="${download}">Download myPresenter</a> for Windows or Mac.`)
-    : t('Minta installer dari tim multimedia.', 'Ask your media team for the installer.')
+// The four figures that the home page and the comparison show. Sources: docs/perf.
+export function proof(t) {
   return [
-    [t('Apakah myPresenter gratis dan open source?', 'Is myPresenter free and open source?'),
-      t(`Ya. Aplikasinya gratis untuk Windows dan Mac, tanpa langganan dan tanpa batas jumlah komputer. <a href="${repository}">Kode sumbernya ada di GitHub</a> dengan lisensi GPL-3.0. GKBJ Taman Kencana, gereja di Jakarta, membuatnya untuk ibadahnya sendiri.`,
-        `Yes. The app is free for Windows and Mac, without a subscription and on as many computers as you need. <a href="${repository}">Its source code is on GitHub</a> under the GPL-3.0 licence. GKBJ Taman Kencana, a church in Jakarta, makes it for its own services.`)],
-    [t('Bisakah myPresenter menggantikan ProPresenter atau EasyWorship?', 'Is myPresenter an alternative to ProPresenter or EasyWorship?'),
-      t(`Bisa, untuk lirik, ayat, slide khotbah, dan video di layar jemaat, panggung, dan siaran. myPresenter juga <a href="${guide}pindah-dari-propresenter/">mengimpor pustaka ProPresenter 7</a>, berkas .pro dan .pro6 satu per satu, dan <a href="${guide}impor-lagu-dan-alkitab/">lagu dari EasyWorship, OpenLP, dan FreeShow</a>. Semuanya gratis. <a href="${compare}">Lihat apa yang kami kerjakan lebih baik</a>, juga dibandingkan dengan FreeShow dan OpenLP.`,
-        `Yes, for lyrics, Scripture, sermon slides and video on the room, stage and stream screens. myPresenter also <a href="${guide}from-propresenter/">imports a ProPresenter 7 library</a>, single .pro and .pro6 files, and <a href="${guide}import-songs-and-bibles/">the songs of EasyWorship, OpenLP and FreeShow</a>. All of it is free. <a href="${compare}">See what we do better</a>, also compared with FreeShow and OpenLP.`)],
-    [t('Bisakah dipakai untuk ibadah berbahasa Mandarin atau bahasa lain?', 'Can we use it for a service in Chinese or another language?'),
-      t('Bisa. Lagu dapat ditulis dalam 101 bahasa, dengan terjemahan di bawah setiap baris. Union Version (和合本) tersedia dalam aksara tradisional dan sederhana, dan Alkitab bebas dalam 1.000 bahasa bisa diunduh di aplikasi. Terjemahan lain bisa ditambahkan dari berkas. Tombol dan panduannya tersedia dalam bahasa Indonesia dan Inggris.',
-        'Yes. Songs can be in 101 languages, with a translation under each line. The Chinese Union Version (和合本) comes in traditional and simplified characters, and free Bibles in 1,000 languages can be downloaded in the app. Other translations can be added from a file. The buttons and the guide are in English and Indonesian.')],
-    [t('Bisakah pembicara memindahkan slide dari ponselnya?', 'Can speakers move the slides from their own phone?'),
-      t(`Bisa, dengan myPresenter Remote. Pembicara membuka kode 4 karakter di aplikasi Android atau iPhone, atau langsung di browser, tanpa akun. Remote bekerja lewat internet dan hanya memindahkan slide pembicara itu, saat gilirannya. ${remoteLinks('id')}.`,
-        `Yes, with myPresenter Remote. The speaker opens a 4-character code in the app for Android or iPhone, or straight in the browser, without an account. Remote works over the internet and moves only the slides of that speaker, on their turn. ${remoteLinks('en')}.`)],
-    [t('Apakah myPresenter bekerja dengan OBS dan vMix?', 'Does myPresenter work with OBS and vMix?'),
-      t(`Ya. myPresenter mengirim lirik dengan latar transparan lewat NDI, dan OBS atau vMix meletakkannya di atas gambar kamera. <a href="${guide}lirik-di-obs-dan-vmix/">Ikuti langkahnya</a>. Siaran dan rekaman tetap dikerjakan OBS atau vMix.`,
-        `Yes. myPresenter sends the lyrics over NDI with a transparent background, and OBS or vMix puts them over the camera picture. <a href="${guide}lyrics-in-obs-and-vmix/">Follow the steps</a>. OBS or vMix still does the streaming and recording.`)],
-    [t('Bagaimana mulai memakai myPresenter?', 'How do I get started?'),
-      t(`<a href="${trial}">Coba simulasi ibadah</a> di browser tanpa akun. ${install} Pasang aplikasi di komputer booth. Hubungkan layar dan siapkan rundown. Buka <strong>Kesiapan</strong> dan uji tiap output sebelum ibadah.`,
-        `<a href="${trial}">Try a sample service</a> in your browser without an account. ${install} Install the app on the booth computer. Connect the displays and prepare a rundown. Open <strong>Readiness</strong> and test each output before the service.`)],
-    [t('Bagaimana cara memperbarui aplikasi?', 'How do I update the app?'),
-      t('Pasang sekali di Windows 10/11 x64 atau macOS 13 ke atas. Satu pemasang Mac mendukung Apple silicon dan Intel. Aplikasi mengunduh dan memverifikasi pembaruan otomatis. Saat tidak Live, pilih <strong>Mulai ulang untuk memperbarui</strong>. Untuk memeriksa sekarang, buka <strong>Pengaturan → Pembaruan</strong>.',
-        'Install once on Windows 10/11 x64 or macOS 13 and later. One Mac installer supports Apple silicon and Intel. The app downloads and verifies updates automatically. When the service is over, select <strong>Restart to update</strong>. To check now, open <strong>Settings → Updates</strong>.')],
-    [t('Bagaimana cara mengendalikan tayangan dari browser?', 'How do I control the show from a browser?'),
-      t('Di komputer booth, buka <strong>Pengaturan → Akses booth</strong>. Izinkan akses jarak jauh. Masukkan ID dan kode akses di <a href="https://presenter.gkbj.org/">myPresenter Web</a>. Jika operator mengizinkan kendali browser, pilih <strong>Pantau → Ambil kendali browser</strong>. Hanya satu browser yang dapat mengendalikan tayangan pada satu waktu. Komputer booth harus tetap terhubung.',
-        'On the booth computer, open <strong>Settings → Booth access</strong>. Allow remote access. Enter the access ID and passcode in <a href="https://presenter.gkbj.org/">myPresenter Web</a>. If the operator allows browser control, select <strong>Monitoring → Take browser control</strong>. One browser can control the show at a time. Keep the booth computer connected.')],
-    [t('Bagaimana jika internet terputus?', 'What happens if internet access drops?'),
-      t('Aplikasi Windows dan Mac tetap bisa menayangkan materi yang sudah tersimpan di komputer. Kendali Web, sinkronisasi myPlan, dan layanan daring memerlukan koneksi. NDI dan OMT menggunakan jaringan produksi. Pastikan jaringan itu tetap aktif.',
-        'Windows and Mac can present material already saved to the computer. Web control, myPlan sync and online services need a connection. Keep the production network running for NDI and OMT.')],
-    [t('Apakah perlu tiga layar atau kartu grafis khusus?', 'Do I need three displays or a dedicated GPU?'),
-      t('Mulai dengan Audience. Tambahkan Stage atau Broadcast sesuai kebutuhan. Renderer memerlukan GPU dan driver yang kompatibel. Chip grafis bawaan prosesor sudah termasuk, jadi Anda tidak perlu membeli kartu terpisah. Di Windows tanpa chip grafis, prosesor yang menggambar layar. <strong>Kesiapan</strong> lalu memberi peringatan, karena video bisa tersendat. Akselerasi video bergantung pada codec dan perangkat. Uji resolusi, laju frame, dan aplikasi mixer yang akan dipakai bersamaan.',
-        'Start with the Audience screen. Add a Stage monitor or Broadcast output as needed. The renderer requires a compatible GPU and driver. The graphics chip built into your processor counts, so you do not need to buy a separate card. On Windows without a graphics chip, the processor draws the screens. <strong>Readiness</strong> then shows a warning, because video can skip frames. Video acceleration depends on the codec and hardware. Rehearse with your target resolution, frame rate and mixing software running together.')],
-    [t('Siapa yang bisa memakai myPlan?', 'Who can use myPlan?'),
-      t('Penanggung jawab ibadah yang mendapat akses dari admin gereja dapat masuk ke <a href="https://plan.gkbj.org/">myPlan</a> dengan nomor ponsel terdaftar dan kode verifikasi. Pilih booth tujuan, lalu periksa status penerimaan rundown dan file. Menyusun rundown tidak menayangkan slide secara otomatis.',
-        'Service planners with access from the church administrator can sign in to <a href="https://plan.gkbj.org/">myPlan</a> with their registered mobile number and verification code. Select the booth and check that it received the rundown and files. Editing the rundown does not put a slide on air.')]
+    ['0', t('frame terlewat dalam 1.551 pergantian slide pada 60 fps, di PC Windows', 'frames skipped in 1,551 slide changes at 60 fps, on a Windows PC')],
+    [t('2,5 ms', '2.5 ms'), t('nilai tengah untuk menggambar latar bergerak 1080p. Satu frame pada 60 fps berlangsung 16,7 ms', 'median time to draw a moving background in 1080p. One frame at 60 fps lasts 16.7 ms')],
+    [t('2 jam', '2 hours'), t('dengan tiga layar NDI 1080p, dan 29 dari 215.756 frame terlewat', 'with three 1080p NDI screens, and 29 of 215,756 frames skipped')],
+    [t('3,3 detik', '3.3 s'), t('sampai jendela operator kembali setelah berhenti mendadak, dan tayangan jalan terus', 'until the operator window is back after a sudden stop, and the show goes on')]
   ]
 }
 
-export function ministryApps(t, home) {
+// What a church wants to know before it installs the app. The answers stand open on the home page.
+export function questions(t, { guide, repository }) {
   return [
-    {
-      name: 'myGKBJ', url: 'https://mygkbj.gkbj.org/', logo: 'mygkbj.png',
-      text: t('Daftarkan pengunjung baru lewat tablet dan lihat pola kehadiran jemaat.',
-        'Welcome new visitors, check people in and see attendance trends.')
-    },
-    {
-      name: 'myPastoral', url: 'https://mypastoral.gkbj.org/', logo: 'mypastoral.svg',
-      text: t('Lihat siapa yang perlu dihubungi dan pantau beban kerja tim pastoral.',
-        'See who needs a follow-up and track your pastoral team’s workload.')
-    },
-    {
-      name: 'myLapor', url: 'https://mylapor.gkbj.org/', logo: 'mylapor.svg',
-      text: t('Teruskan laporan ke petugas, atur tenggat, dan periksa foto hasil perbaikan.',
-        'Assign issues, set deadlines and check repairs with before and after photos.')
-    },
-    {
-      name: 'myPresenter', url: home, logo: 'icon-256.png',
-      text: t('Susun rundown di myPlan, lalu tayangkan lirik, ayat, dan video ke tiap layar.',
-        'Prepare the rundown in myPlan, then present lyrics, Scripture and video on every screen.')
-    }
+    [t('Apakah myPresenter benar-benar gratis?', 'Is myPresenter really free?'),
+      t(`Ya. Semua fiturnya gratis untuk Windows dan Mac, tanpa langganan dan tanpa batas jumlah komputer. Aplikasinya open source dengan lisensi <span class="nb">GPL-3.0</span>.`,
+        `Yes. Every feature is free for Windows and Mac, without a subscription and on as many computers as you need. The app is open source under the <span class="nb">GPL-3.0</span> licence.`)],
+    [t('Bisakah kami pindah dari ProPresenter, EasyWorship, OpenLP, atau FreeShow?', 'Can we move from ProPresenter, EasyWorship, OpenLP or FreeShow?'),
+      t(`Bisa. Dari ProPresenter 7 masuk lagu, presentasi, tampilan, dan playlist, dan F1 sampai F6 tetap mengosongkan layar. <a href="${guide}pindah-dari-propresenter/">Lihat apa yang sama dan apa yang berbeda</a>. Lagu dari tiga aplikasi lainnya <a href="${guide}impor-lagu-dan-alkitab/">juga bisa diimpor</a>.`,
+        `Yes. From ProPresenter 7 you get your songs, presentations, looks and playlists, and F1 to F6 still clear the screens. <a href="${guide}from-propresenter/">See what stays the same and what is different</a>. The songs of the other three <a href="${guide}import-songs-and-bibles/">can be imported too</a>.`)],
+    [t('Apakah bisa dipakai dengan OBS atau vMix?', 'Does it work with OBS or vMix?'),
+      t(`Bisa. myPresenter mengirim lirik lewat NDI dengan latar transparan, lalu OBS atau vMix meletakkannya di atas gambar kamera. <a href="${guide}lirik-di-obs-dan-vmix/">Ikuti langkahnya</a>. Siaran dan rekamannya tetap dikerjakan OBS atau vMix.`,
+        `Yes. myPresenter sends the lyrics over NDI with a transparent background, and OBS or vMix puts them over the camera. <a href="${guide}lyrics-in-obs-and-vmix/">Follow the steps</a>. OBS or vMix also does the streaming and the recording.`)],
+    [t('Komputer seperti apa yang diperlukan?', 'What computer do we need?'),
+      t('Windows 10 atau 11 (x64), atau Mac dengan macOS 13 ke atas. Chip grafis bawaan prosesor sudah cukup untuk mulai. Tanpa chip grafis, prosesor yang menggambar layar dan video bisa tersendat, jadi Kesiapan memberi peringatan. Satu layar untuk jemaat sudah bisa dipakai. Stage dan siaran boleh menyusul. Di Mac, uji dulu proyektor, audio USB, dan clicker Anda, karena kami belum memakainya di sana dalam ibadah.',
+        'Windows 10 or 11 (x64), or a Mac with macOS 13 or later. The graphics chip inside the processor is enough to start. Without a graphics chip the processor draws the screens and video can skip frames, so Readiness shows a warning. One screen for the room is enough. The stage and the stream can come later. On a Mac, test your projector, USB audio and clicker first, because we have not used them there in a service yet.')],
+    [t('Apakah harus ada internet saat ibadah?', 'Do we need the internet during a service?'),
+      t('Tidak. Lagu, Alkitab, latar, dan mesinnya ada di komputer booth. Internet diperlukan untuk Remote, myPlan, dan kendali dari browser.',
+        'No. The songs, the Bibles, the backgrounds and the engine are on the booth computer. Remote, myPlan and control from a browser do need the internet.')],
+    [t('Bisakah dipakai untuk ibadah berbahasa Mandarin atau bahasa lain?', 'Can we use it for a service in Chinese or another language?'),
+      t('Bisa. Lagu dan Alkitab bisa dalam bahasa apa pun, dengan terjemahan di bawah setiap baris, dan lagu Mandarin dibedakan antara aksara tradisional dan sederhana. Union Version (和合本) sudah ada di aplikasi, dan Alkitab gratis dalam 1.000 bahasa bisa diunduh dari dalam aplikasi. Tombolnya dalam bahasa Indonesia dan Inggris. Terjemahan ke aksara Tionghoa tradisional (Taiwan) sudah dimulai oleh seorang relawan, dan bagian yang belum selesai tampil dalam bahasa Inggris.',
+        'Yes. Songs and Bibles can be in any language, with a translation under each line, and a Chinese song is either Traditional or Simplified. The Union Version (和合本) comes with the app, and free Bibles in 1,000 languages can be downloaded inside it. The buttons are in English and Indonesian. A volunteer has begun the translation into Traditional Chinese (Taiwan), and the parts that are not done yet show in English.')],
+    [t('Bisakah gereja lain memakai Remote dan myPlan?', 'Can another church use Remote and myPlan?'),
+      t(`myPresenter sendiri bisa dipakai gereja mana pun, tanpa akun. Remote, myPlan, dan kendali lewat internet memerlukan server yang mengenali penggunanya. Server kami melayani gereja kami sendiri, dan <a href="${repository}/tree/main/gateway">kodenya terbuka</a> untuk gereja yang ingin menjalankan server sendiri.`,
+        `myPresenter itself works at every church, without an account. Remote, myPlan and control over the internet need a server that knows its users. Ours serves our own church, and <a href="${repository}/tree/main/gateway">its code is open</a> for a church that wants to run its own.`)]
   ]
 }

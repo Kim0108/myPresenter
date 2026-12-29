@@ -1,6 +1,6 @@
 // Draws the pictures that show several devices or works together, from pictures in this repository:
 //   node marketing/pictures.mjs     docs/readme/{family,wall,myplan,remote}.webp for the README, and
-//                                   marketing/assets/features/{speakers,plan,social}-{id,en} for the site
+//                                   marketing/assets/features/{speakers,plan,social}-{id,en} and wall for the site
 // Needs Google Chrome or Chromium, and ffmpeg with libwebp.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -11,7 +11,7 @@ import { createRequire } from 'node:module'
 const root = path.join(import.meta.dirname, '..'), out = path.join(root, 'docs/readme'), site = path.join(root, 'marketing/assets/features')
 const { chromium } = createRequire(path.join(root, 'apps/myplan/package.json'))('playwright-core')
 const chrome = ['/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => fs.existsSync(p))
-const types = { webp: 'image/webp', woff2: 'font/woff2', svg: 'image/svg+xml' }
+const types = { webp: 'image/webp', ttf: 'font/ttf' }
 const data = f => `data:${types[f.split('.').pop()]};base64,${fs.readFileSync(path.join(root, f)).toString('base64')}`
 const asset = name => data(`marketing/assets/${name}`)
 
@@ -22,7 +22,7 @@ const phone = (picture, { tone, ink, scale, style = '' }) => `<div class="phone"
 const screen = (picture, width, kind) => `<div class="${kind}" style="width:${width}px"><div class="lid"><img src="${picture}"></div><div class="foot"></div></div>`
 const light = { tone: '#fff', ink: '#15181d' }, dark = { tone: '#24292f', ink: '#eef1f4' }
 
-const css = `@font-face{font-family:Inter;src:url(${asset('inter.woff2')})}
+const css = `@font-face{font-family:Inter;src:url(${data('ui/assets/fonts/Inter-latin.ttf')})}
 *{box-sizing:border-box;margin:0}body{font-family:Inter;color:#f3f5f8;background:transparent}
 .card{position:relative;overflow:hidden;border-radius:28px;background:#101216}
 .phone{zoom:var(--s);width:414px;padding:12px;border-radius:58px;background:#08090b;box-shadow:0 0 0 2px #5d636c,0 0 0 5px #23272d,0 30px 60px #000a}
@@ -64,10 +64,13 @@ const remote = l => `<div class="card" style="width:1600px;height:960px;backgrou
 // A link preview has no transparent corners and is a JPEG, because some chat apps do not show WebP.
 const social = l => `<div style="width:1200px;height:630px;overflow:hidden;background:#101216"><div style="zoom:.75;margin-top:-10px">${family(l, `marketing/assets/features/live-${l}.webp`).replace('border-radius', '')}</div></div>`
 
+const together = `<div class="card" style="width:1600px;height:724px;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#000">
+    ${wall.map(n => `<img style="display:block;width:100%;height:178px;object-fit:cover" src="${data(`ui/assets/backgrounds/ready/${n}.webp`)}">`).join('')}</div>`
+
 const pictures = {
   [path.join(out, 'family.webp')]: [1600, 880, family('en', 'docs/readme/live.webp')],
-  [path.join(out, 'wall.webp')]: [1600, 724, `<div class="card" style="width:1600px;height:724px;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#000">
-    ${wall.map(n => `<img style="display:block;width:100%;height:178px;object-fit:cover" src="${data(`ui/assets/backgrounds/ready/${n}.webp`)}">`).join('')}</div>`],
+  [path.join(out, 'wall.webp')]: [1600, 724, together],
+  [path.join(site, 'wall.webp')]: [1600, 724, together],
   [path.join(out, 'myplan.webp')]: [1600, 900, myplan('en')],
   [path.join(out, 'remote.webp')]: [1600, 960, remote('en')],
   ...Object.fromEntries(['id', 'en'].flatMap(l => [

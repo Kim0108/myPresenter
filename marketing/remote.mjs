@@ -1,67 +1,31 @@
 // Public help and data handling for the companion app. No account or JavaScript required.
-import { remoteLinks } from './features-page.mjs'
-import { origin, preview } from './preview.mjs'
-export function remotePage(lang) {
+import { app, remotePages, remoteStores } from './addresses.mjs'
+import { page, style, trail } from './page.mjs'
+const css = style('reading.css')
+
+export function remotePage({ lang, download }) {
   const id = lang === 'id'
   const t = (indonesian, english) => id ? indonesian : english
   const title = t('Bantuan dan privasi', 'Help and privacy')
-  const path = t('/id/remote/', '/remote/')
   const description = t('Cara memakai myPresenter Remote di Android, iPhone, dan browser: masuk dengan kode, mengirim materi, dan mengganti slide saat giliran Anda. Juga privasi data Anda.','How to use myPresenter Remote on Android, iPhone and in the browser: enter your code, send your slides and move them on your turn. And how it treats your data.')
   const contact = '<a href="mailto:privacy@gerejaku.org?subject=myPresenter%20Remote">privacy@gerejaku.org</a>'
-  return `<!doctype html>
-<html lang="${lang}">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>${title} · myPresenter Remote</title>
-  <meta name="description" content="${description}">
-  <link rel="canonical" href="${origin}${path}">
-  <link rel="alternate" hreflang="id" href="${origin}/id/remote/">
-  <link rel="alternate" hreflang="en" href="${origin}/remote/">
-  <link rel="alternate" hreflang="x-default" href="${origin}/remote/">
-  <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
-  <link rel="apple-touch-icon" href="/assets/icon-256.png">
-  ${preview({ lang, path, title: `${title} · myPresenter Remote`, description })}
-  <style>
-    @font-face{font-family:Inter;src:url(/assets/inter.woff2) format("woff2");font-display:swap}
-    *{box-sizing:border-box}
-    body{margin:0 auto;padding:0 clamp(18px,5vw,42px) 56px;max-width:810px;font:1rem/1.65 Inter,system-ui,sans-serif;color:#314054;background:#fbfcfe;overflow-wrap:anywhere}
-    header,nav{display:flex;gap:8px 20px;flex-wrap:wrap;align-items:center}
-    header{padding:18px 0;justify-content:space-between;border-bottom:1px solid #dce3eb}
-    header strong{display:inline-flex;align-items:center;gap:10px;color:#122c43;letter-spacing:-.035em}
-    img{border-radius:8px}a{color:#075aa9;text-underline-offset:.22em}
-    header a,nav a{display:inline-block;line-height:1.35;padding:10px 0}
-    a:focus-visible,summary:focus-visible{outline:3px solid #006abe;outline-offset:4px;border-radius:3px}
-    h1,h2,h3,summary{color:#152a40;line-height:1.25}
-    h1{font-size:clamp(2rem,6vw,3.1rem);letter-spacing:-.05em;margin:1em 0 .4em}
-    h2{font-size:1.6rem;letter-spacing:-.035em;margin:0 0 18px}
-    h3{font-size:1.06rem;margin:1.6em 0 .4em}
-    p{margin:.4em 0 1em}section{margin-top:2rem;border-top:1px solid #dce3eb;padding-top:2rem}
-    summary{cursor:pointer;padding:16px 0;font-weight:650}details+details{border-top:1px solid #e1e6ed}
-    small{color:#52647a}
-  </style>
-</head>
-<body>
-  <header><strong><img src="/assets/icon-256.png" width="32" height="32" alt="">myPresenter Remote</strong>
-    <a href="${t('/remote/','/id/remote/')}" lang="${t('en','id')}">${t('English','Bahasa Indonesia')}</a>
-  </header>
-  <main>
+  return page({ lang, download, paths: remotePages, title: `${title} | myPresenter Remote`, heading: 'myPresenter Remote', description, css, schema: [trail(lang, 'myPresenter Remote', remotePages[lang]).schema],
+    main: `<div class="wrap"><article class="remote">
     <h1>${title}</h1>
     <p>${t('Siapkan materi, ikuti rundown, dan kendalikan slide saat giliran Anda tiba. Minta kode undangan kepada operator myPresenter acara Anda.', 'Prepare your slides, follow the rundown and control your presentation when it is your turn. Ask the event operator for a myPresenter invitation code.')}</p>
-    <p>${remoteLinks(lang)}.</p>
-    <nav><a href="#help">${t('Pertanyaan umum','Common questions')}</a><a href="#privacy">${t('Privasi','Privacy')}</a><a href="#contact">${t('Hubungi kami','Contact us')}</a></nav>
+    <p>${t(`myPresenter Remote ada di <a href="${remoteStores.android}">Google Play</a> dan di <a href="${remoteStores.ios}">App Store</a>, atau langsung <a href="${app}remote/">di browser</a>.`, `myPresenter Remote is on <a href="${remoteStores.android}">Google Play</a> and on the <a href="${remoteStores.ios}">App Store</a>. It also opens straight <a href="${app}remote/">in the browser</a>.`)}</p>
     <section id="help">
       <h2>${t('Menggunakan Remote','Using Remote')}</h2>
-      <details open><summary>${t('Bagaimana cara bergabung?', 'How do I join?')}</summary>
-        <p>${t('Pilih Tambah acara. Masukkan empat karakter kode undangan atau pindai QR. Anda tidak perlu membuat akun. Jangan bagikan kode kepada orang lain.', 'Select Add event. Enter the four-character invitation code or scan the QR code. You do not need an account. Keep your invitation private.')}</p></details>
-      <details><summary>${t('Mengapa unggahan atau kontrol slide belum muncul?', 'Why can’t I upload or control slides yet?')}</summary>
-        <p>${t('Speaker Remote di desktop dan myPlan memberi kode yang sama untuk kartu presentasi Anda. Kirim materi sebelum Live atau setelah operator memilih End Live. Saat Live, kontrol muncul ketika presentasi Anda tayang.', 'Desktop and myPlan share one speaker code for your presentation card. Send files before the event goes live or after the operator selects End Live. Controls appear when your presentation is on screen.')}</p></details>
-      <details><summary>${t('Bagaimana jika koneksi terputus?', 'What if I lose my connection?')}</summary>
-        <p>${t('Tetap di halaman presentasi. Periksa Wi-Fi atau data seluler. Tunggu sampai nomor slide sesuai dengan layar di ruangan sebelum melanjutkan. Minta operator memindahkan slide bila diperlukan.', 'Stay on the presentation screen. Check Wi-Fi or cellular data. Wait for the slide number to match the room display before you continue. Ask the operator to advance the slides if needed.')}</p></details>
+      <h3>${t('Bagaimana cara bergabung?', 'How do I join?')}</h3>
+        <p>${t('Pilih Tambah acara. Masukkan empat karakter kode undangan atau pindai QR. Anda tidak perlu membuat akun. Jangan bagikan kode kepada orang lain.', 'Select Add event. Enter the four-character invitation code or scan the QR code. You do not need an account. Keep your invitation private.')}</p>
+      <h3>${t('Mengapa unggahan atau kontrol slide belum muncul?', 'Why can’t I upload or control slides yet?')}</h3>
+        <p>${t('Speaker Remote di desktop dan myPlan memberi kode yang sama untuk kartu presentasi Anda. Kirim materi sebelum Live atau setelah operator memilih End Live. Saat Live, kontrol muncul ketika presentasi Anda tayang.', 'Desktop and myPlan share one speaker code for your presentation card. Send files before the event goes live or after the operator selects End Live. Controls appear when your presentation is on screen.')}</p>
+      <h3>${t('Bagaimana jika koneksi terputus?', 'What if I lose my connection?')}</h3>
+        <p>${t('Tetap di halaman presentasi. Periksa Wi-Fi atau data seluler. Tunggu sampai nomor slide sesuai dengan layar di ruangan sebelum melanjutkan. Minta operator memindahkan slide bila diperlukan.', 'Stay on the presentation screen. Check Wi-Fi or cellular data. Wait for the slide number to match the room display before you continue. Ask the operator to advance the slides if needed.')}</p>
     </section>
     <section id="privacy">
       <h2>${t('Kebijakan privasi','Privacy policy')}</h2>
-      <small>${t('Berlaku 16 Desember 2026','Effective 16 December 2026')}</small>
+      <p class="fine">${t('Berlaku 16 Desember 2026','Effective 16 December 2026')}</p>
       <h3>${t('Undangan dan perangkat','Invitations and devices')}</h3>
       <p>${t('GKBJ Taman Kencana mengelola myPresenter Remote. Aplikasi menyimpan pengenal acak, pilihan bahasa, dan ringkasan acara di perangkat. Server menghubungkan undangan dengan perangkat untuk memberikan akses, menyinkronkan status acara, dan meneruskan perintah slide. Catatan latihan disimpan di perangkat.', 'GKBJ Taman Kencana operates myPresenter Remote. The app stores a random identifier, language choice and event summaries on your device. The server pairs the invitation with your device to grant access, synchronize event status and relay slide commands. Rehearsal notes are stored on your device.')}</p>
       <h3>${t('Kamera dan materi','Camera and files')}</h3>
@@ -79,8 +43,6 @@ export function remotePage(lang) {
       <h2>${t('Hubungi kami','Contact us')}</h2>
       <p>${t('Untuk bantuan teknis atau pertanyaan privasi, hubungi tim GKBJ di ', 'For technical support or privacy questions, contact the GKBJ team at ')}${contact}.</p>
       <p>${t('Sebutkan jenis perangkat dan kendalanya. Jangan sertakan kode akses atau materi pribadi.', 'Include your device type and a description of the problem. Do not send access codes or private material.')}</p>
-      <a href="${t('/id/','/')}">myPresenter</a>
     </section>
-  </main>
-</body></html>`
+  </article></div>` })
 }

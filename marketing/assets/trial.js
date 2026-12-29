@@ -42,6 +42,7 @@ function showSlide(number, report = true) {
   previous.disabled = !index
   next.firstElementChild.hidden = last
   next.children[1].hidden = !last
+  find('#get').hidden = !last
   updateScreens()
   if (report) status.textContent = [title, ...lines, find('#hint').textContent].join('. ')
 }

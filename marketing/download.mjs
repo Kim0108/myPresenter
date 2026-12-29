@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { icon } from './icons.mjs'
-import { preview } from './preview.mjs'
+import { app, downloadPages, guideHome } from './addresses.mjs'
+import { page, style } from './page.mjs'
 
 export function readDownloads(path) {
   const data = JSON.parse(readFileSync(path, 'utf8'))
@@ -17,88 +18,50 @@ export function readDownloads(path) {
   return data
 }
 
-const css = readFileSync(new URL('./download.css', import.meta.url), 'utf8')
+const css = style('download.css')
 
-export function renderDownload({ lang, pages, origin, app, brand, downloads }) {
-  const t = (id, en) => lang === 'id' ? id : en
-  const title = t('Unduh myPresenter', 'Download myPresenter')
-  const description = t('Pasang sekali di komputer booth. Pembaruan berikutnya langsung dari aplikasi.',
-    'Install once on the booth computer. Get future updates in the app.')
-  const alt = t('en', 'id')
-  const unit = new Intl.NumberFormat(lang, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 })
-  const version = downloads.version
-  function target(os, name, system, suffix) {
-    const file = `myPresenter-${version}-${suffix}`
-    const label = `${t('Unduh','Download')} .${file.split('.').pop()}`
-    const size = unit.format(downloads[os].bytes / 1e6)
-    const showPublisher = os === 'windows' && !downloads.windows.authenticode
-    const note = showPublisher ? 'publisher' : os === 'macos' ? 'field-test' : ''
-    return `<li data-os="${os}">
-      <div class="platform">
-        ${icon(os === 'macos' ? 'laptop' : 'screen')}
-        <div><h2>${name}</h2><p>${system}</p></div>
-      </div>
-      <a class="installer" href="/download/${file}" download aria-label="${label} ${size} ${t('untuk','for')} ${name}"${note ? ` aria-describedby="${note}"` : ''}>
-        ${icon('download')} <span>${label}</span>
-        <small>${size}</small>
-      </a>
-      ${note ? `<p class="note" id="${note}">${showPublisher ? t(
-        'Windows dapat menampilkan “penerbit tidak dikenal” atau memblokir pemasangan. Aplikasi memeriksa tanda tangan setiap pembaruan.',
-        'Windows may show “Unknown publisher” or block installation. The app checks the signature of each update.'
-      ) : t(
-        'Uji lapangan Mac dengan proyektor, audio USB, clicker, dan kamera siaran masih tertunda. Uji perangkat Anda sebelum ibadah.',
-        'Mac field tests with a projector, USB audio, a clicker and a broadcast camera are pending. Test your equipment before the service.'
-      )}</p>` : ''}
+export function renderDownload({ lang, download, downloads }) {
+  const t = (id, en) => lang === 'id' ? id : en, { version } = downloads
+  const unit = new Intl.NumberFormat(lang, { style: 'unit', unit: 'megabyte', maximumFractionDigits: 0 })
+  const target = (os, name, system, suffix, note) => `<li data-os="${os}">
+      ${icon(os === 'macos' ? 'laptop' : 'screen')}
+      <h2>${name}</h2><p>${system}</p>
+      <a class="button" href="/download/myPresenter-${version}-${suffix}" download>${icon('download')} ${t('Unduh untuk', 'Download for')} ${name}</a>
+      <p class="fine">${t('Versi', 'Version')} ${version}, ${unit.format(downloads[os].bytes / 1e6)}</p>
+      <p class="fine">${note}</p>
     </li>`
-  }
-  return `<!doctype html>
-<html lang="${lang}">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${t('Unduh myPresenter gratis untuk Windows dan Mac', 'Download myPresenter free for Windows and Mac')}</title>
-  <meta name="description" content="${t('Aplikasi presentasi gereja gratis dan open source untuk Windows 10, Windows 11, dan macOS 13 ke atas. Pasang sekali, lalu perbarui dari aplikasi.', 'Free, open-source church presentation software for Windows 10, Windows 11 and macOS 13 or later. Install once, then update in the app.')}">
-  <meta name="theme-color" content="#08090d">
-  <link rel="canonical" href="${origin}${pages[lang][3]}">
-  <link rel="alternate" hreflang="id" href="${origin}${pages.id[3]}">
-  <link rel="alternate" hreflang="en" href="${origin}${pages.en[3]}">
-  <link rel="alternate" hreflang="x-default" href="${origin}${pages.en[3]}">
-  <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
-  ${preview({ lang, path: pages[lang][3], title: t('Unduh myPresenter gratis untuk Windows dan Mac', 'Download myPresenter free for Windows and Mac'), description })}
-  <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin>
-  <style>${css}</style>
-  <script src="/assets/download.js" defer></script>
-</head>
-<body>
-  <header><a class="brand" href="${pages[lang][0]}" aria-label="myPresenter · ${t('Beranda','Home')}">${brand}</a>
-    <a lang="${alt}" hreflang="${alt}" href="${pages[alt][3]}">${icon('globe')} ${t('English','Indonesia')}</a>
-  </header>
-  <main>
-    <div class="mark" aria-hidden="true"><img src="/assets/icon-256.png" width="112" height="112" alt=""></div>
-    <h1>${title}</h1>
-    <p class="intro">${description}</p>
-    <div class="release">
-      <ul>
-        ${target('windows','Windows','Windows 10 / 11 · x64','Windows-x64.exe')}
-        ${target('macos','Mac','macOS 13+ · Apple silicon &amp; Intel','macOS-Universal.pkg')}
-      </ul>
-      <details>
-        <summary><span>${t('Versi','Version')} ${version}</span>
-          <span>${t('Verifikasi berkas','Verify files')} ${icon('chevron')}</span>
-        </summary>
-        <p>${t('Buka folder unduhan di PowerShell atau Terminal. Jalankan perintah untuk perangkat Anda. Jika hasil SHA-256 berbeda, jangan pasang aplikasi.',
-          'Open the download folder in PowerShell or Terminal. Run the command for your device. If the SHA-256 values differ, do not install the app.')}</p>
-        <dl>${['windows','macos'].map(os => `<dt>${os === 'windows' ? 'Windows' : 'Mac'}</dt>
-          <dd class="command">${os === 'windows' ? `Get-FileHash myPresenter-${version}-Windows-x64.exe` : `shasum -a 256 myPresenter-${version}-macOS-Universal.pkg`}</dd>
-          <dd><code>${downloads[os].sha256}</code></dd>`).join('')}</dl>
-      </details>
-    </div>
-    <nav class="web" aria-label="myPresenter">
-      <a href="${t('/id/fitur/','/features/')}">${t('Lihat semua fitur','See all features')} ${icon('arrow')}</a>
-      <a href="${app}">${t('Buka myPresenter Web','Open myPresenter Web')} ${icon('launch')}</a>
-    </nav>
-  </main>
-</body>
-</html>
-`
+  const steps = [
+    t('Buka berkas yang sudah diunduh, lalu pasang di komputer booth.', 'Open the downloaded file and install the app on the booth computer.'),
+    t('Sambungkan proyektor atau layar, lalu ikuti latihan lima menit dengan slide contoh.', 'Connect the projector or screen, then take the five-minute practice with sample slides.'),
+    t('Sesudah itu aplikasinya memperbarui diri sendiri, dan hanya saat Anda memulai ulang.', 'From then on the app updates itself, and only when you restart it.')
+  ]
+  return page({ lang, download, paths: downloadPages, css, script: 'download.js',
+    title: t('Unduh myPresenter gratis untuk Windows dan Mac', 'Download myPresenter free for Windows and Mac'),
+    description: t('Aplikasi presentasi gereja gratis dan open source untuk Windows 10, Windows 11, dan macOS 13 ke atas. Pasang sekali, lalu perbarui dari aplikasi.', 'Free, open-source church presentation software for Windows 10, Windows 11 and macOS 13 or later. Install once, then update in the app.'),
+    main: `<div class="get wrap">
+  <h1>${t('Unduh myPresenter', 'Download myPresenter')}</h1>
+  <p class="lead">${t('Gratis dengan semua fiturnya, tanpa mendaftar. Chip grafis bawaan prosesor sudah cukup untuk mulai.', 'Free with every feature, without an account. The graphics chip inside the processor is enough to start.')}</p>
+  <div class="send"><h2>${t('Kirim ke komputer booth', 'Send it to the booth computer')}</h2>
+    <p>${t('myPresenter dipasang di komputer Windows atau Mac. Kirim tautan halaman ini ke komputer itu.', 'myPresenter runs on a Windows computer or a Mac. Send the link of this page to that computer.')}</p>
+    <button type="button" class="button" data-done="${t('Tautan disalin', 'Link copied')}">${icon('launch')} <span>${t('Kirim tautan', 'Send the link')}</span></button></div>
+  <ul class="systems">
+    ${target('windows', 'Windows', t('Windows 10 atau 11, x64', 'Windows 10 or 11, x64'), 'Windows-x64.exe', downloads.windows.authenticode ? t('Aplikasi memeriksa tanda tangan setiap pembaruan.', 'The app checks the signature of each update.')
+      : t('Windows bisa menampilkan “penerbit tidak dikenal”, karena kami belum memakai sertifikat berbayar. Pilih “Info selengkapnya”, lalu “Tetap jalankan”.', 'Windows can show “Unknown publisher”, because we have no paid certificate yet. Choose “More info” and then “Run anyway”.'))}
+    ${target('macos', 'Mac', t('macOS 13 ke atas, Apple silicon dan Intel', 'macOS 13 or later, Apple silicon and Intel'), 'macOS-Universal.pkg',
+      t('Proyektor, audio USB, clicker, dan kamera siaran belum kami uji di Mac dalam ibadah. Uji peralatan Anda lebih dulu.', 'We have not yet tested a projector, USB audio, a clicker and a broadcast camera on a Mac in a service. Test your equipment first.'))}
+  </ul>
+  <section class="after"><h2>${t('Sesudah diunduh', 'After the download')}</h2>
+    <ol>${steps.map(s => `<li>${s}</li>`).join('')}</ol>
+    <p>${t(`Panduan <a href="${guideHome.id}pasang/">memasang myPresenter</a> menunjukkan setiap langkahnya. Operator kedua bisa bekerja <a href="${app}">di Chrome atau Edge</a>, tersambung ke komputer booth.`,
+      `The guide shows <a href="${guideHome.en}install/">how to install myPresenter</a> step by step. A second operator can work <a href="${app}">in Chrome or Edge</a>, connected to the booth computer.`)}</p>
+    <details>
+      <summary>${t('Periksa keaslian berkas dengan SHA-256', 'Check the file with SHA-256')}</summary>
+      <p>${t('Buka folder unduhan di PowerShell atau Terminal, lalu jalankan perintah untuk perangkat Anda. Jika hasilnya berbeda, jangan pasang aplikasinya.',
+        'Open the download folder in PowerShell or Terminal and run the command for your computer. If the result differs, do not install the app.')}</p>
+      <dl>${['windows', 'macos'].map(os => `<dt>${os === 'windows' ? 'Windows' : 'Mac'}</dt>
+        <dd><code>${os === 'windows' ? `Get-FileHash myPresenter-${version}-Windows-x64.exe` : `shasum -a 256 myPresenter-${version}-macOS-Universal.pkg`}</code></dd>
+        <dd><code>${downloads[os].sha256}</code></dd>`).join('')}</dl>
+    </details>
+  </section>
+</div>` })
 }

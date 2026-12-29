@@ -1,0 +1,97 @@
+@font-face { font-family:"Host Grotesk"; src:url(/assets/host-grotesk.woff2) format("woff2"); font-weight:300 800; font-display:swap }
+@font-face { font-family:"Host fallback"; src:local("Arial"); size-adjust:101%; ascent-override:97%; descent-override:26%; line-gap-override:0% }
+/* Colour is a state, as in the app: red is where you are, green is what comes next. Everything else is ink on paper. */
+:root { color-scheme:light dark; --bg:#f5f6f8; --panel:#fff; --ink:#15171b; --text:#30343b; --dim:#575d68; --line:#d8dce3; --strong:#15171b; --on-strong:#fff; --live:#df3138; --next:#2bb488; --edge:clamp(1.25rem,5vw,3rem);
+  font-family:"Host Grotesk","Host fallback",system-ui,sans-serif; background:var(--bg); color:var(--text); -webkit-text-size-adjust:100%; scroll-padding-top:1.5rem }
+@media (prefers-color-scheme:dark) { :root { --bg:#111317; --panel:#1a1d22; --ink:#f3f4f6; --text:#d6d9df; --dim:#a8aeb9; --line:#2f333b; --strong:#f3f4f6; --on-strong:#15171b; --next:#3fd2a4 } }
+* { box-sizing:border-box }
+body,h1,h2,h3,p,ul,ol,dl,dd,figure { margin:0 }
+body { font-size:clamp(1.125rem,1.05rem + .35vw,1.25rem); line-height:1.6; overflow-wrap:break-word }
+ul,ol { padding:0; list-style:none }
+img,video,svg { display:block; max-width:100% }
+img,video { height:auto }
+button,input { font:inherit; color:inherit }
+[hidden]:not([hidden="until-found"]) { display:none!important }
+h1,h2,h3 { color:var(--ink); text-wrap:balance; font-weight:640 }
+h1 { font-size:clamp(2.375rem,1.5rem + 3.6vw,4rem); line-height:1.06; letter-spacing:-.028em }
+h2 { font-size:clamp(1.75rem,1.35rem + 1.7vw,2.5rem); line-height:1.15; letter-spacing:-.02em }
+h3 { font-size:1.3125rem; line-height:1.3; letter-spacing:-.01em }
+p { text-wrap:pretty }
+a { color:var(--ink); text-underline-offset:.2em; text-decoration-thickness:1px; text-decoration-color:color-mix(in srgb,currentColor 45%,transparent) }
+b,strong { font-weight:640; color:var(--ink) }
+kbd { font:inherit; font-size:.88em; font-weight:600; padding:.05em .45em .1em; border:1px solid var(--line); border-bottom-width:2px; border-radius:.35em; background:var(--panel); color:var(--ink) }
+:is(a,button,input,summary):focus-visible { outline:3px solid var(--ink); outline-offset:3px; border-radius:.4rem }
+.sr,.skip:not(:focus) { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+.skip:focus { position:fixed; z-index:9; left:1rem; top:1rem; padding:.8rem 1.25rem; background:var(--strong); color:var(--on-strong) }
+.icon { flex:none; width:1.2em; height:1.2em }
+.wrap { width:min(76rem,100% - 2*var(--edge)); margin-inline:auto }
+.lead { font-size:clamp(1.1875rem,1.1rem + .4vw,1.375rem); line-height:1.5; max-width:40rem }
+.nb { white-space:nowrap }
+.fine { font-size:1rem; line-height:1.55; color:var(--dim) }
+.button { display:inline-flex; align-items:center; justify-content:center; gap:.55rem; min-height:3.25rem; padding:.6rem 1.6rem; border:0; border-radius:.75rem; background:var(--strong); color:var(--on-strong); font-size:1.125rem; font-weight:600; line-height:1.25; text-decoration:none; cursor:pointer }
+.button.small { min-height:2.75rem; padding:.5rem 1.15rem; font-size:1rem }
+.button.quiet { background:none; color:var(--ink); box-shadow:inset 0 0 0 1px var(--dim) }
+
+.top { display:flex; align-items:center; gap:.5rem 1.75rem; padding-block:1.1rem }
+.brand { display:flex; align-items:center; min-height:2.75rem; margin-right:auto; color:var(--ink) }
+.top nav { display:flex; gap:1.75rem }
+.top :is(nav a,.language) { display:inline-flex; align-items:center; min-height:2.75rem; font-size:1.0625rem; font-weight:500; text-decoration:none }
+.top nav a[aria-current] { box-shadow:inset 0 -2px var(--live) }
+footer { margin-top:clamp(4rem,9vw,7rem); border-top:1px solid var(--line); padding-block:3rem 3.5rem; font-size:1rem }
+footer .wrap { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:2rem }
+footer h2 { font-size:1rem; line-height:1.4; letter-spacing:0 }
+footer li a { display:inline-block; padding-block:.4rem; color:var(--text); text-decoration:none }
+footer p { grid-column:1/-1; color:var(--dim) }
+
+.crumbs { display:flex; flex-wrap:wrap; align-items:center; gap:.2rem .6rem; font-size:1rem; color:var(--dim) }
+.crumbs a { padding-block:.35rem; color:var(--dim) }
+.picture { position:relative; display:block }
+.picture img { width:100%; border-radius:.875rem; box-shadow:0 0 0 1px var(--line) }
+.picture.plain img { box-shadow:none }
+/* The way to the full picture covers nothing: below the picture on a touch screen, on it only under the pointer or with focus. */
+.picture { text-decoration:none }
+.picture > span { display:flex; align-items:center; gap:.5rem; width:max-content; margin-top:.35rem; min-height:2.25rem; font-size:1rem; color:var(--dim) }
+
+/* The rail is a rundown: the part you read has the red frame, the next one the green frame. */
+.railed { display:grid; grid-template-columns:13.5rem minmax(0,1fr); gap:clamp(2.5rem,6vw,5.5rem); align-items:start }
+.rail { position:sticky; top:0; max-height:100dvh; overflow-y:auto; margin-inline:-4px; padding:1.25rem 4px; scrollbar-width:none }
+.rail a { display:block; padding:.5rem .8rem; border-radius:.6rem; font-size:1.0625rem; font-weight:500; line-height:1.3; text-decoration:none; color:var(--text) }
+.rail a small { display:block; font-size:.9375rem; font-weight:400; color:var(--dim); font-variant-numeric:tabular-nums }
+.rail :is([aria-current],.next) { box-shadow:inset 0 0 0 2px var(--next) }
+.rail [aria-current] { box-shadow:inset 0 0 0 2px var(--live); color:var(--ink) }
+
+@media (hover:hover) {
+  a:hover { text-decoration-color:currentColor; text-decoration-thickness:2px }
+  :is(.top nav a,.language,footer li a):hover { text-decoration:underline; text-decoration-thickness:1px }
+  .button:hover { text-decoration:none; background:color-mix(in srgb,var(--strong) 86%,var(--bg)) }
+  .button.quiet:hover { background:color-mix(in srgb,var(--ink) 7%,transparent) }
+  .rail a:hover { background:color-mix(in srgb,var(--ink) 6%,transparent) }
+  .picture { cursor:zoom-in }
+  .picture > span { position:absolute; right:.85rem; bottom:.85rem; margin:0; padding:.4rem .9rem; border-radius:.75rem; background:#111317; color:#fff; opacity:0 }
+  .picture:is(:hover,:focus-visible) > span { opacity:1 }
+}
+.button:active { translate:0 1px }
+@media (prefers-reduced-motion:no-preference) {
+  html { scroll-behavior:smooth }
+  .button,.picture > span { transition:background-color .15s,opacity .15s }
+  .rail { scroll-behavior:smooth }
+  .rail a { transition:box-shadow .2s,background-color .15s }
+}
+@media (max-width:62rem) {
+  .railed { display:block }
+  .reading .rail { display:none }
+  /* On a phone the rail is a strip that stays at the top. The guide has its own contents. */
+  .railed:not(.reading) > .rail { z-index:3; margin:0 calc(-1*var(--edge)) 2.75rem; padding:.55rem var(--edge); overflow-x:auto; background:var(--bg); border-block:1px solid var(--line) }
+  .rail :is(ol,ul) { display:flex; gap:.4rem; width:max-content }
+  .rail a { display:flex; align-items:center; min-height:2.5rem; padding-block:0; white-space:nowrap }
+  .rail a small { display:none }
+  .railed :is(.moment,.chapter,h3) { scroll-margin-top:5.5rem }
+}
+@media (max-width:46rem) {
+  .top { flex-wrap:wrap; gap:0 .9rem; padding-block:.75rem .25rem } .top .button { padding-inline:.95rem }
+  .part img { aspect-ratio:var(--ratio); object-fit:cover; object-position:var(--at) 0 }
+  .top nav { order:1; width:100%; gap:1.5rem }
+  .brand svg { width:8.25rem }
+  footer .wrap { grid-template-columns:minmax(0,1fr) }
+  footer li a { padding-block:.55rem }
+}

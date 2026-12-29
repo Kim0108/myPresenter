@@ -32,7 +32,7 @@ myPresenter shows song lyrics, Bible verses, sermon slides and video during a wo
 
 The engine is our own, and it draws every screen on the graphics card. [In 1,551 slide changes at 60 fps it skipped no frame](#a-high-performance-engine-of-our-own).
 
-myPresenter is made by GKBJ Taman Kencana, a church in Jakarta, for its own booth. The app is in English and Indonesian, and [your songs can be in 101 languages](#songs-and-bibles-in-your-language). It is free, without a subscription, under the GPL-3.0 licence.
+myPresenter is made by GKBJ Taman Kencana, a church in Jakarta, for its own booth. The app is in English and Indonesian, and [your songs can be in any language](#songs-and-bibles-in-your-language). It is free, without a subscription, under the GPL-3.0 licence.
 
 ## Three apps for one service
 
@@ -91,7 +91,7 @@ The red frame is on air and the green frame comes next. F1 clears everything, fr
 
 ![The Live screen with Psalm 23 in Chinese and an English translation under each line, on the room, the stage and the stream](docs/readme/languages.webp)
 
-- **Songs in 101 languages**, from Afrikaans to Zulu, with Chinese (simplified and traditional), Japanese, Korean, Thai, Hindi, Tamil, Urdu, Sinhala and Arabic among them. Type the name of any other language to use it too. The app suggests the language when you paste the words, and starts a section at names such as Coro, Strophe, 副歌, 후렴 or පද 1. Hymn numbers count as verses too.
+- **Songs in any language.** The menu opens with the few that your church uses. Type the name of another one to add it, from Afrikaans to Zulu. Simplified and Traditional Chinese are two languages, so a song can have both. The app suggests the language when you paste the words, and starts a section at names such as Coro, Strophe, 副歌, 후렴 or පද 1. Hymn numbers count as verses too.
 - **Slide breaks between words** in every script. A long line in Chinese, Japanese, Thai, Khmer, Lao or Burmese has no spaces, and still goes on to the next slide between two words.
 - **A translation under each line.** Each language has its own font, size and colour on each screen, and the translation goes above or below.
 - **The Chinese Union Version (和合本, 1919)** is included in traditional and simplified characters, next to the King James Version.
@@ -100,7 +100,7 @@ The red frame is on air and the green frame comes next. F1 clears everything, fr
 - **Book names in 15 languages.** Type `約翰福音 3:16`, `Juan 3:16` or `Johannes 3:16`.
 - **Search without accents.** Plain letters find a Vietnamese or Portuguese song too.
 
-The buttons and the help are in English and Indonesian. The spelling correction works for those two languages, and leaves the words of every other language as they are.
+The buttons and the help are in English and Indonesian. A volunteer has begun the Traditional Chinese (Taiwan) buttons, and the parts that are not done yet show in English. [Help with your language](CONTRIBUTING.md). The spelling correction works for English and Indonesian, and leaves the words of every other language as they are.
 
 ## Bring your songs from another program
 
@@ -151,7 +151,7 @@ Give a speaker a code of four characters or a QR. They open it in the app for [A
 
 A guest who brings a laptop can show it on your screens too, from Chrome or Edge, with a code and no cable.
 
-**[See all 310 features with pictures](https://mypresenter.app/features/)**, or read [the plain list](docs/FEATURES.md).
+**[See all 319 features with pictures](https://mypresenter.app/features/)**, or read [the plain list](docs/FEATURES.md).
 
 ## A high-performance engine of our own
 
@@ -202,7 +202,7 @@ The Windows installer has no paid signing certificate yet, so Windows can show "
 - It does not stream or record. OBS or vMix does that, and myPresenter gives them a transparent picture over NDI.
 - It has no CCLI report.
 - Morph and 3D effects from PowerPoint are simplified.
-- The myPlan that we run is for our own church, and signs people in with an Indonesian phone number. Its code is open, so another church can connect its own sign-in.
+- myPlan, myPresenter Remote, the speaker's laptop and control over the internet need a server that knows its users. The one that we run is for our own church, and signs people in with an Indonesian phone number. Its code is open, so another church can run its own.
 - The speaker's laptop was tested on simulated networks, and not yet on many real Wi-Fi networks.
 
 ## Compared with ProPresenter, EasyWorship, FreeShow and OpenLP
@@ -228,9 +228,9 @@ Checked on 24 December 2026. "Not listed" means that we did not find it in the f
 
 **Can I move from ProPresenter, EasyWorship, OpenLP or FreeShow?** Yes. The app imports the songs, presentations, looks and playlists of a ProPresenter 7 library, and adds single `.pro` and `.pro6` files. F1 to F6 still clear the screens. [What stays the same and what is different](https://mypresenter.app/guide/from-propresenter/). It also imports the songs of the other three, and reads OpenSong, OpenLyrics and ChordPro. [How to bring your songs](https://mypresenter.app/guide/import-songs-and-bibles/).
 
-**Can we sing in Chinese, Spanish or another language?** Yes, in [101 languages](#songs-and-bibles-in-your-language), with a translation under each line. The Chinese Union Version is included in both scripts.
+**Can we sing in Chinese, Spanish or another language?** Yes, in [any language](#songs-and-bibles-in-your-language), with a translation under each line. The Chinese Union Version is included in both scripts.
 
-**Can speakers move the slides from their own phone?** Yes, with [myPresenter Remote](#mypresenter-remote-the-speaker-holds-the-slides), on Android, iPhone or in the browser. Each speaker moves only their own slides, on their turn.
+**Can speakers move the slides from their own phone?** Yes, with [myPresenter Remote](#mypresenter-remote-the-speaker-holds-the-slides), on Android, iPhone or in the browser. Each speaker moves only their own slides, on their turn. Remote needs a server, and ours is for our own church. [What another church needs](#what-it-does-not-do).
 
 **How do I put lyrics over the camera in OBS or vMix?** Add an NDI output with a transparent background in myPresenter, and add that NDI source in OBS or vMix. The app also sends the lyrics to a video switcher: on green or black over HDMI, or as key and fill over SDI. [The steps](https://mypresenter.app/guide/lyrics-in-obs-and-vmix/).
 

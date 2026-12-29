@@ -1,73 +1,75 @@
-/* The guide and the comparison: pages to read, on top of features.css. */
-.crumbs { display:flex; flex-wrap:wrap; gap:.2rem .6rem; font-size:.9rem; color:var(--soft) }
-.crumbs a { display:inline; min-height:0; padding:.35rem 0; font-size:inherit; color:var(--dim); text-decoration:underline; text-underline-offset:.25em; text-decoration-color:#ffffff40 }
-.opening { padding-block:clamp(1.5rem,4vw,3.25rem) clamp(2rem,4vw,3rem) }
-.opening h1 { margin-top:.9rem; max-width:22em }
-.opening .lead { margin-top:1rem }
-.opening .links { margin-top:1.5rem }
-.reading { border-top:1px solid var(--line); display:grid; grid-template-columns:16.5rem minmax(0,1fr); gap:clamp(2rem,5vw,5rem); align-items:start; padding-block:2rem clamp(3rem,6vw,5rem) }
-.contents { position:sticky; top:0; max-height:100dvh; overflow-y:auto; margin-left:-.8rem; padding:1rem 6px 1rem 0; scrollbar-width:none }
-.contents b { display:block; padding:.95rem .8rem .3rem; font-size:.875rem; font-weight:600; color:var(--fg) }
-.contents b:first-child { padding-top:0 }
-.contents a { min-height:2.1rem; padding-block:.3rem; line-height:1.35 }
-article { max-width:46rem; overflow-wrap:break-word }
-article > * + * { margin-top:1rem }
-article h2 { font-size:clamp(1.45rem,2vw,1.8rem); margin-top:2.75rem; scroll-margin-top:1rem }
-article h3 { margin-top:1.9rem }
-article p,article li { color:#d3d6e1; line-height:1.65 }
-article strong { color:var(--fg); font-weight:600 }
-article ul,article ol { padding-left:1.35rem; display:grid; gap:.45rem }
-article ul { list-style:disc }
-article li::marker { color:var(--soft) }
-article a:not(.button,.picture),.lead a,.sources a { color:var(--accent); text-decoration:underline; text-underline-offset:.22em }
-article .picture { margin-block:1.6rem }
-.turn { display:grid; grid-template-columns:1fr 1fr; gap:.8rem; margin-top:3.25rem }
-article .turn a { display:block; padding:1rem 1.15rem; border:1px solid var(--line); border-radius:.75rem; color:var(--fg); text-decoration:none; line-height:1.4 }
-.turn small { display:block; font-size:.875rem; color:var(--soft) }
-.turn .next { grid-column:2; text-align:right }
-.report { font-size:.9375rem }
-.topics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2.5rem clamp(1.5rem,4vw,4rem); border-top:1px solid var(--line); padding-block:2.25rem clamp(3rem,6vw,5rem) }
-.topics h2 { font-size:1.35rem; margin-bottom:.6rem }
-.topics li a { display:block; padding:.7rem 0; border-top:1px solid var(--line) }
-.topics li b { font-weight:600 }
-.topics li span { display:block; font-size:.9375rem; line-height:1.5; color:var(--dim) }
+/* The guide, the comparison and the Remote page: pages to read. */
+.head { padding-block:clamp(2rem,5vw,4rem) clamp(2.5rem,5vw,4rem) }
+.head h1 { max-width:18em } .head .lead { margin-top:1.1rem }
+:is(.reading,.remote) { padding-top:clamp(1rem,2.5vw,2rem) }
+.rail b { display:block; padding:1.35rem .8rem .35rem; font-size:1rem }
+.rail b:first-child { padding-top:0 }
+.reading .rail a { padding-block:.35rem; font-size:1rem; font-weight:400 }
+.reading .rail a[aria-current] { font-weight:600 }
+article { max-width:44rem }
+article > * + *,article section > * + * { margin-top:1.1rem }
+article .crumbs + h1 { margin-top:.6rem }
+article h1 { font-size:clamp(2.125rem,1.5rem + 2.4vw,3.125rem) }
+article h1 + p { margin-top:1.4rem }
+article h2 { margin-top:3rem; font-size:clamp(1.5rem,1.3rem + .8vw,1.875rem) }
+article h3 { margin-top:2rem }
+article h3 + p { margin-top:.45rem }
+article :is(ul,ol) { padding-left:1.4rem }
+article ul { list-style:disc } article ol { list-style:decimal }
+article li + li { margin-top:.55rem }
+article li::marker { color:var(--dim); font-weight:600 }
+article .picture { margin-block:1.9rem }
+.soon { font-weight:600; color:var(--ink) }
+.parts { padding-block:1.25rem 1.4rem; border-block:1px solid var(--line) }
+article .parts ul { columns:2; column-gap:2rem; margin-top:.5rem; padding:0; list-style:none }
+.parts li { break-inside:avoid; margin:0!important }
+.parts a { display:block; padding-block:.3rem; font-size:1.0625rem; line-height:1.35; text-decoration:none }
+.turn { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-top:4rem!important }
+.turn a { padding:1rem 1.25rem; border-radius:.75rem; background:var(--panel); box-shadow:0 0 0 1px var(--line); font-weight:600; line-height:1.35; text-decoration:none }
+.turn .next { grid-column:2; box-shadow:0 0 0 2px var(--next) }
+.turn small { display:block; font-size:1rem; font-weight:400; color:var(--dim) }
 
-.versus { overflow-x:auto; border-block:1px solid var(--line); scrollbar-color:#4a4e5b transparent }
-.versus table { border-collapse:collapse; width:100%; min-width:64rem; font-size:.9375rem; line-height:1.45 }
-.versus :is(th,td) { padding:.85rem 1rem; text-align:left; vertical-align:top; border-top:1px solid var(--line); width:17% }
-.versus thead th { border-top:0; font-size:1.0625rem; font-weight:600 }
-.versus tbody th { position:sticky; left:0; width:15%; padding-left:0; background:var(--bg); font-weight:560; color:var(--fg) }
-.versus td { color:var(--dim) }
-.versus :is(th,td):nth-child(2) { background:#121521; color:var(--fg) }
-.choice { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2rem clamp(1.5rem,4vw,4rem); padding-block:clamp(2.5rem,5vw,4rem) }
-.choice h2 { grid-column:1/-1 }
-.ahead { gap:2.75rem clamp(1.5rem,4vw,4rem); border-top:1px solid var(--line) }
-.ahead img { width:100%; height:auto; aspect-ratio:5/3; object-fit:cover; object-position:left top; border:1px solid var(--line); border-radius:.75rem; margin-bottom:1.15rem }
-.proof { border-top:1px solid var(--line); padding-block:clamp(2.5rem,5vw,4rem) }
-.proof > p:not(.note) { margin-top:1rem; max-width:46rem; color:#d3d6e1; line-height:1.65 }
-.proof dl { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2rem clamp(1.25rem,2.5vw,2.5rem); margin-top:2.5rem }
-.proof dt { font-size:clamp(2rem,3.4vw,3rem); font-weight:600; letter-spacing:-.045em; line-height:1.1; color:var(--accent); font-variant-numeric:tabular-nums }
-.proof dd { margin-top:.6rem; line-height:1.5; color:var(--dim) }
-.proof .note { margin-top:2rem; max-width:62rem; line-height:1.6 }
-.proof a { color:var(--accent); text-decoration:underline; text-underline-offset:.22em }
-.tabled { padding-bottom:1.5rem; scroll-margin-top:1rem }
-.choice p { margin-top:.5rem; color:var(--dim) }
-.choice p a { color:var(--accent); text-decoration:underline; text-underline-offset:.22em }
-.sources { border-top:1px solid var(--line); padding-block:2rem; font-size:.9rem; color:var(--soft) }
-.sources p + p { margin-top:.6rem }
+.topics { columns:2; column-gap:clamp(2rem,6vw,5.5rem) }
+.topics section { break-inside:avoid; padding-bottom:3.5rem }
+.topics h2 { font-size:1.75rem }
+.topics li { padding-top:1.25rem }
+.topics a { font-size:1.1875rem; font-weight:600; line-height:1.35 }
+.topics p { margin-top:.2rem; font-size:1.0625rem; line-height:1.5 }
 
-@media (hover:hover) { .topics a:hover b,.turn a:hover { color:var(--accent) } }
-@media (max-width:60rem) {
-  .reading { display:flex; flex-direction:column-reverse; gap:2.5rem }
-  .contents { position:static; max-height:none; width:100%; border-top:1px solid var(--line); margin:0; padding:1.5rem 0 0 }
-  .contents ul { display:block; padding:0 }
-  .contents a { white-space:normal; padding-inline:0; min-height:2.75rem }
-  .contents b { padding-inline:0 }
-  .contents a[aria-current] { background:none }
+.versus { margin-top:1.5rem; overflow-x:auto; border-block:1px solid var(--line) }
+.versus table { width:100%; min-width:66rem; border-collapse:collapse; font-size:1rem; line-height:1.45 }
+.versus :is(th,td) { width:17%; padding:.95rem 1rem; border-top:1px solid var(--line); text-align:left; vertical-align:top }
+.versus thead :is(th,td) { border-top:0; font-size:1.125rem; font-weight:640; color:var(--ink) }
+.versus tbody th { position:sticky; left:0; width:15%; padding-left:0; background:var(--bg); font-weight:600; color:var(--ink) }
+.versus :is(th,td):nth-child(2) { background:var(--panel); color:var(--ink) }
+.choice { display:none }
+.sources { margin-top:1.25rem; max-width:44rem } .sources p + p { margin-top:.5rem }
+.ahead,.proof,.moves { margin-top:clamp(4rem,8vw,6.5rem) }
+.ahead > div { display:grid; grid-template-columns:minmax(0,7fr) minmax(0,6fr); gap:clamp(1.5rem,4vw,3.5rem); align-items:center; margin-top:clamp(2.5rem,5vw,4rem) }
+.ahead img { width:100%; border-radius:.875rem }
+.ahead p,.moves p { margin-top:.5rem }
+.ahead > .words { display:block; max-width:44rem }
+.proof > p { max-width:44rem; margin-top:1rem }
+.proof > .fine { margin-top:1.5rem }
+.figures { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1.75rem 2rem; margin-top:2.25rem }
+.figures dt { font-size:2.75rem; font-weight:640; line-height:1.1; letter-spacing:-.03em; color:var(--ink) }
+.figures dd { margin-top:.5rem; font-size:1.0625rem; line-height:1.5 }
+.moves { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2.25rem clamp(2rem,6vw,5rem) }
+.moves h2 { grid-column:1/-1 }
+.start { display:flex; flex-wrap:wrap; align-items:center; gap:1rem 1.5rem; margin-top:clamp(3rem,6vw,4.5rem) }
+@media (hover:hover) { .parts a:hover { text-decoration:underline } }
+@media (max-width:46rem) { article .parts ul { columns:1 } .topics { columns:1 } .turn,.moves,.ahead > div { grid-template-columns:minmax(0,1fr) } .turn .next { grid-column:auto } .figures { grid-template-columns:repeat(2,minmax(0,1fr)) } .figures dt { font-size:2.125rem } .versus table { min-width:54rem } .versus tbody th { width:7.5rem; padding-right:.6rem }
+  /* With the script, a phone shows two apps at a time and their names stay in view. */
+  .choice { display:grid; gap:.4rem; margin-top:1.25rem; font-weight:600; color:var(--ink) }
+  .choice select { width:100%; height:3.25rem; padding-inline:.9rem; border:1px solid var(--dim); border-radius:.75rem; background:var(--panel); color:var(--ink); font:inherit }
+  .versus[data-with] { overflow:visible; border-top:0 } .versus[data-with] table { min-width:0; display:block }
+  .versus[data-with] :is(thead,tbody) { display:block } .versus[data-with] tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-top:1px solid var(--line) }
+  .versus[data-with] thead { position:sticky; top:0; z-index:2; background:var(--bg); border-bottom:1px solid var(--line) } .versus[data-with] thead tr { border:0 }
+  .versus[data-with] :is(th,td) { width:auto; padding:.75rem .8rem; border:0 } .versus[data-with] thead td { display:none }
+  .versus[data-with] tbody th { position:static; grid-column:1/-1; padding:.9rem 0 .5rem }
+  .versus[data-with] :is(th,td):nth-child(n+3) { display:none }
+  .versus[data-with="3"] :is(th,td):nth-child(3),
+  .versus[data-with="4"] :is(th,td):nth-child(4),
+  .versus[data-with="5"] :is(th,td):nth-child(5),
+  .versus[data-with="6"] :is(th,td):nth-child(6) { display:block }
 }
-@media (max-width:42rem) {
-  .versus table { min-width:50rem } .versus tbody th { width:7rem; padding-right:.5rem; hyphens:auto } .versus :is(th,td) { padding-inline:.75rem }
-  .versus tbody th { padding-left:0 }
-  .proof dl { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  .topics,.choice,.turn { grid-template-columns:minmax(0,1fr) } .turn .next { grid-column:auto; text-align:left } }
-.soon { color:var(--accent); font-weight:560; margin-bottom:1.25rem }

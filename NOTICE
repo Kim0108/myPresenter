@@ -31,14 +31,14 @@ gateway/qr.js                      jsQR 1.4.0, Cosmo Wolfe, Apache-2.0
 renderer/src/slug.wgsl, slug.rs    port of the Slug reference shaders by Eric Lengyel, MIT OR Apache-2.0
 data/spelling/hunspell/id_ID.*     Indonesian dictionary, LGPL-3.0-only (LGPL-3.0.txt beside it)
 data/spelling/hunspell/en_US.*     English dictionary from SCOWL, terms in README_en_US.txt beside it
-assets/fonts, ui/assets/fonts,     Noto Sans, Noto Sans SC, Inter and 15 more families, SIL Open Font
-marketing/assets/inter.woff2       License 1.1, with their licence files beside them
+assets/fonts, ui/assets/fonts,     Noto Sans, Noto Sans SC, Inter, Host Grotesk and 15 more families,
+marketing/assets/host-grotesk.woff2 SIL Open Font License 1.1, with their licence files beside them
 assets/licenses                    the notices that NDI asks us to ship
 engine/tests/data/songs/*.pro*     sample files of ProPresenter-Parser, Copyright (c) 2024 Chris Barr, MIT
 core/tests/decklink/*.h            headers of the DeckLink SDK 12.0, Copyright (c) 2021 Blackmagic Design, terms at the
                                    top of each file. Only the tests use them; the driver of a card is not shipped
 
-marketing/assets/{audience,stage,broadcast,engine}.webp were made with an image generator for the site of
+marketing/assets/{audience,broadcast}.webp were made with an image generator for the site of
 myPresenter. The people in them do not exist.
 
 Libraries the program uses

@@ -143,20 +143,18 @@ computer to change the values. See [operator settings](../ui/setup-and-settings.
 
 ### Firewall rule for NDI
 
-NDI receivers on other computers (vMix on the streaming PC, NDI monitors) need Windows Firewall to let them in. The first-run step will offer **Allow NDI on this network**, which sends the API's `AllowNdi`: Windows asks for an administrator once, then the rule `myPresenter NDI` lets the engine receive connections on private and domain networks (decision 12). The same step removes any block rule Windows made when someone answered its own firewall question with Cancel, because a block rule wins over an allow rule. The rule follows the program's path, which stays the same across updates.
+NDI receivers on other computers (vMix on the streaming PC, NDI monitors) need Windows Firewall to let them in. **Readiness** shows a finding when the firewall can block them. **Apply fix** on that finding adds the rule: Windows asks for an administrator once, then the rule `myPresenter NDI` lets the engine receive connections on private and domain networks (decision 12). The same fix removes any block rule Windows made when someone answered its own firewall question with Cancel, because a block rule wins over an allow rule. The rule follows the program's path, which stays the same across updates.
 
 ## Updates
 
 A public build checks `https://mypresenter.app/download/` automatically.
-Version 0.4.6 waits 20 seconds before the first check. It checks again every
-10 minutes. To check now, select **Settings → Updates → Check for updates**.
+The first check starts when you open the app. If it fails, myPresenter tries
+again after 5 seconds. After that it checks every 10 minutes. To check now,
+select **Settings → Updates → Check for updates**.
 
-**Version 0.4.7.** The first check starts when you open the app.
 The toolbar and **Updates** show download progress. At 100% the booth
 verifies the package. Wait for **Restart to update**.
-If the check fails, myPresenter tries again once after 5 seconds. Select
-the warning in the toolbar to open **Updates** if both attempts fail.
-The regular 10-minute checks continue.
+If both attempts fail, select the warning in the toolbar to open **Updates**.
 
 If the first check finds an update, myPresenter downloads and verifies it.
 When the booth is idle, it offers to restart once. Select **Restart now**

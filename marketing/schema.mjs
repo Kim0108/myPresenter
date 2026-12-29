@@ -1,5 +1,5 @@
 // Facts about the app for search engines, in schema.org terms. They repeat what the page shows and add nothing to it.
-import { repository } from './features-page.mjs'
+import { repository } from './addresses.mjs'
 import { origin } from './preview.mjs'
 
 const licence = 'https://www.gnu.org/licenses/gpl-3.0.html'

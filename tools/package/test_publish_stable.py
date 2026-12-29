@@ -95,8 +95,8 @@ class StableDownload(unittest.TestCase):
             for prefix in ['/', '/id/']:
                 folder = self.site / 'public' / prefix.strip('/')
                 home = (folder / 'index.html').read_text()
-                self.assertIn(f'class="button primary get-app" href="{prefix}download/"', home.partition('</header>')[0])
-                self.assertIn(f'myPresenter {version}</p>', home)
+                self.assertIn(f'class="button small" href="{prefix}download/"', home.partition('</header>')[0])
+                self.assertIn({'/': f'Version {version}. ', '/id/': f'Versi {version}. '}[prefix], home)
                 for name in ('canva', 'slides', 'drive', 'pptx', 'pdf'):
                     icon = f'assets/formats/{name}.png'
                     self.assertIn(f'src="/{icon}"', home)
@@ -113,8 +113,8 @@ class StableDownload(unittest.TestCase):
             self.assertIn(f'myPresenter-{version}-macOS-Universal.pkg', (download / 'index.html').read_text())
             self.assertIs(release.read(download / 'release.json')['windows']['authenticode'], False)
             self.assertIn('penerbit', (self.site / 'public/id/download/index.html').read_text())
-            self.assertIn('Uji lapangan Mac', (self.site / 'public/id/download/index.html').read_text())
-            self.assertIn('Mac field tests', (download / 'index.html').read_text())
+            self.assertIn('belum kami uji di Mac', (self.site / 'public/id/download/index.html').read_text())
+            self.assertIn('not yet tested a projector', (download / 'index.html').read_text())
             self.assertIn('Unknown publisher', (self.site / 'public/en/download/index.html').read_text())
             self.assertIn(f'myPresenter-{version}-Windows-x64.exe',
                           (self.site / 'public/en/download/index.html').read_text())
@@ -141,7 +141,7 @@ class StableDownload(unittest.TestCase):
         self.assertEqual((live / 'index.html').read_text(), 'old page')
         release.exchange(output / 'public', live)
         self.assertEqual(files(), before)
-        self.assertIn('myPresenter 1.0.0</p>', (live / 'index.html').read_text())
+        self.assertIn('Version 1.0.0. ', (live / 'index.html').read_text())
         (live / 'extra').mkdir()
         (live / 'extra/index.html').write_text('a page that the source does not have')
         (self.root / 'again').mkdir()

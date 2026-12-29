@@ -25,7 +25,7 @@ const after = {
   'The next card below': '0.4.30',
   'Colours for song sections': '0.4.30',
   'Free Bibles to download': '0.4.30',
-  'Songs in 101 languages': '0.4.30',
+  'Songs in any language': '0.4.30',
   'Slide breaks in every script': '0.4.30',
   'Google Slides link': '0.4.30',
   'Chinese Bible in both scripts': '0.4.29',

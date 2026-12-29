@@ -1,10 +1,11 @@
 // The user guide as pages, /guide/ and /id/panduan/. The text is docs/guide/{en,id}, which the app shows too.
 import { readFileSync, readdirSync } from 'node:fs'
-import { icon } from './icons.mjs'
-import { guideHome, repository } from './features-page.mjs'
-import { attr, frame } from './reading.mjs'
+import { guideHome, repository } from './addresses.mjs'
+import { attr, page, shot, style, trail } from './page.mjs'
+import { origin } from './preview.mjs'
 import { upcoming } from './upcoming.mjs'
 
+const css = style('reading.css')
 const folder = new URL('../docs/guide/', import.meta.url)
 // Each file with its address in English and Indonesian, and a picture from assets/features when one shows the subject.
 const topics = [
@@ -87,35 +88,40 @@ function read(row, lang) {
   return { title: title.replace(/^# /, ''), blocks, summary: own ?? summary, first: own ?? words.match(/[^.!?]+[.!?]+/)[0].trim() }
 }
 
-export function guidePages(site) {
-  const { lang, origin } = site, t = (id, en) => lang === 'id' ? id : en, pick = pair => pair[lang === 'id' ? 0 : 1]
+export function guidePages({ lang, download, version }) {
+  const t = (id, en) => lang === 'id' ? id : en, pick = pair => pair[lang === 'id' ? 0 : 1]
   const texts = new Map(order.map(row => [row, read(row, lang)])), home = t('Panduan', 'Guide')
+  // The rail has every page, with the one you read in red and the next one in green.
+  const rail = now => `<nav class="rail" aria-label="${t('Semua halaman panduan', 'All guide pages')}">${topics.map(([name, rows]) => `<b>${pick(name)}</b><ul>${rows.map(r => `<li><a href="${path(r, lang)}"${r === now ? ' aria-current="page"' : r === order[order.indexOf(now) + 1] ? ' class="next"' : ''}>${attr(texts.get(r).title)}</a></li>`).join('')}</ul>`).join('')}</nav>`
   const pages = order.map((row, i) => {
-    const { title, blocks, summary } = texts.get(row), paths = { id: path(row, 'id'), en: path(row, 'en') }
+    const { title, blocks, summary } = texts.get(row), paths = { id: path(row, 'id'), en: path(row, 'en') }, way = trail(lang, title, paths[lang], [[home, guideHome[lang]]])
+    // A long page starts with its own contents.
+    const parts = blocks.map(b => b.match(/^## (.+)/)?.[1]).filter(Boolean)
+    const contents = parts.length > 5 ? `<nav class="parts" aria-label="${t('Di halaman ini', 'On this page')}"><b>${t('Di halaman ini', 'On this page')}</b><ul>${parts.map(p => `<li><a href="#${anchor(plain(p))}">${attr(plain(p))}</a></li>`).join('')}</ul></nav>` : ''
     const turn = (to, kind, label) => to ? `<a class="${kind}" rel="${kind}" href="${path(to, lang)}"><small>${label}</small>${attr(texts.get(to).title)}</a>` : ''
-    const shot = row[3] && `/assets/features/${row[3]}-${lang}.webp`
-    return { source: `docs/guide/${lang}/${row[0]}.md`, path: paths[lang], title, summary, html: frame({ ...site, paths, title, description: summary, trail: [[home, guideHome[lang]]],
-      schema: [{ '@type': 'TechArticle', headline: title, description: summary, inLanguage: lang, url: origin + paths[lang], about: { '@id': origin + '/#app' }, publisher: { '@id': origin + '/#gkbj' } }],
-      body: crumbs => `  <div class="opening wrap"><nav class="crumbs" aria-label="${t('Lokasi halaman', 'Breadcrumb')}">${crumbs}</nav>
-    <h1>${attr(title)}</h1></div>
-  <div class="reading wrap">
-    <nav class="contents" aria-label="${t('Semua halaman panduan', 'All guide pages')}">${topics.map(([name, rows]) => `<b>${pick(name)}</b><ul>${rows.map(r => `<li><a href="${path(r, lang)}"${r === row ? ' aria-current="page"' : ''}>${attr(texts.get(r).title)}</a></li>`).join('')}</ul>`).join('')}</nav>
-    <article>${upcoming(row[0], site.version) ? `
-      <p class="soon">${t('Bagian ini tersedia di versi berikutnya.', 'This comes with the next version of myPresenter.')}</p>` : ''}
+    return { source: `docs/guide/${lang}/${row[0]}.md`, path: paths[lang], title, summary, html: page({ lang, download, paths, title: `${title} | myPresenter`, heading: title, description: summary, type: 'article', css,
+      schema: [way.schema, { '@type': 'TechArticle', headline: title, description: summary, inLanguage: lang, url: origin + paths[lang], about: { '@id': origin + '/#app' }, publisher: { '@id': origin + '/#gkbj' } }],
+      main: `<div class="reading wrap railed">
+  ${rail(row)}
+  <script>{ const box = document.querySelector('.rail'), here = box.querySelector('[aria-current]'); box.scrollTop = here.offsetTop - box.clientHeight / 2 }</script>
+  <article>
+    ${way.links}
+    <h1>${attr(title)}</h1>${upcoming(row[0], version) ? `
+    <p class="soon">${t('Bagian ini tersedia di versi berikutnya.', 'This comes with the next version of myPresenter.')}</p>` : ''}
 ${html(blocks.slice(0, 1), lang)}
-${shot ? `<a class="picture" href="${shot}" target="_blank" rel="noopener"><img src="${shot}" width="1920" height="${row[3] === 'safety' ? 933 : 1147}" alt="${attr(title)}" decoding="async"><span>${icon('zoom')}<span class="sr">${t('Buka ukuran asli', 'Open full size')}</span></span></a>` : ''}
+${row[3] ? shot(lang, `/assets/features/${row[3]}-${lang}.webp`, row[3] === 'safety' ? 933 : 1147, title, { eager: true }) : ''}
+${contents}
 ${html(blocks.slice(1), lang)}
-      <div class="turn">${turn(order[i - 1], 'prev', t('Sebelumnya', 'Previous'))}${turn(order[i + 1], 'next', t('Berikutnya', 'Next'))}</div>
-      <p class="report">${t('Ada yang salah atau kurang jelas?', 'Is something wrong or not clear?')} <a href="${repository}/edit/main/docs/guide/${lang}/${row[0]}.md">${t('Perbaiki halaman ini di GitHub', 'Change this page on GitHub')}</a> ${t('atau', 'or')} <a href="${repository}/issues/new/choose">${t('beri tahu kami', 'tell us')}</a>.</p>
-    </article>
-  </div>` }) }
+    <div class="turn">${turn(order[i - 1], 'prev', t('Sebelumnya', 'Previous'))}${turn(order[i + 1], 'next', t('Berikutnya', 'Next'))}</div>
+    <p class="fine">${t('Ada yang salah atau kurang jelas?', 'Is something wrong or not clear?')} <a href="${repository}/edit/main/docs/guide/${lang}/${row[0]}.md">${t('Perbaiki halaman ini di GitHub', 'Change this page on GitHub')}</a> ${t('atau', 'or')} <a href="${repository}/issues/new/choose">${t('beri tahu kami', 'tell us')}</a>.</p>
+  </article>
+</div>` }) }
   })
   const title = t('Panduan myPresenter', 'myPresenter guide')
   const description = t('Cara memasang myPresenter, menyiapkan rundown, menayangkan lirik dan ayat, mengirim lirik ke OBS atau vMix, dan mengatasi masalah saat ibadah.',
     'How to install myPresenter, prepare a rundown, show lyrics and Bible verses, send lyrics to OBS or vMix, and solve a problem during a service.')
-  const index = { source: 'marketing/guide-page.mjs', path: guideHome[lang], title, summary: description, html: frame({ ...site, paths: guideHome, title, description,
-    body: crumbs => `  <div class="opening wrap"><nav class="crumbs" aria-label="${t('Lokasi halaman', 'Breadcrumb')}">${crumbs}</nav>
-    <h1>${title}</h1><p class="lead">${description}</p></div>
-  <div class="topics wrap">${topics.map(([name, rows]) => `<section><h2>${pick(name)}</h2><ul>${rows.map(r => `<li><a href="${path(r, lang)}"><b>${attr(texts.get(r).title)}</b><span>${attr(texts.get(r).first)}</span></a></li>`).join('')}</ul></section>`).join('\n    ')}</div>` }) }
+  const index = { source: 'marketing/guide-page.mjs', path: guideHome[lang], title, summary: description, html: page({ lang, download, paths: guideHome, title: `${title} | myPresenter`, heading: title, description, css, schema: [trail(lang, title, guideHome[lang]).schema],
+    main: `<div class="head wrap"><h1>${title}</h1><p class="lead">${t('Dari memasang aplikasi sampai mengatasi masalah saat ibadah. Panduan yang sama ada di dalam aplikasi.', 'From installing the app to solving a problem during a service. The same guide is inside the app.')}</p></div>
+<div class="topics wrap">${topics.map(([name, rows]) => `<section><h2>${pick(name)}</h2><ul>${rows.map(r => `<li><a href="${path(r, lang)}">${attr(texts.get(r).title)}</a><p>${attr(texts.get(r).first)}</p></li>`).join('')}</ul></section>`).join('\n  ')}</div>` }) }
   return [index, ...pages]
 }
