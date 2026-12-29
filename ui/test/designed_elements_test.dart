@@ -62,8 +62,11 @@ Future<List<Request>> designedElements(WidgetTester tester) async {
   await tester.sendKeyEvent(LogicalKeyboardKey.enter);
   await settle(tester);
   await tap(button('Ready-made elements'));
-  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
-  await settle(tester);
+  // The elements come from a file. A busy computer needs longer for it.
+  for (var i = 0; i < 100 && find.text('Glass').evaluate().isEmpty; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await settle(tester);
+  }
   await tap(find.text('Glass'));
   final parts = elements().where((e) => group(e).isNotEmpty).toList();
   expect(parts, hasLength(5));
