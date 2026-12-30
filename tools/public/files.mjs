@@ -10,4 +10,4 @@ const words = path.join(import.meta.dirname, 'local-words.txt')
 export const secrets = fs.existsSync(words) ? fs.readFileSync(words, 'utf8').split('\n').filter(Boolean) : []
 // E-mail addresses that may stay: ours, invented ones, links that only look like one in tests, and authors in the licences of fonts and dictionaries.
 export const email = /[\w.+-]+@(?!(?:[\w-]+\.)*(?:example(?:\.\w+)?|test|invalid|local|localhost)\b)[\w-]+\.[a-z]{2,}(?:\.[a-z]{2,})*/gi
-export const emailOk = (file, address) => address === 'privacy@gerejaku.org' || /@(canva\.link|docs\.google\.com|youtube\.com|errors\.gkbj\.org)$/.test(address) || /licen[cs]e|notice|OFL|README_en_US|hunspell|\.lock$|lock\.yaml$|assets\/fonts/i.test(file)
+export const emailOk = (file, address) => ['privacy@gerejaku.org', 'gkbj@rlvnt.id'].includes(address) || /@(canva\.link|docs\.google\.com|youtube\.com|errors\.gkbj\.org)$/.test(address) || /licen[cs]e|notice|OFL|README_en_US|hunspell|\.lock$|lock\.yaml$|assets\/fonts/i.test(file)
