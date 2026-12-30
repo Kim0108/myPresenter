@@ -354,7 +354,7 @@
 - **The same app in the browser.** Open the booth’s operator app in a browser with an access ID and a passcode.
 - **Watch, prepare or control.** Follow the live pictures, edit the rundown, or take control from another room.
 - **Smooth monitors in the browser.** The browser draws the booth’s screens on the graphics card of your computer, so moving backgrounds and transitions look smooth. A browser that cannot do this still gets pictures from the booth.
-- **Fast from far away.** On a long line, the browser also connects straight to the booth, so a press does not travel through our server first. When the network refuses that, everything goes through the server. *(In the next version.)*
+- **Fast from far away.** On a long line, the browser also connects straight to the booth, so a press does not travel through our server first. When the network refuses that, everything goes through the server.
 - **Smaller pictures on slow links.** Preview pictures adapt to the connection, and a slow upload does not hold up a click.
 - **New passcode.** Make a new passcode in Settings when too many people know the old one. Every device then connects again with the new one.
 - **Device list.** See the browsers and phones that are connected and disconnect one.
