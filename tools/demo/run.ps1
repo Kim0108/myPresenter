@@ -75,7 +75,7 @@ $web = "$repo\ui\build\web"
 if ($Rebuild -or -not (Test-Path "$web\index.html")) {
   $sdk = Get-Content tools\package\flutter-sdk.json -Raw | ConvertFrom-Json
   $flutter = "$tools\flutter-$($sdk.version)"
-  Get-Pinned "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_$($sdk.version)-stable.zip" `
+  Get-Pinned "https://storage.googleapis.com/flutter_infra_release/releases/$($sdk.channel)/windows/flutter_windows_$($sdk.version)-$($sdk.channel).zip" `
     $sdk.windows_x64_sha256 $flutter 'flutter\bin\flutter.bat'
   $env:Path = "$flutter\flutter\bin;$env:Path"
   Write-Host 'Building the operator app (Flutter), and the engine for the browser...'
