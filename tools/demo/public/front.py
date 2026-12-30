@@ -76,9 +76,11 @@ async def page(r):
 async def script(r): return web.FileResponse(Path(__file__).with_name('demo.js'), headers={'Cache-Control': 'no-cache'})
 
 async def resume(r):
+    # The app asks every 3 s until it hears true or false. 503 is only for a fault: waiting for a place is none.
     token = own(r)
     if token not in booths:
-        if visits.get(token) is None: return web.json_response(None, status=503)
+        # False ends the asking and opens the sign-in form of the app, so the card of demo.js has to cover it first (status).
+        if token not in visits: return web.json_response(None if token in ended else {'authenticated': False})
         commit, address = build()['commit'], network(r)
         zone = r.cookies.get('zone', '').replace('%2F', '/')
         if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+){0,2}', zone): zone = 'UTC'
@@ -89,7 +91,7 @@ async def resume(r):
             os.write(place[1], f'{commit} {zone}\n'.encode())
             booths[token] = Booth(*place, address); visits.pop(token); refused.pop(token, None)
             print('start', place[0].name, f'{len(booths)} in use', flush=True)
-        if token in refused: return web.json_response(None, status=503)
+        if token in refused: return web.json_response(None, status=503 if refused[token] == 'update' else 200)
     b = booths[token]
     try: ready = await asyncio.wait_for(asyncio.shield(b.ready), 4.5)  # the app asks again after 5 s
     except TimeoutError: return web.json_response(None, status=503)
@@ -120,8 +122,8 @@ async def used(r):
 
 async def status(r):
     token = r.cookies.get('booth', ''); info = build(); taken = len(booths)
-    state = 'running' if token in booths else 'ended' if token in ended else refused.get(token, 'ready')
-    return web.json_response({'state': state, 'reason': ended.get(token), 'closes': round(IDLE - (now() - booths[token].used)) if token in booths else None, 'version': info['version'], 'commit': info['commit'],
+    state = 'running' if token in booths else refused.get(token, 'ready') if token in visits or not token else 'ended'
+    return web.json_response({'state': state, 'reason': ended.pop(token, None), 'closes': round(IDLE - (now() - booths[token].used)) if token in booths else None, 'version': info['version'], 'commit': info['commit'],
         'core': (HOME / 'releases' / info['commit'] / 'mypresenter').is_file(), 'used': taken, 'booths': len(list(RUN.glob('[0-9]*/go')))},
         headers={'Cache-Control': 'no-store'})
 

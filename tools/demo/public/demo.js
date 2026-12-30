@@ -80,6 +80,8 @@
     if (!words[state]) return
     cover = make('div', '', { className: 'demo demo-cover' }); const box = make('div'), links = make('nav')
     cover.setAttribute('role', 'alertdialog'); cover.setAttribute('aria-label', words[state][0])
+    // The app shows its sign-in form behind this card: nobody can see or reach it, and it cannot take the focus.
+    if (state === 'ended') { cover.style.background = '#181a1d'; document.querySelector('flutter-view')?.setAttribute('inert', '') }
     if (state === 'ended') links.append(make('button', words.again, { className: 'first', onclick: () => location.reload() }))
     links.append(make('a', words.get, { className: state === 'ended' ? 'second' : 'first', href: words.home }))
     box.append(make('strong', words[state][0]), make('p', words[state][1]), links); cover.append(box); document.body.append(cover); links.firstChild.focus()
