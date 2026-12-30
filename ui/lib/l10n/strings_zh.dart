@@ -16877,6 +16877,9 @@ class SZhTw extends SZh {
   String get liveStageTimer => '講台計時器';
 
   @override
+  String get setStageTimer => '設定講台計時器';
+
+  @override
   String get liveAudio => '音訊';
 
   @override
@@ -17703,6 +17706,143 @@ class SZhTw extends SZh {
   }
 
   @override
+  String get setGeneral => '一般';
+
+  @override
+  String get setAppearance => '外觀';
+
+  @override
+  String get setOperatorOnly => '這些設定只影響操作人員視窗。系統輔助使用設定仍然有效。';
+
+  @override
+  String get setText => '最小文字大小';
+
+  @override
+  String get setSystem => '系統';
+
+  @override
+  String get setContrast => '提高對比';
+
+  @override
+  String get setMotion => '減少動態效果';
+
+  @override
+  String get setReset => '還原預設值';
+
+  @override
+  String get setShortcuts => '快捷鍵';
+
+  @override
+  String get setShortcutTitle => '鍵盤快捷鍵';
+
+  @override
+  String get setModeToggle => '在 Live 與編輯之間切換';
+
+  @override
+  String get setModeHint => '切換時會保留草稿。畫面保持不變。';
+
+  @override
+  String get setModeTab => '使用 Ctrl+Tab 在 Live 與編輯之間切換';
+
+  @override
+  String get setGuideKeys => '說明中的所有快捷鍵';
+
+  @override
+  String get setOutputKeys => '清空 Live 輸出的按鍵';
+
+  @override
+  String get setStartup => '登入時開啟 myPresenter';
+
+  @override
+  String get setStartupError => '登入設定沒有改變。請檢查「登入項目」。';
+
+  @override
+  String get setStartupApprove => '請在「登入項目」中允許 myPresenter。';
+
+  @override
+  String setCheckedAt(String time) {
+    return '上次檢查 · $time';
+  }
+
+  @override
+  String get setAutoUpdate => 'myPresenter 會在背景下載更新。由你決定何時重新啟動。';
+
+  @override
+  String get setUpdateChannel => '更新通道';
+
+  @override
+  String get setInstalledChannel => '依安裝版本';
+
+  @override
+  String get setBetaHint => 'Beta 版供測試使用。聚會請使用 Stable 版。';
+
+  @override
+  String get setVersionInfo => '更新設定';
+
+  @override
+  String get setStable => 'Stable';
+
+  @override
+  String get setOutputs => '輸出';
+
+  @override
+  String get setRemote => '遠端控制';
+
+  @override
+  String get setBackups => '備份';
+
+  @override
+  String get setAutoLooks => '自動預設顯示組合';
+
+  @override
+  String get setHelp => '說明';
+
+  @override
+  String get setUpdates => '更新';
+
+  @override
+  String get setLoading => '載入設定…';
+
+  @override
+  String get setStudioLead => '就緒檢查會檢查這些連線。地址留空可略過該項檢查。';
+
+  @override
+  String get setStudioVmix => 'vMix API 地址';
+
+  @override
+  String get setStudioVmixError => '請使用 HTTP 地址，例如 http://127.0.0.1:8088/api。不要包含密碼與查詢參數。';
+
+  @override
+  String get setStudioObs => 'OBS 電腦';
+
+  @override
+  String get setStudioObsError => '請輸入電腦名稱或 IPv4 地址。連接埠請分開輸入。';
+
+  @override
+  String get setStudioPort => 'WebSocket 連接埠';
+
+  @override
+  String get setStudioPasswordMac => '如果 OBS 需要密碼，請在「鑰匙圈存取」中以名稱 myPresenter、帳號 obs 儲存。';
+
+  @override
+  String get setStudioPassword => '如果 OBS 需要密碼，請在這台電腦的 Windows 認證管理員中以 myPresenter/obs 儲存';
+
+  @override
+  String get setAfterLive => 'Live 播出結束後才能使用。';
+
+  @override
+  String get setDiscardTitle => '要捨棄待套用的設定嗎？';
+
+  @override
+  String get setDiscardHint => '控制台會保留目前設定';
+
+  @override
+  String get setPending => '待套用的變更';
+
+  @override
+  String get setEditing => '繼續編輯';
+
+  @override
   String get frCheckSaving => '正在儲存設定…';
 
   @override
@@ -17741,13 +17881,250 @@ class SZhTw extends SZh {
   String get frRetrySave => '重新儲存';
 
   @override
+  String get setLibrary => '匯入與備份';
+
+  @override
+  String get setRestoring => '還原資料庫…';
+
+  @override
+  String get setBackupSettings => '備份設定';
+
+  @override
+  String get setAllBackups => '顯示全部備份';
+
+  @override
+  String get setFewerBackups => '顯示最近四份';
+
+  @override
+  String get setDetails => 'assistant key 與設定檔位置';
+
+  @override
+  String get setTokenTitle => '要取代 API token 嗎？';
+
+  @override
+  String get setStudio => 'Studio 連線';
+
+  @override
+  String get setGroupComputer => '這台電腦';
+
+  @override
+  String get setGroupOperator => '操作人員';
+
+  @override
+  String get setWhereMac => '設定位於 ~/Library/Application Support/myPresenter/settings.json';
+
+  @override
+  String get setWhere => '儲存在這台電腦的 %LOCALAPPDATA%\\myPresenter\\settings.json';
+
+  @override
   String get setLanguage => '語言';
 
   @override
-  String get setDemoOnly => '示範版只顯示這些設定。在你自己的電腦上的應用程式中，全部都可以更改。';
+  String get setDemoOnly => '示範版只顯示這些設定。在自己電腦的應用程式中可以全部變更。';
 
   @override
-  String get setAtBooth => '其他設定在控制台電腦上。若要更改，請在那台電腦的應用程式中開啟「設定」。';
+  String get setAtBooth => '其他設定在控制台電腦上。要變更，請在那裡開啟「設定」。';
+
+  @override
+  String get setTextSizeMac => '如要變更文字大小，請開啟「系統設定」>「輔助使用」>「顯示器」>「文字大小」';
+
+  @override
+  String get setTextSize => '如要變更文字大小，請開啟「Windows 設定」>「協助工具」>「文字大小」';
+
+  @override
+  String get setClick => '在 Live 中點按投影片';
+
+  @override
+  String get setClickLive => '立即送出畫面';
+
+  @override
+  String get setClickCue => '預備，然後按空白鍵';
+
+  @override
+  String get setJumpLetters => '用字母鍵顯示歌曲段落';
+
+  @override
+  String get setJumpHint => '在 Live 中，按 C 立即顯示下一個 Chorus，按 V 立即顯示下一個 Verse';
+
+  @override
+  String get setAgain => '重做初始設置';
+
+  @override
+  String get setAgainHint => '重新檢視初始設置。資料庫會保留，也可以保留輸出設定。';
+
+  @override
+  String get setLocked => '聚會進行中。請先解鎖編輯，再選擇「套用」來變更 Live 設定。';
+
+  @override
+  String get setUnlock => '解鎖';
+
+  @override
+  String get setApply => '套用';
+
+  @override
+  String get setDiscard => '捨棄變更';
+
+  @override
+  String get setDevice => '輸出裝置';
+
+  @override
+  String get setDeviceDefault => '預設音訊輸出';
+
+  @override
+  String get setDeviceNone => '無本機音訊';
+
+  @override
+  String setDeviceGone(String name) {
+    return '$name（未連接）';
+  }
+
+  @override
+  String get setChannels => '聲道';
+
+  @override
+  String get setGain => '增益（dB）';
+
+  @override
+  String get setDelay => '延遲（ms）';
+
+  @override
+  String setRange(String min, String max) {
+    return '請輸入 $min 到 $max 的數字';
+  }
+
+  @override
+  String get setNdiAudio => '透過 NDI 傳送音訊';
+
+  @override
+  String get setNdiAudioHint => '如果 vMix 從混音器取得音訊，請關閉此項，避免音訊重複。';
+
+  @override
+  String get setTestTone => '播放測試音';
+
+  @override
+  String get setTestToneHint => '1 kHz、-18 dBFS，持續 2 秒，只透過所選裝置播放。請先檢查混音器。';
+
+  @override
+  String get setTonePlayed => '已播放測試音';
+
+  @override
+  String get setToneNoDevice => '沒有可用的音訊裝置。請選擇已連接的裝置，再試一次。';
+
+  @override
+  String get setOutputsBody => '在「螢幕」中設定輸出、預設顯示組合與講台版面';
+
+  @override
+  String get setOpenScreens => '開啟「螢幕」';
+
+  @override
+  String get setRemoteBody => '其他應用程式可透過 API 控制 myPresenter。只有其他電腦上的應用程式需要 token。';
+
+  @override
+  String get setWho => '誰可以連線';
+
+  @override
+  String get setThisComputer => '僅限這台電腦';
+
+  @override
+  String get setNetwork => '允許區域網路';
+
+  @override
+  String get setAddress => 'API 地址';
+
+  @override
+  String get setToken => 'Token';
+
+  @override
+  String get setShowToken => '顯示';
+
+  @override
+  String get setHideToken => '隱藏';
+
+  @override
+  String get setCopy => '複製';
+
+  @override
+  String get setNewToken => '取代 token';
+
+  @override
+  String get setNewTokenHint => '使用舊 token 的應用程式將中斷連線。把新 token 給它們即可重新連線。';
+
+  @override
+  String get setTokenMade => '已取代 token。請更新每個已連接應用程式中的 token。';
+
+  @override
+  String get setCopied => '已複製 token';
+
+  @override
+  String get setBackupFolder => '資料夾';
+
+  @override
+  String get setBackupDefault => '資料夾留空時，如果 D: 是固定磁碟，會使用 D:\\mypresenter\\backups。否則備份會放在資料庫旁邊。';
+
+  @override
+  String get setBackupKeep => '保留的備份數量';
+
+  @override
+  String get setBackupWhen => 'myPresenter 會在啟動時與每晚 00:00 建立備份';
+
+  @override
+  String get setAutoOn => '讓預設顯示組合與講台版面配合投影片';
+
+  @override
+  String get setAutoBody => '投影片的預設顯示組合優先於 Live 中的預設顯示組合。兩者都未設定時，套用內容預設值。';
+
+  @override
+  String setAutoFromLibrary(String name) {
+    return '$name（來自資料庫）';
+  }
+
+  @override
+  String get setAutoNone => '無變更';
+
+  @override
+  String setAutoPictures(String screen) {
+    return '$screen 上的圖片與影片';
+  }
+
+  @override
+  String setAutoPicturesHint(String screen) {
+    return '投影片只含圖片或影片時，$screen 使用的講台版面';
+  }
+
+  @override
+  String get setHelpKey => '已安裝 assistant key';
+
+  @override
+  String get setHelpNoKey => '助理需要 Anthropic 金鑰。';
+
+  @override
+  String get setHelpWhereMac => '請在「鑰匙圈存取」中以名稱 myPresenter、帳號 anthropic 儲存金鑰。';
+
+  @override
+  String get setHelpWhere => '請在 Windows 認證管理員中以 myPresenter/anthropic 儲存金鑰';
+
+  @override
+  String setVersion(String v) {
+    return '版本 $v';
+  }
+
+  @override
+  String setUpdateReady(String v) {
+    return '版本 $v 已下載，可安裝';
+  }
+
+  @override
+  String setUpdateError(String why) {
+    return '上次檢查未完成：$why';
+  }
+
+  @override
+  String setNotSaved(String why) {
+    return '未儲存：$why';
+  }
+
+  @override
+  String get setCoreLost => '核心程式沒有回應。設定無法載入或儲存。';
 
   @override
   String get frTitle => '設置這台電腦';
@@ -17926,6 +18303,14 @@ class SZhTw extends SZh {
 
   @override
   String get frLibChoose => '選擇包含 Libraries 的 ProPresenter 資料夾。檔案請留在原處。';
+
+  @override
+  String setImportFolder(String folder) {
+    return '要用 $folder 中的簡報取代資料庫嗎？';
+  }
+
+  @override
+  String get setBackupBeside => '資料夾留空可把備份儲存在資料庫旁邊。';
 
   @override
   String get frLibNotFound => '這台電腦沒有 ProPresenter 資料夾（Documents\\ProPresenter）。';
@@ -18404,6 +18789,15 @@ class SZhTw extends SZh {
   String get scrNoLooks => '這個資料庫沒有預設顯示組合';
 
   @override
+  String get setCheckUpdates => '檢查更新';
+
+  @override
+  String get setChecking => '檢查更新…';
+
+  @override
+  String get setUpToDate => 'myPresenter 已是最新版本';
+
+  @override
   String get scrFrameRate => '所有輸出的幀率';
 
   @override
@@ -18419,6 +18813,59 @@ class SZhTw extends SZh {
 
   @override
   String get scrChangeNote => '只把變更套用到你編輯過的輸出';
+
+  @override
+  String get setImport => '匯入';
+
+  @override
+  String setImportTitle(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$nString 份簡報');
+    return '要用 ProPresenter 的 $_temp0取代資料庫嗎？';
+  }
+
+  @override
+  String setRestoreTitle(String date) {
+    return '要用 $date 的備份取代資料庫嗎？';
+  }
+
+  @override
+  String get setImportBody => 'myPresenter 會先儲存目前資料庫的備份。目前投影片繼續播出。';
+
+  @override
+  String get setImporting => '正在從 ProPresenter 匯入。大型資料庫約需一分鐘。';
+
+  @override
+  String setImported(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$nString 份簡報');
+    return '已匯入 $_temp0。先前的資料庫已儲存為備份。';
+  }
+
+  @override
+  String get setBackupList => '已儲存的備份';
+
+  @override
+  String get setBackupNone => '這個資料夾還沒有備份';
+
+  @override
+  String get setRestore => '還原資料庫';
+
+  @override
+  String get setLibraryUnconfirmed => '控制台未確認這項變更。請先檢查資料庫，再試一次。';
+
+  @override
+  String setRestored(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String nString = nNumberFormat.format(n);
+
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$nString 份簡報');
+    return '已還原：$_temp0。先前的資料庫已儲存為備份。';
+  }
 
   @override
   String edArchived(int n) {
@@ -21385,6 +21832,21 @@ class SZhTw extends SZh {
   String get frAddNdiTip => '新增 NDI 輸出。在清單中再加一個 NDI 輸出。儲存設定時會一併儲存。';
 
   @override
+  String get setTestToneTip => '播放測試音。在所選音訊裝置上播放短促測試音。現場的人會聽到。';
+
+  @override
+  String get setShowTokenTip => '顯示。在這個畫面上顯示 token。任何看得到畫面的人都能讀取。';
+
+  @override
+  String get setHideTokenTip => '隱藏。隱藏 token。token 不會改變。';
+
+  @override
+  String get setCopyTip => '複製。把 token 複製到剪貼簿。只分享給你信任的人。';
+
+  @override
+  String get setCopiedTip => '已複製 token。再次把 token 複製到剪貼簿。只分享給你信任的人。';
+
+  @override
   String get planImportTip => '匯入簡報…開啟 PDF、PowerPoint 檔案或連結的匯入面板。在你開始之前，什麼都不會匯入。';
 
   @override
@@ -21424,6 +21886,39 @@ class SZhTw extends SZh {
   String planArrangementTip(String name) {
     return '$name。只在這張卡片上使用這個歌曲順序。資料庫中的歌曲不會改變。';
   }
+
+  @override
+  String get setDiscardTip => '捨棄變更。捨棄等待套用的變更，無法復原。';
+
+  @override
+  String get setApplyTip => '套用。儲存等待中的變更，並立即套用到控制台。聚會期間音訊與連線可能會改變。';
+
+  @override
+  String get setImportTip => '從 ProPresenter 匯入。會先詢問，然後取代目前資料庫。控制台會先儲存備份，目前投影片繼續播出。';
+
+  @override
+  String get setBackupSettingsTip => '備份設定。顯示或隱藏備份資料夾與保留的備份數量。不會有任何變更。';
+
+  @override
+  String get setRestoreTip => '還原資料庫。會先詢問，然後用這份備份取代目前資料庫。控制台會先儲存目前資料庫的備份。';
+
+  @override
+  String get setAllBackupsTip => '顯示全部備份。列出所有已儲存的備份。不會有任何變更。';
+
+  @override
+  String get setFewerBackupsTip => '顯示最近四份。只列出最新四份備份。不會有任何變更。';
+
+  @override
+  String get setResetShortcutsTip => '還原預設值。重新開啟模式快捷鍵與字母鍵。其他設定不會改變。';
+
+  @override
+  String get setResetAppearanceTip => '還原預設值。把文字大小設為「系統」，並關閉對比與動態效果選項。只有操作人員視窗會改變。';
+
+  @override
+  String get setNewTokenTip => '取代 token。會先詢問，然後建立新的 API token。使用舊 token 的應用程式將中斷連線。';
+
+  @override
+  String get setCheckUpdatesTip => '檢查更新。詢問更新伺服器是否有新版本。新版本只會在重新啟動時安裝。';
 
   @override
   String get bgLibrary => '背景';
@@ -22340,6 +22835,12 @@ class SZhTw extends SZh {
   String get bgShadeTip => '歌詞後方的陰影。數值小，圖片顯示較多；數值大，歌詞較容易閱讀。';
 
   @override
+  String get setLicense => '依 GNU GPL-3.0 授權發布的自由軟體。';
+
+  @override
+  String get setSourceCode => '在瀏覽器中開啟 GitHub 上的原始碼';
+
+  @override
   String get songImport => '匯入歌曲';
 
   @override
@@ -22424,6 +22925,9 @@ class SZhTw extends SZh {
 
   @override
   String get songImportStopped => '匯入已停止。已加入的歌曲會保留在資料庫中。再次匯入可加入其餘歌曲。';
+
+  @override
+  String get setProPresenterReplaces => '會取代整個資料庫。';
 
   @override
   String get bibleAdd => '新增譯本';
@@ -22583,6 +23087,9 @@ class SZhTw extends SZh {
   }
 
   @override
+  String get setMove => '從其他程式搬移';
+
+  @override
   String songImportCount(int n) {
     String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n 首歌曲');
     return '$_temp0';
@@ -22626,6 +23133,12 @@ class SZhTw extends SZh {
   String get songImportUnreadHelp => '這些檔案已損壞或不含歌詞。請從其他程式重新匯出歌曲，或用「建立歌曲」貼上歌詞。';
 
   @override
+  String get setMoveSongs => '其他程式的歌曲';
+
+  @override
+  String get setMoveSongsHint => '加入 OpenLP、EasyWorship、FreeShow、OpenSong、OpenLyrics 與 ChordPro 的歌曲。資料庫保持不變。';
+
+  @override
   String get bibleFormats =>
       'ProPresenter、OpenLP、FreeShow、OpenSong、MyBible、MySword 與 e-Sword 的檔案，Excel 與 CSV 表格，以及 OSIS、Zefania、USFM、USX 與 JSON。zip 也可以。';
 
@@ -22654,4 +23167,13 @@ class SZhTw extends SZh {
   String songImportNoneNew(String name) {
     return '$name：它的歌曲都已在資料庫中。';
   }
+
+  @override
+  String get setControllers => 'MIDI 與 OSC';
+
+  @override
+  String get setMore => '更多連線';
+
+  @override
+  String get setCameras => '攝影機';
 }
