@@ -27845,6 +27845,42 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Show the card details'**
   String get panelShowInspector;
+
+  /// No description provided for @panelHideRundownTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the rundown. Gives its space to the slides. Press again to show it.'**
+  String get panelHideRundownTip;
+
+  /// No description provided for @panelShowRundownTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the rundown. The rundown is at the left of the slides again.'**
+  String get panelShowRundownTip;
+
+  /// No description provided for @panelHideLeftTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the left panel. Gives its space to the rundown. Press again to show it.'**
+  String get panelHideLeftTip;
+
+  /// No description provided for @panelShowLeftTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the left panel. The list of rundowns and templates is in view again.'**
+  String get panelShowLeftTip;
+
+  /// No description provided for @panelHideInspectorTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the card details. Gives their space to the rundown. What is on air stays in view.'**
+  String get panelHideInspectorTip;
+
+  /// No description provided for @panelShowInspectorTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the card details. They are at the right of the rundown again.'**
+  String get panelShowInspectorTip;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

@@ -369,7 +369,9 @@ class _ShowScreenState extends State<ShowScreen> {
     super.initState();
     widget.setup.openSettings = (page) => _settings.value = page;
     _ev.showInspector = _showInspector;
-    _ev.choosingCards.addListener(_showInspector); // the actions for several cards are there
+    _ev.choosingCards.addListener(() {
+      if (_ev.choosingCards.value) _showInspector(); // the actions for several cards are there
+    });
     LiveKeys.run = _liveKey;
     LiveKeys.go = _modeKey;
     LiveKeys.tabs = _modeTabs;
@@ -988,8 +990,8 @@ class _ShowScreenState extends State<ShowScreen> {
     final scale = width < minWindow.width ? width / minWindow.width : 1.0;
     final left = (lc.leftRail * scale).floorToDouble(), right = (lc.rightRail * scale).floorToDouble();
     return windowControlsWidth == 0 ? left : (windowControlsWidth + 56 +
-        // Room for "Live" and its time at full size, before and after Start, so nothing moves.
-        (lc.compact ? 60 : 130) * t.textScale).ceilToDouble().clamp(left, width - right);
+        // Room for "Live" and a time of an hour or more at full size, before and after Start, so nothing moves.
+        (lc.compact ? 60 : 146) * t.textScale).ceilToDouble().clamp(left, width - right);
   }
 
   /// Live and Edit, in the same place on every page.
@@ -1107,10 +1109,10 @@ class _ShowScreenState extends State<ShowScreen> {
     if (mounted && _inspectorHidden) setState(() => _inspectorHidden = false);
   }
 
-  Widget _panelButton(MpIcons icon, String label, ShortcutActivator key, bool hidden, VoidCallback onPressed) =>
+  Widget _panelButton(MpIcons icon, String label, String tip, ShortcutActivator key, bool hidden, VoidCallback onPressed) =>
       SizedBox(width: _panelButtonWidth, child: MpButton(icon: icon, kind: ButtonKind.ghost, keys: keyName(key),
         iconColor: hidden ? MpTheme.of(context).c.accent : null,
-        tooltip: label, semanticLabel: label, onPressed: onPressed));
+        tooltip: tip, semanticLabel: label, onPressed: onPressed));
 
   static const _panelButtonWidth = 40.0;
 
@@ -1505,11 +1507,12 @@ class _ShowScreenState extends State<ShowScreen> {
                             Watch([_ev.kind, _ev.paste, _ev.cardStyle], (_) {
                               if (mode == Mode.live) {
                                 return _panelButton(MpIcons.panelLeft, _rundownHidden ? s.panelShowRundown : s.panelHideRundown,
-                                  Keys.leftPanel, _rundownHidden, _toggleLeft);
+                                  _rundownHidden ? s.panelShowRundownTip : s.panelHideRundownTip, Keys.leftPanel, _rundownHidden, _toggleLeft);
                               }
-                              if (!_hasEditRail) return SizedBox(width: headerWidth < 700 * t.textScale ? 0 : _panelButtonWidth);
+                              // Back to rundown starts at the edge; the wordmark keeps its place.
+                              if (!_hasEditRail) return SizedBox(width: _songEditor || headerWidth < 700 * t.textScale ? 0 : _panelButtonWidth);
                               return _panelButton(MpIcons.panelLeft, _editRailHidden ? s.panelShowLeft : s.panelHideLeft,
-                                Keys.leftPanel, _editRailHidden, _toggleLeft);
+                                _editRailHidden ? s.panelShowLeftTip : s.panelHideLeftTip, Keys.leftPanel, _editRailHidden, _toggleLeft);
                             }),
                             Expanded(child: Row(children: [
                             Watch([_ev.kind, _ev.paste, _ev.cardStyle], (_) {
@@ -1522,7 +1525,7 @@ class _ShowScreenState extends State<ShowScreen> {
                                 : IgnorePointer(child: TitleLogo(ready: c.ready,
                                     compact: windowControlsWidth > 0 && headerWidth < 360 * t.textScale));
                               if (headerWidth < 700 * t.textScale) return leading;
-                              return SizedBox(width: searchLeft,
+                              return SizedBox(width: searchLeft + (mode == Mode.edit && _songEditor ? _panelButtonWidth : 0),
                                 child: Align(alignment: Alignment.centerLeft, child: leading));
                             }),
                             const SizedBox(width: MpSpace.s3),
@@ -1542,7 +1545,7 @@ class _ShowScreenState extends State<ShowScreen> {
                             ])),
                             if (mode == Mode.edit) Watch([_ev.kind, _ev.paste, _ev.cardStyle], (_) => !_hasInspector ? const SizedBox.shrink()
                               : _panelButton(MpIcons.panelRight, _inspectorHidden ? s.panelShowInspector : s.panelHideInspector,
-                                  Keys.inspector, _inspectorHidden, _toggleInspector)),
+                                  _inspectorHidden ? s.panelShowInspectorTip : s.panelHideInspectorTip, Keys.inspector, _inspectorHidden, _toggleInspector)),
                           ],
                         ))),
                       ),

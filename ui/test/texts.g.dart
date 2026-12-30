@@ -4630,4 +4630,10 @@ List<String> everyText(S s, int n, String t) => [
   s.panelShowLeft,
   s.panelHideInspector,
   s.panelShowInspector,
+  s.panelHideRundownTip,
+  s.panelShowRundownTip,
+  s.panelHideLeftTip,
+  s.panelShowLeftTip,
+  s.panelHideInspectorTip,
+  s.panelShowInspectorTip,
 ];

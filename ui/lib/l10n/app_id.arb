@@ -4661,5 +4661,11 @@
   "panelHideLeft": "Sembunyikan panel kiri",
   "panelShowLeft": "Tampilkan panel kiri",
   "panelHideInspector": "Sembunyikan detail kartu",
-  "panelShowInspector": "Tampilkan detail kartu"
+  "panelShowInspector": "Tampilkan detail kartu",
+  "panelHideRundownTip": "Sembunyikan rundown. Ruangnya dipakai untuk slide. Tekan lagi untuk menampilkannya.",
+  "panelShowRundownTip": "Tampilkan rundown. Rundown kembali di sebelah kiri slide.",
+  "panelHideLeftTip": "Sembunyikan panel kiri. Ruangnya dipakai untuk rundown. Tekan lagi untuk menampilkannya.",
+  "panelShowLeftTip": "Tampilkan panel kiri. Daftar rundown dan templat kembali terlihat.",
+  "panelHideInspectorTip": "Sembunyikan detail kartu. Ruangnya dipakai untuk rundown. Yang sedang tayang tetap terlihat.",
+  "panelShowInspectorTip": "Tampilkan detail kartu. Detailnya kembali di sebelah kanan rundown."
 }

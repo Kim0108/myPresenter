@@ -16381,4 +16381,23 @@ class SEn extends S {
 
   @override
   String get panelShowInspector => 'Show the card details';
+
+  @override
+  String get panelHideRundownTip => 'Hide the rundown. Gives its space to the slides. Press again to show it.';
+
+  @override
+  String get panelShowRundownTip => 'Show the rundown. The rundown is at the left of the slides again.';
+
+  @override
+  String get panelHideLeftTip => 'Hide the left panel. Gives its space to the rundown. Press again to show it.';
+
+  @override
+  String get panelShowLeftTip => 'Show the left panel. The list of rundowns and templates is in view again.';
+
+  @override
+  String get panelHideInspectorTip =>
+      'Hide the card details. Gives their space to the rundown. What is on air stays in view.';
+
+  @override
+  String get panelShowInspectorTip => 'Show the card details. They are at the right of the rundown again.';
 }

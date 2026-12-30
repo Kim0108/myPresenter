@@ -189,7 +189,7 @@ class _LiveTab extends StatelessWidget {
     return ExcludeSemantics(child: LayoutBuilder(builder: (_, box) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: MpSpace.sMinus1 + 2),
       child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (box.maxWidth >= 104 * t.textScale) ...[
+        if (box.maxWidth >= (elapsed.length > 5 ? 124 : 104) * t.textScale) ...[
           MpIcon(MpIcons.broadcast, color: ink, size: 16),
           const SizedBox(width: MpSpace.s1),
         ],

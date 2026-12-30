@@ -171,6 +171,12 @@ void main() {
     final time = find.descendant(of: tabs, matching: find.text('00:55'));
     final scale = tester.renderObject<RenderBox>(time).getTransformTo(null).getMaxScaleOnAxis();
     expect(scale, 1, reason: 'the words keep their size');
+    show.liveSeconds.value = 4503;
+    await tester.pumpAndSettle();
+    final hour = tester.renderObject<RenderBox>(find.descendant(of: tabs, matching: find.text('1:15:03')));
+    expect(hour.getTransformTo(null).getMaxScaleOnAxis(), 1, reason: 'most services take more than an hour');
+    show.liveSeconds.value = 55;
+    await tester.pumpAndSettle();
     expect([tester.getRect(tabs), tester.getRect(edit), tester.getRect(find.byType(SearchField))], places);
     await tester.sendKeyEvent(LogicalKeyboardKey.f12);
     await tester.pumpAndSettle();

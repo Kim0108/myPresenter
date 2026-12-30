@@ -7413,5 +7413,11 @@
   "panelHideLeft": "Hide the left panel",
   "panelShowLeft": "Show the left panel",
   "panelHideInspector": "Hide the card details",
-  "panelShowInspector": "Show the card details"
+  "panelShowInspector": "Show the card details",
+  "panelHideRundownTip": "Hide the rundown. Gives its space to the slides. Press again to show it.",
+  "panelShowRundownTip": "Show the rundown. The rundown is at the left of the slides again.",
+  "panelHideLeftTip": "Hide the left panel. Gives its space to the rundown. Press again to show it.",
+  "panelShowLeftTip": "Show the left panel. The list of rundowns and templates is in view again.",
+  "panelHideInspectorTip": "Hide the card details. Gives their space to the rundown. What is on air stays in view.",
+  "panelShowInspectorTip": "Show the card details. They are at the right of the rundown again."
 }

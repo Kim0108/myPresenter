@@ -16245,4 +16245,25 @@ class SId extends S {
 
   @override
   String get panelShowInspector => 'Tampilkan detail kartu';
+
+  @override
+  String get panelHideRundownTip =>
+      'Sembunyikan rundown. Ruangnya dipakai untuk slide. Tekan lagi untuk menampilkannya.';
+
+  @override
+  String get panelShowRundownTip => 'Tampilkan rundown. Rundown kembali di sebelah kiri slide.';
+
+  @override
+  String get panelHideLeftTip =>
+      'Sembunyikan panel kiri. Ruangnya dipakai untuk rundown. Tekan lagi untuk menampilkannya.';
+
+  @override
+  String get panelShowLeftTip => 'Tampilkan panel kiri. Daftar rundown dan templat kembali terlihat.';
+
+  @override
+  String get panelHideInspectorTip =>
+      'Sembunyikan detail kartu. Ruangnya dipakai untuk rundown. Yang sedang tayang tetap terlihat.';
+
+  @override
+  String get panelShowInspectorTip => 'Tampilkan detail kartu. Detailnya kembali di sebelah kanan rundown.';
 }

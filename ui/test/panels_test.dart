@@ -151,6 +151,22 @@ void main() {
     await _done(tester);
   });
 
+  testWidgets('The end of a card selection leaves the hidden card details hidden', (tester) async {
+    await _open(tester, const Size(1366, 768));
+    await _edit(tester);
+    await _press(tester, 'Hide the card details');
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.tap(find.descendant(of: find.byType(Storyboard), matching: find.text('Lagu Kedua')).first);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(find.byType(EditInspector), findsOneWidget, reason: 'the actions for several cards are there');
+    await _press(tester, 'Hide the card details');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(EditInspector), findsNothing);
+    await _done(tester);
+  });
+
   testWidgets('A small window shows Song order in the place of the hidden rundown', (tester) async {
     await _open(tester, const Size(1024, 700));
     await _press(tester, 'Hide the rundown');

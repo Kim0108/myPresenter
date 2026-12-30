@@ -230,7 +230,7 @@ class ServiceSessionButton extends StatelessWidget {
         if (visit == null || position == null) return const SizedBox.shrink();
         return MpButton(
           label: s.endLive, icon: MpIcons.stop, tooltip: s.endLiveBtnTip, semanticLabel: s.endLive,
-          destructive: true, strong: true, large: true,
+          destructive: true, large: true, // not strong: Clear all is the red button to find in a hurry
           onPressed: show.pending.value != null ? null : () async {
             final go = await confirm(Overlay.of(context), title: s.endLiveTitle, body: s.endLiveBody,
                 keep: s.keepGoing, act: s.endLive, destructive: true);
