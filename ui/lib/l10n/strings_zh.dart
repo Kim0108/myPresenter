@@ -20634,7 +20634,7 @@ class SZhTw extends SZh {
 
   @override
   String songImporting(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '已加入 $n 首歌曲…');
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '已加入 $n 首歌曲…', zero: '正在讀取歌曲…');
     return '$_temp0';
   }
 
@@ -20752,7 +20752,7 @@ class SZhTw extends SZh {
   String get bibleOwnFile => '使用自己的檔案';
 
   @override
-  String get bibleAddHint => '選擇教會使用的聖經檔案。';
+  String get bibleAddHint => '選擇教會有權使用的聖經檔案。';
 
   @override
   String get bibleFile => '選擇檔案';
