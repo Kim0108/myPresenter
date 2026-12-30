@@ -93,6 +93,41 @@ class _DraftPictureState extends State<DraftPicture> {
   bool _busy = false, _failed = false;
   ui.Image? _image;
   OutputPicture? _info;
+  /// The request that drew [_image]. It can be older than the request of the widget.
+  RenderOutput? _drawn;
+  /// What the booth said about [_image], also while a newer picture is on its way.
+  OutputPicture? _shown;
+
+  // Going back to an output or a slide shows its last picture at once, while the booth draws it again.
+  // Only the exact same request can use it. The oldest picture goes first.
+  static const _keptPictures = 4;
+  final _kept = <({RenderOutput request, ui.Image image, OutputPicture info})>[];
+
+  void _leave() {
+    final image = _image, request = _drawn, info = _shown;
+    _image = _drawn = _shown = null;
+    if (image == null) return;
+    if (request == null || info == null) return image.dispose();
+    _kept.add((request: request, image: image, info: info));
+    if (_kept.length > _keptPictures) _kept.removeAt(0).image.dispose();
+  }
+
+  void _return() {
+    final at = _kept.indexWhere((k) => k.request == widget.request);
+    if (at < 0) return;
+    final kept = _kept.removeAt(at);
+    _image = kept.image;
+    _drawn = kept.request;
+    _info = _shown = kept.info;
+  }
+
+  void _forget() {
+    for (final kept in _kept) {
+      kept.image.dispose();
+    }
+    _kept.clear();
+  }
+
   var _generation = 0;
 
   @override
@@ -119,6 +154,9 @@ class _DraftPictureState extends State<DraftPicture> {
     if (oldWidget.core != widget.core) {
       oldWidget.core.link.removeListener(_connectionChanged);
       widget.core.link.addListener(_connectionChanged);
+      _image?.dispose();
+      _image = _drawn = _shown = null;
+      _forget();
     }
     if (oldWidget.request != widget.request || oldWidget.core != widget.core) {
       final a = oldWidget.request, b = widget.request;
@@ -137,12 +175,18 @@ class _DraftPictureState extends State<DraftPicture> {
     _generation++;
     _wait?.cancel();
     _pending.remove(this);
-    if (!keep) {
-      _image?.dispose();
-      _image = initial ? _openingFrame() : null;
-    }
     _info = null;
     _failed = widget.request != null && _offline;
+    if (!keep) {
+      _leave();
+      if (initial) _image = _openingFrame();
+    }
+    // The booth may have changed while it was away.
+    if (_offline) {
+      _forget();
+    } else if (!keep && _image == null) {
+      _return();
+    }
     if (_failed || _busy || widget.request == null || widget.core.protocolMinor < 23) return;
     final interval = widget.dragging ? const Duration(milliseconds: 32) : widget.delay;
     _wait = Timer(immediate || initial && widget.waiting != null ? Duration.zero : interval, () {
@@ -171,7 +215,8 @@ class _DraftPictureState extends State<DraftPicture> {
       if (!mounted || n != _generation || !widget.dragging && req != widget.request) return;
       setState(() {
         if (widget.waiting != null) _preview = this;
-        _info = info;
+        _info = _shown = info;
+        _drawn = req;
         _image?.dispose();
         _image = image;
         image = null;
@@ -181,7 +226,7 @@ class _DraftPictureState extends State<DraftPicture> {
         setState(() {
           _failed = true;
           _image?.dispose();
-          _image = null;
+          _image = _info = _drawn = _shown = null;
         });
       }
     } finally {
@@ -200,6 +245,7 @@ class _DraftPictureState extends State<DraftPicture> {
     _wait?.cancel();
     _pending.remove(this);
     _image?.dispose();
+    _forget();
     super.dispose();
   }
 

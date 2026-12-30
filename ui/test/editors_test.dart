@@ -1243,6 +1243,27 @@ void main() {
     await done(tester);
   });
 
+  testWidgets('Going back to a screen in the editor asks for the same picture, so its last one can show at once', (tester) async {
+    window(tester, const Size(1366, 768));
+    final (show, core) = await editorsLoaded(tester);
+    core.protocolMinor = 26;
+    await tester.pumpWidget(app(show));
+    await settle(tester);
+    await toScreens(tester);
+    Finder picture(int width, [String? screen]) => find.byWidgetPredicate((w) => w is DraftPicture &&
+        w.request?.width == width && (screen == null || w.request!.screenId == screen));
+    final state = tester.state(picture(1280, 'scr'));
+    final first = tester.widget<DraftPicture>(picture(1280)).request;
+    await tester.tap(picture(192, 'bc'));
+    await settle(tester);
+    expect(tester.state(picture(1280, 'bc')), same(state));
+    await tester.tap(picture(192, 'scr'));
+    await settle(tester);
+    expect(tester.state(picture(1280, 'scr')), same(state));
+    expect(tester.widget<DraftPicture>(picture(1280)).request, first);
+    await done(tester);
+  });
+
   testWidgets('Display preset opens on the audience screen and compares the same slide without cueing', (tester) async {
     window(tester, const Size(1366, 768));
     final (show, core) = await editorsLoaded(tester);

@@ -12,6 +12,7 @@ import 'support.dart';
 class _Booth extends FakeCore {
   final requests = <RenderOutput>[];
   final pending = <Completer<Response>>[];
+  OutputPicture? shown;
 
   @override
   Future<Response> request(Request r, {Duration timeout = const Duration(seconds: 5)}) {
@@ -126,6 +127,56 @@ void main() {
       response.complete(Response());
     }
     await tester.pumpWidget(const SizedBox.shrink());
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Going back to an output shows its last picture at once and draws it again', (tester) async {
+    final core = _Booth()..protocolMinor = 33;
+    final bytes = File('test/fixtures/media-poster.jpg').readAsBytesSync();
+    Future<void> answer({int outside = 0}) async {
+      await tester.pump(const Duration(milliseconds: 70));
+      core.pending.last.complete(Response(outputPicture: OutputPicture(png: bytes, outsideSafePx: outside)));
+      await tester.pump();
+      for (var i = 0; i < 20 && core.shown?.outsideSafePx != outside; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+        await tester.pump();
+      }
+      expect(core.shown?.outsideSafePx, outside);
+    }
+    Widget view(RenderOutput request) => Directionality(textDirection: TextDirection.ltr, child: DraftPicture(
+      core: core, request: request, waiting: const Text('Pending'),
+      builder: (_, frame, info, failed) { core.shown = info; return frame ?? Text(failed ? 'Retry' : 'Local'); }));
+    RenderOutput on(String screen, [String look = 'Songs']) => _card()..screenId = screen..preset.look.name = look;
+
+    await tester.pumpWidget(view(on('audience')));
+    await answer(outside: 7);
+    await tester.pumpWidget(view(on('ndi')));
+    expect(find.text('Pending'), findsOneWidget, reason: 'the first visit has no picture yet');
+    expect(core.shown, isNull);
+    await answer(outside: 3);
+
+    await tester.pumpWidget(view(on('audience')));
+    expect(find.byType(RawImage), findsOneWidget);
+    expect(core.shown?.outsideSafePx, 7, reason: 'the warning belongs to the picture');
+    expect(core.requests, hasLength(2));
+    await answer(outside: 8);
+    expect(core.requests.last, on('audience'), reason: 'a file can have changed');
+
+    await tester.pumpWidget(view(on('ndi', 'Changed')));
+    expect(find.text('Pending'), findsOneWidget, reason: 'an edit never shows the picture from before it');
+    await answer(outside: 4);
+
+    core.link.value = Link.lost;
+    await tester.pump();
+    expect(find.text('Retry'), findsOneWidget);
+    core.link.value = Link.ok;
+    await tester.pumpWidget(view(on('audience')));
+    expect(find.text('Pending'), findsOneWidget, reason: 'the booth may have changed while it was away');
+    await tester.pumpWidget(const SizedBox.shrink());
+    for (final response in core.pending.where((p) => !p.isCompleted)) {
+      response.complete(Response());
+    }
+    await tester.pump(const Duration(milliseconds: 70));
     expect(tester.takeException(), isNull);
   });
 }
