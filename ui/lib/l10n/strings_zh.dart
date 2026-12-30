@@ -16410,6 +16410,125 @@ class SZhTw extends SZh {
   String get libraryUsedHere => '已使用';
 
   @override
+  String get deckClickSlide => '選擇投影片，並立即顯示在畫面上';
+
+  @override
+  String get deckClickTwice => '點一下預備。再點一下送出畫面。';
+
+  @override
+  String get deckClickOnly => '下一聚會段落';
+
+  @override
+  String get deckEnd => '聚會段落結束';
+
+  @override
+  String deckExcerpt(int start, int end) {
+    return '投影片 $start–$end';
+  }
+
+  @override
+  String get deckVideo => '排列投影片與影片';
+
+  @override
+  String get deckVideoImport => '匯入影片…';
+
+  @override
+  String get deckVideoHint => '拖曳投影片或影片到定位。變更會自動儲存在這個聚會流程中。';
+
+  @override
+  String deckVideoAfter(int n) {
+    return '投影片 $n 之後';
+  }
+
+  @override
+  String get deckVideoNext => '影片結束後自動繼續';
+
+  @override
+  String get deckVideoTarget => '選擇一張投影片，把影片插在它後面。';
+
+  @override
+  String get deckVideoSearch => '搜尋影片';
+
+  @override
+  String get deckVideoEmpty => '「海報與影片」中沒有影片。';
+
+  @override
+  String get deckVideoFailed => '無法匯入這支影片。請檢查檔案後再試一次。';
+
+  @override
+  String get deckVideoLive => '變更順序前，請先選擇其他預備畫面。';
+
+  @override
+  String get deckStepName => '步驟';
+
+  @override
+  String deckSteps(int pages, int steps) {
+    String _temp0 = intl.Intl.pluralLogic(pages, locale: localeName, other: '$pages 張投影片');
+    return '$_temp0 · $steps 個步驟';
+  }
+
+  @override
+  String deckInLibrary(String name) {
+    return '投影片已就緒：$name';
+  }
+
+  @override
+  String deckStopped(String source) {
+    return '從 $source 匯入已停止。請在「簡報」中選擇 $source 查看原因。';
+  }
+
+  @override
+  String get deckRemote => '投影片遙控器';
+
+  @override
+  String get deckEnable => '啟用投影片遙控器';
+
+  @override
+  String get deckStop => '停用投影片遙控器';
+
+  @override
+  String get deckRemoteCheck => '測試每個按鈕。投影片會保持在畫面上。';
+
+  @override
+  String get deckScope => '在 Live 與「編輯」中都有效，直到你離開這張卡片';
+
+  @override
+  String get deckUnsupported => '請使用有 Page Up 與 Page Down 的遙控器。再測試這兩個按鈕。';
+
+  @override
+  String get deckPrevious => '上一張投影片';
+
+  @override
+  String get deckNext => '下一張投影片';
+
+  @override
+  String get deckReceived => '已偵測到';
+
+  @override
+  String get deckRemoteFirst => '第一張投影片。請用 Page Down。';
+
+  @override
+  String get deckRemoteLast => '最後一張投影片。請用 Page Up。';
+
+  @override
+  String get deckRemoteOff => '選擇「投影片遙控器」以啟用 Page Up 與 Page Down';
+
+  @override
+  String get deckRemoteSingle => '這張卡片只有一張投影片。請在至少有兩張投影片的簡報中使用遙控器。';
+
+  @override
+  String get deckRemoteIdle => 'Page 鍵適用於手動播放、正在播送的簡報。聚會流程請用 ← 或 →。';
+
+  @override
+  String get deckRemoteUpdate => '請更新控制台，才能使用投影片遙控器。聚會流程請用 ← 或 →。';
+
+  @override
+  String get deckRemoteUnconfirmed => '遙控器已停止。請檢查畫面上的投影片。';
+
+  @override
+  String get deckRemoteActive => '遙控器已開啟';
+
+  @override
   String get editUndoRemove => '還原已移除的卡片';
 
   @override
@@ -17035,6 +17154,68 @@ class SZhTw extends SZh {
 
   @override
   String get libraryDecksAtBooth => '將 PDF 或 PowerPoint 檔案匯入控制台電腦的資料庫';
+
+  @override
+  String get deckUpload => '匯入簡報';
+
+  @override
+  String get deckPickAnother => '更換簡報檔案';
+
+  @override
+  String get deckPickRetry => '選擇簡報';
+
+  @override
+  String get deckCardFiles => '簡報檔案';
+
+  @override
+  String get deckUnreadable => '無法讀取';
+
+  @override
+  String get deckRetryHint => '卡片的位置與標題不變。先前的檔案仍附在卡片上。';
+
+  @override
+  String get deckDrop => '你也可以把 PDF 或 PPTX 檔案拖到這裡。\n檔案大小上限 64 MB。';
+
+  @override
+  String get deckInSegment => '要上傳 PDF 或 PowerPoint 檔案，請在目標聚會段落開啟「新增內容」';
+
+  @override
+  String deckSending(int progress) {
+    return '上傳中 $progress%';
+  }
+
+  @override
+  String get deckScanning => '正在檢查檔案…';
+
+  @override
+  String get deckArriving => '正在等待控制台…';
+
+  @override
+  String get deckPreparing => '正在準備投影片…';
+
+  @override
+  String deckReady(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 張投影片已就緒');
+    return '$name · $_temp0';
+  }
+
+  @override
+  String get deckInvalid => '請選擇 PDF 或 PPTX 檔案。如果 PowerPoint 匯入失敗，請把簡報匯出為 PDF。';
+
+  @override
+  String get deckTooLarge => '請選擇不超過 64 MB 的檔案';
+
+  @override
+  String get deckRejected => '控制台無法接受這個檔案。請檢查檔案後再試一次。';
+
+  @override
+  String get deckDelayed => '尚未確認傳輸。重試前請先檢查卡片。';
+
+  @override
+  String get deckNotImported => '檔案已送到控制台。請開啟卡片，重試匯入。';
+
+  @override
+  String get deckUnavailable => '上傳服務無法使用。請稍後再試。';
 
   @override
   String get libraryMissingFile => '檔案遺失';
@@ -19998,6 +20179,106 @@ class SZhTw extends SZh {
   String get liveAddTitle => '歌名（選填）';
 
   @override
+  String get deckReview => '檢視檔案';
+
+  @override
+  String get deckNewCopy => '更換檔案';
+
+  @override
+  String get deckReference => '從資料庫更換';
+
+  @override
+  String get deckBefore => '目前卡片';
+
+  @override
+  String get deckRangeStart => '第一頁';
+
+  @override
+  String get deckRangeEnd => '最後一頁';
+
+  @override
+  String deckPageLabel(String n) {
+    return '第 $n 頁';
+  }
+
+  @override
+  String get deckReviewRange => '更換檔案前，請先選擇新的頁面範圍';
+
+  @override
+  String get deckReviewLive => '儲存修訂版時，目前投影片會保持在畫面上。';
+
+  @override
+  String get deckReviewSaved => '卡片已更新';
+
+  @override
+  String get deckRisks => '需要檢查的頁面';
+
+  @override
+  String get deckComplex => '請對照原檔檢查文字樣式、物件與逐步顯示。輸出使用靜態圖片。';
+
+  @override
+  String get deckWrap => '請檢查是否有缺字，或文字超出文字框';
+
+  @override
+  String get deckUnverified => '控制台已渲染這個檔案。請與講員提供的 PDF 對照，檢查版面。';
+
+  @override
+  String get deckFixText => '修正文字';
+
+  @override
+  String get deckFixParagraph => '段落';
+
+  @override
+  String deckCorrections(String n) {
+    return '文字變更（$n）';
+  }
+
+  @override
+  String get deckDiscardCorrections => '不儲存最後的變更就關閉？已儲存的變更會保留在檔案中。';
+
+  @override
+  String deckInvalidParagraph(String page) {
+    return '請檢查第 $page 頁的文字。請在一行內輸入簡短段落。';
+  }
+
+  @override
+  String get deckRestoreParagraph => '還原原始段落';
+
+  @override
+  String get deckNoFontChoice => '沒有合適的替代字型。請匯入講員提供的 PDF。';
+
+  @override
+  String get deckFixNote => '缺少字型 · 請選擇替代字型。';
+
+  @override
+  String deckCorrectPage(String n) {
+    return '第 $n 頁的文字';
+  }
+
+  @override
+  String get deckTakeRevision => '先前版本正在畫面上。請選擇頁面或按 Space 使用副本。';
+
+  @override
+  String get deckChooseRevision => '先前檔案正在畫面上。請從新檔案選擇頁面繼續。';
+
+  @override
+  String get deckSourceAgain => '再次匯入原始 PPTX，以修正文字或字型';
+
+  @override
+  String get deckAmbiguous => '無法把修正套用到這個段落。請使用原始檔案或 PDF。';
+
+  @override
+  String deckIssuePage(String n) {
+    return '檢查第 $n 頁';
+  }
+
+  @override
+  String get deckLabelNew => '修訂版';
+
+  @override
+  String get deckResetReview => '返回目前檔案';
+
+  @override
   String get songAuto => '自動';
 
   @override
@@ -20264,6 +20545,12 @@ class SZhTw extends SZh {
   }
 
   @override
+  String get deckStopTip => '停用投影片遙控器。停止用簡報筆切換投影片。畫面上的投影片保持不變。';
+
+  @override
+  String get deckEnableTip => '啟用投影片遙控器。之後可用簡報筆的 Page Up 與 Page Down 切換投影片。直到你離開這張卡片為止都有效。';
+
+  @override
   String get liveMediaAddEndTip => '加到最後。把檔案作為卡片加到聚會流程最後。畫面不會改變。';
 
   @override
@@ -20397,6 +20684,80 @@ class SZhTw extends SZh {
 
   @override
   String get editInTemplateTip => '在範本中編輯。開啟這個聚會流程來源的範本。儲存之前，什麼都不會改變。';
+
+  @override
+  String get deckBackListTip => '返回簡報。再次顯示簡報清單。什麼都不會改變。';
+
+  @override
+  String get deckViewerCloseTip => '返回投影片。關閉這個檢視，回到投影片清單。螢幕畫面不會改變。';
+
+  @override
+  String get deckEditTextTip => '編輯文字。顯示這個文字框的文字，讓你修正。在你輸入之前，什麼都不會改變。';
+
+  @override
+  String get deckAddTextTip => '文字框。把文字框加入這張投影片，並儲存在 PPTX 中。復原可移除它。';
+
+  @override
+  String get deckAddRectTip => '新增矩形。把矩形加入這張投影片，並儲存在 PPTX 中。復原可移除它。';
+
+  @override
+  String get deckRestoreObjectTip => '還原位置與大小。把這個物件移回檔案中的位置與大小。復原可撤銷。';
+
+  @override
+  String deckPageTip(String n) {
+    return '第 $n 頁。顯示檔案的第 $n 頁。螢幕畫面不會改變。';
+  }
+
+  @override
+  String get deckRestoreParagraphTip => '還原原始段落。還原 PPTX 檔案中的文字。你對這個段落的修正將遺失。';
+
+  @override
+  String get deckBackCurrentTip => '返回目前檔案。離開對照，顯示卡片目前的檔案。什麼都不會被更換。';
+
+  @override
+  String get deckReplaceFileTip => '更換檔案。請選擇檔案，之後這張卡片會使用它。螢幕畫面不會改變。';
+
+  @override
+  String get deckReviewCloseTip => '關閉。編輯儲存後關閉這個視窗。如果儲存失敗，會先詢問。';
+
+  @override
+  String get deckUploadTip => '匯入簡報。請選擇 PDF 或 PPTX 檔案，並把它加入這個聚會段落。螢幕畫面不會改變。';
+
+  @override
+  String get deckPickAnotherTip => '更換簡報檔案。為這張卡片選擇另一個 PDF 或 PPTX 檔案。卡片的位置與標題不變。';
+
+  @override
+  String get deckPickRetryTip => '選擇簡報。為這張卡片選擇 PDF 或 PPTX 檔案。卡片的位置與標題不變。';
+
+  @override
+  String get deckVideoImportTip => '匯入影片…把這台電腦的影片複製到媒體資料庫。在你放置影片之前，卡片不會改變。';
+
+  @override
+  String deckVideoCanvaTip(String source) {
+    return '從 $source 匯入。把 $source 的影片複製到媒體資料庫。在你放置影片之前，卡片不會改變。';
+  }
+
+  @override
+  String deckVideoCanvaMediaTip(String source) {
+    return '來自 $source 的媒體。把 $source 的影片複製到媒體資料庫。在你放置影片之前，卡片不會改變。';
+  }
+
+  @override
+  String get deckVideoDriveTip => '從 Google Drive 匯入。把 Google Drive 的影片複製到媒體資料庫。在你放置影片之前，卡片不會改變。';
+
+  @override
+  String get deckVideoReloadTip => '重試預覽。再次載入影片清單。其他內容不會改變。';
+
+  @override
+  String deckVideoRemoveTip(String name) {
+    return '移除 $name。把這支影片從卡片中拿掉。檔案仍保留在媒體資料庫。復原可還原它。';
+  }
+
+  @override
+  String get deckVideoEarlierTip => '往前移。把選取的投影片或影片往前移一個位置，並立即儲存。復原可移回去。';
+
+  @override
+  String get deckVideoLaterTip => '往後移。把選取的投影片或影片往後移一個位置，並立即儲存。復原可移回去。';
 
   @override
   String libraryUsesTip(String label) {
