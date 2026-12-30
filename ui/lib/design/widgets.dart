@@ -1318,11 +1318,13 @@ class PanelTop extends StatelessWidget {
   const PanelTop({super.key, required this.child});
   final Widget child;
 
+  static double heightOf(MpTheme t) => t.twoLines(52);
+
   @override
   Widget build(BuildContext context) {
     final t = MpTheme.of(context);
     return Container(
-      constraints: BoxConstraints(minHeight: t.twoLines(52)),
+      constraints: BoxConstraints(minHeight: heightOf(t)),
       foregroundDecoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.c.strokeRegion))),
       child: child,
     );

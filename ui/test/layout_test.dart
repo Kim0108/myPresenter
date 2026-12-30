@@ -11,8 +11,9 @@ import 'package:mypresenter_ui/health/gauge.dart';
 import 'package:mypresenter_ui/show/air_pane.dart';
 import 'package:mypresenter_ui/show/chrome.dart' show Mode, ModeTabs, SearchField, TitleTools;
 import 'package:mypresenter_ui/show/playlist_pane.dart';
+import 'package:mypresenter_ui/show/service_map.dart' show ServiceProgress;
 import 'package:mypresenter_ui/show/show_screen.dart';
-import 'package:mypresenter_ui/show/slides_pane.dart' show LiveNextCue, SegmentBar;
+import 'package:mypresenter_ui/show/slides_pane.dart' show LiveNextCue;
 import 'package:mypresenter_ui/show/strip.dart';
 
 import 'support.dart';
@@ -103,13 +104,14 @@ void main() {
     final (show, core) = await loadedRundown(tester);
     await tester.pumpWidget(app(show));
     await tester.pumpAndSettle();
-    void level(String when) {
-      final rows = [for (final row in find.byType(PanelTop).evaluate()) tester.getRect(find.byWidget(row.widget))];
+    void level(String when, {bool parts = true}) {
+      // With two or more parts of the service, their bar is the first row of the middle panel.
+      final rows = [
+        for (final row in find.byType(PanelTop).evaluate()) tester.getRect(find.byWidget(row.widget)),
+        if (parts) tester.getRect(find.byType(ServiceProgress)),
+      ];
       expect(rows, hasLength(3), reason: when);
-      // The bar of the segment on air stands above the middle panel only.
-      final bar = tester.getRect(find.byType(SegmentBar)).height;
-      expect([for (final row in rows) row.top - rows.first.top], [0, bar, 0], reason: when);
-      expect({for (final row in rows) row.height}, {52.0}, reason: when);
+      expect({for (final row in rows) (row.top, row.height)}, {(rows.first.top, 52.0)}, reason: when);
     }
 
     level('nothing on air');
@@ -117,6 +119,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(core.sent, isNotEmpty);
     level('after Space');
+    // Without that bar the header of the item takes its place.
+    final one = sundayRundownSnapshot();
+    one.rundowns.first.segments.removeRange(1, one.rundowns.first.segments.length);
+    show.onSnapshot(one);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(ServiceProgress)).height, 0);
+    level('one part', parts: false);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
   }, variant: const TargetPlatformVariant({TargetPlatform.macOS, TargetPlatform.windows}));
