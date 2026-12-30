@@ -1,6 +1,6 @@
 # Menayangkan ayat Alkitab
 
-Alkitab sudah ada di myPresenter. Terjemahan yang tersedia antara lain TB, BIMK, NIV dan ESV. Anda bisa [menambahkan terjemahan](23-bring-songs.md) dari berkas.
+myPresenter berisi King James Version (KJV) dan Alkitab Union Version bahasa Mandarin (CUVS dan CUVT). Anda bisa [mengunduh Alkitab gratis atau menambahkan Alkitab dari berkas](23-bring-songs.md).
 
 ## Mencari bacaan
 
@@ -103,9 +103,9 @@ Lagu dengan kata yang sama muncul sebelum ayat.
 
 1. Pilih terjemahan di baris **Terjemahan**.
 
-TB2 berisi **Hanya Perjanjian Baru**.
+Beberapa Alkitab hanya berisi Perjanjian Baru atau sebagian kitab.
 
-TB dan BIMK memakai nomor ayat Alkitab cetak LAI. Di Mazmur, nomor itu sering berbeda dari Alkitab bahasa Inggris. Contohnya, Mazmur 51:12 di TB sama dengan Mazmur 51:10 di NIV. Baca lagi teksnya setelah Anda mengganti terjemahan.
+Di Mazmur, nomor ayat tidak sama di semua Alkitab. Contohnya, Mazmur 51:12 di Alkitab cetak LAI sama dengan Mazmur 51:10 di KJV. Baca lagi teksnya setelah Anda mengganti terjemahan.
 
 Anda bisa mengetik referensi seperti saat mengucapkannya: “1 Kor 13”, “Mzm 23; 24:1” atau “kisah 2:1”. Nama kitab dalam bahasa terjemahan itu juga bisa, misalnya “Juan 3:16”. Esc menutup pencarian.
 

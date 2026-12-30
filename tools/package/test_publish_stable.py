@@ -77,6 +77,8 @@ class StableDownload(unittest.TestCase):
     def test_paired_update_and_interrupted_publication(self):
         for version in ['1.0.0', '1.0.1']:
             args = self.build(version)
+            if version == '1.0.1':
+                (args[2] / 'myPresenter-0.4.39-Windows-x64.exe').write_bytes(b'with Bibles under copyright')
             release.prepare(*args)
             out = args[3]
             if version == '1.0.1':
@@ -123,6 +125,7 @@ class StableDownload(unittest.TestCase):
                 entries = release.read(download / f'releases.{channel}.json')['Assets']
                 self.assertEqual([entry['Version'] for entry in entries], [version])
             self.assertTrue((download / 'myPresenter.App-1.0.0-stable-full.nupkg.sig').is_file())
+            self.assertFalse((download / 'myPresenter-0.4.39-Windows-x64.exe').exists())
         self.keys[1] = Ed25519PrivateKey.generate()
         with self.assertRaisesRegex(ValueError, 'Update key changed'):
             release.prepare(*self.build('1.0.2'))

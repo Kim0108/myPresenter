@@ -120,8 +120,10 @@ booth() {
   fi
   cargo build --locked --offline -j 16 --manifest-path core/Cargo.toml --bin mypresenter || return 1
   (cd ui && flutter pub get --enforce-lockfile) || return 1
+  tools/bibles/free.sh "$logs/bibles" || return 1
+  ln -sfn "$root/data/spelling" "$logs/spelling" || return 1   # the core looks for it beside the Bibles
   MYPRESENTER_CORE=$CARGO_TARGET_DIR/debug/mypresenter MYPRESENTER_LIBRARY=$root/core/tests/data/church-autolook.json \
-    MYPRESENTER_BIBLES=$root/data/bibles MYPRESENTER_TEST_PROFILE=$logs/booth-profile \
+    MYPRESENTER_BIBLES=$logs/bibles MYPRESENTER_TEST_PROFILE=$logs/booth-profile \
     tools/own-network.sh tools/booth-tests.sh -j 4
 }
 

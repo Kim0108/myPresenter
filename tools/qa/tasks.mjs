@@ -15,8 +15,8 @@ export default [
   },
   {
     name: 'verse', task: 'Show a verse on the screens from Live', budget: 4,
-    steps: ['key', 'Control+k', 'focus', 'Cari', 'type', 'Yoh 3:17', 'expect', 'Alkitab · TB · 1 ayat', 'key', 'Enter',
-      'expect', 'Yohanes 3:17 (TB), Ayat', 'key', 'Space', 'expect', 'Layar jemaat seperti yang tayang Sebab Allah mengutus'],
+    steps: ['key', 'Control+k', 'focus', 'Cari', 'type', 'Yoh 3:17', 'expect', 'Alkitab · TSI · 1 ayat', 'key', 'Enter',
+      'expect', 'Yohanes 3:17 (TSI), Ayat', 'key', 'Space', 'expect', 'Layar jemaat seperti yang tayang Karena Allah mengutus'],
   },
   {
     name: 'message', task: 'Show a ready message on Stage', budget: 2,

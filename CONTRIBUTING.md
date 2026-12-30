@@ -18,7 +18,7 @@ Open an issue before a large change or a new feature. We prefer small, finished 
 2. A maintainer reads it and then runs the checks on the project's own server. The result of each check appears at the bottom of the pull request. The checks do not start by themselves, because GitHub Actions is off here.
 3. When it is ready, we merge it, and your commits keep your name.
 
-The church keeps a few things outside this repository: Bible translations under copyright, its own song library, server addresses and release keys. The code runs without them. The [release notes](https://github.com/blackshrub/myPresenter/releases) name each contributor.
+The church keeps a few things outside this repository: its own song library, server addresses and release keys. The code runs without them. The [release notes](https://github.com/blackshrub/myPresenter/releases) name each contributor.
 
 ## Set up
 

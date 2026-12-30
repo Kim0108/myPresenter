@@ -1,6 +1,6 @@
 # Put a Bible verse on the screen
 
-The Bible is in myPresenter. The available translations include TB, BIMK, NIV and ESV. You can [add a translation](23-bring-songs.md) from a file.
+myPresenter contains the King James Version (KJV) and the Chinese Union Version (CUVS and CUVT). You can [download a free Bible or add a Bible from a file](23-bring-songs.md).
 
 ## Find the passage
 
@@ -103,9 +103,9 @@ Songs with the same words show before the verses.
 
 1. Select the translation in the **Translation** row.
 
-TB2 has **Matthew to Revelation only**.
+Some Bibles have only Matthew to Revelation, or only some of the books.
 
-TB and BIMK use the verse numbers of the printed Bible from LAI. In Psalms, these numbers are frequently different from the numbers in an English Bible. For example, Psalms 51:12 in TB is Psalms 51:10 in NIV. Read the text again after you change the translation.
+In Psalms, the verse numbers are not the same in all Bibles. For example, Psalms 51:12 in the printed Bible from LAI is Psalms 51:10 in KJV. Read the text again after you change the translation.
 
 You can type references as you say them: “1 Kor 13”, “Mzm 23; 24:1” or “kisah 2:1”. You can also type a book name in the language of the translation, for example “Juan 3:16”. Esc closes the search.
 

@@ -503,6 +503,9 @@ function New-PresenterAppFolder {
   Get-ChildItem "ui\assets\fonts\curated\OFL-*.txt" | ForEach-Object { Copy-Item $_.FullName "$app\licenses\$($_.Name.Substring(4))" }
   $missing = 'mypresenter.exe', 'mypresenter-start.exe', 'mypresenter_ui.exe', 'flutter_windows.dll', 'data\app.so', 'avcodec-62.dll', 'avdevice-62.dll', 'avformat-62.dll', 'avutil-60.dll', 'swresample-6.dll', 'swscale-9.dll', 'licenses\FFmpeg-CONFIGURE.txt', 'vcruntime140.dll', 'Processing.NDI.Lib.x64.dll', 'pdfium.dll', 'turbojpeg.dll', 'licenses\libjpeg-turbo\LICENSE.md', 'yt-dlp.exe', 'qjs.exe', 'bibles\KJV.json', 'spelling\house.json', 'data\flutter_assets\assets\fonts\curated\fonts.json' | Where-Object { -not (Test-Path "$app\$_") }
   if ($missing) { throw "missing in the app folder: $missing" }
+  # Never a Bible under copyright (discussion #36): only the ones that the repository holds.
+  $bibles = (Get-ChildItem "$app\bibles" -Filter *.json | Sort-Object Name).BaseName -join ' '
+  if ($bibles -ne 'CUVS CUVT KJV') { throw "the package holds other Bibles: $bibles" }
   $files = Get-ChildItem $app -Recurse -File
   $mb = { param($match) '{0:N1} MB' -f (($files | Where-Object $match | Measure-Object Length -Sum).Sum / 1MB) }
   "core $(& $mb { $_.Name -eq 'mypresenter.exe' }), supervisor $(& $mb { $_.Name -eq 'mypresenter-start.exe' })"

@@ -175,7 +175,9 @@ export function BibleSearch({
           {!!bible.books && bible.books < 66 && (
             <Notice>
               {t("{{name}} has {{count}} books.", { name: bible.name, count: bible.books })}
-              {bible.books === 27 ? ` ${t("Select TB for the Old Testament.")}` : ""}
+              {bible.books === 27 && versions.data?.some((v) => v.abbreviation === "TB")
+                ? ` ${t("Select TB for the Old Testament.")}`
+                : ""}
             </Notice>
           )}
         </>

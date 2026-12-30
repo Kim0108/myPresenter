@@ -9,7 +9,7 @@
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 library=${QA_LIBRARY:-/scratch/work/qa-library/library.db}  # this server's copy of the test library
-export CORE=${CORE:-$repo/target/release/mypresenter} BIBLES=$repo/data/bibles
+export CORE=${CORE:-$repo/target/release/mypresenter}
 export QA_PORT=${QA_PORT:-17950} QA_CDP=${QA_CDP:-9333}
 export CHROME=${CHROME:-$(command -v google-chrome || command -v chromium || echo google-chrome)}
 web=${WEB:-$repo/ui/build/web}
@@ -23,6 +23,8 @@ if [[ -z ${FFMPEG_DIR:-} && -f /scratch/work/ffmpeg/env.sh ]]; then . /scratch/w
 
 run=$repo/target/qa/$(date +%Y%m%d-%H%M%S)
 mkdir -p "$run/data"
+export BIBLES=$run/bibles; "$repo/tools/bibles/free.sh" "$BIBLES" TSI BSB
+ln -sfn "$repo/data/spelling" "$run/spelling"   # the core looks for it beside the Bibles
 cp "$library" "$run/data/library.db" && chmod u+w "$run/data/library.db"
 export QA_OUT=$run
 python3 "$repo/tools/qa/gateway.py" "$run/data" "$web" "$QA_PORT" > "$run/gateway.log" 2>&1 &

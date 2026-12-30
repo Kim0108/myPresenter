@@ -2,7 +2,7 @@
 // and a library are; otherwise it is skipped:
 //   MYPRESENTER_CORE=<target>/release/mypresenter MYPRESENTER_LIBRARY=<library.json> \
 //     [MYPRESENTER_SHOT=<png path>] [MYPRESENTER_BIBLES=<dir>] flutter test test/integration
-// The Bibles default to the repo's data/bibles.
+// The Bibles default to the repo's data/bibles. The search part needs the free ones of tools/bibles/free.sh <dir>.
 // The core needs its FFmpeg libraries on the library path. Sound goes nowhere (settings audio.output "").
 import 'dart:async';
 import 'dart:io';
@@ -249,7 +249,7 @@ void main() {
 
     final shot = env['MYPRESENTER_SHOT'];
 
-    // Scripture through Ctrl+K: lookups, the New Testament only TB2, word search, then Enter puts the
+    // Scripture through Ctrl+K: lookups, a Bible with only the New Testament, word search, then Enter puts the
     // passage in the playlist after the live item as next, and Space shows it.
     // The translation picker can contain its own filter during dismissal.
     final field = find.descendant(of: find.byType(SearchPalette), matching: find.byType(EditableText));
@@ -265,14 +265,10 @@ void main() {
     await key(LogicalKeyboardKey.keyK, ctrl: true);
     await until('the palette', () => field.evaluate().isNotEmpty);
     await until('the Bibles', () => show.bibles.value.isNotEmpty, ms: 20000);
-    if (!show.bibles.value.any((b) => b.abbreviation == 'TB')) {
-      return markTestSkipped('from here on this test needs the TB and TB2 texts, which are not in the public repository');
+    if (!show.bibles.value.any((b) => b.abbreviation == 'TSI')) {
+      return markTestSkipped('from here on this test needs MYPRESENTER_BIBLES, a folder of tools/bibles/free.sh');
     }
     stdout.writeln('bibles: ${show.bibles.value.map((b) => '${b.abbreviation} (${b.books} books)').join(', ')}');
-    var sw2 = Stopwatch()..start();
-    await type('yoh 3:16-17');
-    await until('Yohanes 3:16-17 in TB', () => shows('Yohanes 3:16-17') && shows('Karena begitu besar kasih Allah'));
-    stdout.writeln('lookup yoh 3:16-17 drawn after ${sw2.elapsedMilliseconds} ms (100 ms of it is the typing pause)');
     Future<void> chooseBible(String name) async {
       final menu = find.byWidgetPredicate((w) => w is ChoiceMenu<String> && w.label == 'Translation');
       await tester.tap(menu);
@@ -283,34 +279,42 @@ void main() {
       await until('the $name translation', () => show.bible.value == name && field.evaluate().length == 1);
     }
 
-    await chooseBible('TB2');
+    var sw2 = Stopwatch()..start();
+    await type('yoh 3:16-17');
+    await until('Yohanes 3:16-17 in the first Bible', () => shows('Yohanes 3:16-17') && shows('Dia memberikan Anak'));
+    stdout.writeln('lookup yoh 3:16-17 drawn after ${sw2.elapsedMilliseconds} ms (100 ms of it is the typing pause)');
+    await chooseBible('TSI');
+    await until('Yohanes 3:16-17 in TSI', () => shows('Yohanes 3:16-17') && shows('kasih Allah sangat luar biasa'));
     await type('mzm 23');
-    await until('TB2 says it has only Matthew to Revelation', () => shows('TB2 has only Matthew to Revelation'));
+    await until('TSI does not have Psalms yet', () => shows('TSI has no') && !shows('only Matthew to Revelation'));
+    await chooseBible('AGS');
+    await type('mzm 23');
+    await until('AGS says it has only Matthew to Revelation', () => shows('AGS has only Matthew to Revelation'));
     await type('1 kor 13:4');
-    await until('1 Korintus 13:4 in TB2', () => shows('Korintus 13:4') && show.bible.value == 'TB2' && shows('1 verse'));
-    await chooseBible('TB');
+    await until('1 Korintus 13:4 in AGS', () => shows('Korintus 13:4') && show.bible.value == 'AGS' && shows('1 verse'));
+    await chooseBible('TSI');
     sw2 = Stopwatch()..start();
-    await type('kasih setia');
+    await type('mengasihi');
     // Other panes can already contain "Song" while the search is still waiting.
     final results = find.descendant(of: find.byType(SearchPalette), matching: find.byType(ListView));
-    await until('results for kasih setia', () => find.descendant(of: results,
-        matching: find.textContaining(RegExp('Bible · TB|Song'))).evaluate().isNotEmpty, ms: 5000);
-    stdout.writeln('songs and verses for "kasih setia" drawn after ${sw2.elapsedMilliseconds} ms');
+    await until('results for mengasihi', () => find.descendant(of: results,
+        matching: find.textContaining(RegExp('Bible · TSI|Song'))).evaluate().isNotEmpty, ms: 5000);
+    stdout.writeln('songs and verses for "mengasihi" drawn after ${sw2.elapsedMilliseconds} ms');
     final list = find.descendant(of: results, matching: find.byType(Scrollable)).first;
     await tester.scrollUntilVisible(find.textContaining('Showing the first 50 verses'), 300, scrollable: list);
     await type('yoh 3:16-17');
-    await until('the passage again', () => shows('Yohanes 3:16-17') && shows('Karena begitu besar kasih Allah'));
+    await until('the passage again', () => shows('Yohanes 3:16-17') && shows('kasih Allah sangat luar biasa'));
     await screenshot(shot?.replaceFirst(RegExp(r'\.png$'), '-scripture.png'));
     await tester.testTextInput.receiveAction(TextInputAction.done); // Enter in the field
     await until('the passage in the playlist', () => show.playlist!.items.length == items + 1 && field.evaluate().isEmpty);
     final at = (live ?? -1) + 1;
     final added = show.playlist!.items[at].presentation;
-    expect(added.name, 'Yohanes 3:16-17 (TB)');
+    expect(added.name, 'Yohanes 3:16-17 (TSI)');
     expect(show.cue.value?.presentationId, added.presentationId);
-    expect(shows('Next in the rundown · Yohanes 3:16-17 (TB). Press Space to show it.'), isTrue);
+    expect(shows('Next in the rundown · Yohanes 3:16-17 (TSI). Press Space to show it.'), isTrue);
     await key(LogicalKeyboardKey.space);
     await until('the passage on air', () => show.air.value.presentationId == added.presentationId && show.air.value.slide == 0);
-    expect(shows('Next in the rundown · Yohanes 3:16-17 (TB). Press Space to show it.'), isFalse);
+    expect(shows('Next in the rundown · Yohanes 3:16-17 (TSI). Press Space to show it.'), isFalse);
     stdout.writeln('on air: ${added.name}, slide 1 of ${show.air.value.slides}, item ${at + 1} of ${items + 1}');
     // A long verse can use several slides. Check all pages against the saved card.
     final scripture = (await show.loadDoc(added.presentationId))!;

@@ -113,5 +113,8 @@ codesign "${sign[@]}" --entitlements tools/package/macos/yt-dlp.entitlements "$c
 codesign "${sign[@]}" --entitlements ui/macos/Runner/Release.entitlements "$app"
 codesign --verify --strict --deep --verbose=2 "$app"
 [[ -s "$c/Resources/data/bibles/KJV.json" && -s "$c/Resources/data/spelling/house.json" ]]
+# Never a Bible under copyright (discussion #36): only the ones that the repository holds.
+bibles=$(cd "$c/Resources/data/bibles" && echo *.json)
+[[ $bibles == 'CUVS.json CUVT.json KJV.json' ]] || { echo "The package holds other Bibles: $bibles" >&2; exit 1; }
 version=$(plutil -extract CFBundleShortVersionString raw "$c/Info.plist")
 [[ $version == "${VERSION%%-*}" ]] || { echo "Wrong app version $version" >&2; exit 1; }

@@ -84,6 +84,7 @@ class PaletteCore extends FakeCore {
       return Response(bibles: BibleList(bibles: [BibleInfo(abbreviation: 'TB', name: 'Terjemahan Baru', books: 66)]));
     }
     if (r.hasLookupScripture()) {
+      if (r.lookupScripture.reference.startsWith('mzm')) throw CoreError(ErrorCode.ERROR_CODE_NOT_FOUND, 'no such book');
       if (!r.lookupScripture.reference.startsWith('yoh')) throw CoreError(ErrorCode.ERROR_CODE_BAD_REQUEST, 'not a reference');
       return Response(
         scripture: Scripture(label: 'Yohanes 3:16', bible: 'TB', verses: [Verse(book: 'Yohanes', chapter: 3, verse: 16, text: 'Ayat contoh untuk tes pertama.')]),
@@ -810,6 +811,19 @@ void main() {
       }
       expect(core.requests.where((r) => r.hasMakeScripture() || r.hasEditPlaylist()), isEmpty);
       expect(core.sent, isEmpty);
+      await done(tester);
+    });
+  }
+
+  for (final (books, part) in [(27, 'has only Matthew to Revelation'), (48, 'has no verses for')]) {
+    testWidgets('A Bible with $books books says what it does not have', (tester) async {
+      final (show, _) = await palette(tester);
+      show.bibles.value = [BibleInfo(abbreviation: 'TB', name: 'Part', books: books)];
+      await key(tester, LogicalKeyboardKey.keyK, ctrl: true);
+      await tester.pumpAndSettle();
+      await type(tester, 'mzm 23');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('TB $part'), findsOneWidget);
       await done(tester);
     });
   }

@@ -232,7 +232,7 @@ Future<(Scripture?, List<ScriptureHit>, String?)> bibleSearch(ShowController c, 
 BibleInfo? _bibleOf(ShowController c) => c.bibles.value.where((b) => b.abbreviation == c.bible.value).firstOrNull;
 
 String bibleProblem(ShowController c, CoreError e, String q, S s) => switch (e.code) {
-  ErrorCode.ERROR_CODE_NOT_FOUND when (_bibleOf(c)?.books ?? 66) < 66 => s.notInBible(c.bible.value, q),
+  ErrorCode.ERROR_CODE_NOT_FOUND when _bibleOf(c)?.books == 27 => s.notInBible(c.bible.value, q),
   ErrorCode.ERROR_CODE_NOT_FOUND => s.noSuchVerse(c.bible.value, q),
   ErrorCode.ERROR_CODE_BAD_REQUEST => s.noSuchVerse(c.bible.value, q),
   ErrorCode.ERROR_CODE_REJECTED when c.bibles.value.isEmpty => s.biblesUnavailable,

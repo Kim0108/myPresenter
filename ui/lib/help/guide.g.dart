@@ -816,7 +816,7 @@ If the audio device is not connected, the area says so. No sound plays until the
 '''),
   GuidePage('en', '08-bible', r'''# Put a Bible verse on the screen
 
-The Bible is in myPresenter. The available translations include TB, BIMK, NIV and ESV. You can [add a translation](23-bring-songs.md) from a file.
+myPresenter contains the King James Version (KJV) and the Chinese Union Version (CUVS and CUVT). You can [download a free Bible or add a Bible from a file](23-bring-songs.md).
 
 ## Find the passage
 
@@ -919,9 +919,9 @@ Songs with the same words show before the verses.
 
 1. Select the translation in the **Translation** row.
 
-TB2 has **Matthew to Revelation only**.
+Some Bibles have only Matthew to Revelation, or only some of the books.
 
-TB and BIMK use the verse numbers of the printed Bible from LAI. In Psalms, these numbers are frequently different from the numbers in an English Bible. For example, Psalms 51:12 in TB is Psalms 51:10 in NIV. Read the text again after you change the translation.
+In Psalms, the verse numbers are not the same in all Bibles. For example, Psalms 51:12 in the printed Bible from LAI is Psalms 51:10 in KJV. Read the text again after you change the translation.
 
 You can type references as you say them: “1 Kor 13”, “Mzm 23; 24:1” or “kisah 2:1”. You can also type a book name in the language of the translation, for example “Juan 3:16”. Esc closes the search.
 
@@ -3652,7 +3652,7 @@ Jika perangkat audio tidak tersambung, bagian ini menyebutnya. Suara tidak kelua
 '''),
   GuidePage('id', '08-bible', r'''# Menayangkan ayat Alkitab
 
-Alkitab sudah ada di myPresenter. Terjemahan yang tersedia antara lain TB, BIMK, NIV dan ESV. Anda bisa [menambahkan terjemahan](23-bring-songs.md) dari berkas.
+myPresenter berisi King James Version (KJV) dan Alkitab Union Version bahasa Mandarin (CUVS dan CUVT). Anda bisa [mengunduh Alkitab gratis atau menambahkan Alkitab dari berkas](23-bring-songs.md).
 
 ## Mencari bacaan
 
@@ -3755,9 +3755,9 @@ Lagu dengan kata yang sama muncul sebelum ayat.
 
 1. Pilih terjemahan di baris **Terjemahan**.
 
-TB2 berisi **Hanya Perjanjian Baru**.
+Beberapa Alkitab hanya berisi Perjanjian Baru atau sebagian kitab.
 
-TB dan BIMK memakai nomor ayat Alkitab cetak LAI. Di Mazmur, nomor itu sering berbeda dari Alkitab bahasa Inggris. Contohnya, Mazmur 51:12 di TB sama dengan Mazmur 51:10 di NIV. Baca lagi teksnya setelah Anda mengganti terjemahan.
+Di Mazmur, nomor ayat tidak sama di semua Alkitab. Contohnya, Mazmur 51:12 di Alkitab cetak LAI sama dengan Mazmur 51:10 di KJV. Baca lagi teksnya setelah Anda mengganti terjemahan.
 
 Anda bisa mengetik referensi seperti saat mengucapkannya: “1 Kor 13”, “Mzm 23; 24:1” atau “kisah 2:1”. Nama kitab dalam bahasa terjemahan itu juga bisa, misalnya “Juan 3:16”. Esc menutup pencarian.
 

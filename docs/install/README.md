@@ -41,7 +41,7 @@ Everything the program loads comes with the installer; nothing else has to be in
 | NDI | `Processing.NDI.Lib.x64.dll` from the NDI 6 runtime, with NDI's notices and licence terms in `licenses\` |
 | PDF import | `pdfium.dll` |
 | Visual C++ runtime | `msvcp140.dll`, `vcruntime140.dll`, `vcruntime140_1.dll` beside the programs, which Microsoft allows; no administrator needed |
-| Bibles, spelling rules | `bibles\`, `spelling\` |
+| Bibles (King James Version, Chinese Union Version), spelling rules | `bibles\`, `spelling\` |
 | Lyric backgrounds | `backgrounds\`: the objects in `assets/backgrounds/objects` that the backgrounds draw with (on the Mac in `Resources/data/backgrounds`). The pictures for the church year (`assets/backgrounds/art`) are inside the program itself |
 
 The build (`New-PresenterAppFolder`, `Assert-PresenterAppImports` in `tools/package/windows.ps1`) lists the imports of every exe and DLL with `dumpbin` and stops if one is neither in the folder nor part of Windows (the Visual C++ runtime, GPU drivers, NDI, pdfium and FFmpeg never count as Windows, even on a PC that has them).

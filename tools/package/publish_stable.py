@@ -114,10 +114,11 @@ def prepare(artifact, web, previous, output, repo):
     subprocess.run(['node', repo / 'marketing/build.mjs', public, manifest], check=True)
     download = public / 'download'
     shutil.copyfile(manifest, download / 'release.json')
-    # Old pages and in-flight updates can still fetch the exact version they requested.
+    # Old pages and in-flight updates can still fetch the exact version they requested. The packages up to 0.4.39
+    # held Bibles under copyright (discussion #36), so those never come along.
     if old:
         for path in previous.iterdir():
-            if path.suffix in ('.nupkg', '.sig', '.pkg', '.exe'):
+            if path.suffix in ('.nupkg', '.sig', '.pkg', '.exe') and stable_version(path.name.split('-')[1]) >= (0, 4, 40):
                 require(not path.is_symlink() and path.is_file(), 'Unexpected public download')
                 os.link(path, download / path.name)
     files = {
