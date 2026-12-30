@@ -1,5 +1,7 @@
 .get { padding-top:clamp(2rem,5vw,4rem) }
 .get .lead { margin-top:1rem }
+.tongue { max-width:40rem; margin-top:.75rem }
+.new { display:inline-block; margin-left:.35rem; padding:.15rem .6rem; border-radius:.45rem; background:color-mix(in srgb,var(--ink) 11%,var(--bg)); font-size:.9375rem; font-weight:600; line-height:1.4; letter-spacing:0; vertical-align:middle }
 .send { display:none; margin-top:2rem; padding:1.4rem; border-radius:1rem; background:var(--panel) }
 [data-os=phone] .send { display:block }
 [data-os=phone] .systems .button { background:none; color:var(--ink); box-shadow:inset 0 0 0 1px var(--dim) }

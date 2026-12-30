@@ -228,7 +228,7 @@ export function proof(t) {
   ]
 }
 
-// What a church wants to know before it installs the app. The answers stand open on the home page.
+// What a church wants to know before it installs the app. The home page shows the first answer and opens the others on a press.
 export function questions(t, { guide, repository }) {
   return [
     [t('Apakah myPresenter benar-benar gratis?', 'Is myPresenter really free?'),

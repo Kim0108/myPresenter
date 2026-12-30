@@ -16,8 +16,6 @@
   "Wednesday": "星期三",
   "Plan": "準備",
   "On Wednesday, the rundown fills up": "星期三，聚會流程開始填滿",
-  "In the Edit screen, songs, readings, videos and the slides of the speaker go into one rundown, in the order of the service.": "在 Edit 畫面裡，詩歌、讀經、影片和講員的投影片按聚會順序排進同一份流程。",
-  "The team at our church fills it from home in myPlan, also while the booth computer is off. Your church can start today: sign in with the ID and passcode of the booth, without an account.": "我們教會的同工在家裡用 myPlan 填寫，控制台的電腦關著也沒關係。您的教會今天就能開始：用控制台的 ID 和密碼登入，不用註冊帳號。",
   "myPlan on a laptop and a phone with the same rundown": "筆記型電腦和手機上的 myPlan，顯示同一份流程",
   "See the full picture": "查看完整圖片",
   "Open or install {app}": "開啟或安裝 {app}",
@@ -90,7 +88,6 @@
   "Church presentation software": "教會投影軟體",
   "Cinematic worship visuals on every screen, with one press": "電影般的敬拜視覺，一鍵送上所有螢幕",
   "myPresenter shows lyrics, Bible verses, sermon slides and video in your church. It is free for Windows and Mac.": "myPresenter 在您的教會裡顯示歌詞、聖經經文、講道投影片和影片。Windows 和 Mac 都可以免費使用。",
-  "Or <a href=\"/try/\">try the app</a> in your browser with a sample service, without an account.": "也可以先在瀏覽器裡<a href=\"/try/\">試用應用程式</a>，裡面有一場範例聚會，不用註冊帳號。",
   "Example: one song on three screens": "範例：一首詩歌，三個畫面",
   "Audience": "會眾畫面",
   "The room sees the words over a moving background.": "會眾看到歌詞，背景在緩緩流動。",
@@ -287,5 +284,10 @@
   "3.3 s": "3.3 秒",
   "until the operator window is back after a sudden stop, and the show goes on": "操作視窗突然停止後，這麼久就會回來，畫面上的內容照常播放",
   "Our own tests, December 2026. The backgrounds and the two-hour run used an NVIDIA Tesla T4 on Linux, the other two a Windows PC. In an eight-hour run next to OBS, vMix and four NDI receivers, 99.65% of 1.7 million frames were on time. <a href=\"/features/#engine\">See more test results</a>. We found no such figures in the feature lists of the other four apps.": "以上是我們自己在 2026 年 12 月做的測試。背景和兩小時測試使用 Linux 上的 NVIDIA Tesla T4，另外兩項使用 Windows 電腦。在與 OBS、vMix 和四個 NDI 接收端一起運作的八小時測試中，170 萬個影格裡有 99.65% 準時送出。<a href=\"/features/#engine\">查看更多測試結果</a>。另外四款應用程式的功能清單裡，我們沒有找到這樣的資料。",
-  "Before you move": "轉換之前"
+  "Before you move": "轉換之前",
+  "The demo opens with a sample service, without an account. GKBJ Taman Kencana, a church in Jakarta, makes myPresenter for its own services.": "示範版裡有一場範例聚會，不用註冊帳號。雅加達的教會 GKBJ Taman Kencana 為自己的聚會開發了 myPresenter。",
+  "The rundown is the order of the service: songs, readings, videos and the slides of the speaker in one list. Your team fills it from home in myPlan, also while the booth computer, the one that runs the screens, is off.": "聚會流程就是聚會的順序：詩歌、讀經、影片和講員的投影片都在一份清單裡。您的同工在家裡用 myPlan 填寫，控制台的電腦（負責播放畫面的那台）關著也沒關係。",
+  "myPlan is free and needs no account. Install myPresenter first, then sign in with the ID and passcode of your booth.": "myPlan 免費，不用註冊帳號。先安裝 myPresenter，再用控制台的 ID 和密碼登入。",
+  "The buttons of the app at the booth are in English and Indonesian for now. myPlan and Remote are in your language.": "控制台應用程式的按鈕目前是英文和印尼文。myPlan 和 Remote 已有繁體中文。",
+  "New": "新推出"
 }

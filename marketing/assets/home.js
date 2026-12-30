@@ -54,7 +54,7 @@ all('video').forEach(video => view.observe(video))
 still.addEventListener('click', () => { moving = !moving; say(); all('video').forEach(play) })
 say()
 
-const box = one('.rail'), rail = all('.rail a'), parts = rail.map(link => document.getElementById(link.hash.slice(1)))
+const box = one('.rail'), rail = all('.rail ol a'), parts = rail.map(link => document.getElementById(link.hash.slice(1)))
 let here
 const spy = new IntersectionObserver(entries => {
   // Above the first part and below the last one, no part is on air.

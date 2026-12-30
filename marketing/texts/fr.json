@@ -16,8 +16,6 @@
   "Wednesday": "Mercredi",
   "Plan": "Préparer",
   "On Wednesday, the rundown fills up": "Le mercredi, le déroulé se remplit",
-  "In the Edit screen, songs, readings, videos and the slides of the speaker go into one rundown, in the order of the service.": "Dans l’écran Edit, les chants, les lectures, les vidéos et les diapositives de l’orateur entrent dans un seul déroulé, dans l’ordre du culte.",
-  "The team at our church fills it from home in myPlan, also while the booth computer is off. Your church can start today: sign in with the ID and passcode of the booth, without an account.": "Dans notre Église, l’équipe le remplit depuis la maison avec myPlan, même quand l’ordinateur de la régie est éteint. Votre Église peut commencer aujourd’hui : connectez-vous avec l’identifiant et le code secret de la régie, sans compte.",
   "myPlan on a laptop and a phone with the same rundown": "myPlan sur un ordinateur portable et un téléphone, avec le même déroulé",
   "See the full picture": "Voir l’image entière",
   "Open or install {app}": "Ouvrir ou installer {app}",
@@ -90,7 +88,6 @@
   "Church presentation software": "Logiciel de projection pour Églises",
   "Cinematic worship visuals on every screen, with one press": "Des paroles et des fonds de cinéma sur tous les écrans, d’une seule touche",
   "myPresenter shows lyrics, Bible verses, sermon slides and video in your church. It is free for Windows and Mac.": "myPresenter affiche les paroles, les versets bibliques, les diapositives de la prédication et la vidéo dans votre église. Il est gratuit pour Windows et Mac.",
-  "Or <a href=\"/try/\">try the app</a> in your browser with a sample service, without an account.": "Ou <a href=\"/try/\">essayez l’application</a> dans votre navigateur avec un culte d’exemple, sans compte.",
   "Example: one song on three screens": "Exemple : un chant sur trois écrans",
   "Audience": "Assemblée",
   "The room sees the words over a moving background.": "La salle voit les paroles sur un fond animé.",
@@ -287,5 +284,10 @@
   "3.3 s": "3,3 s",
   "until the operator window is back after a sudden stop, and the show goes on": "avant le retour de la fenêtre de l’opérateur après un arrêt brutal, et le culte continue à l’écran",
   "Our own tests, December 2026. The backgrounds and the two-hour run used an NVIDIA Tesla T4 on Linux, the other two a Windows PC. In an eight-hour run next to OBS, vMix and four NDI receivers, 99.65% of 1.7 million frames were on time. <a href=\"/features/#engine\">See more test results</a>. We found no such figures in the feature lists of the other four apps.": "Nos propres essais, décembre 2026. Les fonds et l’essai de deux heures ont tourné sur une NVIDIA Tesla T4 sous Linux, les deux autres sur un PC Windows. Pendant un essai de huit heures à côté d’OBS, de vMix et de quatre récepteurs NDI, 99,65 % de 1,7 million d’images sont arrivées à l’heure. <a href=\"/features/#engine\">Voyez d’autres résultats</a>. Nous n’avons trouvé aucun chiffre de ce genre dans les listes de fonctions des quatre autres applications.",
-  "Before you move": "Avant de changer"
+  "Before you move": "Avant de changer",
+  "The demo opens with a sample service, without an account. GKBJ Taman Kencana, a church in Jakarta, makes myPresenter for its own services.": "La démo s’ouvre avec un culte d’exemple, sans compte. GKBJ Taman Kencana, une église de Jakarta, développe myPresenter pour ses propres cultes.",
+  "The rundown is the order of the service: songs, readings, videos and the slides of the speaker in one list. Your team fills it from home in myPlan, also while the booth computer, the one that runs the screens, is off.": "Le déroulé est l’ordre du culte : chants, lectures, vidéos et diapositives de l’orateur dans une seule liste. Votre équipe le remplit depuis la maison avec myPlan, même quand l’ordinateur de la régie, celui qui pilote les écrans, est éteint.",
+  "myPlan is free and needs no account. Install myPresenter first, then sign in with the ID and passcode of your booth.": "myPlan est gratuit et ne demande pas de compte. Installez d’abord myPresenter, puis connectez-vous avec l’ID et le code secret de votre régie.",
+  "The buttons of the app at the booth are in English and Indonesian for now. myPlan and Remote are in your language.": "Pour l’instant, les boutons de l’application en régie sont en anglais et en indonésien. myPlan et Remote sont déjà en français.",
+  "New": "Nouveau"
 }

@@ -16,8 +16,6 @@
   "Wednesday": "Miércoles",
   "Plan": "Preparar",
   "On Wednesday, the rundown fills up": "El miércoles, el programa se va llenando",
-  "In the Edit screen, songs, readings, videos and the slides of the speaker go into one rundown, in the order of the service.": "En la pantalla Edit, las canciones, las lecturas, los videos y las diapositivas del orador entran en un solo programa, en el orden del culto.",
-  "The team at our church fills it from home in myPlan, also while the booth computer is off. Your church can start today: sign in with the ID and passcode of the booth, without an account.": "En nuestra iglesia, el equipo lo llena desde casa con myPlan, incluso con la computadora de la cabina apagada. Tu iglesia puede empezar hoy: entra con el ID y la clave de la cabina, sin cuenta.",
   "myPlan on a laptop and a phone with the same rundown": "myPlan en una laptop y un teléfono con el mismo programa",
   "See the full picture": "Ver la imagen completa",
   "Open or install {app}": "Abrir o instalar {app}",
@@ -90,7 +88,6 @@
   "Church presentation software": "Programa de presentación para iglesias",
   "Cinematic worship visuals on every screen, with one press": "Letras y fondos de cine en todas las pantallas, con una sola tecla",
   "myPresenter shows lyrics, Bible verses, sermon slides and video in your church. It is free for Windows and Mac.": "myPresenter muestra letras, versículos bíblicos, diapositivas del sermón y video en tu iglesia. Es gratis para Windows y Mac.",
-  "Or <a href=\"/try/\">try the app</a> in your browser with a sample service, without an account.": "O <a href=\"/try/\">prueba la aplicación</a> en tu navegador con un culto de ejemplo, sin cuenta.",
   "Example: one song on three screens": "Ejemplo: una canción en tres pantallas",
   "Audience": "Congregación",
   "The room sees the words over a moving background.": "La sala ve la letra sobre un fondo en movimiento.",
@@ -287,5 +284,10 @@
   "3.3 s": "3,3 s",
   "until the operator window is back after a sudden stop, and the show goes on": "hasta que la ventana del operador vuelve tras un cierre repentino, y el culto sigue en pantalla",
   "Our own tests, December 2026. The backgrounds and the two-hour run used an NVIDIA Tesla T4 on Linux, the other two a Windows PC. In an eight-hour run next to OBS, vMix and four NDI receivers, 99.65% of 1.7 million frames were on time. <a href=\"/features/#engine\">See more test results</a>. We found no such figures in the feature lists of the other four apps.": "Pruebas nuestras, diciembre de 2026. Los fondos y la prueba de dos horas usaron una NVIDIA Tesla T4 en Linux, y las otras dos un PC con Windows. En una prueba de ocho horas junto a OBS, vMix y cuatro receptores NDI, el 99,65% de 1,7 millones de fotogramas llegó a tiempo. <a href=\"/features/#engine\">Mira más resultados</a>. No encontramos cifras así en las listas de funciones de las otras cuatro aplicaciones.",
-  "Before you move": "Antes de cambiar"
+  "Before you move": "Antes de cambiar",
+  "The demo opens with a sample service, without an account. GKBJ Taman Kencana, a church in Jakarta, makes myPresenter for its own services.": "La demostración se abre con un culto de ejemplo, sin cuenta. GKBJ Taman Kencana, una iglesia de Yakarta, hace myPresenter para sus propios cultos.",
+  "The rundown is the order of the service: songs, readings, videos and the slides of the speaker in one list. Your team fills it from home in myPlan, also while the booth computer, the one that runs the screens, is off.": "El programa es el orden del culto: canciones, lecturas, videos y las diapositivas del orador en una sola lista. Tu equipo lo llena desde casa con myPlan, aunque esté apagada la computadora de la cabina, la que maneja las pantallas.",
+  "myPlan is free and needs no account. Install myPresenter first, then sign in with the ID and passcode of your booth.": "myPlan es gratis y no necesita cuenta. Primero instala myPresenter y luego entra con el ID y la clave de tu cabina.",
+  "The buttons of the app at the booth are in English and Indonesian for now. myPlan and Remote are in your language.": "Por ahora, los botones de la aplicación de la cabina están en inglés e indonesio. myPlan y Remote ya están en español.",
+  "New": "Nuevo"
 }

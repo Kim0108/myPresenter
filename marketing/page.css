@@ -21,7 +21,7 @@ p { text-wrap:pretty }
 :is(h1,h2,h3):lang(hi,ko,zh) { letter-spacing:0 }
 h1:lang(hi,ko,zh) { font-size:clamp(2.125rem,1.4rem + 3vw,3.5rem); line-height:1.25 }
 h2:lang(hi,ko,zh) { line-height:1.35 }
-:lang(ko) { word-break:keep-all }
+:is(:lang(ko),:is(h1,h2,h3,dt,summary):lang(zh)) { word-break:keep-all; overflow-wrap:break-word }
 a { color:var(--ink); text-underline-offset:.2em; text-decoration-thickness:1px; text-decoration-color:color-mix(in srgb,currentColor 45%,transparent) }
 b,strong { font-weight:640; color:var(--ink) }
 kbd { font:inherit; font-size:.88em; font-weight:600; padding:.05em .45em .1em; border:1px solid var(--line); border-bottom-width:2px; border-radius:.35em; background:var(--panel); color:var(--ink) }
@@ -35,6 +35,8 @@ kbd { font:inherit; font-size:.88em; font-weight:600; padding:.05em .45em .1em; 
 .fine { font-size:1rem; line-height:1.55; color:var(--dim) }
 .button { display:inline-flex; align-items:center; justify-content:center; gap:.55rem; min-height:3.25rem; padding:.6rem 1.6rem; border:0; border-radius:.75rem; background:var(--strong); color:var(--on-strong); font-size:1.125rem; font-weight:600; line-height:1.25; text-decoration:none; cursor:pointer }
 .button.small { min-height:2.75rem; padding:.5rem 1.15rem; font-size:1rem }
+/* A way into an app of the booth is easy to find, but only the download is black. */
+.button.soft { background:color-mix(in srgb,var(--ink) 11%,var(--bg)); color:var(--ink) }
 .button.quiet { background:none; color:var(--ink); box-shadow:inset 0 0 0 1px var(--dim) }
 .ways { display:flex; flex-wrap:wrap; gap:.75rem }
 @media (max-width:46rem) { .ways { width:100% } .ways li { flex:1 } .ways li:first-child { flex-basis:100% } .ways .button { width:100%; padding-inline:.75rem; white-space:nowrap } }
@@ -65,6 +67,8 @@ footer p { grid-column:1/-1; color:var(--dim) }
 .crumbs a { padding-block:.35rem; color:var(--dim) }
 .picture { position:relative; display:block }
 .picture img { width:100%; border-radius:.875rem; box-shadow:0 0 0 1px var(--line) }
+/* The app is dark, so its place is dark until the picture is there. */
+.picture:not(.plain) img { background:#1b1d22 }
 .picture.plain img { box-shadow:none }
 /* The way to the full picture covers nothing: below the picture on a touch screen, on it only under the pointer or with focus. */
 .picture { text-decoration:none }
@@ -76,15 +80,17 @@ footer p { grid-column:1/-1; color:var(--dim) }
 .rail a { display:block; padding:.5rem .8rem; border-radius:.6rem; font-size:1.0625rem; font-weight:500; line-height:1.3; text-decoration:none; color:var(--text) }
 .rail a small { display:block; font-size:.9375rem; font-weight:400; color:var(--dim); font-variant-numeric:tabular-nums }
 .rail :is([aria-current],.next) { box-shadow:inset 0 0 0 2px var(--next) }
+.rail .button { display:flex; width:max-content; margin:1rem .8rem 0; padding:.5rem 1.15rem; border-radius:.75rem; font-size:1rem; font-weight:600; color:var(--on-strong) }
 .rail [aria-current] { box-shadow:inset 0 0 0 2px var(--live); color:var(--ink) }
 
 @media (hover:hover) {
   a:hover { text-decoration-color:currentColor; text-decoration-thickness:2px }
   :is(.top nav:not([popover]) a,footer li a,.tongues a):hover { text-decoration:underline; text-decoration-thickness:1px }
   .button:hover { text-decoration:none; background:color-mix(in srgb,var(--strong) 86%,var(--bg)) }
+  .button.soft:hover { background:color-mix(in srgb,var(--ink) 17%,var(--bg)) }
   .button.quiet:hover { background:color-mix(in srgb,var(--ink) 7%,transparent) }
   :is(.languages a,.language):hover { background:color-mix(in srgb,var(--ink) 6%,transparent) }
-  .rail a:hover { background:color-mix(in srgb,var(--ink) 6%,transparent) }
+  .rail a:not(.button):hover { background:color-mix(in srgb,var(--ink) 6%,transparent) }
   .picture { cursor:zoom-in }
   .picture > span { position:absolute; right:.85rem; bottom:.85rem; margin:0; padding:.4rem .9rem; border-radius:.75rem; background:#111317; color:#fff; opacity:0 }
   .picture:is(:hover,:focus-visible) > span { opacity:1 }
@@ -103,7 +109,7 @@ footer p { grid-column:1/-1; color:var(--dim) }
   .railed:not(.reading) > .rail { z-index:3; margin:0 calc(-1*var(--edge)) 2.75rem; padding:.55rem var(--edge); overflow-x:auto; background:var(--bg); border-block:1px solid var(--line) }
   .rail :is(ol,ul) { display:flex; gap:.4rem; width:max-content }
   .rail a { display:flex; align-items:center; min-height:2.5rem; padding-block:0; white-space:nowrap }
-  .rail a small { display:none }
+  .rail a small,.rail .button { display:none }
   .railed :is(.moment,.chapter,h3) { scroll-margin-top:5.5rem }
 }
 @media (max-width:46rem) {

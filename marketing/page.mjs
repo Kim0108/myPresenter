@@ -10,9 +10,18 @@ export const style = name => readFileSync(new URL('./' + name, import.meta.url),
 const base = style('page.css')
 const wordmark = readFileSync(new URL('./assets/mypresenter.svg', import.meta.url), 'utf8').replaceAll('#f2f2f2', 'currentColor').replace('<svg ', '<svg width="152" height="26.5" aria-hidden="true" ')
 
+// Chinese has no spaces, so a browser breaks a heading between any two characters. This lets it break only between words.
+const segments = new Intl.Segmenter('zh', { granularity: 'word' })
+const wholeWords = html => html.replace(/(<(h[123]|dt|summary)\b[^>]*>)([^]*?)(<\/\2>)/g, (_, open, name, inner, close) => open + inner.split(/(<[^>]+>|&#?\w+;)/).map((part, i) => {
+  if (i % 2) return part
+  let before = false
+  return [...segments.segment(part)].map(({ segment, isWordLike }) => { const gap = before && isWordLike ? '<wbr>' : ''; before = isWordLike; return gap + segment }).join('')
+}).join('') + close)
+
 // `paths` is the address of this page in each language, `css` and `script` are its own, `top` is what stands under the header.
 export function page({ lang, download, paths, title, heading = title, description, css = '', script, preload = [], schema = [], picture, alt, type, main }) {
   const t = translate(lang), here = paths[lang]
+  if (lang.startsWith('zh')) main = wholeWords(main)
   // Another language opens this page in it, or its home page while this page is not there yet.
   const others = languages.map(({ code, name }) => `<a href="${own(paths, code) ? paths[code] : homes[code]}" lang="${code}" hreflang="${code}"${code === lang ? ' aria-current="true"' : own(paths, code) ? ' data-same' : ''}>${name}</a>`)
   const english = to => own(to, lang) ? '' : ` hreflang="en"`, note = to => own(to, lang) ? '' : ` <small>${t('', '(in English)')}</small>`
@@ -81,7 +90,7 @@ export const shot = (lang, src, height, alt, { width = 1920, eager = false, plai
 // because people also type it on another phone.
 export function ways(lang, name) {
   const t = translate(lang), { web, android, ios } = apps.find(a => a.name === name)
-  const way = (href, picture, text, quiet) => href ? `<li><a class="button${quiet ? ' quiet' : ''}" href="${href}">${icon(picture)} ${text}</a></li>` : ''
+  const way = (href, picture, text, quiet) => href ? `<li><a class="button ${quiet ? 'quiet' : 'soft'}" href="${href}">${icon(picture)} ${text}</a></li>` : ''
   return `<ul class="ways" aria-label="${t('Buka atau pasang {app}', 'Open or install {app}').replace('{app}', name)}">${way(web, 'globe', `${t('Buka', 'Open')} ${new URL(web).host}`)}${way(android, 'googleplay', 'Google Play', true)}${way(ios, 'apple', 'App Store', true)}</ul>`
 }
 

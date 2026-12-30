@@ -16,8 +16,6 @@
   "Wednesday": "星期三",
   "Plan": "准备",
   "On Wednesday, the rundown fills up": "星期三，聚会流程开始填满",
-  "In the Edit screen, songs, readings, videos and the slides of the speaker go into one rundown, in the order of the service.": "在 Edit 画面里，诗歌、读经、视频和讲员的幻灯片按聚会顺序排进同一份流程。",
-  "The team at our church fills it from home in myPlan, also while the booth computer is off. Your church can start today: sign in with the ID and passcode of the booth, without an account.": "我们教会的同工在家里用 myPlan 填写，控制台的电脑关着也没关系。您的教会今天就能开始：用控制台的 ID 和密码登录，不用注册账号。",
   "myPlan on a laptop and a phone with the same rundown": "笔记本电脑和手机上的 myPlan，显示同一份流程",
   "See the full picture": "查看完整图片",
   "Open or install {app}": "打开或安装 {app}",
@@ -90,7 +88,6 @@
   "Church presentation software": "教会投影软件",
   "Cinematic worship visuals on every screen, with one press": "电影般的敬拜画面，一键投到所有屏幕",
   "myPresenter shows lyrics, Bible verses, sermon slides and video in your church. It is free for Windows and Mac.": "myPresenter 在您的教会里投放歌词、圣经经文、讲道幻灯片和视频。Windows 和 Mac 都可以免费使用。",
-  "Or <a href=\"/try/\">try the app</a> in your browser with a sample service, without an account.": "也可以先在浏览器里<a href=\"/try/\">试用应用</a>，里面有一场示例聚会，不用注册账号。",
   "Example: one song on three screens": "示例：一首诗歌，三块屏幕",
   "Audience": "会众屏幕",
   "The room sees the words over a moving background.": "会众看到歌词，背景在缓缓流动。",
@@ -287,5 +284,10 @@
   "3.3 s": "3.3 秒",
   "until the operator window is back after a sudden stop, and the show goes on": "操作窗口突然停止后，这么久就会回来，屏幕上的内容照常播放",
   "Our own tests, December 2026. The backgrounds and the two-hour run used an NVIDIA Tesla T4 on Linux, the other two a Windows PC. In an eight-hour run next to OBS, vMix and four NDI receivers, 99.65% of 1.7 million frames were on time. <a href=\"/features/#engine\">See more test results</a>. We found no such figures in the feature lists of the other four apps.": "以上是我们自己在 2026 年 12 月做的测试。背景和两小时测试使用 Linux 上的 NVIDIA Tesla T4，另外两项使用 Windows 电脑。在与 OBS、vMix 和四个 NDI 接收端一起运行的八小时测试中，170 万帧里有 99.65% 准时送出。<a href=\"/features/#engine\">查看更多测试结果</a>。另外四款应用的功能列表里，我们没有找到这样的数据。",
-  "Before you move": "转换之前"
+  "Before you move": "转换之前",
+  "The demo opens with a sample service, without an account. GKBJ Taman Kencana, a church in Jakarta, makes myPresenter for its own services.": "演示版里有一场示例聚会，不用注册账号。雅加达的教会 GKBJ Taman Kencana 为自己的聚会开发了 myPresenter。",
+  "The rundown is the order of the service: songs, readings, videos and the slides of the speaker in one list. Your team fills it from home in myPlan, also while the booth computer, the one that runs the screens, is off.": "聚会流程就是聚会的顺序：诗歌、读经、视频和讲员的幻灯片都在一份清单里。您的同工在家里用 myPlan 填写，控制台的电脑（负责播放屏幕画面的那台）关着也没关系。",
+  "myPlan is free and needs no account. Install myPresenter first, then sign in with the ID and passcode of your booth.": "myPlan 免费，不用注册账号。先安装 myPresenter，再用控制台的 ID 和密码登录。",
+  "The buttons of the app at the booth are in English and Indonesian for now. myPlan and Remote are in your language.": "控制台应用的按钮目前是英文和印尼文。myPlan 和 Remote 已有简体中文。",
+  "New": "新推出"
 }

@@ -20,7 +20,7 @@ const song = t => [
 
 function opening(lang, download) {
   const t = translate(lang), slides = song(t), words = ([, a, b]) => `<span>${a}</span><span>${b}</span>`
-  const screen = (id, name, text, inner, more = '') => `<div class="${id}"><div class="screen">${inner}</div><div class="under"><p><b>${name}</b> ${text}</p>${more}</div></div>`
+  const screen = (id, name, text, inner) => `<div class="${id}"><div class="screen">${inner}</div><div class="under"><p><b>${name}</b> ${text}</p></div></div>`
   return `<section class="opening wrap" aria-labelledby="title">
   <div class="say">
     <h1 id="title">${t('Visual ibadah yang sinematik di semua layar, cukup satu tombol', 'Cinematic worship visuals on every screen, with one press')}</h1>
@@ -28,15 +28,16 @@ function opening(lang, download) {
       <p class="lead">${t('myPresenter menayangkan lirik, ayat Alkitab, slide khotbah, dan video di gereja Anda. Aplikasinya gratis untuk Windows dan Mac.',
         'myPresenter shows lyrics, Bible verses, sermon slides and video in your church. It is free for Windows and Mac.')}</p>
       <p class="start">${get(lang, download)}
-        <span>${t(`Atau <a href="${demo}">coba aplikasinya</a> di browser dengan contoh ibadah, tanpa akun.`, `Or <a href="${demo}">try the app</a> in your browser with a sample service, without an account.`)}</span></p>
+        <a class="button quiet" href="${demo}">${icon('globe')} ${t('Coba di browser', 'Try it in the browser')}</a></p>
+      <p class="fine">${t('Demonya berisi contoh ibadah dan tidak perlu akun. GKBJ Taman Kencana, sebuah gereja di Jakarta, membuat myPresenter untuk ibadahnya sendiri.', 'The demo opens with a sample service, without an account. GKBJ Taman Kencana, a church in Jakarta, makes myPresenter for its own services.')}</p>
     </div>
   </div>
   <figure class="screens" aria-label="${t('Contoh: satu lagu di tiga layar', 'Example: one song on three screens')}">
     <div class="wall">
       ${screen('audience', t('Layar jemaat', 'Audience'), t('Jemaat melihat lirik di atas latar yang bergerak.', 'The room sees the words over a moving background.'),
         `<video poster="/assets/opening/hills.webp" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"><source src="/assets/opening/hills.mp4" type="video/mp4"></video><p class="words">${words(slides[0])}</p>
-        <button type="button" class="still js-only" aria-label="${t('Jeda gerakan', 'Pause motion')}" data-play="${t('Putar gerakan', 'Play motion')}">${icon('pause')}${icon('play')}</button>`,
-        `<button type="button" class="button js-only" id="press" data-again="${t('Ulangi lagu', 'Start again')}"><span>${t('Slide berikutnya', 'Next slide')}</span> <kbd>${t('Spasi', 'Space')}</kbd></button>`)}
+        <button type="button" class="still js-only" aria-label="${t('Jeda gerakan', 'Pause motion')}" data-play="${t('Putar gerakan', 'Play motion')}">${icon('pause')}${icon('play')}</button>
+        <button type="button" class="button js-only" id="press" data-again="${t('Ulangi lagu', 'Start again')}"><span>${t('Slide berikutnya', 'Next slide')}</span> <kbd>${t('Spasi', 'Space')}</kbd></button>`)}
       ${screen('stage', 'Stage', t('Pemusik melihat baris ini dan baris berikutnya.', 'The musicians see this line and the next.'),
         `<time>10:04</time><p class="words">${words(slides[0])}</p><p class="words then">${words(slides[1])}</p>`)}
       ${screen('broadcast', 'Broadcast', t('Untuk OBS atau vMix, di atas kamera.', 'For OBS or vMix, over the camera.'),
@@ -59,10 +60,9 @@ export function homePage({ lang, download, version }) {
   // [id, time, name in the rail, heading, body]
   const parts = [
     ['myplan', t('Rabu', 'Wednesday'), t('Rencana', 'Plan'), t('Hari Rabu, rundown ibadah mulai diisi', 'On Wednesday, the rundown fills up'), `
-      <p>${t('Di ruang Edit, lagu, bacaan, video, dan slide pembicara masuk ke satu rundown sesuai urutan ibadah.',
-        'In the Edit screen, songs, readings, videos and the slides of the speaker go into one rundown, in the order of the service.')}</p>
-      <p>${t(`Tim di gereja kami mengisinya dari rumah lewat myPlan, juga saat komputer booth mati. Gereja Anda bisa langsung memakainya: masuk dengan ID dan kode akses booth, tanpa akun.`,
-        `The team at our church fills it from home in myPlan, also while the booth computer is off. Your church can start today: sign in with the ID and passcode of the booth, without an account.`)}</p>
+      <p>${t('Rundown adalah susunan ibadah: lagu, bacaan, video, dan slide pembicara dalam satu daftar. Tim Anda mengisinya dari rumah lewat myPlan, juga saat komputer booth, yaitu komputer yang menjalankan layar, sedang mati.',
+        'The rundown is the order of the service: songs, readings, videos and the slides of the speaker in one list. Your team fills it from home in myPlan, also while the booth computer, the one that runs the screens, is off.')}</p>
+      <p>${t('myPlan gratis dan tidak perlu akun. Pasang myPresenter lebih dulu, lalu masuk dengan ID dan kode akses booth Anda.', 'myPlan is free and needs no account. Install myPresenter first, then sign in with the ID and passcode of your booth.')}</p>
       ${picture('plan', 1080, 'myPlan di laptop dan ponsel dengan rundown yang sama', 'myPlan on a laptop and a phone with the same rundown', { plain: true })}
       ${ways(lang, 'myPlan')}`],
     ['songs', t('Sabtu', 'Saturday'), t('Lagu dan slide', 'Songs and slides'), t('Hari Sabtu, lirik yang ditempel langsung menjadi slide', 'On Saturday, pasted lyrics turn into slides'), `
@@ -113,7 +113,7 @@ export function homePage({ lang, download, version }) {
         `GKBJ Taman Kencana, a church in Jakarta, makes it for its own services. <a href="${repository}">The source code is on GitHub</a> under the <span class="nb">GPL-3.0</span> licence, and your help is welcome: tell us what got in the way at your booth, translate the app or send a fix.`)}</p>
       <p>${get(lang, download)}</p>`],
     ['panduan', '', t('Pertanyaan', 'Questions'), t('Sebelum Anda memasangnya', 'Before you install it'), `
-      <dl class="questions">${faq.map(([q, a]) => `<div><dt>${q}</dt><dd>${a}</dd></div>`).join('')}</dl>
+      <div class="questions">${faq.map(([q, a], i) => `<details${i ? '' : ' open'}><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>
       <p>${t(`Jawaban lain ada di <a href="${guide}">panduan</a> dan di <a href="${features}">halaman dengan semua ${featureCount} fitur</a>.`, `There are more answers in the <a href="${guide}">guide</a> and on the <a href="${features}">page with all ${featureCount} features</a>.`)}</p>`]
   ]
   const title = t('myPresenter: Aplikasi presentasi gereja gratis, open source', 'myPresenter: Free, open-source church presentation software')
@@ -125,7 +125,7 @@ export function homePage({ lang, download, version }) {
       appSchema({ lang, description, home, download: download && origin + download, version, help: origin + guide, features: origin + features }), faqSchema(faq, home)],
     main: `${opening(lang, download)}
 <div class="service wrap railed">
-  <nav class="rail" aria-label="${t('Urutan halaman ini', 'The order of this page')}"><ol>${parts.map(([id, time, name]) => `<li><a href="#${id}">${time ? `<small>${time}</small>` : ''}${name}</a></li>`).join('')}</ol></nav>
+  <nav class="rail" aria-label="${t('Urutan halaman ini', 'The order of this page')}"><ol>${parts.map(([id, time, name]) => `<li><a href="#${id}">${time ? `<small>${time}</small>` : ''}${name}</a></li>`).join('')}</ol>${download ? `<a class="button small" href="${download}">${t('Unduh', 'Download')}</a>` : ''}</nav>
   <div>
 ${parts.map(([id, , , heading, body]) => `    <section class="moment" id="${id}" aria-labelledby="${id}-title">
       <h2 id="${id}-title">${heading}</h2>${body}

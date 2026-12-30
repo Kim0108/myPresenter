@@ -1,14 +1,15 @@
 .opening { padding-block:clamp(1rem,3.4vh,3rem) clamp(3.5rem,7vw,6rem) }
 .say { display:grid; grid-template-columns:minmax(0,7fr) minmax(0,5fr); gap:1.5rem clamp(2rem,5vw,4.5rem); align-items:end }
 .start { display:flex; flex-wrap:wrap; align-items:center; gap:.9rem 1.25rem; margin-top:1.4rem }
-.start span { flex:1 1 13rem; font-size:1rem; line-height:1.45; color:var(--dim) }
+.start + .fine { margin-top:1rem; line-height:1.45 }
 .screens { margin-top:clamp(1.75rem,3.6vh,2.75rem) }
 .wall { display:grid; grid-template-columns:minmax(0,2.12fr) minmax(0,1fr); gap:1.1rem 1.25rem }
 .audience { grid-row:1/3 }
 .wall > div { display:flex; flex-direction:column }
 .under { display:flex; align-items:center; justify-content:space-between; gap:.6rem 1.25rem; margin-top:.6rem }
 .under p { font-size:1rem; line-height:1.4; color:var(--dim) }
-.under .button { flex:none; min-height:2.875rem; padding-inline:1.35rem; font-size:1.0625rem }
+/* The button stands on the picture, so the change is in view when a finger or the pointer is on it. */
+#press { position:absolute; left:.85rem; bottom:.85rem; min-height:2.75rem; padding:.4rem 1.15rem; background:#fff; color:#15171b; font-size:1.0625rem }
 .screen { position:relative; container-type:inline-size; aspect-ratio:16/9; overflow:hidden; border-radius:.875rem; background:#000; color:#fff }
 .screen :is(video,img) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
 .words span { display:block }
@@ -30,7 +31,7 @@
 .on .is-on { display:block; background:var(--live); color:#fff }
 .next .is-next { display:block; background:#3fd2a4; color:#06241b }
 .deck li .on { box-shadow:0 0 0 3px var(--live) } .deck li .next { box-shadow:0 0 0 3px var(--next) }
-.under kbd { background:color-mix(in srgb,var(--on-strong) 16%,transparent); border-color:color-mix(in srgb,var(--on-strong) 30%,transparent); color:inherit }
+#press kbd { background:#15171b14; border-color:#15171b40; color:inherit }
 
 .moment { padding-block:0 clamp(3.75rem,6.5vw,5.5rem); scroll-margin-top:1rem }
 .moment > * { max-width:41rem }
@@ -51,10 +52,12 @@
 .figures { max-width:46rem; border-top:1px solid var(--line) }
 .figures div { display:grid; grid-template-columns:9.5rem minmax(0,1fr); gap:1.25rem; align-items:baseline; padding-block:1.15rem; border-bottom:1px solid var(--line) }
 .figures dt { font-size:2.125rem; font-weight:640; line-height:1.1; letter-spacing:-.03em; color:var(--ink) }
-.questions div { padding-block:1.5rem; border-top:1px solid var(--line) }
-.questions div:last-child { padding-bottom:0 }
-.questions dt { font-size:1.3125rem; font-weight:640; line-height:1.3; color:var(--ink) }
-.questions dd { margin-top:.5rem }
+.questions details { border-top:1px solid var(--line) }
+.questions summary { display:flex; justify-content:space-between; gap:1.5rem; padding-block:1.1rem; font-size:1.25rem; font-weight:640; line-height:1.35; color:var(--ink); list-style:none; cursor:pointer }
+.questions summary::-webkit-details-marker { display:none }
+.questions summary::after { content:""; flex:none; width:.6rem; height:.6rem; margin:.3rem .3rem 0; border:solid var(--dim); border-width:0 2px 2px 0; rotate:45deg }
+.questions [open] > summary::after { margin-top:.6rem; rotate:-135deg }
+.questions p { padding-bottom:1.4rem }
 .again { background:var(--panel); border-block:1px solid var(--line); padding-block:clamp(3.5rem,7vw,5.5rem); text-align:center }
 .again .lead { margin:1rem auto 1.75rem }
 .again .fine { margin-top:.9rem }
@@ -68,12 +71,12 @@
   @keyframes fade { from { opacity:0 } }
 }
 @media (max-width:62rem) { .say { grid-template-columns:minmax(0,1fr) } .deck { grid-template-columns:minmax(0,1fr) } }
-@media (hover:none) { .under kbd { display:none } }
+@media (hover:none) { #press kbd { display:none } }
 @media (max-width:46rem) {
   .wall { grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem .75rem }
   .audience { grid-area:auto/1/auto/3 }
   .deck ol { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  .audience .under { flex-direction:column; align-items:stretch } .under .button { min-height:3.25rem }
+  .start .button { flex:1 1 auto; white-space:nowrap }
   .moment > .picture img { border-radius:.6rem }
   .clips { grid-template-columns:minmax(0,1fr) }
   .figures div { grid-template-columns:minmax(0,1fr); gap:.25rem }

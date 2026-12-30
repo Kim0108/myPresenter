@@ -1,5 +1,6 @@
 // The comparison with other church presentation software, /compare/ and /id/perbandingan/.
 // Every statement about another product comes from its own site or source code. Read the sources again when you change `checked`.
+import { icon } from './icons.mjs'
 import { comparePages, demo, featurePages, guideHome, repository } from './addresses.mjs'
 import { proof } from './content.mjs'
 import { language, pictureOf, translate } from './languages.mjs'
@@ -95,6 +96,6 @@ export function comparePage({ lang, download, version }) {
       `Our own tests, December 2026. The backgrounds and the two-hour run used an NVIDIA Tesla T4 on Linux, the other two a Windows PC. In an eight-hour run next to OBS, vMix and four NDI receivers, 99.65% of 1.7 million frames were on time. <a href="${featurePages.en}#engine">See more test results</a>. We found no such figures in the feature lists of the other four apps.`)}</p></section>
   <section class="moves" aria-labelledby="moves"><h2 id="moves">${t('Sebelum Anda pindah', 'Before you move')}</h2>
     ${moves.map(([name, text]) => `<div><h3>${name}</h3><p>${text}</p></div>`).join('\n    ')}</section>
-  <p class="start">${get(lang, download)} <span>${t(`Atau <a href="${demo}">coba aplikasinya</a> di browser dengan contoh ibadah, tanpa akun.`, `Or <a href="${demo}">try the app</a> in your browser with a sample service, without an account.`)}</span></p>
+  <p class="start">${get(lang, download)} <a class="button quiet" href="${demo}">${icon('globe')} ${t('Coba di browser', 'Try it in the browser')}</a></p>
 </div>` }) }
 }
