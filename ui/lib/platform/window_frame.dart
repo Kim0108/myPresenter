@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../design/tokens.g.dart' show MpMotion;
 import '../l10n/strings.dart';
 
 /// AppKit draws the standard window controls over the leading edge of the
@@ -59,7 +60,8 @@ class WindowPreferences extends StatefulWidget {
 class _WindowPreferencesState extends State<WindowPreferences> {
   static const _channel = MethodChannel('mypresenter/appearance');
   double _scale = 1;
-  bool _reduce = false, _contrast = false, _glass = false;
+  bool _reduce = false, _contrast = false, _glass = false, _controls = true;
+  double _top = 0;
 
   @override
   void initState() {
@@ -73,12 +75,18 @@ class _WindowPreferencesState extends State<WindowPreferences> {
     final scale = (values['scale'] as num).toDouble().clamp(1.0, 2.25);
     final reduce = values['reduce'] == true, contrast = values['contrast'] == true;
     final glass = values['glass'] == true;
-    if (_scale == scale && _reduce == reduce && _contrast == contrast && _glass == glass) return;
+    final controls = values['controls'] != false, top = (values['top'] as num? ?? 0).toDouble();
+    if (_scale == scale && _reduce == reduce && _contrast == contrast && _glass == glass &&
+        _controls == controls && _top == top) {
+      return;
+    }
     setState(() {
       _scale = scale;
       _reduce = reduce;
       _contrast = contrast;
       _glass = glass;
+      _controls = controls;
+      _top = top;
     });
   }
 
@@ -95,15 +103,17 @@ class _WindowPreferencesState extends State<WindowPreferences> {
       textScaler: _scale * 14 > mq.textScaler.scale(14) ? TextScaler.linear(_scale) : mq.textScaler,
       highContrast: _contrast || mq.highContrast,
       disableAnimations: _reduce || mq.disableAnimations,
-    ), child: _Materials(glass: _glass && !mq.highContrast, child: widget.child));
+    ), child: _Materials(glass: _glass && !mq.highContrast, controls: _controls,
+      // While the menu bar covers the top edge, the whole window content moves below it without a new layout.
+      child: Transform.translate(offset: Offset(0, _top), child: widget.child)));
   }
 }
 
 class _Materials extends InheritedWidget {
-  const _Materials({required this.glass, required super.child});
-  final bool glass;
+  const _Materials({required this.glass, required this.controls, required super.child});
+  final bool glass, controls;
   @override
-  bool updateShouldNotify(_Materials oldWidget) => oldWidget.glass != glass;
+  bool updateShouldNotify(_Materials oldWidget) => oldWidget.glass != glass || oldWidget.controls != controls;
 }
 
 /// A single native background under the shared mode control. The common
@@ -119,6 +129,29 @@ Widget toolbarMaterial(BuildContext context, {required Widget child, required Bo
     )))),
     child,
   ]);
+}
+
+/// Leaves room for the window buttons of a Mac. In full screen they show only while the pointer is
+/// at the top edge, and the child starts at the leading edge until then.
+class WindowControlsSpace extends StatelessWidget {
+  const WindowControlsSpace({super.key, this.keepWidth = false, required this.child});
+
+  /// The child moves and keeps its width, and the free space goes to its other side.
+  final bool keepWidth;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!macDesktop) return child;
+    final shown = context.dependOnInheritedWidgetOfExactType<_Materials>()?.controls ?? true;
+    final left = shown ? windowControlsWidth : 0.0;
+    return AnimatedPadding(
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : MpMotion.durDialog,
+      curve: MpMotion.easeOut,
+      padding: EdgeInsets.only(left: left, right: keepWidth ? windowControlsWidth - left : 0),
+      child: child,
+    );
+  }
 }
 
 /// Put this behind the controls. Only empty space starts a window drag.
