@@ -154,6 +154,33 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
+  testWidgets('The Live tab is red from Start to End Live, its time is not squeezed, and nothing moves', (tester) async {
+    await tester.runAsync(loadFonts);
+    window(tester, const Size(1512, 949));
+    final (show, _) = await loadedRundown(tester);
+    await tester.pumpWidget(app(show));
+    await tester.pumpAndSettle();
+    final tabs = find.byType(ModeTabs), edit = find.descendant(of: tabs, matching: find.text('Edit'));
+    final places = [tester.getRect(tabs), tester.getRect(edit), tester.getRect(find.byType(SearchField))];
+    Color? fill() => (tester.widget<AnimatedContainer>(find.descendant(of: tabs, matching: find.byType(AnimatedContainer)).first)
+        .decoration! as BoxDecoration).color;
+    expect(fill(), isNot(MpColor.live));
+    show.liveSeconds.value = 55;
+    await tester.pumpAndSettle();
+    expect(fill(), MpColor.live);
+    final time = find.descendant(of: tabs, matching: find.text('00:55'));
+    final scale = tester.renderObject<RenderBox>(time).getTransformTo(null).getMaxScaleOnAxis();
+    expect(scale, 1, reason: 'the words keep their size');
+    expect([tester.getRect(tabs), tester.getRect(edit), tester.getRect(find.byType(SearchField))], places);
+    await tester.sendKeyEvent(LogicalKeyboardKey.f12);
+    await tester.pumpAndSettle();
+    expect(fill(), isNot(MpColor.live), reason: 'the full colour belongs to the page in view');
+    expect(time, findsOneWidget);
+    show.liveSeconds.value = null;
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
+  }, variant: const TargetPlatformVariant({TargetPlatform.macOS, TargetPlatform.windows}));
+
   testWidgets('Month names follow the language, also after a switch', (tester) async {
     await tester.runAsync(loadFonts);
     window(tester, const Size(1366, 768));

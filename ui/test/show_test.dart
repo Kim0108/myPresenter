@@ -89,6 +89,9 @@ void main() {
     expect(find.descendant(of: tabs, matching: find.text('00:00')), findsOneWidget);
     expect(find.text('Start again'), findsNothing);
     expect(find.text('End Live'), findsOneWidget);
+    final end = t.widget<MpButton>(find.ancestor(of: find.text('End Live'), matching: find.byType(MpButton)));
+    expect(end.destructive, isTrue, reason: 'it interrupts control (design-system.md)');
+    expect(end.icon!.fill, isTrue, reason: 'an outline looks like an empty checkbox');
     await t.tap(find.text('End Live'));
     await t.pump(const Duration(milliseconds: 300));
     await t.sendKeyEvent(LogicalKeyboardKey.escape);

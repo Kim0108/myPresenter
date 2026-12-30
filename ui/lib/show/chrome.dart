@@ -105,7 +105,9 @@ class ModeTabs extends StatelessWidget {
             semanticLabel: elapsed == null ? label : '$label, ${s.liveDuration} $elapsed',
             builder: (context, st) {
               final ink = !enabled ? t.c.text4 : selected || st.hovered ? t.c.text1 : t.c.text3;
-              final fill = st.pressed ? t.c.bgControlPress
+              // Red says that the service is live. The page in view has the full colour, the other one a tint.
+              final fill = elapsed != null ? _LiveTab.fill(t, selected: selected, hovered: st.hovered, pressed: st.pressed)
+                  : st.pressed ? t.c.bgControlPress
                   : st.hovered && !selected ? t.c.bgRaised : const Color(0x00000000);
               return Padding(padding: slim, child: FocusRing(
                 show: st.focused,
@@ -117,7 +119,7 @@ class ModeTabs extends StatelessWidget {
                     color: fill,
                     borderRadius: BorderRadius.circular(radius - 2),
                   ),
-                  child: elapsed != null ? _LiveTab(label: label, elapsed: elapsed) : LayoutBuilder(builder: (_, box) => Row(
+                  child: elapsed != null ? _LiveTab(label: label, elapsed: elapsed, selected: selected) : LayoutBuilder(builder: (_, box) => Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       if (t.textScale < 2 && box.maxWidth >= 74 * t.textScale) ...[
@@ -169,26 +171,33 @@ class ModeTabs extends StatelessWidget {
   }
 }
 
-/// A steady signal beside the elapsed time. The operator needs no continuous animation here.
+/// The Live tab with the time since Start. It stays still: the operator needs no continuous animation here.
 class _LiveTab extends StatelessWidget {
-  const _LiveTab({required this.label, required this.elapsed});
+  const _LiveTab({required this.label, required this.elapsed, required this.selected});
   final String label, elapsed;
+  final bool selected;
+
+  static Color fill(MpTheme t, {required bool selected, required bool hovered, required bool pressed}) {
+    final red = selected ? t.c.live : Color.lerp(t.c.bgBase, t.c.live, .3)!;
+    return pressed ? Color.lerp(red, t.c.bgBase, .2)! : hovered && !selected ? Color.lerp(red, t.c.live, .25)! : red;
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = MpTheme.of(context);
-    final red = Color.lerp(t.c.err, t.c.text1, .25)!;
-    return ExcludeSemantics(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 5),
+    final ink = selected ? t.c.onLive : t.c.text1;
+    return ExcludeSemantics(child: LayoutBuilder(builder: (_, box) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: MpSpace.sMinus1 + 2),
       child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
-        DecoratedBox(decoration: BoxDecoration(color: red, shape: BoxShape.circle),
-          child: const SizedBox.square(dimension: 7)),
-        const SizedBox(width: 6),
-        Text(label, style: t.bodyStrong.copyWith(color: red)),
-        const SizedBox(width: 6),
-        Text(elapsed, style: t.bodyStrong.copyWith(color: t.c.text1,
-          fontFeatures: const [FontFeature.tabularFigures()])),
+        if (box.maxWidth >= 104 * t.textScale) ...[
+          MpIcon(MpIcons.broadcast, color: ink, size: 16),
+          const SizedBox(width: MpSpace.s1),
+        ],
+        Text(label, style: t.bodyStrong.copyWith(color: ink)),
+        const SizedBox(width: MpSpace.s1),
+        Text(elapsed, style: t.body.copyWith(color: ink, fontFeatures: const [FontFeature.tabularFigures()])),
       ])),
-    ));
+    )));
   }
 }
 

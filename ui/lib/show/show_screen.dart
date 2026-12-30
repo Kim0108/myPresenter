@@ -979,7 +979,9 @@ class _ShowScreenState extends State<ShowScreen> {
     final t = MpTheme.of(context), lc = LayoutClass.current(context), width = MediaQuery.sizeOf(context).width;
     final scale = width < minWindow.width ? width / minWindow.width : 1.0;
     final left = (lc.leftRail * scale).floorToDouble(), right = (lc.rightRail * scale).floorToDouble();
-    return windowControlsWidth == 0 ? left : (windowControlsWidth + 56 + 60 * t.textScale).ceilToDouble().clamp(left, width - right);
+    return windowControlsWidth == 0 ? left : (windowControlsWidth + 56 +
+        // Room for "Live" and its time at full size, before and after Start, so nothing moves.
+        (lc.compact ? 60 : 130) * t.textScale).ceilToDouble().clamp(left, width - right);
   }
 
   /// Live and Edit, in the same place on every page.
