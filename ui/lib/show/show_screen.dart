@@ -180,6 +180,10 @@ class _ShowScreenState extends State<ShowScreen> {
   final _messageFocus = FocusNode(debugLabel: 'message');
   final _messageText = TextEditingController();
   final _tileSize = ValueNotifier<int>(tileFit);
+
+  /// Side panels that this operator hid for a while. The app never saves this: it starts with every panel in view.
+  /// Live and Edit each have their own, so work in Edit cannot take the rundown away from Live.
+  bool _rundownHidden = false, _editRailHidden = false, _inspectorHidden = false;
   final _digits = ValueNotifier<String>('');
   late final _numberScope = Listenable.merge([
     c.playlistId, c.run, c.viewed, c.temp, _mode, _search, _settings, _help.open,
@@ -364,6 +368,8 @@ class _ShowScreenState extends State<ShowScreen> {
   void initState() {
     super.initState();
     widget.setup.openSettings = (page) => _settings.value = page;
+    _ev.showInspector = _showInspector;
+    _ev.choosingCards.addListener(_showInspector); // the actions for several cards are there
     LiveKeys.run = _liveKey;
     LiveKeys.go = _modeKey;
     LiveKeys.tabs = _modeTabs;
@@ -660,6 +666,8 @@ class _ShowScreenState extends State<ShowScreen> {
     Keys.search: const _Search(),
     Keys.smaller: const _Simple('smaller'),
     Keys.larger: const _Simple('larger'),
+    Keys.leftPanel: const _Simple('left panel'),
+    Keys.inspector: const _Simple('inspector'),
     Keys.smallerNumpad: const _Simple('smaller'),
     Keys.largerNumpad: const _Simple('larger'),
     Keys.mode: const _Mode(),
@@ -1058,12 +1066,51 @@ class _ShowScreenState extends State<ShowScreen> {
         c.showLiveItem();
       case 'undo':
         _undo();
+      case 'left panel':
+        _toggleLeft();
+      case 'inspector':
+        _toggleInspector();
       case 'smaller':
         _tileSize.value = _tileSize.value == tileFit ? 1 : (_tileSize.value - 1).clamp(1, 3);
       case 'larger':
         _tileSize.value = _tileSize.value == tileFit ? 3 : (_tileSize.value + 1).clamp(1, 3);
     }
   }
+
+  /// The rail of Edit stands beside every page but the editors that take the full width.
+  bool get _hasEditRail => _ev.paste.value == null && _ev.cardStyle.value == null && !_presetPage &&
+      _ev.kind.value != EditKind.lyrics && _ev.kind.value != EditKind.screens;
+  bool get _hasInspector => _ev.paste.value == null && _ev.cardStyle.value == null &&
+      (_ev.kind.value == EditKind.rundown || _ev.kind.value == EditKind.template);
+
+  void _toggleLeft() {
+    if (_mode.value == Mode.live) {
+      setState(() => _rundownHidden = !_rundownHidden);
+    } else if (_hasEditRail) {
+      setState(() => _editRailHidden = !_editRailHidden);
+    } else {
+      return;
+    }
+    _root.requestScopeFocus(); // no key may stay in a panel that is out of view
+  }
+
+  void _toggleInspector() {
+    if (_mode.value != Mode.edit || !_hasInspector) return;
+    setState(() => _inspectorHidden = !_inspectorHidden);
+    _root.requestScopeFocus();
+  }
+
+  /// Add content, a search for a song and a finding all open in the inspector.
+  void _showInspector() {
+    if (mounted && _inspectorHidden) setState(() => _inspectorHidden = false);
+  }
+
+  Widget _panelButton(MpIcons icon, String label, ShortcutActivator key, bool hidden, VoidCallback onPressed) =>
+      SizedBox(width: _panelButtonWidth, child: MpButton(icon: icon, kind: ButtonKind.ghost, keys: keyName(key),
+        iconColor: hidden ? MpTheme.of(context).c.accent : null,
+        tooltip: label, semanticLabel: label, onPressed: onPressed));
+
+  static const _panelButtonWidth = 40.0;
 
   void _closeOverlay() {
     _settings.value = null;
@@ -1205,6 +1252,15 @@ class _ShowScreenState extends State<ShowScreen> {
           _openTool(StripTool.message);
         }, keys: keyName(Keys.message), destination: MpIcons.chat),
         PaletteAction(s.undo, _undo, keys: keyName(Keys.undo), keywords: s.findUndo),
+      ],
+      if (_mode.value == Mode.live)
+        PaletteAction(_rundownHidden ? s.panelShowRundown : s.panelHideRundown, _toggleLeft, keys: keyName(Keys.leftPanel))
+      else ...[
+        if (_hasEditRail)
+          PaletteAction(_editRailHidden ? s.panelShowLeft : s.panelHideLeft, _toggleLeft, keys: keyName(Keys.leftPanel)),
+        if (_hasInspector)
+          PaletteAction(_inspectorHidden ? s.panelShowInspector : s.panelHideInspector, _toggleInspector,
+            keys: keyName(Keys.inspector)),
       ],
       PaletteAction(s.backToLive, () {
         _toLive();
@@ -1398,12 +1454,13 @@ class _ShowScreenState extends State<ShowScreen> {
     final scale = narrow ? width / minWindow.width : 1.0;
     final left = (lc.leftRail * scale).floorToDouble(), right = (lc.rightRail * scale).floorToDouble();
     final headerLeft = _tabsWidth(context);
-    final headerWidth = width - headerLeft - right;
+    // Both panel buttons keep their room in Live as well, so the search field stays under the pointer.
+    final headerWidth = width - headerLeft - right - 2 * _panelButtonWidth;
     // On a Mac the search field stands in the middle of the window, as titles do there. A smaller
     // window keeps the room after it for the file and remote buttons.
     final logoWidth = 188 * t.textScale;
     final searchLeft = !macDesktop ? logoWidth : math.max(logoWidth,
-        math.min(width / 2 - 180 - headerLeft - 2 * MpSpace.s3, headerWidth - 3 * MpSpace.s3 - 360 - 160 * t.textScale));
+        math.min(width / 2 - 180 - headerLeft - _panelButtonWidth - 2 * MpSpace.s3, headerWidth + _panelButtonWidth - 3 * MpSpace.s3 - 360 - 160 * t.textScale));
     final monitorWidth = _quick != null && width < 1060 ? right.clamp(0.0, (width * .28).floorToDouble()) : right;
     // Long labels need room for a second line and the icon. Keep a full
     // third of the footer available for the next cue on compact windows.
@@ -1444,6 +1501,16 @@ class _ShowScreenState extends State<ShowScreen> {
                         child: CompositedTransformTarget(link: _readinessEdge, child: WindowDragArea(child: Row(
                           children: [
                             Watch([_ev.kind, _ev.paste, _ev.cardStyle], (_) {
+                              if (mode == Mode.live) {
+                                return _panelButton(MpIcons.panelLeft, _rundownHidden ? s.panelShowRundown : s.panelHideRundown,
+                                  Keys.leftPanel, _rundownHidden, _toggleLeft);
+                              }
+                              if (!_hasEditRail) return SizedBox(width: headerWidth < 700 * t.textScale ? 0 : _panelButtonWidth);
+                              return _panelButton(MpIcons.panelLeft, _editRailHidden ? s.panelShowLeft : s.panelHideLeft,
+                                Keys.leftPanel, _editRailHidden, _toggleLeft);
+                            }),
+                            Expanded(child: Row(children: [
+                            Watch([_ev.kind, _ev.paste, _ev.cardStyle], (_) {
                               // Reserve the same leading space for the wordmark and
                               // Back to rundown so the search field stays under the pointer.
                               final leading = mode == Mode.edit && _songEditor
@@ -1470,6 +1537,10 @@ class _ShowScreenState extends State<ShowScreen> {
                               inLive: () => _liveWorkspace && !typing,
                               testing: (open) => _testingRemote = open,
                             ),
+                            ])),
+                            if (mode == Mode.edit) Watch([_ev.kind, _ev.paste, _ev.cardStyle], (_) => !_hasInspector ? const SizedBox.shrink()
+                              : _panelButton(MpIcons.panelRight, _inspectorHidden ? s.panelShowInspector : s.panelHideInspector,
+                                  Keys.inspector, _inspectorHidden, _toggleInspector)),
                           ],
                         ))),
                       ),
@@ -1502,6 +1573,7 @@ class _ShowScreenState extends State<ShowScreen> {
                                   _ev.kind.value = EditKind.rundown;
                                   _ev.library.value = false;
                                   _ev.mediaTarget.value = null;
+                                  _showInspector();
                                   _toEdit(EditPage.rundown);
                                   if (finding.kind == FindingKind.contrast) unawaited(_reviewContrast(finding));
                                   final segments = segmentsOf(_ev.plan.playlist?.items ?? const [], untitled: '');
@@ -1929,18 +2001,23 @@ class _ShowScreenState extends State<ShowScreen> {
     // A panel about the card stands beside its slides, and the rundown stays in reach. A narrow window
     // has no room for both: there it takes the place of the rundown.
     final width = MediaQuery.sizeOf(context).width, sideWidth = 408.0 * t.textScale;
-    final beside = width - left - right - sideWidth >= 400 * t.textScale;
-    if (quick != null && (!beside || quick is LiveAddPane)) {
+    final beside = width - (_rundownHidden ? 0 : left) - right - sideWidth >= 400 * t.textScale;
+    final inRail = quick != null && (!beside || quick is LiveAddPane) ? quick : null;
+    if (inRail != null) {
       final target = quick is LiveAddPane ? 422.0 : 362.0;
       left = target.clamp(left, (width - right - 266).clamp(left, 460.0));
     }
     final quickActions = _canEdit && !toolOpen && c.core.protocolMinor >= 23;
+    // A panel that takes the place of the rundown is always in view.
+    bool railOpen() => !_rundownHidden || inRail != null || !beside && (_liveOrder.value != null || _versesFor(false) != null);
+    final graphic = _outputControls(GraphicAction(show: c, setup: widget.setup, edit: _graphic));
+    final besideSlides = [_liveOrder, c.viewed, c.temp, c.air, c.lib, c.playlistId];
     return [
-      Container(
+      Watch(besideSlides, (_) => Visibility(visible: railOpen(), maintainState: true, child: Container(
         width: left,
         decoration: BoxDecoration(border: Border(right: edge)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(child: _besideOr(quick != null && (!beside || quick is LiveAddPane) ? quick : null, beside, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(child: _besideOr(inRail, beside, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(child: LiveShade(active: toolOpen, child: Watch([c.playlistId, _ev.plan.playlistId], (_) => RundownRail(show: c, reveal: _reveal,
               checks: _ev.plan.liveChecks,
               addActions: quickActions ? _addActions : null,
@@ -1957,7 +2034,7 @@ class _ShowScreenState extends State<ShowScreen> {
                 if (id != null) _reviewCard(id, item);
               },
             )))),
-            _outputControls(GraphicAction(show: c, setup: widget.setup, edit: _graphic)),
+            if (!_rundownHidden) graphic,
             LiveTools(show: c, setup: widget.setup, onOpen: _openTool, onGraphic: _graphic, onMenu: (open) => _liveMenuOpen = open),
           ]))),
           if (status != null) Container(
@@ -1967,7 +2044,7 @@ class _ShowScreenState extends State<ShowScreen> {
             child: status,
           ),
         ]),
-      ),
+      ))),
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1979,7 +2056,7 @@ class _ShowScreenState extends State<ShowScreen> {
               child: Stack(
                 children: [
                   _outputControls(Watch([_liveOrder, c.viewed, c.temp, c.air, c.lib, c.playlistId], (context) => SlidesPane(
-                    side: _keepsKeys(_sidePanel(quick, beside)), sideWidth: sideWidth, room: width - left - right,
+                    side: _keepsKeys(_sidePanel(quick, beside)), sideWidth: sideWidth, room: width - (railOpen() ? left : 0) - right,
                     panel: _panel, onPanel: !quickActions || _hasDraft || _songEditor ? null : _cardPanel,
                     show: c, setup: widget.setup, checks: _ev.plan.liveChecks, tileSize: _tileSize, toolOpen: toolOpen, onMenu: (open) => _liveMenuOpen = open,
                     liveOrder: quick is LiveAddPane ? null : _liveOrder,
@@ -2040,6 +2117,8 @@ class _ShowScreenState extends State<ShowScreen> {
                 ],
               ),
             ),
+            // The control of a graphic on air never goes away with the rundown.
+            if (_rundownHidden) graphic,
           ],
         ),
       ),
@@ -2107,11 +2186,11 @@ class _ShowScreenState extends State<ShowScreen> {
         final kind = _ev.kind.value;
         return _ev.paste.value != null || _ev.cardStyle.value != null || kind == EditKind.lyrics || kind == EditKind.screens || _presetPage
             ? const SizedBox.shrink()
-            : Container(
+            : Visibility(visible: !_editRailHidden, maintainState: true, child: Container(
                 width: left,
                 decoration: BoxDecoration(border: Border(right: edge)),
                 child: EditRail(view: _ev, setup: widget.setup),
-              );
+              ));
       }),
       Expanded(
         child: Watch([_ev.kind, _ev.paste, _ev.cardStyle, _languageDraft, c.librarySession,
@@ -2302,16 +2381,26 @@ class _ShowScreenState extends State<ShowScreen> {
             EditKind.rundown || EditKind.template => Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: ColoredBox(color: t.c.bgBase, child: Storyboard(
-                  view: _ev, reveal: _reveal, setup: widget.setup, onLive: _toLive,
-                  onIssue: (item) => _readinessKey.currentState?.open(item: item),
-                ))),
-                Container(
+                Expanded(child: ColoredBox(color: t.c.bgBase, child: Column(children: [
+                  Expanded(child: Storyboard(
+                    view: _ev, reveal: _reveal, setup: widget.setup, onLive: _toLive,
+                    onIssue: (item) => _readinessKey.currentState?.open(item: item),
+                  )),
+                  // What is on air keeps its place without the inspector. A wide window has it in the footer.
+                  if (_inspectorHidden && !LayoutClass.current(context).wideOrMore)
+                    Align(alignment: Alignment.centerRight, heightFactor: 1, child: Container(
+                      width: right,
+                      decoration: BoxDecoration(border: Border(left: edge)),
+                      child: EditLiveCue(show: c, previews: _previews, inPanel: true),
+                    )),
+                ]))),
+                // Out of view the inspector keeps what was typed and where it was.
+                Visibility(visible: !_inspectorHidden, maintainState: true, child: Container(
                   width: right,
                   decoration: BoxDecoration(border: Border(left: edge)),
                   child: EditInspector(view: _ev, setup: widget.setup, previews: _previews,
                     onLyrics: (id) => lyrics(id, fromInspector: true), onPreset: _ev.openPreset),
-                ),
+                )),
               ],
             ),
             EditKind.preset => layer(ValueListenableBuilder<String?>(

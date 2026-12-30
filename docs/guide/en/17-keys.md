@@ -39,6 +39,8 @@ Single letters work only in **Live**, when you do not type in a text field.
 - F12: switch between **Live** and **Edit**.
 - On Windows and Mac, Ctrl+Tab also switches between **Live** and **Edit**.
 - To change this shortcut, open **Settings**. Select **Shortcuts**.
+- Ctrl+B: hide or show the rundown in **Live**, or the left panel in **Edit**.
+- Ctrl+Shift+B: hide or show the card details in **Edit**.
 - Ctrl+1: open **Live**.
 - Ctrl+2: the rundown in **Edit**. Ctrl+3: the lyrics. Ctrl+4: the screens.
 - Esc: close the tool of the service strip.
@@ -52,6 +54,7 @@ Single letters work only in **Live**, when you do not type in a text field.
 
 - Command+1 to Command+4 open the same pages as Ctrl+1 to Ctrl+4.
 - Command+K opens search.
+- Command+B and Command+Shift+B hide or show the side panels.
 - Ctrl+Tab uses the Control key. Command+Tab switches applications.
 - Some keyboards need the Fn key for F1 to F12.
 

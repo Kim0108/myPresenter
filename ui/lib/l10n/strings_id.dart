@@ -16227,4 +16227,22 @@ class SId extends S {
   @override
   String get healthCameraSteps =>
       'Pastikan kameranya menyala.\nPeriksa kabel atau jaringannya.\nBuka Pengaturan, Kamera untuk melihat gambarnya.';
+
+  @override
+  String get panelHideRundown => 'Sembunyikan rundown';
+
+  @override
+  String get panelShowRundown => 'Tampilkan rundown';
+
+  @override
+  String get panelHideLeft => 'Sembunyikan panel kiri';
+
+  @override
+  String get panelShowLeft => 'Tampilkan panel kiri';
+
+  @override
+  String get panelHideInspector => 'Sembunyikan detail kartu';
+
+  @override
+  String get panelShowInspector => 'Tampilkan detail kartu';
 }

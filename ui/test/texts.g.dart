@@ -4624,4 +4624,10 @@ List<String> everyText(S s, int n, String t) => [
   s.healthCamera(t),
   s.healthCameraEffect,
   s.healthCameraSteps,
+  s.panelHideRundown,
+  s.panelShowRundown,
+  s.panelHideLeft,
+  s.panelShowLeft,
+  s.panelHideInspector,
+  s.panelShowInspector,
 ];
