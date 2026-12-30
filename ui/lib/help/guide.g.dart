@@ -2498,8 +2498,11 @@ An installation during a service can stop the outputs.
 3. Open the installer.
 4. Wait for the setup window.
 
-If Windows shows “Unknown publisher”, make sure that the file came from mypresenter.app or github.com/blackshrub/myPresenter.
-Then choose **More info** and **Run anyway**.
+If Windows shows “Unknown publisher”, do these steps:
+
+1. Make sure that the file came from mypresenter.app or github.com/blackshrub/myPresenter.
+2. Select “More info”.
+3. Select “Run anyway”.
 
 ## Install on Mac
 
@@ -5325,8 +5328,11 @@ Lakukan sebelum ibadah. Pemasangan ulang bisa menutup aplikasi yang sedang berja
 3. Buka pemasang itu.
 4. Tunggu sampai jendela pengaturan muncul.
 
-Jika Windows menulis “Unknown publisher”, pastikan file berasal dari mypresenter.app atau github.com/blackshrub/myPresenter.
-Lalu pilih **More info** dan **Run anyway**.
+Jika Windows menulis “Unknown publisher”, lakukan langkah ini:
+
+1. Pastikan file berasal dari mypresenter.app atau github.com/blackshrub/myPresenter.
+2. Pilih “More info”.
+3. Pilih “Run anyway”.
 
 ## Memasang di Mac
 

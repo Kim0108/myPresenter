@@ -11,8 +11,11 @@ An installation during a service can stop the outputs.
 3. Open the installer.
 4. Wait for the setup window.
 
-If Windows shows “Unknown publisher”, make sure that the file came from mypresenter.app or github.com/blackshrub/myPresenter.
-Then choose **More info** and **Run anyway**.
+If Windows shows “Unknown publisher”, do these steps:
+
+1. Make sure that the file came from mypresenter.app or github.com/blackshrub/myPresenter.
+2. Select “More info”.
+3. Select “Run anyway”.
 
 ## Install on Mac
 
