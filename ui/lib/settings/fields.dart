@@ -127,12 +127,17 @@ class NavGroup extends StatelessWidget {
 
 /// Keep the current page and Close above the scrolling form, including at large text sizes.
 class SheetPage extends StatelessWidget {
-  const SheetPage({super.key, required this.title, required this.children});
+  const SheetPage({super.key, required this.title, this.open = const [], required this.children});
   final String title;
+  /// Controls that also work where the page is only shown ([ViewOnly]).
+  final List<Widget> open;
   final List<Widget> children;
   @override
   Widget build(BuildContext context) {
     final t = MpTheme.of(context);
+    final note = context.dependOnInheritedWidgetOfExactType<ViewOnly>()?.note;
+    final above = [...open, if (note != null) Notice(note, icon: MpIcons.lock, boxed: true)];
+    final page = Column(crossAxisAlignment: CrossAxisAlignment.start, children: _spaced(children));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -143,18 +148,36 @@ class SheetPage extends StatelessWidget {
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.c.strokeSubtle))),
           child: Semantics(header: true, child: Text(title, style: t.title)),
         ),
+        // The note stays in view while a long page scrolls below it.
+        if (above.isNotEmpty) Padding(
+          padding: const EdgeInsets.fromLTRB(MpSpace.s4, MpSpace.s3, MpSpace.s4, 0),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: _spaced(above)),
+        ),
         Expanded(child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(MpSpace.s4, MpSpace.s3, MpSpace.s4, MpSpace.s6),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            for (final (i, child) in children.indexed) ...[
-              if (i != 0) const SizedBox(height: MpSpace.s2),
-              child,
-            ],
-          ]),
+          child: note == null ? page : MouseRegion(
+            cursor: SystemMouseCursors.forbidden,
+            child: AbsorbPointer(child: ExcludeFocus(child: Opacity(opacity: .7, child: page))),
+          ),
         )),
       ],
     );
   }
+
+  static List<Widget> _spaced(List<Widget> children) => [
+    for (final (i, child) in children.indexed) ...[
+      if (i != 0) const SizedBox(height: MpSpace.s2),
+      child,
+    ],
+  ];
+}
+
+/// With a [note], the pages below can be read and scrolled, and nothing in them can be used.
+class ViewOnly extends InheritedWidget {
+  const ViewOnly({super.key, required this.note, required super.child});
+  final String? note;
+  @override
+  bool updateShouldNotify(ViewOnly old) => old.note != note;
 }
 
 /// Attribution and the official site stay with the routing controls.

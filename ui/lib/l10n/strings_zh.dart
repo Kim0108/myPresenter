@@ -4200,6 +4200,14 @@ class SZh extends S {
   String get setLanguage => 'Language';
 
   @override
+  String get setDemoOnly =>
+      'The demo only shows these settings. In the app on your own computer you can change all of them.';
+
+  @override
+  String get setAtBooth =>
+      'The other settings are on the booth computer. To change them, open Settings in the app there.';
+
+  @override
   String get setTextSizeMac => 'To change text size, open System Settings > Accessibility > Display > Text size';
 
   @override
@@ -17292,6 +17300,12 @@ class SZhTw extends SZh {
 
   @override
   String get setLanguage => '語言';
+
+  @override
+  String get setDemoOnly => '示範版只顯示這些設定。在你自己的電腦上的應用程式中，全部都可以更改。';
+
+  @override
+  String get setAtBooth => '其他設定在控制台電腦上。若要更改，請在那台電腦的應用程式中開啟「設定」。';
 
   @override
   String get frTitle => '設置這台電腦';

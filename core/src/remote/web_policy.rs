@@ -27,6 +27,8 @@ fn deck_content(doc: &pb::Presentation) -> Option<[u8; 32]> {
 
 #[derive(Default)]
 pub struct Paths {
+    /// The public demo: each visitor has a booth of their own, without a network. Its settings can be read, never changed.
+    demo: bool,
     paths: HashSet<String>,
     page_stills: HashSet<String>,
     checkable: HashSet<String>,
@@ -38,6 +40,11 @@ pub struct Paths {
 }
 
 impl Paths {
+    /// `MYPRESENTER_DEMO` is set by the public demo only (tools/demo/public/box.sh).
+    pub fn of_this_core() -> Self {
+        Self { demo: std::env::var_os("MYPRESENTER_DEMO").is_some(), ..Default::default() }
+    }
+
     fn remember(&mut self, path: &str) {
         if !path.is_empty() && self.paths.len() < 16_384 {
             self.paths.insert(path.to_owned());
@@ -486,6 +493,9 @@ impl Paths {
                         _ => true,
                     })
             }
+            // Settings in the demo shows these pages. A real booth keeps its paths, token and passcode to itself.
+            Body::GetSetup(_) | Body::GetBoothAccess(_) | Body::FindCameras(_) => self.demo,
+            Body::FindControllers(f) => self.demo && !f.learn,
             // File import, machine settings, service management and host diagnostics are local actions.
             _ => false,
         }
@@ -684,7 +694,23 @@ mod tests {
         assert!(!policy.allows(&next, false));
         assert!(policy.allows(&next, true));
         assert!(!policy.allows(&Body::GetSetup(pb::GetSetup {}), true));
+        assert!(!policy.allows(&Body::GetBoothAccess(pb::Empty {}), true));
+        assert!(!policy.allows(&Body::FindCameras(pb::Empty {}), true));
         assert!(!policy.allows(&Body::NewToken(pb::NewToken {}), true));
+    }
+
+    #[test]
+    fn the_demo_shows_its_settings_and_refuses_to_change_them() {
+        let demo = Paths { demo: true, ..Default::default() };
+        assert!(demo.allows(&Body::GetSetup(pb::GetSetup {}), true));
+        assert!(demo.allows(&Body::GetBoothAccess(pb::Empty {}), true));
+        assert!(demo.allows(&Body::FindCameras(pb::Empty {}), true));
+        assert!(demo.allows(&Body::FindControllers(pb::FindControllers { learn: false }), true));
+        assert!(!demo.allows(&Body::FindControllers(pb::FindControllers { learn: true }), true));
+        assert!(!demo.allows(&Body::SetSettings(Default::default()), true));
+        assert!(!demo.allows(&Body::SetBoothAccess(Default::default()), true));
+        assert!(!demo.allows(&Body::RestoreBackup(Default::default()), true));
+        assert!(!demo.allows(&Body::NewToken(pb::NewToken {}), true));
     }
 
     #[test]

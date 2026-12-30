@@ -2562,6 +2562,8 @@ The gear opens **Settings**. The shortcut is Command and comma on Mac or Ctrl an
 - **Appearance** changes the operator window. The screens stay the same.
 - **Import and backups** has the cloud backup controls and the [import of songs and Bibles](23-bring-songs.md).
 
+In a browser, **Settings** has only the language. It changes the language in that browser. Change the other settings on the booth computer.
+
 ## Update between services
 
 1. Open **Settings**.
@@ -5385,6 +5387,8 @@ Ikon roda gigi membuka **Pengaturan**. Pintasannya Command dan koma di Mac atau 
 - **Pintasan** memuat tombol untuk **Live** dan **Edit**.
 - **Tampilan** mengubah jendela operator. Tayangan tetap sama.
 - **Impor dan cadangan** memuat pengaturan cadangan cloud dan [impor lagu dan Alkitab](23-bring-songs.md).
+
+Di browser, **Pengaturan** hanya memuat bahasa. Pilihan itu berlaku di browser tersebut. Ubah pengaturan lain di komputer booth.
 
 ## Memperbarui aplikasi di luar jam ibadah
 

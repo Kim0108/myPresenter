@@ -2,6 +2,8 @@ import 'dart:js_interop';
 
 import 'package:web/web.dart' as web;
 
+import '../l10n/languages.dart' show firstLanguage;
+
 Future<bool> openSite(String address) async {
   web.window.open(address, '_blank', 'noopener,noreferrer');
   return true;
@@ -32,7 +34,8 @@ const _languageKey = 'myPresenter.language';
 String browserLanguage() {
   try {
     final saved = web.window.localStorage.getItem(_languageKey);
-    return saved == 'id' || saved == 'zh-TW' ? saved! : 'en';
+    if (saved == 'en' || saved == 'id' || saved == 'zh-TW') return saved!;
+    return firstLanguage([for (final tag in web.window.navigator.languages.toDart) tag.toDart]);
   } catch (_) {
     return 'en';
   }

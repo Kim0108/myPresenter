@@ -344,7 +344,7 @@ class TitleTools extends StatelessWidget {
             semanticLabel: s.helpTitle,
             onPressed: onHelp,
           ),
-          if (!kIsWeb) MpButton(icon: MpIcons.gear, kind: ButtonKind.ghost, keys: keyName(Keys.settings),
+          MpButton(icon: MpIcons.gear, kind: ButtonKind.ghost, keys: keyName(Keys.settings),
             tooltip: s.settingsTip, semanticLabel: s.settings, onPressed: onSettings),
         ],
       );

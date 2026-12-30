@@ -4157,6 +4157,14 @@ class SId extends S {
   String get setLanguage => 'Bahasa';
 
   @override
+  String get setDemoOnly =>
+      'Demo ini hanya menampilkan pengaturan ini. Di aplikasi pada komputer Anda, semuanya bisa diubah.';
+
+  @override
+  String get setAtBooth =>
+      'Pengaturan lain ada di komputer booth. Untuk mengubahnya, buka Pengaturan di aplikasi pada komputer itu.';
+
+  @override
   String get setTextSizeMac =>
       'Untuk mengubah ukuran teks, buka Pengaturan Sistem > Aksesibilitas > Layar > Ukuran teks';
 

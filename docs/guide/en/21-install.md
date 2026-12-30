@@ -75,6 +75,8 @@ The gear opens **Settings**. The shortcut is Command and comma on Mac or Ctrl an
 - **Appearance** changes the operator window. The screens stay the same.
 - **Import and backups** has the cloud backup controls and the [import of songs and Bibles](23-bring-songs.md).
 
+In a browser, **Settings** has only the language. It changes the language in that browser. Change the other settings on the booth computer.
+
 ## Update between services
 
 1. Open **Settings**.

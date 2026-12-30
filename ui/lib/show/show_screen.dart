@@ -1051,7 +1051,7 @@ class _ShowScreenState extends State<ShowScreen> {
       case 'edit':
         _toEdit(EditPage.lyrics, true);
       case 'settings':
-        if (!kIsWeb) _settings.value ??= 'general';
+        _settings.value ??= 'general';
       case 'message':
         _openTool(StripTool.message);
       case 'live item':
@@ -1232,7 +1232,7 @@ class _ShowScreenState extends State<ShowScreen> {
           if (p != EditPage.screens || !browse)
             PaletteAction(s.actOpen('${s.modeEdit}: ${editPageName(s, p)}'), () => _toEdit(p),
               destination: MpIcons.pencil, keys: keyName(Keys.workspace[p.index + 1])),
-      if (!kIsWeb) ...[
+      ...[
         PaletteAction(s.settings, () => _settings.value = 'general', keys: keyName(Keys.settings),
           destination: MpIcons.gear, keywords: '${s.setGeneral} ${s.setLanguage} ${s.setClick} ${s.setStartup} ${s.findSettings}'),
         for (final (_, page, title) in SettingsSheet.pages(widget.setup, s))

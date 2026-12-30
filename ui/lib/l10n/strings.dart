@@ -7404,6 +7404,18 @@ abstract class S {
   /// **'Language'**
   String get setLanguage;
 
+  /// No description provided for @setDemoOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'The demo only shows these settings. In the app on your own computer you can change all of them.'**
+  String get setDemoOnly;
+
+  /// No description provided for @setAtBooth.
+  ///
+  /// In en, this message translates to:
+  /// **'The other settings are on the booth computer. To change them, open Settings in the app there.'**
+  String get setAtBooth;
+
   /// No description provided for @setTextSizeMac.
   ///
   /// In en, this message translates to:

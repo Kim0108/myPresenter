@@ -14,7 +14,7 @@ import 'setup.dart';
 
 /// MIDI devices and OSC are chosen here once, on the booth computer. The core runs their keys.
 bool hasControllers(SetupController setup) =>
-    setup.canConfigureDevices && setup.core.protocolMinor >= 89 && (setup.info.value?.settings.hasControllers() ?? false);
+    setup.core.protocolMinor >= 89 && (setup.pages.value?.settings.hasControllers() ?? false);
 
 /// "note:60" as people read it on the device. 64 is the sustain pedal of every keyboard.
 String controllerInput(S s, String input) {

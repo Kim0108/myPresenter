@@ -258,6 +258,8 @@
   "frSave": "儲存設定",
   "frRetrySave": "重新儲存",
   "setLanguage": "語言",
+  "setDemoOnly": "示範版只顯示這些設定。在你自己的電腦上的應用程式中，全部都可以更改。",
+  "setAtBooth": "其他設定在控制台電腦上。若要更改，請在那台電腦的應用程式中開啟「設定」。",
   "frTitle": "設置這台電腦",
   "frStepLanguage": "語言與資料庫",
   "frStepDisplays": "顯示器",

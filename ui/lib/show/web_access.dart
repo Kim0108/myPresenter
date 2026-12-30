@@ -18,8 +18,9 @@ import '../platform/windows.dart' show browserLanguage, saveBrowserLanguage;
 final browserLocale = ValueNotifier(operatorLocale(browserLanguage()));
 
 class BrowserLanguagePicker extends StatelessWidget {
-  const BrowserLanguagePicker({super.key, this.onSelected});
+  const BrowserLanguagePicker({super.key, this.onSelected, this.fullNames = false});
   final VoidCallback? onSelected;
+  final bool fullNames;
 
   /// Three full names do not fit in the menu of the connection.
   static const _short = {'id': 'Indonesia', 'zh-TW': '繁體中文'};
@@ -29,7 +30,7 @@ class BrowserLanguagePicker extends StatelessWidget {
     label: S.of(context).setLanguage,
     container: true,
     child: Segmented<String>(
-      values: [for (final (code, name) in operatorLanguages) (code, operatorLanguages.length > 2 ? _short[code] ?? name : name)],
+      values: [for (final (code, name) in operatorLanguages) (code, !fullNames && operatorLanguages.length > 2 ? _short[code] ?? name : name)],
       selected: Localizations.localeOf(context).toLanguageTag(),
       onSelect: (language) {
         onSelected?.call();

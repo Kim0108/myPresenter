@@ -11,6 +11,17 @@ Locale operatorLocale(String code) {
   return Locale(language, region.firstOrNull);
 }
 
+/// The language for somebody who has not chosen one: the first of the browser's languages that this app speaks.
+String firstLanguage(Iterable<String> wanted) {
+  for (final tag in wanted) {
+    final parts = tag.toLowerCase().split('-');
+    if (parts.first == 'en' || parts.first == 'id') return parts.first;
+    // Only readers of traditional characters: the app has no simplified ones yet.
+    if (parts.first == 'zh' && parts.skip(1).any(const {'tw', 'hk', 'mo', 'hant'}.contains)) return 'zh-TW';
+  }
+  return 'en';
+}
+
 /// The choice of language. One joins it when its texts begin, with its own word for "Language": before that it shows English.
 final operatorLanguages = [
   for (final l in _languages)

@@ -360,7 +360,8 @@ class _BackgroundBrowserState extends State<BackgroundBrowser> {
             color: lit ? t.c.select : state.pressed ? t.c.bgControlPress : state.hovered ? over : over.withValues(alpha: 0)),
           child: ExcludeSemantics(child: Row(children: [
             if (icon != null) ...[MpIcon(icon, color: selected ? t.c.text1 : t.c.text2), const SizedBox(width: MpSpace.s1)],
-            Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+            // A rule (with an icon) says in full what it does: "Same as the whole song" needs two lines.
+            Expanded(child: Text(label, maxLines: icon == null ? 1 : 2, overflow: TextOverflow.ellipsis,
               style: t.body.copyWith(color: selected || state.hovered ? t.c.text1 : t.c.text2))),
             if (when != null) Padding(padding: const EdgeInsets.only(left: MpSpace.s1), child: Text(when, style: t.caption)),
             if (selected && inUse) Padding(padding: const EdgeInsets.only(left: MpSpace.s1), child: MpIcon(MpIcons.check, color: t.c.text1)),

@@ -4200,6 +4200,14 @@ class SEn extends S {
   String get setLanguage => 'Language';
 
   @override
+  String get setDemoOnly =>
+      'The demo only shows these settings. In the app on your own computer you can change all of them.';
+
+  @override
+  String get setAtBooth =>
+      'The other settings are on the booth computer. To change them, open Settings in the app there.';
+
+  @override
   String get setTextSizeMac => 'To change text size, open System Settings > Accessibility > Display > Text size';
 
   @override

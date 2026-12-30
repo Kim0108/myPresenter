@@ -45,7 +45,7 @@ class BibleDownload {
 /// This computer as the core reports it (GetSetup) and the requests that change it: Settings, the
 /// first run and Screens share one copy. Only clients on the core's own computer may change it.
 class SetupController {
-  SetupController(this.show) {
+  SetupController(this.show, {this.browser = kIsWeb}) {
     show.ready.addListener(load);
     show.updateReady.addListener(_updateChanged);
     show.updateChecking.addListener(_checkChanged);
@@ -56,11 +56,28 @@ class SetupController {
   }
 
   final ShowController show;
+  final bool browser;
   Core get core => show.core;
 
   // Browser operators can edit layouts and monitor outputs, but the booth
   // alone receives GetSetup and can change physical destinations.
-  bool get canConfigureDevices => !kIsWeb;
+  bool get canConfigureDevices => !browser;
+
+  /// What the pages of Settings show. In a browser only the public demo answers, and there nobody can change
+  /// anything, so the rest of the app does not use that answer: it works as it does with a real booth.
+  ValueNotifier<SetupInfo?> get pages => browser ? _demo : info;
+  final _demo = ValueNotifier<SetupInfo?>(null);
+
+  Future<void> loadDemo() async {
+    if (!browser || !show.ready.value) return;
+    final session = show.librarySession.value;
+    try {
+      final r = await core.request(Request(getSetup: GetSetup()));
+      if (r.hasSetup() && session == show.librarySession.value) _demo.value = r.setup;
+    } on CoreError {
+      // A real booth keeps its settings to its own computer.
+    }
+  }
 
   /// Null until the core answered GetSetup (also in tests with a fake core).
   final info = ValueNotifier<SetupInfo?>(null);
@@ -155,6 +172,7 @@ class SetupController {
     _loadingLooks = null;
     if (_usageRequest != 0) _usageRequest++;
     info.value = null;
+    _demo.value = null;
     looks.value = null;
     usage.value = null;
     presetsUnavailable.value = false;

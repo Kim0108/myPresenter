@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
@@ -25,6 +25,7 @@ import '../show/media_preview.dart' show loadPoster, mediaFileName, posterImage;
 import 'backup.dart';
 import 'cameras.dart';
 import 'controllers.dart';
+import '../show/web_access.dart' show BrowserLanguagePicker;
 import 'booth_access.dart';
 import 'fields.dart';
 import 'import.dart';
@@ -56,20 +57,22 @@ class SettingsSheet extends StatefulWidget {
   // The command palette and the navigation rail must agree about which
   // pages this booth supports. Outputs already has its own workspace.
   static List<(String?, String, String)> pages(SetupController setup, S s) {
-    final info = setup.info.value;
+    final info = setup.pages.value;
+    if (setup.browser && info == null) return [(s.setGroupOperator, 'general', s.setGeneral)];
     return [
       (s.setGroupOperator, 'general', s.setGeneral),
       (null, 'shortcuts', s.setShortcuts),
       if (setup.core.protocolMinor >= 64) (null, 'appearance', s.setAppearance),
       (s.setGroupComputer, 'audio', s.audio),
-      (null, 'outputs', s.setOutputs),
-      if (hasCameras(setup)) (null, 'cameras', s.setCameras),
+      if (!setup.show.remoteReadOnly) (null, 'outputs', s.setOutputs),
+      if (setup.core.protocolMinor >= 88 && (info?.settings.hasCameras() ?? false)) (null, 'cameras', s.setCameras),
       if (hasControllers(setup)) (null, 'controllers', s.setControllers),
       if (info?.settings.hasStudio() ?? false) (null, 'studio', s.setStudio),
       if (_canAccessBooth(setup)) (null, 'remote', s.boothAccess),
       (null, 'backups', s.setLibrary),
       if (setup.core.protocolMinor < 14) (null, 'auto', s.setAutoLooks),
-      if (info != null && reports(info, updateTag)) (null, 'updates', s.setUpdates),
+      // The demo has no updates of its own: it is always the newest version.
+      if (info != null && reports(info, updateTag) && !(setup.browser && info.update.version.isEmpty)) (null, 'updates', s.setUpdates),
       (null, 'localApi', s.boothLocalApi),
     ];
   }
@@ -89,6 +92,7 @@ const _guarded = {'audio', 'remote', 'localApi', 'studio'};
 class _SettingsSheetState extends State<SettingsSheet> {
   // The two repair links from Readiness open different controls on the same page.
   String get _section => switch (widget.section) {
+    _ when setup.browser && setup.pages.value == null => 'general',
     'backupFolder' || 'backupSync' => 'backups',
     _ => widget.section,
   };
@@ -142,6 +146,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
   void initState() {
     super.initState();
     setup.show.air.addListener(_serviceChanged);
+    unawaited(setup.loadDemo());
     if (widget.section == 'backupFolder') {
       _backupOptions = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -166,7 +171,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
   /// unless the operator explicitly edited that field here.
   Settings get _shown {
     final d = _draft;
-    if (d == null) return setup.settings;
+    if (d == null) return setup.pages.value?.settings ?? Settings();
     final merged = setup.settings.deepCopy();
     _mergeDraft(merged, d);
     return merged;
@@ -250,9 +255,9 @@ class _SettingsSheetState extends State<SettingsSheet> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return Watch([setup.info, setup.error, setup.show.air, setup.show.core.link, setup.libraryChange,
+    return Watch([setup.pages, setup.error, setup.show.air, setup.show.core.link, setup.libraryChange,
         setup.show.updateChecking, setup.show.updateReady], (context) {
-      final info = setup.info.value;
+      final info = setup.pages.value;
       final pages = SettingsSheet.pages(setup, s);
       final folded = [for (final p in pages) if (_rare.contains(p.$2)) p];
       // One page behind a row saves nothing. A link from elsewhere opens the row for its page.
@@ -280,7 +285,10 @@ class _SettingsSheetState extends State<SettingsSheet> {
             ],
           ],
         ))),
-        body: FocusTraversalGroup(child: info == null ? _waiting(context) : _page(context, info)),
+        body: FocusTraversalGroup(child: info != null
+            ? ViewOnly(note: setup.browser ? s.setDemoOnly : null, child: _page(context, info))
+            : setup.browser ? SheetPage(title: s.setGeneral, open: [_language(s, '')], children: [Para(s.setAtBooth, hint: true)])
+            : _waiting(context)),
         footer: _draft == null ? null : _applyBar(context),
       );
     });
@@ -347,7 +355,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
     final st = _shown;
     final change = setup.libraryChange.value;
     final restoring = change?.backup;
-    final busy = change?.busy == true;
+    final busy = change?.busy == true, canImport = setup.canImport || setup.browser && setup.core.protocolMinor >= 87;
     final common = <Widget>[
       if (setup.error.value case final e?) MpBanner(text: s.setNotSaved(e)),
       if (_guarded.contains(_section) && _locked && !_applying)
@@ -415,14 +423,14 @@ class _SettingsSheetState extends State<SettingsSheet> {
             MpButton(tooltip: _moreBackups ? s.setFewerBackupsTip : s.setAllBackupsTip, label: _moreBackups ? s.setFewerBackups : s.setAllBackups, kind: ButtonKind.ghost,
               onPressed: () => setState(() => _moreBackups = !_moreBackups)),
           Container(height: 1, color: t.c.strokeSubtle),
-          if (setup.canImport) ...[
+          if (canImport) ...[
             BibleShelf(setup),
             Container(height: 1, color: t.c.strokeSubtle),
           ],
           // A church moves once. What it uses again stays above (owner, 24 Dec 2026).
           Semantics(header: true, child: Text(s.setMove, style: t.subtitle)),
           for (final (name, warning, effect, button) in [
-            if (setup.canImport) (s.setMoveSongs, '', s.setMoveSongsHint, MpButton(tooltip: s.songImportTip, label: s.songImport,
+            if (canImport) (s.setMoveSongs, '', s.setMoveSongsHint, MpButton(tooltip: s.songImportTip, label: s.songImport,
               icon: MpIcons.arrowDown, onPressed: () => openSongImport(context, setup))),
             ('ProPresenter', s.setProPresenterReplaces, info.propresenter.isNotEmpty ? s.frLibFound(info.propresenter, info.propresenterPresentations)
                 : backupPort == null ? s.frLibNotFound : s.frLibChoose,
@@ -464,22 +472,25 @@ class _SettingsSheetState extends State<SettingsSheet> {
     edit(st.operator);
   });
 
+  Widget _language(S s, String chosen) => FieldRow(
+    label: s.setLanguage,
+    maxWidth: double.infinity, minControlWidth: 376,
+    child: setup.browser ? const BrowserLanguagePicker(fullNames: true) : Segmented<String>(
+      values: operatorLanguages,
+      selected: chosen.isEmpty ? 'en' : chosen,
+      onSelect: (v) => _preference((x) => x.language = v),
+    ),
+  );
+
   Widget _general(BuildContext context, SetupInfo info, Settings st, List<Widget> common) {
     final s = S.of(context);
     final o = _operator(st);
     return SheetPage(
       title: s.setGeneral,
+      open: [if (setup.browser) _language(s, o.language)],
       children: [
         ...common,
-        FieldRow(
-          label: s.setLanguage,
-          maxWidth: double.infinity, minControlWidth: 376,
-          child: Segmented<String>(
-            values: operatorLanguages,
-            selected: o.language.isEmpty ? 'en' : o.language,
-            onSelect: (v) => _preference((x) => x.language = v),
-          ),
-        ),
+        if (!setup.browser) _language(s, o.language),
         FieldRow(
           label: s.setClick,
           maxWidth: double.infinity, minControlWidth: 336,
@@ -489,8 +500,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
             onSelect: (v) => _preference((x) => x.clickCues = v),
           ),
         ),
-        // Machine settings are saved on the booth only (web_policy.rs).
-        if (!kIsWeb && setup.core.protocolMinor >= 74) _standbyPicture(context, st),
+        if (setup.core.protocolMinor >= 74) _standbyPicture(context, st),
         if (reports(info, updateTag) && info.update.version.isNotEmpty)
           if (macDesktop) const _MacStartup()
           else MpSwitch(
@@ -563,7 +573,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
     final s = S.of(context);
     final t = MpTheme.of(context);
     final operator = _operator(st);
-    final configurable = setup.core.protocolMinor >= 64;
+    final configurable = setup.core.protocolMinor >= 64, modeTab = !operator.hasCtrlTab() || operator.ctrlTab;
     Widget binding(String label, ShortcutActivator key) => MergeSemantics(
       child: Row(children: [
         Expanded(child: Text(label, style: t.body)),
@@ -575,7 +585,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
       ...common,
       binding(s.setModeToggle, Keys.mode),
       if (configurable) MpSwitch(
-        value: setup.modeTab, label: s.setModeTab, labelLines: 4, minHeight: 36,
+        value: modeTab, label: s.setModeTab, labelLines: 4, minHeight: 36,
         onChanged: (v) => _preference((x) => x.ctrlTab = v),
       ) else binding(s.setModeToggle, Keys.modeTab),
       Para(s.setModeHint, hint: true),
@@ -583,7 +593,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
         value: operator.jumpLetters, label: s.setJumpLetters, labelLines: 4, minHeight: 36,
         onChanged: (v) => _preference((x) => x.jumpLetters = v),
       ), visible: operator.jumpLetters, details: [Para(s.setJumpHint, hint: true)]),
-      if (!setup.modeTab || !operator.jumpLetters)
+      if (!modeTab || !operator.jumpLetters)
         MpButton(tooltip: s.setResetShortcutsTip, label: s.setReset, icon: MpIcons.reset, kind: ButtonKind.ghost, onPressed: () => _preference((x) {
           if (configurable) x.ctrlTab = true;
           x.jumpLetters = true;

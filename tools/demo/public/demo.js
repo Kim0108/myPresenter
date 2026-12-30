@@ -1,21 +1,38 @@
 // Around the real app on https://mypresenter.app/try/: a word of welcome, and a card when no booth is free or one has ended.
 (() => {
-  const id = navigator.language.startsWith('id')
-  const words = id ? {
-    welcome: 'Ini myPresenter yang asli, dengan contoh ibadah.', hint: 'Klik sebuah slide untuk menampilkannya di layar. Semua perubahan hilang setelah Anda selesai.',
-    phone: 'Aplikasi operator dibuat untuk layar komputer. Buka halaman ini di laptop agar semuanya terlihat.', close: 'Tutup',
-    full: ['Semua booth demo sedang dipakai', 'Booth Anda terbuka sendiri begitu ada yang kosong.'],
-    address: ['Jaringan Anda sudah membuka tiga booth demo', 'Tutup salah satunya, lalu booth ini terbuka sendiri.'],
-    update: ['Demo sedang diperbarui', 'Booth Anda terbuka sendiri setelah selesai, biasanya dalam beberapa menit.'],
-    ended: ['Demo Anda sudah selesai', 'Booth ditutup setelah 5 menit tanpa kegiatan, supaya pengunjung lain bisa memakainya.'], still: 'Masih di sini?', closes: n => `Demo ini ditutup dalam ${n} detik.`, stay: 'Lanjutkan demo', again: 'Mulai demo baru', get: 'Unduh myPresenter', home: '/id/download/'
-  } : {
-    welcome: 'This is the real myPresenter, with a sample service.', hint: 'Click a slide to put it on the screens. Your changes disappear when you leave.',
-    phone: 'The operator app is made for a computer screen. Open this page on a laptop to see all of it.', close: 'Close',
-    full: ['All demo booths are in use', 'Yours opens by itself as soon as one is free.'],
-    address: ['Your network already has three demo booths open', 'Close one of them, and this one opens by itself.'],
-    update: ['We are updating the demo', 'Yours opens by itself when that is done, usually within a few minutes.'],
-    ended: ['Your demo has ended', 'A booth closes after 5 minutes without activity, so that someone else can use it.'], still: 'Are you still there?', closes: n => `This demo closes in ${n} seconds.`, stay: 'Keep it open', again: 'Start a new demo', get: 'Download myPresenter', home: '/download/'
+  // The language that the visitor chose in the app, else the first one of the browser that the app speaks (ui/lib/l10n/languages.dart).
+  const language = () => {
+    let saved; try { saved = localStorage.getItem('myPresenter.language') } catch { }
+    const known = tag => /^(en|id)\b/i.exec(tag)?.[1].toLowerCase() ?? (/^zh\b.*-(tw|hk|mo|hant)\b/i.test(tag) ? 'zh-TW' : '')
+    return known(saved ?? '') || navigator.languages.map(known).find(Boolean) || 'en'
   }
+  const texts = {
+    id: {
+      welcome: 'Ini myPresenter yang asli, dengan contoh ibadah.', hint: 'Klik sebuah slide untuk menampilkannya di layar. Semua perubahan hilang setelah Anda selesai.',
+      phone: 'Aplikasi operator dibuat untuk layar komputer. Buka halaman ini di laptop agar semuanya terlihat.', close: 'Tutup',
+      full: ['Semua booth demo sedang dipakai', 'Booth Anda terbuka sendiri begitu ada yang kosong.'],
+      address: ['Jaringan Anda sudah membuka tiga booth demo', 'Tutup salah satunya, lalu booth ini terbuka sendiri.'],
+      update: ['Demo sedang diperbarui', 'Booth Anda terbuka sendiri setelah selesai, biasanya dalam beberapa menit.'],
+      ended: ['Demo Anda sudah selesai', 'Booth ditutup setelah 5 menit tanpa kegiatan, supaya pengunjung lain bisa memakainya.'], still: 'Masih di sini?', closes: n => `Demo ini ditutup dalam ${n} detik.`, stay: 'Lanjutkan demo', again: 'Mulai demo baru', get: 'Unduh myPresenter', home: '/id/download/'
+    },
+    'zh-TW': {
+      welcome: '這是真正的 myPresenter，附有一場示範聚會。', hint: '點一下投影片，就會顯示在螢幕上。離開後，你的更改會消失。',
+      phone: '操作員的應用程式是為電腦螢幕設計的。請在筆記型電腦上開啟這個頁面，才能看到全部內容。', close: '關閉',
+      full: ['所有示範控制台都在使用中', '一有空位，你的控制台就會自動開啟。'],
+      address: ['你的網路已開啟三個示範控制台', '關閉其中一個，這一個就會自動開啟。'],
+      update: ['示範版正在更新', '完成後會自動開啟，通常只需要幾分鐘。'],
+      ended: ['你的示範已結束', '控制台閒置 5 分鐘後會關閉，讓其他人也能使用。'], still: '你還在嗎？', closes: n => `示範將在 ${n} 秒後關閉。`, stay: '繼續使用', again: '重新開始示範', get: '下載 myPresenter', home: '/zh-hant/download/'
+    },
+    en: {
+      welcome: 'This is the real myPresenter, with a sample service.', hint: 'Click a slide to put it on the screens. Your changes disappear when you leave.',
+      phone: 'The operator app is made for a computer screen. Open this page on a laptop to see all of it.', close: 'Close',
+      full: ['All demo booths are in use', 'Yours opens by itself as soon as one is free.'],
+      address: ['Your network already has three demo booths open', 'Close one of them, and this one opens by itself.'],
+      update: ['We are updating the demo', 'Yours opens by itself when that is done, usually within a few minutes.'],
+      ended: ['Your demo has ended', 'A booth closes after 5 minutes without activity, so that someone else can use it.'], still: 'Are you still there?', closes: n => `This demo closes in ${n} seconds.`, stay: 'Keep it open', again: 'Start a new demo', get: 'Download myPresenter', home: '/download/'
+    }
+  }
+  let words = texts[language()]
   document.cookie = `zone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')}; path=/access; max-age=7200; samesite=lax`
   const make = (tag, text, props) => Object.assign(document.createElement(tag), { textContent: text ?? '' }, props)
   const style = make('style', `
@@ -40,7 +57,7 @@
   let welcomed = false, cover, shown = '', used = 0, warning, end = Infinity
   const welcome = () => {
     if (welcomed) return
-    welcomed = true
+    welcomed = true; words = texts[language()]
     const { bar } = strip(words.welcome, innerWidth < 900 ? words.phone : words.hint, words.close, () => leave(bar))
     setTimeout(() => bar.isConnected && leave(bar), 20000)
   }
@@ -50,12 +67,13 @@
     const n = Math.max(0, Math.ceil((end - Date.now()) / 1000))
     if (n > 60 || shown === 'ended') return calm()
     document.querySelectorAll('.demo-welcome').forEach(b => b !== warning?.bar && b.remove())
+    if (!warning) words = texts[language()]
     warning ??= strip(words.still, '', words.stay, () => use(true))
     warning.line.textContent = words.closes(n)
   }, 500)
   const card = state => {
     if (shown === state) return
-    shown = state
+    shown = state; words = texts[language()]
     if (cover) { leave(cover); cover = null }
     if (!words[state]) return
     cover = make('div', '', { className: 'demo demo-cover' }); const box = make('div'), links = make('nav')

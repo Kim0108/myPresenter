@@ -2275,6 +2275,8 @@
   "setWhereMac": "Settings are in ~/Library/Application Support/myPresenter/settings.json",
   "setWhere": "Saved on this computer in %LOCALAPPDATA%\\myPresenter\\settings.json",
   "setLanguage": "Language",
+  "setDemoOnly": "The demo only shows these settings. In the app on your own computer you can change all of them.",
+  "setAtBooth": "The other settings are on the booth computer. To change them, open Settings in the app there.",
   "setTextSizeMac": "To change text size, open System Settings > Accessibility > Display > Text size",
   "setTextSize": "To change text size, open Windows Settings > Accessibility > Text size",
   "setClick": "Slide click in Live",

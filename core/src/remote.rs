@@ -995,7 +995,7 @@ async fn relay(url: Url, session: String, addr: SocketAddr, mut profiles: watch:
         connect_async_with_config(format!("ws://{addr}/api"), None, true)).await.ok()?.ok()?;
     let mut hello_seen = false;
     let mut last_request = 0;
-    let mut paths = web_policy::Paths::default();
+    let mut paths = web_policy::Paths::of_this_core();
     let mut previews = WebPreviews::default();
     let preview_ready = previews.ready.clone();
     let mut outbound_previews = std::collections::VecDeque::new();

@@ -75,6 +75,8 @@ Ikon roda gigi membuka **Pengaturan**. Pintasannya Command dan koma di Mac atau 
 - **Tampilan** mengubah jendela operator. Tayangan tetap sama.
 - **Impor dan cadangan** memuat pengaturan cadangan cloud dan [impor lagu dan Alkitab](23-bring-songs.md).
 
+Di browser, **Pengaturan** hanya memuat bahasa. Pilihan itu berlaku di browser tersebut. Ubah pengaturan lain di komputer booth.
+
 ## Memperbarui aplikasi di luar jam ibadah
 
 1. Buka **Pengaturan**.

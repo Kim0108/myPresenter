@@ -69,7 +69,7 @@ abstract final class Keys {
   static const SingleActivator redoShift = _Command(LogicalKeyboardKey.keyZ, shift: true);
   static const SingleActivator applyNumpad = _Command(LogicalKeyboardKey.numpadEnter);
   static const SingleActivator search = _Command(LogicalKeyboardKey.keyK);
-  static const SingleActivator settings = _Command(LogicalKeyboardKey.comma);
+  static const SingleActivator settings = _Command(LogicalKeyboardKey.comma, desktopOnly: true);
   static const SingleActivator undo = _Command(LogicalKeyboardKey.keyZ);
   static const SingleActivator selectAll = _Command(LogicalKeyboardKey.keyA);
   static const SingleActivator copy = _Command(LogicalKeyboardKey.keyC);
