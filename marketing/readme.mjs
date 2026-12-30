@@ -1,5 +1,5 @@
 // Writes what the README shows from the site's own data, in English:
-//   node marketing/readme.mjs     docs/readme/charts/*.svg, docs/FEATURES.md, the download buttons and those of the browser and the stores
+//   node marketing/readme.mjs     docs/readme/charts/*.svg, docs/FEATURES.md, the buttons for the download, the demo, the browser and the stores
 // It prints the buttons for the text of the GitHub release.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -41,8 +41,12 @@ for (const [file, name, needs, picture] of systems) {
 }
 const buttons = pictures => '<p align="center">\n' + systems.map(([file, name, needs, , url]) =>
   `  <a href="${url}"><img src="${pictures}docs/readme/download-${file}.svg" alt="Download for ${name}, ${needs}" width="296" height="76"></a>`).join('\n') + '\n</p>'
+// The demo stands beside the downloads, in the grey of the stores.
+fs.writeFileSync(path.join(docs, 'readme/try-browser.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 296 76" width="296" height="76" role="img" aria-label="Try it in the browser, with a sample service" font-family="-apple-system,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif" fill="#fff"><rect width="284" height="64" rx="12" fill="#444c5c"/>${
+  icon('globe').replace(/<svg[^>]*>/, '<svg x="20" y="17" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" color="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">')
+}<text x="66" y="29" font-size="17" font-weight="600">Try it in the browser</text><text x="66" y="48" font-size="13" fill="#e3e8fa">With a sample service</text></svg>\n`)
+const start = buttons('').replaceAll('width="296" height="76"', 'width="265" height="68"').replace('\n</p>', `\n  <a href="https://mypresenter.app/try/"><img src="docs/readme/try-browser.svg" alt="Try it in the browser, with a sample service" width="265" height="68"></a>\n</p>`)
 // The other apps: the address in the browser in the colour of the download, and the two stores in a grey that fits the light and the dark page of GitHub.
-const work = { myPresenter: 'Run the booth from another computer', myPlan: 'Build the rundown before Sunday', 'myPresenter Remote': 'Speakers move their own slides' }
 const small = (file, text, picture, width, colour) => {
   fs.writeFileSync(path.join(docs, `readme/${file}.svg`), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 ${width + 8} 52" width="${width + 8}" height="52" role="img" aria-label="${text}" font-family="-apple-system,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif" fill="#fff"><rect width="${width}" height="44" rx="10" fill="${colour}"/>${
     icon(picture).replace(/<svg[^>]*>/, '<svg x="15" y="12" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" color="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">')
@@ -55,17 +59,16 @@ const ways = a => [['web', small(`open-${new URL(a.web).host.split('.')[0]}`, `O
 // Four facts below the picture: one image each, so a phone shows them two by two.
 const facts = [['$0', ['for every feature,', 'on every computer']], ['262', ['moving backgrounds,', 'drawn live']], ['1,000', ['languages with a', 'free Bible']], ['0', ['frames skipped in', '1,551 slide changes']]].map(([number, words], i) => {
   for (const [theme, ink, dim] of [['light', '#1f2328', '#59636e'], ['dark', '#f0f6fc', '#9198a1']]) fs.writeFileSync(path.join(docs, `readme/fact-${i + 1}-${theme}.svg`),
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 172 96" width="172" height="96" role="img" aria-label="${number} ${words.join(' ')}" font-family="-apple-system,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif" text-anchor="middle"><text x="86" y="42" font-size="34" font-weight="700" fill="${ink}">${number}</text><text x="86" y="66" font-size="14" fill="${dim}">${words[0]}</text><text x="86" y="84" font-size="14" fill="${dim}">${words[1]}</text></svg>\n`)
-  return `<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/fact-${i + 1}-dark.svg"><img src="docs/readme/fact-${i + 1}-light.svg" alt="${number} ${words.join(' ')}" width="172" height="96"></picture>`
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 92" width="156" height="92" role="img" aria-label="${number} ${words.join(' ')}" font-family="-apple-system,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif" text-anchor="middle"><text x="78" y="40" font-size="32" font-weight="700" fill="${ink}">${number}</text><text x="78" y="63" font-size="13.5" fill="${dim}">${words[0]}</text><text x="78" y="81" font-size="13.5" fill="${dim}">${words[1]}</text></svg>\n`)
+  return `<picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/fact-${i + 1}-dark.svg"><img src="docs/readme/fact-${i + 1}-light.svg" alt="${number} ${words.join(' ')}" width="156" height="92"></picture>`
 })
 const count = `**[See all ${featureCount} features with pictures](https://mypresenter.app/features/)**, or read [the plain list](docs/FEATURES.md).`
-const all = apps.map(a => `<p align="center">\n  <b>${a.name}</b><br>${work[a.name]}<br>\n  ${ways(a)}\n</p>`).join('\n')
 const one = name => `<p>\n  ${ways(apps.find(a => a.name === name))}\n</p>`
 const readme = path.join(docs, '../README.md'), fill = (text, name, inner) => {
   const block = new RegExp(`(<!-- ${name} -->\\n)[^]*?(<!-- /${name} -->)`)
   if (!block.test(text)) throw Error(`The README has no place for ${name}`)
   return text.replace(block, (_, start, end) => start + inner + '\n' + end)
 }
-const places = { facts: `<p align="center">\n  ${facts.join('\n  ')}\n</p>`, count, download: buttons(''), apps: all, myplan: one('myPlan'), remote: one('myPresenter Remote'), desktop: buttons('').replace(' align="center"', '') }
+const places = { facts: `<p align="center">\n  ${facts.join('\n  ')}\n</p>`, count, download: start, access: one('myPresenter'), myplan: one('myPlan'), remote: one('myPresenter Remote'), desktop: buttons('').replace(' align="center"', '') }
 fs.writeFileSync(readme, Object.entries(places).reduce((text, [name, inner]) => fill(text, name, inner), fs.readFileSync(readme, 'utf8')))
 console.log(buttons('https://raw.githubusercontent.com/blackshrub/myPresenter/main/'))

@@ -50,11 +50,12 @@ const words = {
     steps: [['Giliran Anda dekat', 'Ponsel bergetar sekali'], ['Kartu Anda tayang', 'Tombol slide muncul'], ['Satu ketuk', 'Semua layar ikut']] }
 }
 const say = ([a, b], place) => `<div class="say" style="${place}"><b>${a}</b><span>${b}</span></div>`
-const family = (l, live) => `<div class="card" style="width:1600px;height:880px;background:radial-gradient(900px 520px at 50% 42%,#2a3350,#101216)">
+// The README names the apps in its text, where a phone shows them in a readable size.
+const family = (l, live, named = true) => `<div class="card" style="width:1600px;height:${named ? 880 : 784}px;background:radial-gradient(900px 520px at 50% 42%,#2a3350,#101216)">
     <div class="at" style="left:330px;top:64px">${screen(data(live), 940, 'monitor')}</div>
     <div class="at" style="left:70px;top:112px">${phone(asset(`plan-phone-${l}.webp`), { ...light, scale: .68 })}</div>
     <div class="at" style="right:70px;top:112px">${phone(asset(`remote-live-${l}.webp`), { ...dark, scale: .68 })}</div>
-    ${say(words[l].plan, 'left:20px;width:382px;top:758px')}${say(words[l].booth, 'left:600px;width:400px;top:758px')}${say(words[l].remote, 'right:20px;width:382px;top:758px')}</div>`
+    ${!named ? '' : say(words[l].plan, 'left:20px;width:382px;top:758px') + say(words[l].booth, 'left:600px;width:400px;top:758px') + say(words[l].remote, 'right:20px;width:382px;top:758px')}</div>`
 const myplan = l => `<div class="card" style="width:1600px;height:900px;background:linear-gradient(150deg,#dfe8f7,#f3e9dc)">
     <div class="at" style="left:60px;top:52px">${screen(asset(`plan-wide-${l}.webp`), 1130, 'laptop')}</div>
     <div class="at" style="right:90px;top:92px">${phone(asset(`plan-phone-${l}.webp`), { ...light, scale: .84 })}</div></div>`
@@ -68,7 +69,7 @@ const together = `<div class="card" style="width:1600px;height:724px;display:gri
     ${wall.map(n => `<img style="display:block;width:100%;height:178px;object-fit:cover" src="${data(`ui/assets/backgrounds/ready/${n}.webp`)}">`).join('')}</div>`
 
 const pictures = {
-  [path.join(out, 'family.webp')]: [1600, 880, family('en', 'docs/readme/live.webp')],
+  [path.join(out, 'family.webp')]: [1600, 784, family('en', 'docs/readme/live.webp', false)],
   [path.join(out, 'wall.webp')]: [1600, 724, together],
   [path.join(site, 'wall.webp')]: [1600, 724, together],
   [path.join(out, 'myplan.webp')]: [1600, 900, myplan('en')],

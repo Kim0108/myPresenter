@@ -42,6 +42,7 @@
     .demo .first { background: #3d7eff; color: #fff } .demo .second { background: #ffffff1a; color: #f2f3f5 }
     .demo :focus-visible { outline: 2px solid #8db4ff; outline-offset: 2px }
     .demo-welcome { left: 50%; bottom: 84px; translate: -50% 0; display: flex; gap: 20px; align-items: center; width: max-content; max-width: calc(100vw - 24px); padding: 14px 14px 14px 20px; background: #2a2d32; border-radius: 14px; box-shadow: 0 0 0 1px #ffffff1f, 0 16px 48px #0009 }
+    @media (max-width: 640px) { .demo-welcome { width: calc(100vw - 24px); flex-wrap: wrap; gap: 12px; padding: 16px } .demo-welcome > div { flex: 1 1 100% } .demo-welcome > a { flex: 1; text-align: center } }
     .demo-cover { inset: 0; display: grid; place-items: center; padding: 24px; background: #181a1df2 }
     .demo-cover > div { max-width: 440px; text-align: center } .demo-cover strong { font-size: 24px; line-height: 1.25; margin-bottom: 8px; text-wrap: balance }
     .demo-cover nav { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 24px }
@@ -59,6 +60,7 @@
     if (welcomed) return
     welcomed = true; words = texts[language()]
     const { bar } = strip(words.welcome, innerWidth < 900 ? words.phone : words.hint, words.close, () => leave(bar))
+    bar.lastChild.before(make('a', words.get, { className: 'first', href: words.home }))
     setTimeout(() => bar.isConnected && leave(bar), 20000)
   }
   // The last minute without activity counts down. Any movement keeps the booth.

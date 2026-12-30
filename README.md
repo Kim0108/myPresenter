@@ -14,13 +14,13 @@
 
 <!-- download -->
 <p align="center">
-  <a href="https://github.com/blackshrub/myPresenter/releases/download/v0.4.38/myPresenter-0.4.38-Windows-x64.exe"><img src="docs/readme/download-windows.svg" alt="Download for Windows, Windows 10 or 11" width="296" height="76"></a>
-  <a href="https://mypresenter.app/download/myPresenter-0.4.38-macOS-Universal.pkg"><img src="docs/readme/download-mac.svg" alt="Download for Mac, macOS 13 or later" width="296" height="76"></a>
+  <a href="https://github.com/blackshrub/myPresenter/releases/download/v0.4.38/myPresenter-0.4.38-Windows-x64.exe"><img src="docs/readme/download-windows.svg" alt="Download for Windows, Windows 10 or 11" width="265" height="68"></a>
+  <a href="https://mypresenter.app/download/myPresenter-0.4.38-macOS-Universal.pkg"><img src="docs/readme/download-mac.svg" alt="Download for Mac, macOS 13 or later" width="265" height="68"></a>
+  <a href="https://mypresenter.app/try/"><img src="docs/readme/try-browser.svg" alt="Try it in the browser, with a sample service" width="265" height="68"></a>
 </p>
 <!-- /download -->
 
 <p align="center">
-  <a href="https://mypresenter.app/try/"><b>Try it in the browser</b></a> ·
   <a href="https://mypresenter.app/features/">All features</a> ·
   <a href="https://mypresenter.app/guide/">Guide</a> ·
   <a href="#compared-with-propresenter-easyworship-freeshow-and-openlp">Compare</a> ·
@@ -35,14 +35,18 @@
 
 <!-- facts -->
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/fact-1-dark.svg"><img src="docs/readme/fact-1-light.svg" alt="$0 for every feature, on every computer" width="172" height="96"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/fact-2-dark.svg"><img src="docs/readme/fact-2-light.svg" alt="262 moving backgrounds, drawn live" width="172" height="96"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/fact-3-dark.svg"><img src="docs/readme/fact-3-light.svg" alt="1,000 languages with a free Bible" width="172" height="96"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/fact-4-dark.svg"><img src="docs/readme/fact-4-light.svg" alt="0 frames skipped in 1,551 slide changes" width="172" height="96"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/fact-1-dark.svg"><img src="docs/readme/fact-1-light.svg" alt="$0 for every feature, on every computer" width="156" height="92"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/fact-2-dark.svg"><img src="docs/readme/fact-2-light.svg" alt="262 moving backgrounds, drawn live" width="156" height="92"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/fact-3-dark.svg"><img src="docs/readme/fact-3-light.svg" alt="1,000 languages with a free Bible" width="156" height="92"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/fact-4-dark.svg"><img src="docs/readme/fact-4-light.svg" alt="0 frames skipped in 1,551 slide changes" width="156" height="92"></picture>
 </p>
 <!-- /facts -->
 
-One press of Space changes three screens, and each gets its own picture: large lyrics over a moving background for the room, the current and next words for the musicians, and a transparent lower third that OBS or vMix puts over the camera.
+One press of Space changes three screens, and each gets its own picture:
+
+- **Audience**, for the room: large lyrics over a moving background.
+- **Stage**, for the musicians: the current and the next words.
+- **Broadcast**, for the stream: a transparent lower third that OBS or vMix puts over the camera.
 
 GKBJ Taman Kencana, a church in Jakarta, makes myPresenter for its own services and shares all of it. There is no subscription and no paid edition.
 
@@ -61,26 +65,17 @@ GKBJ Taman Kencana, a church in Jakarta, makes myPresenter for its own services 
 
 ![myPlan on a phone, myPresenter on the booth monitor and myPresenter Remote on the phone of a speaker](docs/readme/family.webp)
 
-<!-- apps -->
-<p align="center">
-  <b>myPresenter</b><br>Run the booth from another computer<br>
-  <a href="https://access.mypresenter.app/"><img src="docs/readme/open-access.svg" alt="myPresenter: Open access.mypresenter.app" width="300" height="52"></a>
-</p>
-<p align="center">
-  <b>myPlan</b><br>Build the rundown before Sunday<br>
-  <a href="https://plan.mypresenter.app/"><img src="docs/readme/open-plan.svg" alt="myPlan: Open plan.mypresenter.app" width="300" height="52"></a><a href="https://play.google.com/store/apps/details?id=org.gkbj.myplan"><img src="docs/readme/google-play.svg" alt="myPlan: Google Play" width="158" height="52"></a><a href="https://apps.apple.com/app/id6847911756"><img src="docs/readme/app-store.svg" alt="myPlan: App Store" width="146" height="52"></a>
-</p>
-<p align="center">
-  <b>myPresenter Remote</b><br>Speakers move their own slides<br>
-  <a href="https://remote.mypresenter.app/"><img src="docs/readme/open-remote.svg" alt="myPresenter Remote: Open remote.mypresenter.app" width="300" height="52"></a><a href="https://play.google.com/store/apps/details?id=org.gkbj.presenter.remote"><img src="docs/readme/google-play.svg" alt="myPresenter Remote: Google Play" width="158" height="52"></a><a href="https://apps.apple.com/app/id6848158462"><img src="docs/readme/app-store.svg" alt="myPresenter Remote: App Store" width="146" height="52"></a>
-</p>
-<!-- /apps -->
+- **[myPlan](#myplan-the-service-is-ready-before-sunday)** builds the rundown, the order of the service, from home.
+- **myPresenter** runs the service from the booth, the computer that is connected to the screens.
+- **[myPresenter Remote](#mypresenter-remote-the-speaker-holds-the-slides)** lets speakers move their own slides.
+
+Every church can use all three, without an account.
 
 ## 262 backgrounds, drawn while you sing
 
 ![Twenty of the backgrounds: stained glass, paper, gold line patterns, candles, stars, crowns, lilies and a dove](docs/readme/wall.webp)
 
-Your graphics card draws them live, so there are no video loops to buy or download. 150 of them follow the church year from Advent to Christ the King. Change the layers, colours and light, or [make your own](https://mypresenter.app/features/).
+Your graphics card draws them live, so there are no video loops to buy or download. 150 of them follow the church year from Advent to Christ the King. Change the layers, colours and light, or [make your own](https://mypresenter.app/guide/edit-lyrics/#make-your-own-background).
 
 ## Lyrics that move with the song
 
@@ -99,13 +94,50 @@ The red frame is on air and the green frame comes next. When the band repeats th
 
 ### When something goes wrong, the screens stay on
 
-<img align="right" width="440" src="docs/readme/emergency.webp" alt="The emergency page with six problems to choose from">
-
 Press F9 and choose what you see, such as a black screen or no sound. The app checks the outputs for the cause and offers the fix.
 
 If the engine itself crashes, the last picture stays on the screens while it starts again and puts the slide back.
 
-<br clear="both">
+![The question What’s wrong? with six answers, such as Blank or black screen, No sound and Wrong slide on air](docs/readme/emergency.webp)
+
+## Bring your songs from another program
+
+Your ProPresenter 7 library comes over with its songs, presentations, looks and playlists. Songs from OpenLP, EasyWorship, FreeShow, OpenSong and ProPresenter 6 come with their verses, order and CCLI numbers. [How to bring your songs](https://mypresenter.app/guide/import-songs-and-bibles/).
+
+<details>
+<summary><b>Every kind of file that comes in</b></summary>
+<br>
+
+| From | What comes in |
+| --- | --- |
+| A ProPresenter 7 library | Songs, presentations, looks and playlists. They replace the library you have, so start with this one |
+| Single ProPresenter files, `.pro` (version 7) and `.pro6` (version 6) | The words, the groups and the arrangement, also in Chinese, Japanese and Korean. They join the library you have |
+| OpenLP, EasyWorship, FreeShow, OpenSong and ProPresenter 6 | All songs, with their verses, order and CCLI numbers. The app looks for these programs on the computer by itself |
+| OpenLyrics and ChordPro files | The songs |
+| PowerPoint and PDF | Slides |
+| Canva and Google Slides, by link | Slides with their animations, transitions, videos and sounds |
+
+The song import skips a song that you already have, so you can run it again.
+
+</details>
+
+## Compared with ProPresenter, EasyWorship, FreeShow and OpenLP
+
+Five years of ProPresenter cost $1,445 for each seat, and five years of EasyWorship start at $1,050. myPresenter is free with every feature, on as many computers as you need.
+
+| | myPresenter | FreeShow | OpenLP | ProPresenter | EasyWorship |
+| --- | --- | --- | --- | --- | --- |
+| Price | **Free, with every feature** | Free | Free | $289 a year for each seat | From $210 a year, by attendance |
+| Remote for speakers | **Android, iPhone and browser. Each speaker holds their own slides, from any network** | A remote for the whole presentation and a simple slide controller, on the booth network | One remote for the whole service | One remote app for the whole presentation | One remote app for the whole service |
+| Engine that draws the screens | **Our own, on the graphics card** | Chromium, through Electron | Python with Qt | Not listed | Not listed |
+| Moving backgrounds included | **262, drawn live, and all can be changed** | 23 effects and an editor | Not listed | 1,000 free media files | 52,100 backgrounds and media, in the Premium plan from $330 a year |
+| Check of the whole rundown before the service | **Text, contrast, files, fonts and verses** | Not listed | Not listed | Not listed | Not listed |
+| Planning from home | **myPlan, free on Android, iPhone and in a browser** | Through Planning Center or ChurchApps | Not listed | Through Planning Center or its Cloud | Planning, in beta |
+| NDI output | Yes, with transparency | Yes, with transparency | No | Yes | Yes, with an alpha channel |
+| Source code | Open, GPL-3.0 | Open, GPL-3.0 | Open, GPL-3.0 or later | Closed | Closed |
+| Runs on | Windows, macOS | Windows, macOS, Linux | Windows, macOS, Linux, FreeBSD | Windows, macOS | Windows, macOS |
+
+Checked on 24 December 2026. "Not listed" means that we did not find it in the feature list of that app. [What we do better, with the sources](https://mypresenter.app/compare/).
 
 ## Ready before Sunday
 
@@ -113,7 +145,7 @@ If the engine itself crashes, the last picture stays on the screens while it sta
 
 <img align="right" width="440" src="docs/readme/lyrics.webp" alt="A pasted song, split into sections and slides, with a preview">
 
-The app finds the verses and the chorus, breaks the lines where they fit your real screens, and shows each slide before you save.
+The app finds the verses and the chorus, breaks the lines where they fit your real screens, and shows each slide before you save. You edit the lyrics once: the room, the stage and the stream each keep their own layout, size and safe area.
 
 <br clear="both">
 
@@ -122,14 +154,6 @@ The app finds the verses and the chorus, breaks the lines where they fit your re
 <img align="right" width="440" src="docs/readme/ready.webp" alt="Readiness with a list of what it found in the rundown">
 
 Readiness draws every slide of the rundown and measures it. It lists lines that wrap, words that are hard to read over a video, missing files, and verses that differ from the Bible text.
-
-<br clear="both">
-
-### Arrange each screen by itself
-
-<img align="right" width="440" src="docs/readme/screens.webp" alt="The layout editor with the Audience, Stage and Broadcast pictures of the same slide side by side">
-
-Edit the lyrics once. The room, the stage and the stream each keep their own layout, size and safe area.
 
 <br clear="both">
 
@@ -167,28 +191,6 @@ Sing in any language, with a translation under each line. The King James Version
 
 **The apps themselves.** myPlan and Remote are in nine languages: English, Indonesian, Spanish, French, Portuguese, Hindi, Korean, and Chinese in both scripts. The booth app has its buttons and help in English and Indonesian, and a volunteer has begun the Traditional Chinese (Taiwan) buttons. [Help with your language](CONTRIBUTING.md).
 
-## Bring your songs from another program
-
-Your ProPresenter 7 library comes over with its songs, presentations, looks and playlists. Songs from OpenLP, EasyWorship, FreeShow, OpenSong and ProPresenter 6 come with their verses, order and CCLI numbers. [How to bring your songs](https://mypresenter.app/guide/import-songs-and-bibles/).
-
-<details>
-<summary><b>Every kind of file that comes in</b></summary>
-<br>
-
-| From | What comes in |
-| --- | --- |
-| A ProPresenter 7 library | Songs, presentations, looks and playlists. They replace the library you have, so start with this one |
-| Single ProPresenter files, `.pro` (version 7) and `.pro6` (version 6) | The words, the groups and the arrangement, also in Chinese, Japanese and Korean. They join the library you have |
-| OpenLP, EasyWorship, FreeShow, OpenSong and ProPresenter 6 | All songs, with their verses, order and CCLI numbers. The app looks for these programs on the computer by itself |
-| OpenLyrics and ChordPro files | The songs |
-| PowerPoint and PDF | Slides |
-| Canva and Google Slides, by link | Slides with their animations, transitions, videos and sounds |
-
-
-The song import skips a song that you already have, so you can run it again.
-
-</details>
-
 ## myPlan: the service is ready before Sunday
 
 ![myPlan in a browser on a laptop and on a phone, with the same rundown](docs/readme/myplan.webp)
@@ -210,7 +212,7 @@ The planner builds the rundown on a phone, a tablet or in a browser, also when t
 
 ![Three phones: the speaker waits for their turn, gets the slide buttons, and goes to the next slide](docs/readme/remote.webp)
 
-Give a speaker a code of four characters or a QR. They open it in the app or in the browser of their phone, and need no account. The phone can use mobile data, so it does not need the Wi-Fi of the booth.
+Connect your booth once with its ID and passcode, in myPlan or in the browser. Then give each speaker a code of four characters or a QR. They open it in the app or in the browser of their phone, and need no account. The phone can use mobile data, so it does not need the Wi-Fi of the booth.
 
 - Send or replace the slides from home, and rehearse with private notes and a timer.
 - The phone tells the speaker two cards before their turn. The slide buttons work only while their own card is on air, so nobody changes a screen by accident.
@@ -242,8 +244,10 @@ We wrote the engine ourselves, for live screens. It draws every screen on the gr
 | 1,551 slide changes at 60 fps on a Windows PC | **0 frames skipped** |
 | Drawing a moving background in 1080p (NVIDIA Tesla T4, Linux) | **2.5 ms** median, 6 ms at most. One frame at 60 fps lasts 16.7 ms |
 | Two hours with three 1080p NDI screens (NVIDIA Tesla T4, Linux) | **29 of 215,756** frames skipped |
+| Eight hours on a booth computer, next to OBS, vMix and four NDI receivers | **99.65 %** of 1,729,343 frames on time. The longest wait was 659 ms, once |
 | Operator window after a sudden stop, on a Windows PC | Back in **3.3 seconds**, and the show went on |
 
+[All results and how we tested](https://mypresenter.app/features/#engine)
 
 <details>
 <summary><b>More measurements: from the key to the picture, engine work, processor load and size</b></summary>
@@ -266,27 +270,7 @@ We wrote the engine ourselves, for live screens. It draws every screen on the gr
   <img src="docs/readme/charts/size-light.svg" alt="Size since version 0.4.21: installed 460 to 315 MB, installer 238 to 176 MB, engine memory 198 to 134 MB">
 </picture>
 
-The longest run on a Windows booth computer took eight hours, with OBS, vMix and four NDI receivers open. The engine drew 99.65 % of 1,729,343 frames on time. The longest wait at a receiver was 659 ms, once.
-
 </details>
-
-## Compared with ProPresenter, EasyWorship, FreeShow and OpenLP
-
-Five years of ProPresenter cost $1,445 for each seat, and five years of EasyWorship start at $1,050. myPresenter is free with every feature, on as many computers as you need.
-
-| | myPresenter | FreeShow | OpenLP | ProPresenter | EasyWorship |
-| --- | --- | --- | --- | --- | --- |
-| Price | **Free, with every feature** | Free | Free | $289 a year for each seat | From $210 a year, by attendance |
-| Remote for speakers | **Android, iPhone and browser. Each speaker holds their own slides, from any network** | A remote for the whole presentation and a simple slide controller, on the booth network | One remote for the whole service | One remote app for the whole presentation | One remote app for the whole service |
-| Engine that draws the screens | **Our own, on the graphics card** | Chromium, through Electron | Python with Qt | Not listed | Not listed |
-| Moving backgrounds included | **262, drawn live, and all can be changed** | 23 effects and an editor | Not listed | 1,000 free media files | 52,100 backgrounds and media, in the Premium plan from $330 a year |
-| Check of the whole rundown before the service | **Text, contrast, files, fonts and verses** | Not listed | Not listed | Not listed | Not listed |
-| Planning from home | **myPlan, free on Android, iPhone and in a browser** | Through Planning Center or ChurchApps | Not listed | Through Planning Center or its Cloud | Planning, in beta |
-| NDI output | Yes, with transparency | Yes, with transparency | No | Yes | Yes, with an alpha channel |
-| Source code | Open, GPL-3.0 | Open, GPL-3.0 | Open, GPL-3.0 or later | Closed | Closed |
-| Runs on | Windows, macOS | Windows, macOS, Linux | Windows, macOS, Linux, FreeBSD | Windows, macOS | Windows, macOS |
-
-Checked on 24 December 2026. "Not listed" means that we did not find it in the feature list of that app. [What we do better, with the sources](https://mypresenter.app/compare/).
 
 ## Download
 
@@ -299,14 +283,25 @@ Checked on 24 December 2026. "Not listed" means that we did not find it in the f
 
 | System | What you get |
 | --- | --- |
-| Windows 10 or 11, x64 | An installer with updates that install only when you restart the app. The same program is on the [release page](https://github.com/blackshrub/myPresenter/releases/latest), with the King James and Chinese Union Bibles |
+| Windows 10 or 11, x64 | An installer with updates that install only when you restart the app. |
 | macOS 13 or later | One package for Apple silicon and Intel |
-| Browser | A second operator can work in Chrome or Edge, connected to the booth computer |
+| Any graphics chip | The one inside the processor is enough to start. Without a graphics chip the processor draws the screens and video can skip frames, so Readiness shows a warning |
 
-The Windows installer has no paid signing certificate yet, so Windows can show "Unknown publisher". There is no Linux package: the engine builds and runs on Linux, and we test it there, but it plays no sound on that system.
+The Windows installer has no paid signing certificate yet, so Windows can show "Unknown publisher". Choose **More info**, then **Run anyway**. On a Mac, test your projector, USB audio and clicker first: we have not used them there in a service yet. [How to install, step by step](https://mypresenter.app/guide/install/).
+
+There is no Linux package: the engine builds and runs on Linux, and we test it there, but it plays no sound on that system.
+
+A second operator can work in Chrome or Edge on another computer, with the ID and passcode that **Booth access** shows in the app:
+
+<!-- access -->
+<p>
+  <a href="https://access.mypresenter.app/"><img src="docs/readme/open-access.svg" alt="myPresenter: Open access.mypresenter.app" width="300" height="52"></a>
+</p>
+<!-- /access -->
 
 ## What it does not do
 
+- The buttons and the help of the booth app are in English and Indonesian only. myPlan and Remote are in nine languages.
 - It does not stream or record. OBS or vMix does that, and myPresenter gives them a transparent picture over NDI.
 - It has no CCLI report.
 - Morph and 3D effects from PowerPoint are simplified.
@@ -316,42 +311,10 @@ The Windows installer has no paid signing certificate yet, so Windows can show "
 ## Common questions
 
 <details>
-<summary><b>Can I move from ProPresenter, EasyWorship, OpenLP or FreeShow?</b></summary>
-<br>
-
-Yes. The app imports the songs, presentations, looks and playlists of a ProPresenter 7 library, and adds single `.pro` and `.pro6` files. F1 to F6 still clear the screens. [What stays the same and what is different](https://mypresenter.app/guide/from-propresenter/). It also imports the songs of the other three, and reads OpenSong, OpenLyrics and ChordPro.
-
-</details>
-
-<details>
-<summary><b>Can we sing in Chinese, Spanish or another language?</b></summary>
-<br>
-
-Yes, in [any language](#songs-and-bibles-in-your-language), with a translation under each line. The Chinese Union Version is included in both scripts.
-
-</details>
-
-<details>
-<summary><b>Can speakers move the slides from their own phone?</b></summary>
-<br>
-
-Yes, with [myPresenter Remote](#mypresenter-remote-the-speaker-holds-the-slides), on Android, iPhone or in the browser. Each speaker moves only their own slides, on their turn. Connect your booth once with its ID and passcode, in myPlan or in the browser, and each speaker gets a code.
-
-</details>
-
-<details>
-<summary><b>How do I put lyrics over the camera in OBS or vMix?</b></summary>
-<br>
-
-Add an NDI output with a transparent background in myPresenter, and add that NDI source in OBS or vMix. The app also sends the lyrics to a video switcher: on green or black over HDMI, or as key and fill over SDI. [The steps](https://mypresenter.app/guide/lyrics-in-obs-and-vmix/).
-
-</details>
-
-<details>
 <summary><b>Does it need the internet during a service?</b></summary>
 <br>
 
-No. The engine, the songs, the Bibles and the backgrounds are on the booth computer.
+The booth does not: the engine, the songs, the Bibles and the backgrounds are on its computer. myPresenter Remote, myPlan and the laptop of a speaker do need it.
 
 </details>
 
@@ -362,6 +325,8 @@ No. The engine, the songs, the Bibles and the backgrounds are on the booth compu
 Yes. That is what the GPL-3.0 licence is for. [Tell us](https://github.com/blackshrub/myPresenter/issues/new/choose) what got in your way.
 
 </details>
+
+Ask anything else in [Discussions](https://github.com/blackshrub/myPresenter/discussions/categories/q-a).
 
 ## Run it from source
 
@@ -391,8 +356,8 @@ The engine runs in its own process. The operator window can close, or open again
 | Folder | What is in it |
 | --- | --- |
 | [`core/`](core/) | The booth process in Rust: library, live state, imports, recovery and the API server |
-| [`engine/`](engine/) | Data model, storage, spelling, lyric splitting and the choice of text animation |
-| [`renderer/`](renderer/) | Drawing with wgpu: text, video, layers and NDI output |
+| [`engine/`](engine/) | What the core and the drawing share: data model, storage, spelling, lyric splitting and the choice of text animation |
+| [`renderer/`](renderer/) | The part that draws the screens, with wgpu: text, video, layers and NDI output |
 | [`background/`](background/) | The moving backgrounds and the recipe format of the background maker |
 | [`display/`](display/), [`audio/`](audio/) | Windows on the displays, and sound |
 | [`api/`](api/) | The protocol between the core and every client, in Protobuf |

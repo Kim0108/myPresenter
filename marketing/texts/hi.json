@@ -285,9 +285,9 @@
   "until the operator window is back after a sudden stop, and the show goes on": "में अचानक बंद हुई ऑपरेटर की विंडो लौट आती है, और स्क्रीन पर सब चलता रहता है",
   "Our own tests, December 2026. The backgrounds and the two-hour run used an NVIDIA Tesla T4 on Linux, the other two a Windows PC. In an eight-hour run next to OBS, vMix and four NDI receivers, 99.65% of 1.7 million frames were on time. <a href=\"/features/#engine\">See more test results</a>. We found no such figures in the feature lists of the other four apps.": "हमारी अपनी जाँच, दिसंबर 2026। पृष्ठभूमियाँ और दो घंटे की जाँच Linux पर NVIDIA Tesla T4 के साथ हुईं, बाकी दो Windows PC पर। OBS, vMix और चार NDI रिसीवर के साथ आठ घंटे की जाँच में 17 लाख फ़्रेम में से 99.65% समय पर पहुँचे। <a href=\"/features/#engine\">जाँच के और नतीजे देखें</a>। बाकी चार ऐप की सुविधाओं की सूची में हमें ऐसे आँकड़े नहीं मिले।",
   "Before you move": "बदलने से पहले",
-  "The demo opens with a sample service, without an account. GKBJ Taman Kencana, a church in Jakarta, makes myPresenter for its own services.": "डेमो एक नमूना आराधना के साथ खुलता है, बिना खाते के। जकार्ता का एक चर्च, GKBJ Taman Kencana, अपनी आराधना के लिए myPresenter बनाता है।",
   "The rundown is the order of the service: songs, readings, videos and the slides of the speaker in one list. Your team fills it from home in myPlan, also while the booth computer, the one that runs the screens, is off.": "कार्यक्रम यानी आराधना का क्रम: गीत, पाठ, वीडियो और वक्ता की स्लाइडें एक ही सूची में। आपकी टीम इसे घर से myPlan में भरती है, तब भी जब बूथ का कंप्यूटर, जो स्क्रीन चलाता है, बंद हो।",
   "myPlan is free and needs no account. Install myPresenter first, then sign in with the ID and passcode of your booth.": "myPlan मुफ़्त है और खाते की ज़रूरत नहीं। पहले myPresenter लगाएँ, फिर अपने बूथ की ID और पासकोड से साइन इन करें।",
   "The buttons of the app at the booth are in English and Indonesian for now. myPlan and Remote are in your language.": "बूथ के ऐप के बटन अभी अंग्रेज़ी और इंडोनेशियाई में हैं। myPlan और Remote हिन्दी में हैं।",
-  "New": "नया"
+  "New": "नया",
+  "The demo needs no account. Made by GKBJ Taman Kencana, a church in Jakarta.": "डेमो के लिए खाता नहीं चाहिए। जकार्ता के एक चर्च, GKBJ Taman Kencana, ने इसे बनाया है।"
 }

@@ -29,7 +29,7 @@ function opening(lang, download) {
         'myPresenter shows lyrics, Bible verses, sermon slides and video in your church. It is free for Windows and Mac.')}</p>
       <p class="start">${get(lang, download)}
         <a class="button quiet" href="${demo}">${icon('globe')} ${t('Coba di browser', 'Try it in the browser')}</a></p>
-      <p class="fine">${t('Demonya berisi contoh ibadah dan tidak perlu akun. GKBJ Taman Kencana, sebuah gereja di Jakarta, membuat myPresenter untuk ibadahnya sendiri.', 'The demo opens with a sample service, without an account. GKBJ Taman Kencana, a church in Jakarta, makes myPresenter for its own services.')}</p>
+      <p class="fine">${t('Demonya tidak perlu akun. Dibuat oleh GKBJ Taman Kencana, sebuah gereja di Jakarta.', 'The demo needs no account. Made by GKBJ Taman Kencana, a church in Jakarta.')}</p>
     </div>
   </div>
   <figure class="screens" aria-label="${t('Contoh: satu lagu di tiga layar', 'Example: one song on three screens')}">
