@@ -57,12 +57,15 @@ class WebAccessTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(other.status, 404)
 
     async def test_newer_translations_come_from_the_site_once(self):
-        asked = []
+        asked, encodings = [], set()
 
         async def site(request):
             asked.append(request.path)
+            encodings.add(request.headers.get("Accept-Encoding"))
             if request.path.endswith("/id.json"):
-                return web.json_response({"id": "0123456789ab", "texts": {"0": "x"}})
+                answer = web.json_response({"id": "0123456789ab", "texts": {"0": "x"}})
+                answer.enable_compression(web.ContentCoding.gzip)
+                return answer
             raise web.HTTPNotFound()
 
         app = web.Application()
@@ -77,6 +80,8 @@ class WebAccessTest(unittest.IsolatedAsyncioTestCase):
                     if status == 200:
                         self.assertEqual((await answer.json())["texts"], {"0": "x"})
         self.assertEqual(asked, ["/texts/0123456789ab/id.json", "/texts/0123456789ab/zh-TW.json"])
+        # A Brotli answer of the site was lost on 30 December 2026.
+        self.assertEqual(encodings, {"gzip"})
 
     async def test_remote_speaks_the_language_of_the_visitor(self):
         host = {"Host": "access.mypresenter.app"}

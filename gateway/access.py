@@ -1165,7 +1165,8 @@ class Gateway:
             body = None
             try:
                 async with ClientSession(timeout=ClientTimeout(total=8)) as session:
-                    async with session.get(self.site + request.path, allow_redirects=False) as answer:
+                    # aiohttp also asks for Brotli, and the library of this server cannot decode it.
+                    async with session.get(self.site + request.path, headers={"Accept-Encoding": "gzip"}, allow_redirects=False) as answer:
                         if answer.status == 200 and (answer.content_length or 0) <= 2 << 20:
                             body = await answer.read()
             except (ClientError, TimeoutError):
