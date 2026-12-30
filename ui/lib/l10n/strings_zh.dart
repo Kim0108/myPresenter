@@ -16684,7 +16684,7 @@ class SZhTw extends SZh {
   }
 
   @override
-  String get editPasteMissingSegment => '段落無法使用。請選擇另一個段落。';
+  String get editPasteMissingSegment => '聚會段落無法使用。請選擇另一個聚會段落。';
 
   @override
   String get liveNextCue => '下一個預備畫面';
@@ -17018,10 +17018,10 @@ class SZhTw extends SZh {
   String get librarySearchFailed => '資料庫無法使用。請檢查控制台連線。';
 
   @override
-  String get libraryChooseSegment => '選擇段落';
+  String get libraryChooseSegment => '選擇聚會段落';
 
   @override
-  String get libraryAddSegmentFirst => '先新增段落';
+  String get libraryAddSegmentFirst => '先新增聚會段落';
 
   @override
   String get libraryCollections => '分類集';
@@ -17124,7 +17124,7 @@ class SZhTw extends SZh {
   }
 
   @override
-  String get planAddSection => '新增段落';
+  String get planAddSection => '新增聚會段落';
 
   @override
   String get planAddNote => '新增講台備註';
@@ -17139,10 +17139,10 @@ class SZhTw extends SZh {
   String get planCheckContent => '檢查內容';
 
   @override
-  String get planNewSection => '新段落';
+  String get planNewSection => '新聚會段落';
 
   @override
-  String get planSectionField => '段落名稱';
+  String get planSectionField => '聚會段落名稱';
 
   @override
   String get planNoteField => '講台備註';
@@ -17158,7 +17158,7 @@ class SZhTw extends SZh {
 
   @override
   String planHelp(String move, String undo, String add) {
-    return '$move 移動 · Delete 移除 · $undo 復原 · Enter 重新命名段落或編輯備註 · $add 加入結果';
+    return '$move 移動 · Delete 移除 · $undo 復原 · Enter 重新命名聚會段落或編輯備註 · $add 加入結果';
   }
 
   @override
@@ -17201,7 +17201,7 @@ class SZhTw extends SZh {
   String get planChanged => '聚會流程已變更。請檢查卡片後再試一次。';
 
   @override
-  String get planRestoreGone => '無法還原這張卡片。它的段落已被刪除。';
+  String get planRestoreGone => '無法還原這張卡片。它的聚會段落已被刪除。';
 
   @override
   String get planAlreadyRestored => '這張卡片已在聚會流程中';
@@ -17591,7 +17591,7 @@ class SZhTw extends SZh {
   String get frLocalSummary => '準備開始練習。會眾、講台和 NDI 輸出都已關閉。';
 
   @override
-  String get frFirstService => '在 Live 中選擇「新增聚會流程」。使用大綱，或加入自己的段落。';
+  String get frFirstService => '在 Live 中選擇「新增聚會流程」。使用大綱，或加入自己的聚會段落。';
 
   @override
   String get frReturnSetup => '回到設置';
@@ -18913,7 +18913,7 @@ class SZhTw extends SZh {
   String get libraryImportFile => '匯入檔案…';
 
   @override
-  String get libraryAddsTo => '加到段落結尾，不送出畫面';
+  String get libraryAddsTo => '加到聚會段落結尾，不送出畫面';
 
   @override
   String get editLyricsAction => '編輯歌詞';
@@ -19155,7 +19155,7 @@ class SZhTw extends SZh {
   String get outputEnableClock => '要在聚會中顯示倒數，請在「音樂、背景與倒數」中開啟';
 
   @override
-  String get outputStageCountdown => '段落倒數';
+  String get outputStageCountdown => '聚會段落倒數';
 
   @override
   String get outputStageVideoLeft => '影片剩餘時間';
@@ -19375,10 +19375,10 @@ class SZhTw extends SZh {
   String get outputExampleOnly => '僅編輯器預覽';
 
   @override
-  String get outputUseSegmentLogo => '允許段落 Logo';
+  String get outputUseSegmentLogo => '允許聚會段落 Logo';
 
   @override
-  String get outputUseSegmentCountdown => '允許段落倒數';
+  String get outputUseSegmentCountdown => '允許聚會段落倒數';
 
   @override
   String get outputSegmentExplain => '在「音樂、背景與倒數」中設定 Logo 與倒數';
@@ -19932,7 +19932,7 @@ class SZhTw extends SZh {
   String get liveLyricsSave => '儲存變更';
 
   @override
-  String get liveAddMissing => '原本的段落已不存在。請檢查聚會流程。';
+  String get liveAddMissing => '原本的聚會段落已不存在。請檢查聚會流程。';
 
   @override
   String get liveMediaMoved => '目標卡片已移動或被移除。請關閉這個面板，重新選擇目的地。';
@@ -20253,13 +20253,13 @@ class SZhTw extends SZh {
   String get editLyricsAtSlideTip => '編輯歌詞。在這張投影片開啟歌曲編輯器。畫面不會改變。';
 
   @override
-  String get liveAddSongTip => '加入歌曲。開啟清單，為這個段落選擇歌曲。在你選擇之前，什麼都不會加入。';
+  String get liveAddSongTip => '加入歌曲。開啟清單，為這個聚會段落選擇歌曲。在你選擇之前，什麼都不會加入。';
 
   @override
-  String get liveAddTextTip => '加入文字。開啟面板，把文字卡片加入這個段落。在你確認之前，什麼都不會加入。';
+  String get liveAddTextTip => '加入文字。開啟面板，把文字卡片加入這個聚會段落。在你確認之前，什麼都不會加入。';
 
   @override
-  String get libraryAddContentTip => '新增內容。開啟面板，從資料庫為這個段落挑選內容。挑選前不會加入任何內容。';
+  String get libraryAddContentTip => '新增內容。開啟面板，從資料庫為這個聚會段落挑選內容。挑選前不會加入任何內容。';
 
   @override
   String get frReturnSetupTip => '回到設置。離開練習並回到設置步驟。實際畫面不會改變。';
@@ -20373,12 +20373,12 @@ class SZhTw extends SZh {
 
   @override
   String libraryAddMenuTip(String label) {
-    return '$label。開啟聚會流程與段落清單。選擇前不會加入任何內容。';
+    return '$label。開啟聚會流程與聚會段落清單。選擇前不會加入任何內容。';
   }
 
   @override
   String libraryAddToTip(String segment) {
-    return '加入 $segment。把它作為卡片加入這個段落。畫面不會改變。';
+    return '加入 $segment。把它作為卡片加入這個聚會段落。畫面不會改變。';
   }
 
   @override
@@ -20539,7 +20539,7 @@ class SZhTw extends SZh {
   String get planAddHitTip => '加入。把這個項目加到聚會流程中選取卡片之後。畫面不會改變。';
 
   @override
-  String get planAddSectionTip => '新增段落。開啟一列輸入段落名稱。按 Enter 之前，什麼都不會加入。';
+  String get planAddSectionTip => '新增聚會段落。開啟一列輸入聚會段落名稱。按 Enter 之前，什麼都不會加入。';
 
   @override
   String get planAddNoteTip => '新增講台備註。開啟一列輸入講台畫面的備註。按 Enter 之前，什麼都不會加入。';
