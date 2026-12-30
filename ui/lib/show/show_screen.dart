@@ -983,7 +983,6 @@ class _ShowScreenState extends State<ShowScreen> {
 
   /// Live and Edit, in the same place on every page.
   Widget _modeTabs(BuildContext context) => GridCell(width: _tabsWidth(context), right: !macDesktop, padding: false, child: WindowControlsSpace(
-    keepWidth: true,
     child: Watch([_mode, c.core.link, widget.setup.info, c.liveSeconds], (context) =>
       ModeTabs(mode: _mode.value, onMode: _setMode, animate: _animateMode, canEdit: _canEdit, modeTab: widget.setup.modeTab,
         liveSeconds: c.boothConnected ? c.liveSeconds.value : null)),

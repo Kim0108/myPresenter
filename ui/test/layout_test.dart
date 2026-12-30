@@ -1,7 +1,7 @@
 // docs/ui/adaptive.md: layout classes from window size and Windows text size, and the rule that the
 // live controls (clears, strip, the program monitor) never need scrolling at the sizes the design lists.
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/services.dart' show MethodCall, StandardMethodCodec;
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Action, Element;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mypresenter_ui/design/layout.dart';
@@ -69,29 +69,27 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-  testWidgets('In full screen the workspaces make room only while the window buttons show', (tester) async {
+  testWidgets('In full screen Live and Edit fill the place of the window buttons', (tester) async {
     await tester.runAsync(loadFonts);
     window(tester, const Size(1366, 768));
     final (show, _) = await loadedRundown(tester);
     await tester.pumpWidget(app(show));
     await tester.pumpAndSettle();
     final tabs = find.byType(ModeTabs), search = find.byType(SearchField);
-    Future<void> buttons(bool shown, [double top = 0]) async {
+    Future<void> fullScreen(bool on) async {
       await tester.binding.defaultBinaryMessenger.handlePlatformMessage('mypresenter/appearance',
         const StandardMethodCodec().encodeMethodCall(MethodCall('changed', {
-          'glass': false, 'scale': 1.0, 'reduce': false, 'contrast': false, 'controls': shown, 'top': top,
+          'glass': false, 'scale': 1.0, 'reduce': false, 'contrast': false, 'fullScreen': on,
         })), (_) {});
-      await tester.pumpAndSettle();
+      await tester.pump(); // macOS blends to the first frame, so that one is final
     }
 
     final normal = tester.getRect(tabs), field = tester.getRect(search);
     expect(normal.left, 86);
-    await buttons(false);
-    expect(tester.getRect(tabs), normal.shift(const Offset(-86, 0)));
+    await fullScreen(true);
+    expect(tester.getRect(tabs), Rect.fromLTRB(0, normal.top, normal.right, normal.bottom));
     expect(tester.getRect(search), field, reason: 'the rest of the header stays');
-    await buttons(true, 24);
-    expect(tester.getRect(tabs), normal.shift(const Offset(0, 24)), reason: 'below the menu bar');
-    await buttons(true);
+    await fullScreen(false);
     expect(tester.getRect(tabs), normal);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));

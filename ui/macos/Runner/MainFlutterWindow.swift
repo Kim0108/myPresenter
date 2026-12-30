@@ -25,82 +25,7 @@ private final class ToolbarGlassFactory: NSObject, FlutterPlatformViewFactory {
   }
 }
 
-/// In full screen, AppKit moves the window buttons and the empty toolbar to a window of its own, and
-/// shows it over the Flutter header while the pointer is at the top edge. This hides the background
-/// of that bar and lets clicks through, so the header stays visible and usable with the buttons in it.
-private final class FullScreenHeader {
-  /// The window buttons take space in the header.
-  private(set) var controls = true
-  /// How far the menu bar moves the buttons down. A display with a camera housing has room for both.
-  private(set) var top: CGFloat = 0
-  var changed: (() -> Void)?
-  private weak var window: NSWindow?
-  private weak var bar: NSWindow?
-  private var timer: Timer?
-  private var hidden: [NSView] = []
-
-  func enter(_ window: NSWindow) {
-    self.window = window
-    timer?.invalidate()
-    // AppKit does not tell when it shows or hides the bar, and the pointer is then outside the window.
-    let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in self?.update() }
-    timer.tolerance = 0.01
-    RunLoop.main.add(timer, forMode: .common)
-    self.timer = timer
-    set(controls: false, top: 0)
-    update()
-  }
-
-  func leave() {
-    timer?.invalidate()
-    timer = nil
-    bar?.ignoresMouseEvents = false
-    hidden.forEach { $0.isHidden = false }
-    hidden = []
-    set(controls: true, top: 0)
-  }
-
-  private func update() {
-    guard let window, window.occlusionState.contains(.visible), let screen = window.screen,
-          let close = window.standardWindowButton(.closeButton), let titlebar = close.superview,
-          let bar = close.window, bar !== window else { return }
-    self.bar = bar
-    if bar.isOpaque { bar.isOpaque = false }
-    if bar.backgroundColor != .clear { bar.backgroundColor = .clear }
-    // Beside the title bar with the buttons are only its background and its edge.
-    for view in titlebar.superview?.subviews ?? [] where view !== titlebar && !view.isHidden {
-      view.isHidden = true
-      hidden.append(view)
-    }
-
-    let mouse = NSEvent.mouseLocation, area = screen.frame
-    let here = mouse.x >= area.minX && mouse.x <= area.maxX && mouse.y >= area.minY && mouse.y <= area.maxY
-    let atTop = here && mouse.y >= area.maxY - 1
-    let away = !here || mouse.y < bar.frame.minY
-    // The buttons fade after the pointer has left. Their space is free only when they are gone.
-    // Before the bar shows for the first time, their opacity is 1 although they are not on the screen.
-    let faded = close.layer?.presentation()?.opacity == 0
-    let shown = atTop || (controls && !(away && faded))
-
-    var buttons = NSRect.null
-    for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-      guard let button = window.standardWindowButton(kind), button.window === bar else { continue }
-      buttons = buttons.union(bar.convertToScreen(button.convert(button.bounds, to: nil)))
-    }
-    let through = !buttons.insetBy(dx: -8, dy: -8).contains(mouse)
-    if bar.ignoresMouseEvents != through { bar.ignoresMouseEvents = through }
-    set(controls: shown, top: shown ? max(0, window.frame.maxY - bar.frame.maxY) : 0)
-  }
-
-  private func set(controls: Bool, top: CGFloat) {
-    guard self.controls != controls || self.top != top else { return }
-    self.controls = controls
-    self.top = top
-    changed?()
-  }
-}
-
-class MainFlutterWindow: NSWindow {
+class MainFlutterWindow: NSWindow, NSWindowDelegate {
   private var desktop: FlutterMethodChannel?
   private var preferences: FlutterMethodChannel?
   private var commands: FlutterMethodChannel?
@@ -108,7 +33,8 @@ class MainFlutterWindow: NSWindow {
   private var previews: PreviewTextures?
   private var press: NSEvent?
   private var updating = false
-  private let fullScreenHeader = FullScreenHeader()
+  /// From the start of the change to full screen until the start of the change back.
+  private var fullScreen = false
 
   // Use AppKit's persisted frame in the same profile as the booth. The
   // compact progress window must never become the next operator window.
@@ -131,6 +57,7 @@ class MainFlutterWindow: NSWindow {
     let bar = NSToolbar(identifier: "myPresenter")
     bar.displayMode = .iconOnly
     toolbar = bar
+    delegate = self
     autorecalculatesKeyViewLoop = true
     appearance = NSAppearance(named: .darkAqua)
     backgroundColor = .windowBackgroundColor
@@ -241,9 +168,8 @@ class MainFlutterWindow: NSWindow {
         name: NSApplication.didFinishLaunchingNotification, object: nil)
     NotificationCenter.default.addObserver(self, selector: #selector(saveWorkspace),
         name: NSApplication.willTerminateNotification, object: nil)
-    fullScreenHeader.changed = { [weak self] in self?.preferencesChanged() }
-    NotificationCenter.default.addObserver(self, selector: #selector(enteredFullScreen),
-        name: NSWindow.didEnterFullScreenNotification, object: self)
+    NotificationCenter.default.addObserver(self, selector: #selector(entersFullScreen),
+        name: NSWindow.willEnterFullScreenNotification, object: self)
     NotificationCenter.default.addObserver(self, selector: #selector(leavesFullScreen),
         name: NSWindow.willExitFullScreenNotification, object: self)
     NotificationCenter.default.addObserver(self, selector: #selector(visibilityChanged),
@@ -264,11 +190,10 @@ class MainFlutterWindow: NSWindow {
     }
     return [
       "glass": glass,
+      "fullScreen": fullScreen,
       "scale": NSFont.preferredFont(forTextStyle: .body).pointSize / NSFont.systemFontSize,
       "reduce": workspace.accessibilityDisplayShouldReduceMotion,
       "contrast": workspace.accessibilityDisplayShouldIncreaseContrast,
-      "controls": fullScreenHeader.controls,
-      "top": Double(fullScreenHeader.top),
     ]
   }
 
@@ -320,8 +245,16 @@ class MainFlutterWindow: NSWindow {
     previews?.visible = occlusionState.contains(.visible)
   }
 
-  @objc private func enteredFullScreen() { fullScreenHeader.enter(self) }
-  @objc private func leavesFullScreen() { fullScreenHeader.leave() }
+  /// In full screen, macOS draws the toolbar as an opaque bar of its own, and that would cover the Flutter header
+  /// all the time. So it hides, and comes with the menu bar and the window buttons at the top edge of the screen.
+  func window(_ window: NSWindow, willUseFullScreenPresentationOptions proposed: NSApplication.PresentationOptions)
+      -> NSApplication.PresentationOptions {
+    proposed.union([.fullScreen, .autoHideMenuBar, .autoHideToolbar])
+  }
+
+  @objc private func entersFullScreen() { fullScreen = true; preferencesChanged() }
+  @objc private func leavesFullScreen() { fullScreen = false; preferencesChanged() }
+  func windowDidFailToEnterFullScreen(_ window: NSWindow) { leavesFullScreen() }
 
   @objc private func preferencesChanged() {
     preferences?.invokeMethod("changed", arguments: accessibilitySettings)
