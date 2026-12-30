@@ -30,7 +30,8 @@ enum MpIcons {
   star('M8 2.5l1.7 3.6 3.8.4-2.9 2.6.9 3.8L8 11l-3.5 1.9.9-3.8-2.9-2.6 3.8-.4z'),
   sparkle('M7 2.5L8.4 6.6 12.5 8 8.4 9.4 7 13.5 5.6 9.4 1.5 8 5.6 6.6Z M12.5 2.5v4m-2-2h4'),
   play('M5 3.5l7 4.5-7 4.5z'),
-  stop('M4.3 3h7.4A1.3 1.3 0 0 1 13 4.3v7.4a1.3 1.3 0 0 1-1.3 1.3H4.3A1.3 1.3 0 0 1 3 11.7V4.3A1.3 1.3 0 0 1 4.3 3Z'),
+  // Filled, as on every player and recorder: an outline looks like an empty checkbox.
+  stop('M5 3h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', fill: true),
   pause('M5.5 3.5v9M10.5 3.5v9'),
   clipStart('M3 3.5v9 M12.5 3.5L6 8l6.5 4.5z'),
   clipEnd('M13 3.5v9 M3.5 3.5L10 8l-6.5 4.5z'),

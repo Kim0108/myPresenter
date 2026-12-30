@@ -111,7 +111,7 @@ APCA explains the narrow gap between `text-1` and `text-2`: small text on dark n
 
 | Token | Hex | Meaning | Form it always takes |
 | --- | --- | --- | --- |
-| `live` | `#df3138` | On air: our program output | Filled tag with the word LIVE (`on-live` `#ffffff`); 3 px frame with a 2 px panel-coloured gap; red outline on the program monitor. |
+| `live` | `#df3138` | On air: our program output | Filled tag with the word LIVE (`on-live` `#ffffff`); 3 px frame with a 2 px panel-coloured gap; red outline on the program monitor. The **Live** tab from Start to End Live, as a tint while Edit is open. |
 | `next` | `#3fd2a4` | What Space sends next (preview, standby) | Filled tag with NEXT (`on-next` `#08130f`); 2 px frame with a 2 px gap. |
 | `accent` | `#78b0ff` | Contextual actions and highlights | Reserve it for details such as lyric suggestions. Keep control edges neutral. |
 | `warn` | `#f2b540` | Needs attention soon (timer in its last 2 minutes, a line that wraps on the lower third) | Triangle icon or tag with dark text (`on-warn` `#1a1300`). Never text colour. |
