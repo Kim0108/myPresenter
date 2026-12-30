@@ -19239,9 +19239,436 @@ class SZhTw extends SZh {
   String get editSaveFailed => '未儲存。請檢查控制台電腦的磁碟機，然後再試一次。';
 
   @override
+  String get layoutOpen => '編輯這張卡片的版面';
+
+  @override
+  String get layoutEditCard => '編輯版面';
+
+  @override
+  String get layoutLoadingPresets => '載入預設顯示組合…';
+
+  @override
+  String get layoutPresetsFailed => '無法載入預設顯示組合。';
+
+  @override
+  String get layoutLoadPresets => '重新載入預設顯示組合';
+
+  @override
+  String get layoutOnly => '只有這張卡片會改變。預設顯示組合保持不變。';
+
+  @override
+  String layoutSongScope(int count) {
+    return '這張卡片有 $count 張投影片。預設顯示組合保持不變。';
+  }
+
+  @override
+  String layoutSongLive(int count) {
+    return '這張卡片有 $count 張投影片。儲存後，請再次選擇正在播出的投影片，或往下一張。';
+  }
+
+  @override
+  String get layoutCardLive => '這張卡片正在播出。儲存後，請再次選擇這張投影片，或切換到另一張投影片。';
+
+  @override
+  String get layoutMediaLive => '這張卡片正在播出。儲存後，請在 Live 中再次選擇這張卡片。';
+
+  @override
+  String get layoutSave => '儲存到卡片';
+
+  @override
+  String get layoutUseDefault => '依內容類型自動套用';
+
+  @override
+  String get layoutFailed => '近似預覽 · 無法取得控制台畫面';
+
+  @override
+  String get layoutMissing => '控制台無法讀取其中一個檔案。';
+
+  @override
+  String get layoutTextLarge => '文字需要更多空間。請加寬文字框、拆分投影片，或縮小字體。';
+
+  @override
+  String layoutFontMissing(String font) {
+    return '無法使用 $font。畫面改用替代字型。';
+  }
+
+  @override
+  String get layoutCurrent => '投影片分段已鎖定，直到另一張卡片播出為止。';
+
+  @override
+  String get layoutStale => '這張卡片已變更。請關閉編輯器，再重新開啟這張卡片。';
+
+  @override
+  String get layoutLayers => '圖層與顯示';
+
+  @override
+  String get layoutPosition => '位置與大小';
+
+  @override
+  String layoutCoordinates(int width, int height) {
+    return '版面像素 · $width × $height';
+  }
+
+  @override
+  String get layoutEffects => '文字效果';
+
+  @override
+  String get layoutOptions => '預設顯示組合選項';
+
+  @override
+  String get layoutPickFont => '搜尋字型';
+
+  @override
+  String get layoutNoFonts => '沒有符合的字型';
+
+  @override
+  String get layoutWeight => '粗體';
+
+  @override
+  String get layoutItalic => '斜體';
+
+  @override
+  String get layoutDivider => '投影片分段';
+
+  @override
+  String layoutFirstWords(int slide) {
+    return '投影片 $slide 的開頭';
+  }
+
+  @override
+  String get layoutBreakHint => '選擇下一張投影片的第一個字。方向鍵一次移動一個字。';
+
+  @override
+  String get layoutSearchWord => '尋找開頭字詞';
+
+  @override
+  String layoutPreviewFont(String font) {
+    return '字型預覽 · $font';
+  }
+
+  @override
+  String get layoutDivide => '拆分經文';
+
+  @override
+  String get layoutMoreHere => '把一個字移到這張投影片';
+
+  @override
+  String get layoutLessHere => '把一個字移到下一張投影片';
+
+  @override
+  String get layoutReference => '每張投影片都保留經文出處';
+
+  @override
+  String get layoutBack => '回到卡片';
+
+  @override
+  String get layoutBackLyrics => '回到歌詞';
+
+  @override
+  String get layoutBackLyricDraft => '回到歌詞草稿';
+
+  @override
+  String get layoutBackSlides => '回到投影片';
+
+  @override
+  String get layoutReset => '使用原始文字框';
+
+  @override
+  String get layoutRefresh => '重試預覽';
+
+  @override
+  String get layoutExample => '投影片範例';
+
+  @override
+  String get layoutExampleSong => '願全地歌唱';
+
+  @override
+  String get layoutDiscard => '要捨棄版面變更嗎？';
+
+  @override
+  String get layoutMyCard => '這張卡片的顯示方式';
+
+  @override
+  String get layoutShowSaved => '顯示已儲存的版面';
+
+  @override
+  String get layoutRedo => '重做';
+
+  @override
+  String get layoutKeep => '繼續編輯';
+
+  @override
+  String get layoutBackToRundown => '回到聚會流程';
+
+  @override
+  String get layoutNotesNow => '目前投影片備註';
+
+  @override
+  String get layoutNotesNext => '下一張投影片備註';
+
+  @override
+  String get layoutSavedView => '已儲存的版面';
+
+  @override
+  String get layoutReturnDraft => '顯示變更';
+
+  @override
+  String get layoutAppearance => '背景與轉場';
+
+  @override
+  String layoutMoveText(String word, int slide) {
+    return '把「$word」移到投影片 $slide';
+  }
+
+  @override
+  String get layoutWaitSave => '只把變更儲存到這張卡片';
+
+  @override
+  String get layoutPresetDiscard => '要捨棄尚未儲存的預設顯示組合變更嗎？';
+
+  @override
+  String layoutDefaultName(String name) {
+    return '自動 · $name';
+  }
+
+  @override
+  String get layoutPresetCopy => '複製預設顯示組合';
+
+  @override
+  String get layoutPresetApply => '儲存預設顯示組合';
+
+  @override
+  String get layoutPresetName => '預設顯示組合名稱';
+
+  @override
+  String get layoutPresetIntro => '選擇要編輯的預設顯示組合';
+
+  @override
+  String layoutEditPreset(String name) {
+    return '編輯預設顯示組合「$name」';
+  }
+
+  @override
+  String layoutScope(String name) {
+    return '會影響所有使用 $name 的卡片';
+  }
+
+  @override
+  String get layoutSwitch => '請先儲存或捨棄變更';
+
+  @override
+  String get layoutPresetDuplicate => '建立複本';
+
+  @override
+  String get layoutPresetDuplicateName => '複本名稱';
+
+  @override
+  String get layoutEditName => '重新命名預設顯示組合';
+
+  @override
+  String get layoutNameLimit => '請使用 1 到 64 個字元';
+
+  @override
+  String layoutPictureTitle(String screen) {
+    return '$screen 上的圖片';
+  }
+
+  @override
+  String layoutCopy(String screen) {
+    return '複製到 $screen';
+  }
+
+  @override
+  String layoutCopied(String screen) {
+    return '已把版面複製到 $screen';
+  }
+
+  @override
+  String get layoutCopyExplain => '會取代版面與背景。可以復原。';
+
+  @override
+  String layoutResetOne(String screen) {
+    return '還原 $screen 上已儲存的版面';
+  }
+
+  @override
+  String get layoutCenterBox => '在畫面中央';
+
+  @override
+  String get layoutFitWhole => '顯示完整圖片';
+
+  @override
+  String get layoutFillFrame => '填滿畫面';
+
+  @override
+  String get layoutKeepRatio => '保持比例';
+
+  @override
+  String get layoutUseContent => '跟隨卡片與聚會段落';
+
+  @override
+  String get layoutUseClear => '透明';
+
+  @override
+  String get layoutUseSolid => '純色';
+
+  @override
+  String get layoutUseBlack => '黑色';
+
+  @override
+  String get layoutResetFrame => '使用卡片的取景範圍';
+
+  @override
+  String layoutHidden(String screen) {
+    return '投影片在 $screen 上已隱藏';
+  }
+
+  @override
+  String get layoutShowContent => '顯示投影片';
+
+  @override
+  String get layoutMediaOn => '圖片大小';
+
+  @override
+  String get layoutArtSearch => '搜尋照片與影片';
+
+  @override
+  String get layoutNoArt => '沒有符合的檔案';
+
+  @override
+  String get layoutFontForAll => '在這個畫面上全程使用這個字型';
+
+  @override
+  String get layoutVisible => '標誌與圖形';
+
+  @override
+  String get layoutReplacePreset => '要取代這張卡片的版面嗎？';
+
+  @override
+  String layoutReplaceWith(String name) {
+    return '套用「$name」預設顯示組合';
+  }
+
+  @override
+  String get layoutRemovePreset => '移除預設顯示組合';
+
+  @override
+  String get layoutBoxFull => '全螢幕';
+
+  @override
+  String get layoutBoxLow => '下三分之一';
+
+  @override
+  String get layoutBoxHigh => '頂部橫幅';
+
+  @override
+  String get layoutArrange => '排列文字';
+
+  @override
+  String get layoutScreenBackdrop => '背景';
+
+  @override
+  String get layoutKeepCard => '保留卡片版面';
+
+  @override
+  String get layoutPictureMarginsHint => '設定輔助線與各邊的距離，以畫面的百分比表示。';
+
+  @override
+  String get layoutMarginsHint => '把各邊邊距設為這個畫面的百分比。輔助線外的文字可能會被裁掉。';
+
+  @override
+  String get layoutMinType => '限制文字縮小';
+
+  @override
+  String get layoutMinPercent => '最小尺寸';
+
+  @override
+  String layoutMinHint(int n) {
+    return '至少保留原始字體大小的 $n%';
+  }
+
+  @override
+  String get layoutDefaultMargins => '把邊距重設為 5%';
+
+  @override
+  String get layoutFitScreens => '配合所有畫面調整';
+
+  @override
+  String get layoutFitting => '檢查每個畫面上的文字…';
+
+  @override
+  String get layoutFitOne => '這節經文放得進一張投影片';
+
+  @override
+  String layoutFitChange(int n) {
+    return '這節經文需要 $n 張投影片。請在右側面板檢查分段。';
+  }
+
+  @override
+  String layoutFitManual(String screens) {
+    return '請在 $screens 上加寬文字框，然後再試一次。';
+  }
+
+  @override
+  String get layoutFitFailed => '無法檢查這節經文。請再試一次，或選擇投影片張數。';
+
+  @override
+  String get layoutCopyTextStyle => '複製文字樣式';
+
+  @override
+  String get layoutPasteTextStyle => '貼上文字樣式';
+
+  @override
+  String get layoutStyleStored => '已複製文字樣式。請選擇另一個文字框，再選擇「貼上文字樣式」。';
+
+  @override
   String planFindFloor(int n, String screen) {
     return '文字在 $screen 上以 $n% 顯示時放不下。請拆分投影片或放大文字框。';
   }
+
+  @override
+  String get layoutCompareScreens => '比較變更';
+
+  @override
+  String get layoutEndCompare => '關閉比較';
+
+  @override
+  String get layoutPrevious => '先前版本';
+
+  @override
+  String get layoutEmptyHistory => '沒有更早的版本。儲存變更後，先前版本會保留在這裡。';
+
+  @override
+  String get layoutHistoryHint => '檢查每個畫面。在編輯器中開啟這個版本即可還原。';
+
+  @override
+  String get layoutReadFailed => '無法載入先前版本。請再試一次。';
+
+  @override
+  String layoutVersionLabel(String date) {
+    return '取代於 $date';
+  }
+
+  @override
+  String get layoutVersionDraft => '在編輯器中開啟';
+
+  @override
+  String get layoutRestored => '先前版本已在編輯器中開啟。儲存即可使用。';
+
+  @override
+  String get layoutIncompatible => '這個預設顯示組合的畫面已變更。請關閉編輯器後重新開啟。';
+
+  @override
+  String get layoutCopyOther => '複製到另一個畫面';
+
+  @override
+  String get layoutCardDwell => '圖片自動切換';
+
+  @override
+  String get layoutMediaTrim => '編輯播放';
+
+  @override
+  String get layoutSourcePreview => '原始檔案';
 
   @override
   String get outputPreviousSlide => '上一張投影片';
@@ -19273,6 +19700,15 @@ class SZhTw extends SZh {
 
   @override
   String get bibleSeeResults => '返回結果';
+
+  @override
+  String get layoutPickTranslation => '搜尋譯本';
+
+  @override
+  String get layoutChooseSlide => '選擇要預覽的投影片';
+
+  @override
+  String get layoutSlideSearch => '依編號、段落或文字搜尋';
 
   @override
   String get outputDestinations => '輸出畫面';
@@ -20659,7 +21095,18 @@ class SZhTw extends SZh {
   String get outputLayoutTip => '版面。開啟這張卡片的版面編輯器。儲存前不會有任何變更。';
 
   @override
+  String get layoutEditCardTip => '編輯版面。開啟這張卡片的版面編輯器。儲存前不會有任何變更。';
+
+  @override
   String get outputLayoutMenuTip => '版面。開啟選單，編輯這張卡片的版面。儲存前不會有任何變更。';
+
+  @override
+  String get layoutOpenTip => '編輯這張卡片的版面。只開啟這張卡片的版面編輯器。儲存前不會有任何變更。';
+
+  @override
+  String layoutEditPresetTip(String name) {
+    return '編輯預設顯示組合「$name」。開啟預設顯示組合編輯器。儲存後會改變所有使用這個預設顯示組合的卡片。';
+  }
 
   @override
   String get liveLyricsApplyTip => '套用到 Live。儲存變更並立即更新畫面。要改回來，請再次編輯歌詞。';
@@ -20669,6 +21116,23 @@ class SZhTw extends SZh {
 
   @override
   String get lyricReviewCloseTip => '關閉檢查。隱藏這個結果。歌詞不會改變。';
+
+  @override
+  String layoutBackTip(String name) {
+    return '$name。回到上一個畫面。若有尚未儲存的版面變更，會先詢問。';
+  }
+
+  @override
+  String get layoutRedoTip => '重做。再次執行你已復原的變更。選擇「儲存到卡片」前不會儲存。';
+
+  @override
+  String get layoutSaveTip => '儲存到卡片。只把這個版面儲存到這張卡片。再次選擇正在播出的投影片時，畫面才會更新。';
+
+  @override
+  String get layoutKeepTip => '繼續編輯。關閉這個問題並回到版面編輯器。不會有任何變更。';
+
+  @override
+  String get layoutDiscardTip => '捨棄變更。不儲存就關閉版面編輯器。版面變更將遺失。';
 
   @override
   String get editLyricsTip => '編輯歌詞。開啟這首歌的歌詞供編輯。對播出中投影片的變更不會顯示在畫面上，直到你選擇「套用到 Live」。';
@@ -20847,6 +21311,9 @@ class SZhTw extends SZh {
   String lyricPositionTip(String name) {
     return '$name。把文字移到投影片上的這個位置。按 Ctrl+Z 可移回。';
   }
+
+  @override
+  String get layoutRefreshTip => '重試預覽。重新載入預覽。畫面不會改變。';
 
   @override
   String outputBackToTip(String screen) {
