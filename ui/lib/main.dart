@@ -11,6 +11,7 @@ import 'app.dart';
 import 'backgrounds/catalog.dart' show BackgroundCatalog;
 import 'design/theme.dart' show ensureEditorFont;
 import 'design/widgets.dart' show fieldNames;
+import 'l10n/newer_texts.dart' show fetchNewerTexts;
 import 'platform/desktop.dart';
 import 'platform/window_frame.dart' show windowsUpdate;
 import 'platform/windows.dart' show bindBrowserFieldNames;
@@ -23,6 +24,7 @@ import 'state/show.dart';
 /// Options: --core ws://127.0.0.1:4710/api (the core on this computer by default), --lang en|id,
 /// --supervised (started by mypresenter-start: closing the window quits the engine too).
 void main(List<String> args) {
+  fetchNewerTexts = true;
   if (kIsWeb) {
     WidgetsFlutterBinding.ensureInitialized();
     bindBrowserFieldNames(() {

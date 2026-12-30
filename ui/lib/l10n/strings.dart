@@ -2860,13 +2860,13 @@ abstract class S {
   ///
   /// In en, this message translates to:
   /// **'Return to presentation · slide {number}'**
-  String resumeInterruptedPage(Object number);
+  String resumeInterruptedPage(int number);
 
   /// No description provided for @cueInterruptedPage.
   ///
   /// In en, this message translates to:
   /// **'Cue presentation · slide {number}'**
-  String cueInterruptedPage(Object number);
+  String cueInterruptedPage(int number);
 
   /// No description provided for @addScripture.
   ///
@@ -26782,7 +26782,7 @@ abstract class S {
   ///
   /// In en, this message translates to:
   /// **'{n, plural, =1{Import 1 song from {name}} other{Import {n} songs from {name}}}'**
-  String songImportFrom(String name, num n);
+  String songImportFrom(String name, int n);
 
   /// No description provided for @songImportFromTip.
   ///

@@ -56,6 +56,28 @@ class WebAccessTest(unittest.IsolatedAsyncioTestCase):
         async with self.client.get("/remote/controller.js", headers={"Host":"plan.mypresenter.app"}) as other:
             self.assertEqual(other.status, 404)
 
+    async def test_newer_translations_come_from_the_site_once(self):
+        asked = []
+
+        async def site(request):
+            asked.append(request.path)
+            if request.path.endswith("/id.json"):
+                return web.json_response({"id": "0123456789ab", "texts": {"0": "x"}})
+            raise web.HTTPNotFound()
+
+        app = web.Application()
+        app.router.add_get("/{path:.*}", site)
+        async with TestServer(app) as server:
+            self.gateway.site = str(server.make_url("/")).rstrip("/")
+            for host, path, status in (("access", "0123456789ab/id", 200), ("access", "0123456789ab/id", 200),
+                                       ("access", "0123456789ab/zh-TW", 404), ("access", "0123456789ab/zh-TW", 404),
+                                       ("access", "0123456789ab/other", 404), ("plan", "0123456789ab/id", 404)):
+                async with self.client.get(f"/texts/{path}.json", headers={"Host": host + ".mypresenter.app"}) as answer:
+                    self.assertEqual(answer.status, status, path)
+                    if status == 200:
+                        self.assertEqual((await answer.json())["texts"], {"0": "x"})
+        self.assertEqual(asked, ["/texts/0123456789ab/id.json", "/texts/0123456789ab/zh-TW.json"])
+
     async def test_remote_speaks_the_language_of_the_visitor(self):
         host = {"Host": "access.mypresenter.app"}
         for headers, code in (({}, "en"), ({"Accept-Language": "de,es-MX;q=0.8"}, "es"), ({"Accept-Language": "in-ID"}, "id"), ({"Accept-Language": "pt-PT"}, "pt-BR"),

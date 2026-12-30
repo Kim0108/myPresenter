@@ -2577,6 +2577,8 @@ In a browser, **Settings** has only the language. It changes the language in tha
 5. Select **Restart to update** when the outputs can stop.
 
 The program also checks for updates automatically. You choose when to restart.
+
+Corrections to the Indonesian and Chinese texts of the program do not need an update. The program gets them from mypresenter.app and shows them after the next start. Without the internet, the texts stay as they are.
 '''),
   GuidePage('en', '22-obs', r'''# Show lyrics in OBS or vMix
 
@@ -5407,6 +5409,8 @@ Di browser, **Pengaturan** hanya memuat bahasa. Pilihan itu berlaku di browser t
 5. Pilih **Mulai ulang untuk memperbarui** saat output boleh berhenti.
 
 Aplikasi juga memeriksa pembaruan secara otomatis. Anda menentukan kapan aplikasi boleh mulai ulang.
+
+Perbaikan teks aplikasi dalam bahasa Indonesia dan Mandarin tidak memerlukan pembaruan. Aplikasi mengambilnya dari mypresenter.app dan menampilkannya setelah dibuka lagi. Tanpa internet, teksnya tetap seperti semula.
 '''),
   GuidePage('id', '22-obs', r'''# Menampilkan lirik di OBS atau vMix
 

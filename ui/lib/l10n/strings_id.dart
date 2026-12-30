@@ -1528,12 +1528,12 @@ class SId extends S {
   String get biblesUnavailable => 'Muat ulang Alkitab';
 
   @override
-  String resumeInterruptedPage(Object number) {
+  String resumeInterruptedPage(int number) {
     return 'Kembali ke presentasi · slide $number';
   }
 
   @override
-  String cueInterruptedPage(Object number) {
+  String cueInterruptedPage(int number) {
     return 'Siapkan presentasi · slide $number';
   }
 
@@ -15592,7 +15592,7 @@ class SId extends S {
   String get songImportHere => 'Ditemukan di komputer ini';
 
   @override
-  String songImportFrom(String name, num n) {
+  String songImportFrom(String name, int n) {
     return 'Impor $n lagu dari $name';
   }
 

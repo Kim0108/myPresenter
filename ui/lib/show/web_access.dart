@@ -11,6 +11,7 @@ import '../design/logo.dart';
 import '../design/theme.dart';
 import '../design/widgets.dart';
 import '../l10n/languages.dart';
+import '../l10n/newer_texts.dart';
 import '../l10n/strings.dart';
 import '../platform/windows.dart' show browserLanguage, saveBrowserLanguage;
 
@@ -55,7 +56,7 @@ class WebAccess extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     locale: locale,
     supportedLocales: S.supportedLocales,
-    localizationsDelegates: const [S.delegate, GlobalWidgetsLocalizations.delegate],
+    localizationsDelegates: const [textsDelegate, GlobalWidgetsLocalizations.delegate],
     builder: (context, _) {
       final media = MediaQuery.of(context);
       final theme = MpTheme(

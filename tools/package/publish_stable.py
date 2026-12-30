@@ -17,6 +17,8 @@ import zipfile
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
+import texts
+
 
 def require(condition, message):
     if not condition:
@@ -205,6 +207,8 @@ def publish(artifact, web):
     # the previous release, including the matching Web files, for rollback.
     output = Path(tempfile.mkdtemp(dir=site, prefix='.switch-'))
     prepare(artifact, web, site / 'public/download', output, repo)
+    texts.write(repo, output / 'public', [proof['commit']])
+    readable(output / 'public/texts')
     activate(output, site, service)
     print(f"Published {proof['version']} at https://mypresenter.app/download/; rollback in {output}")
     announce(site / 'public')
@@ -232,8 +236,11 @@ def publish_site():
             'Publish the pages from a clean checkout of main')
     output = Path(tempfile.mkdtemp(dir=live.parent, prefix='.switch-'))
     prepare_site(live, output, repo)
+    newer = texts.write(repo, output / 'public', [read(live / 'download/release.json')['commit']])
+    readable(output / 'public/texts')
     exchange(output / 'public', live)
     print(f'Published the pages; the previous ones are in {output}')
+    print('Newer translations: ' + ', '.join(f'{name} {count}' for name, count in newer.items()))
     announce(live)
 
 

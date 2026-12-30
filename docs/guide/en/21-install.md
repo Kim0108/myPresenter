@@ -90,3 +90,5 @@ In a browser, **Settings** has only the language. It changes the language in tha
 5. Select **Restart to update** when the outputs can stop.
 
 The program also checks for updates automatically. You choose when to restart.
+
+Corrections to the Indonesian and Chinese texts of the program do not need an update. The program gets them from mypresenter.app and shows them after the next start. Without the internet, the texts stay as they are.

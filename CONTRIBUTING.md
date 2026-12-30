@@ -7,7 +7,7 @@ Thank you for helping. Issues, pull requests, code and comments are in English, 
 - **You run a booth.** Tell us where the app slowed you down or surprised you. Say what you wanted to do, what you saw, and which version you use. Ask questions in the [discussions](https://github.com/blackshrub/myPresenter/discussions).
 - **You found a mistake in the guide.** Each page of [the guide](https://mypresenter.app/guide/) has a link that opens its text on GitHub, where you can propose the change.
 - **You write code.** Take an issue with the label [`good first issue`](https://github.com/blackshrub/myPresenter/labels/good%20first%20issue) and say in the issue that you are working on it.
-- **You speak another language.** The texts of the operator app are in `ui/lib/l10n/app_en.arb`. Open an issue first: a new language also needs the guide and a person who keeps it up to date.
+- **You speak another language.** Correct a text or [translate the app](#translate-the-app). Open an issue first for a new language: it also needs the guide and a person who keeps it up to date.
 - **You have hardware that we lack.** Tests on Intel Macs, AMD graphics cards and busy Wi-Fi networks are welcome.
 
 Open an issue before a large change or a new feature. We prefer small, finished changes, and we say no to an option when one good default can do the work.
@@ -74,6 +74,15 @@ flutter run -d linux -a --core -a ws://127.0.0.1:4790/api   # or -d windows, -d 
 | myPlan or Remote | `tools/check.sh myplan` or `tools/check.sh remote` |
 
 Say in the pull request which parts you ran. The timing tests need a quiet computer. If one fails alone, mention it and go on.
+
+## Translate the app
+
+The texts of the operator app are in `ui/lib/l10n`: `app_en.arb` has the English, and each language has a file beside it, such as `app_id.arb` and `app_zh_TW.arb`. You can send a translation in parts, because the app shows the English for a text that has no translation yet.
+
+- Keep the names in braces, such as `{count}`, as they are.
+- After a change, run `flutter gen-l10n` in `ui`. After a change to `app_en.arb`, also run `dart run tool/gen_texts.dart` there. You may leave this to us: say so in the pull request.
+
+A church does not need a new version to read your correction. After the merge, we publish the changed texts on mypresenter.app. Each app from version 0.4.39 gets them after it starts, and shows them from its next start. This works for a text whose English is the same as in that version. A new text, a new language or a change to the English comes with the next release.
 
 ## Rules for the code
 

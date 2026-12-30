@@ -90,3 +90,5 @@ Di browser, **Pengaturan** hanya memuat bahasa. Pilihan itu berlaku di browser t
 5. Pilih **Mulai ulang untuk memperbarui** saat output boleh berhenti.
 
 Aplikasi juga memeriksa pembaruan secara otomatis. Anda menentukan kapan aplikasi boleh mulai ulang.
+
+Perbaikan teks aplikasi dalam bahasa Indonesia dan Mandarin tidak memerlukan pembaruan. Aplikasi mengambilnya dari mypresenter.app dan menampilkannya setelah dibuka lagi. Tanpa internet, teksnya tetap seperti semula.

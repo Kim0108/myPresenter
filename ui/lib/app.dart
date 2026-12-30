@@ -11,6 +11,7 @@ import 'design/layout.dart';
 import 'design/logo.dart' show UpdateSurface;
 import 'design/theme.dart';
 import 'l10n/languages.dart';
+import 'l10n/newer_texts.dart';
 import 'l10n/strings.dart';
 import 'platform/windows.dart';
 import 'platform/window_frame.dart';
@@ -148,7 +149,7 @@ class _MpAppState extends State<MpApp> with WidgetsBindingObserver {
       debugShowCheckedModeBanner: false,
       color: MpColor.bgBase,
       locale: locale,
-      localizationsDelegates: const [S.delegate, GlobalWidgetsLocalizations.delegate],
+      localizationsDelegates: const [textsDelegate, GlobalWidgetsLocalizations.delegate],
       supportedLocales: S.supportedLocales,
       builder: (context, _) => macDesktop ? WindowPreferences(child: Builder(builder: _themed)) : _themed(context),
     );

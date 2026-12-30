@@ -55,7 +55,7 @@ fi
 release() {
   node tools/public/english.mjs || return 1
   node tools/languages.mjs --check || return 1
-  (cd tools/package && /usr/bin/python3 -B -m unittest test_publish_stable)
+  (cd tools/package && /usr/bin/python3 -B -m unittest test_publish_stable test_texts)
 }
 gateway() {
   node --test gateway/test_qr.mjs || return 1

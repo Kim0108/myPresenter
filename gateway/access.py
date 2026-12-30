@@ -145,6 +145,8 @@ class Gateway:
             raise ValueError("The myPlan lyric core must listen on local loopback")
         self.lyrics_core = lyrics_core
         self.lyric_slots = asyncio.Semaphore(2)
+        self.site = "https://mypresenter.app"
+        self.newer_texts = {}
         self.plan_assets = None
         self.backups = None
         self.plan_file_booths = set()
@@ -1154,6 +1156,27 @@ class Gateway:
             raise web.HTTPServiceUnavailable(text="Lyric review unavailable. Try again later.")
         return web.json_response(self.checked_lyrics(response[field]), headers={"Cache-Control": "no-store"})
 
+    async def texts(self, request):
+        """The newer translations of the app (tools/package/texts.py). Its page may only ask its own address."""
+        if not self.serves(request):
+            raise web.HTTPNotFound()
+        kept = self.newer_texts.get(request.path)
+        if kept is None or kept[0] < time.monotonic():
+            body = None
+            try:
+                async with ClientSession(timeout=ClientTimeout(total=8)) as session:
+                    async with session.get(self.site + request.path, allow_redirects=False) as answer:
+                        if answer.status == 200 and (answer.content_length or 0) <= 2 << 20:
+                            body = await answer.read()
+            except (ClientError, TimeoutError):
+                pass
+            if len(self.newer_texts) >= 64:
+                self.newer_texts.clear()
+            kept = self.newer_texts[request.path] = time.monotonic() + (300 if body else 30), body
+        if kept[1] is None:
+            raise web.HTTPNotFound()
+        return web.Response(body=kept[1], content_type="application/json", headers={"Cache-Control": "no-cache"})
+
     async def preparation_call(self, action):
         """Use the local read-only worker. Callers construct requests from validated fields."""
         if not self.lyrics_core:
@@ -1198,7 +1221,7 @@ class Gateway:
                         return await self.remote.view(request)
                     if path != "/favicon.ico" and not path.startswith(("/remote/", "/laptop")) and not re.fullmatch("/[a-zA-Z][0-9]{3}/?", path):
                         raise web.HTTPNotFound()
-                if request.method not in ("GET", "HEAD") or path.startswith(("/agent/", "/internal/", "/remote/slides/", "/remote/speaker/", "/remote/texts/", "/laptop/")) or path in ("/access/core", "/remote/", "/remote/step", "/remote/controller.js", "/remote/qr.js", "/laptop") or re.fullmatch("/[a-zA-Z][0-9]{3}/?", path):
+                if request.method not in ("GET", "HEAD") or path.startswith(("/agent/", "/internal/", "/texts/", "/remote/slides/", "/remote/speaker/", "/remote/texts/", "/laptop/")) or path in ("/access/core", "/remote/", "/remote/step", "/remote/controller.js", "/remote/qr.js", "/laptop") or re.fullmatch("/[a-zA-Z][0-9]{3}/?", path):
                     return await handler(request)
                 if path in ("/access/", "/access"):
                     raise web.HTTPPermanentRedirect("/")
@@ -1223,6 +1246,7 @@ class Gateway:
         app.router.add_get("/agent/slide-images", self.remote.upload)
         app.router.add_get("/{code:[a-zA-Z][0-9]{3}}{slash:/?}", self.remote.view)
         self.laptop.routes(app)
+        app.router.add_get(r"/texts/{list:[0-9a-f]{12}}/{language:[a-z]{2}(?:-[A-Z]{2})?}.json", self.texts)
         app.router.add_post("/access/session", self.session)
         app.router.add_post("/access/resume", self.resume)
         app.router.add_delete("/access/session", self.logout)

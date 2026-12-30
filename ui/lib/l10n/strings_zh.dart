@@ -1531,12 +1531,12 @@ class SZh extends S {
   String get biblesUnavailable => 'Reload Bibles';
 
   @override
-  String resumeInterruptedPage(Object number) {
+  String resumeInterruptedPage(int number) {
     return 'Return to presentation · slide $number';
   }
 
   @override
-  String cueInterruptedPage(Object number) {
+  String cueInterruptedPage(int number) {
     return 'Cue presentation · slide $number';
   }
 
@@ -15686,7 +15686,7 @@ class SZh extends S {
   String get songImportHere => 'Found on this computer';
 
   @override
-  String songImportFrom(String name, num n) {
+  String songImportFrom(String name, int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,

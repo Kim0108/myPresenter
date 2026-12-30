@@ -677,7 +677,21 @@
   "biblesLoading": "Loading Bibles…",
   "biblesUnavailable": "Reload Bibles",
   "resumeInterruptedPage": "Return to presentation · slide {number}",
+  "@resumeInterruptedPage": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "cueInterruptedPage": "Cue presentation · slide {number}",
+  "@cueInterruptedPage": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "addScripture": "Add and cue",
   "choose": "Choose",
   "pickPlaylist": "Select a rundown first",
@@ -7186,7 +7200,7 @@
   "songImportLooking": "Looking for songs on this computer…",
   "songImportHere": "Found on this computer",
   "songImportFrom": "{n, plural, =1{Import 1 song from {name}} other{Import {n} songs from {name}}}",
-  "@songImportFrom": {"placeholders": {"name": {"type": "String"}}},
+  "@songImportFrom": {"placeholders": {"name": {"type": "String"}, "n": {"type": "int"}}},
   "songImportFromTip": "Import from {name}. Adds its songs to the library. The booth saves a backup first, and the screens do not change.",
   "@songImportFromTip": {"placeholders": {"name": {"type": "String"}}},
   "songImportElsewhere": "From another place",
