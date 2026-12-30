@@ -380,10 +380,7 @@ class MultiView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Keep output controls stationary across a clear, a new cue and loss of contact.
-          Container(
-            constraints: BoxConstraints(minHeight: t.twoLines(52)),
-            foregroundDecoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.c.strokeRegion))),
-            child: disconnected
+          PanelTop(child: disconnected
             ? RegionHeader(s.monitorLastCue, icon: MpIcons.warn, trailing: [
               if (onEmergency != null)
                 MpButton(label: s.helpEmergency, keys: keyName(Keys.emergency), tooltip: s.emergencyTip,

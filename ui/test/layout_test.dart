@@ -5,12 +5,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Action, Element;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mypresenter_ui/design/layout.dart';
+import 'package:mypresenter_ui/design/theme.dart';
 import 'package:mypresenter_ui/design/widgets.dart';
+import 'package:mypresenter_ui/health/gauge.dart';
 import 'package:mypresenter_ui/show/air_pane.dart';
-import 'package:mypresenter_ui/show/chrome.dart' show Mode, ModeTabs, SearchField;
+import 'package:mypresenter_ui/show/chrome.dart' show Mode, ModeTabs, SearchField, TitleTools;
 import 'package:mypresenter_ui/show/playlist_pane.dart';
 import 'package:mypresenter_ui/show/show_screen.dart';
-import 'package:mypresenter_ui/show/slides_pane.dart' show LiveNextCue;
+import 'package:mypresenter_ui/show/slides_pane.dart' show LiveNextCue, SegmentBar;
 import 'package:mypresenter_ui/show/strip.dart';
 
 import 'support.dart';
@@ -91,6 +93,54 @@ void main() {
     expect(tester.getRect(search), field, reason: 'the rest of the header stays');
     await fullScreen(false);
     expect(tester.getRect(tabs), normal);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('One line runs under the three panels of Live, before and while a slide is on air', (tester) async {
+    await tester.runAsync(loadFonts);
+    window(tester, const Size(1512, 949));
+    final (show, core) = await loadedRundown(tester);
+    await tester.pumpWidget(app(show));
+    await tester.pumpAndSettle();
+    void level(String when) {
+      final rows = [for (final row in find.byType(PanelTop).evaluate()) tester.getRect(find.byWidget(row.widget))];
+      expect(rows, hasLength(3), reason: when);
+      // The bar of the segment on air stands above the middle panel only.
+      final bar = tester.getRect(find.byType(SegmentBar)).height;
+      expect([for (final row in rows) row.top - rows.first.top], [0, bar, 0], reason: when);
+      expect({for (final row in rows) row.height}, {52.0}, reason: when);
+    }
+
+    level('nothing on air');
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle();
+    expect(core.sent, isNotEmpty);
+    level('after Space');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
+  }, variant: const TargetPlatformVariant({TargetPlatform.macOS, TargetPlatform.windows}));
+
+  testWidgets('On a Mac the title bar has one control height, and the search field is in the middle', (tester) async {
+    await tester.runAsync(loadFonts);
+    window(tester, const Size(1512, 949));
+    final (show, _) = await loadedRundown(tester);
+    await tester.pumpWidget(app(show));
+    await tester.pumpAndSettle();
+    final search = tester.getRect(find.byType(SearchField));
+    expect(search.center.dx, 756);
+    expect(search.height, MpHeight.control);
+    final track = tester.getRect(find.descendant(of: find.byType(ModeTabs), matching: find.byType(MpSelectionTrack)));
+    expect(track.inflate(MpSpace.sMinus1).height, MpHeight.control);
+    expect(track.center.dy, search.center.dy);
+    final live = find.descendant(of: find.byType(ModeTabs), matching: find.bySemanticsLabel('Live'));
+    expect(tester.getSize(live).height, MpHeight.controlLg, reason: 'the click area stays large');
+    final tools = find.descendant(of: find.byType(TitleTools), matching: find.byType(MpButton));
+    final gauge = tester.getRect(find.descendant(of: find.byType(HealthGauge), matching: find.byType(FocusRing)).first);
+    final help = tester.getRect(tools.at(tools.evaluate().length - 2)), gear = tester.getRect(tools.last);
+    expect(gear.right, 1512 - MpSpace.s3);
+    expect(gear.left, help.right);
+    expect(help.left - gauge.right, MpSpace.s0);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));

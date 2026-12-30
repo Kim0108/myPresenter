@@ -431,17 +431,14 @@ class _RundownRailState extends State<RundownRail> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            constraints: BoxConstraints(minHeight: t.twoLines(52)),
-            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.c.strokeRegion))),
-            padding: const EdgeInsets.symmetric(horizontal: MpSpace.s1, vertical: MpSpace.s1),
-            alignment: Alignment.center,
+          PanelTop(child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: MpSpace.s1, vertical: 6),
             child: Row(children: [
               Expanded(child: RundownPicker(show: c, onVisibilityChanged: widget.onPicking)),
               if (add.isNotEmpty && selectedSegment != null) ...[
                 const SizedBox(width: MpSpace.s1),
                 MpActionMenu(
-                  label: s.liveAddTo(selectedSegment.name), icon: MpIcons.plus, large: true,
+                  label: s.liveAddTo(selectedSegment.name), icon: MpIcons.plus,
                   onVisibilityChanged: widget.onPicking,
                   items: (close) => [
                     Padding(padding: const EdgeInsets.all(MpSpace.s2), child:
@@ -454,7 +451,7 @@ class _RundownRailState extends State<RundownRail> {
                 ),
               ],
             ]),
-          ),
+          )),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(vertical: MpSpace.s1),

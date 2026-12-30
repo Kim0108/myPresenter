@@ -45,6 +45,7 @@ One grid for every screen of Live and Edit: three fixed columns and four fixed r
 | Title bar | 48 px | 48 px | tabs, search field (Ctrl+K), clock, health, Help, Settings |
 | Service map | 40 px | 40 px | the rundown's name; segments with done marks and progress; "Service N today" and Start again |
 | Panel headers | 40 px | 40 px | title, one quiet fact, the panel's few controls |
+| First row in Live | 52 px | 52 px | the rundown's name and date, the item's header, and what is on air: one height (`PanelTop`), so one line runs under the three panels |
 | Footer | 56 px | 56 px | where the keys go and the last note with Undo; the service strip (Live) or the save line (Edit); the clears F1–F6 |
 
 The rails are 288/480 from 1600 epx and 232/384 below (`LayoutClass.leftRail`, `rightRail`). Rows that stack a body line and a caption (rundown rows, strip parts, clears) grow by 36 px per step of Windows text size (`MpTheme.twoLines`); one-line rows grow by 20.

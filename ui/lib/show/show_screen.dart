@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
@@ -1398,6 +1399,11 @@ class _ShowScreenState extends State<ShowScreen> {
     final left = (lc.leftRail * scale).floorToDouble(), right = (lc.rightRail * scale).floorToDouble();
     final headerLeft = _tabsWidth(context);
     final headerWidth = width - headerLeft - right;
+    // On a Mac the search field stands in the middle of the window, as titles do there. A smaller
+    // window keeps the room after it for the file and remote buttons.
+    final logoWidth = 188 * t.textScale;
+    final searchLeft = !macDesktop ? logoWidth : math.max(logoWidth,
+        math.min(width / 2 - 180 - headerLeft - 2 * MpSpace.s3, headerWidth - 3 * MpSpace.s3 - 360 - 160 * t.textScale));
     final monitorWidth = _quick != null && width < 1060 ? right.clamp(0.0, (width * .28).floorToDouble()) : right;
     // Long labels need room for a second line and the icon. Keep a full
     // third of the footer available for the next cue on compact windows.
@@ -1447,7 +1453,7 @@ class _ShowScreenState extends State<ShowScreen> {
                                 : IgnorePointer(child: TitleLogo(ready: c.ready,
                                     compact: windowControlsWidth > 0 && headerWidth < 360 * t.textScale));
                               if (headerWidth < 700 * t.textScale) return leading;
-                              return SizedBox(width: 188 * t.textScale,
+                              return SizedBox(width: searchLeft,
                                 child: Align(alignment: Alignment.centerLeft, child: leading));
                             }),
                             const SizedBox(width: MpSpace.s3),
@@ -1511,7 +1517,7 @@ class _ShowScreenState extends State<ShowScreen> {
                             // Keep the panel in place when a new result changes the label width.
                             return CompositedTransformTarget(
                               link: _readinessAnchor,
-                              child: Align(heightFactor: 1, alignment: Alignment.centerLeft, child: gauge),
+                              child: Align(heightFactor: 1, alignment: macDesktop ? Alignment.centerRight : Alignment.centerLeft, child: gauge),
                             );
                           }),
                           onHelp: _openHelp,

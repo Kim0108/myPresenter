@@ -249,7 +249,8 @@ class ServiceSessionButton extends StatelessWidget {
       icon: MpIcons.reset,
       tooltip: s.startOverBtnTip,
       semanticLabel: s.startOver,
-      kind: ButtonKind.quiet,
+      // An icon alone lines up with the icons of the title bar above it.
+      kind: LayoutClass.current(context).wideOrMore ? ButtonKind.quiet : ButtonKind.ghost,
       onPressed: () async {
         if (serviceOn(show.air.value) || show.core.protocolMinor >= 69) {
           final go = await confirm(Overlay.of(context),
@@ -360,7 +361,8 @@ class _RundownPickerState extends State<RundownPicker> {
               show: st.focused,
               child: Container(
                 constraints: BoxConstraints(minHeight: t.height(MpHeight.controlLg)),
-                padding: const EdgeInsets.symmetric(horizontal: MpSpace.s1, vertical: MpSpace.s0),
+                // A name and its date on one line each fill a large control exactly.
+                padding: const EdgeInsets.symmetric(horizontal: MpSpace.s1, vertical: 1),
                 decoration: BoxDecoration(
                   color: st.pressed ? t.c.bgControlPress : st.hovered ? t.c.bgControlHover : t.c.bgRaised,
                   borderRadius: BorderRadius.circular(MpRadius.button),

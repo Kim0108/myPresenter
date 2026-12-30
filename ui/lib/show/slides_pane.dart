@@ -489,7 +489,7 @@ class _SlidesPaneState extends State<SlidesPane> {
                 },
               );
               final room = (widget.room ?? MediaQuery.sizeOf(context).width) / t.textScale - (notLive ? 300 : 0);
-              Widget title({Widget? back, bool inline = false}) => RegionHeader(
+              Widget title({Widget? back, bool inline = false}) => PanelTop(child: RegionHeader(
                 displayed == null ? (doc?.presentation.name ?? '') : itemLabel(displayed, c.lib.value.presentations),
                 icon: itemIcon(displayed ?? PlaylistItem(presentation: PresentationItem(presentationId: id)), c.lib.value),
                 meta: [
@@ -567,7 +567,7 @@ class _SlidesPaneState extends State<SlidesPane> {
                     ],
                   ),
                 ],
-              );
+              ));
               // Keep the lyrics under the pointer when a preview becomes Live.
               Widget heading(bool inline) => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

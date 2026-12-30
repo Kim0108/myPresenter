@@ -9,6 +9,7 @@ import '../design/theme.dart';
 import '../design/widgets.dart';
 import '../l10n/strings.dart';
 import '../plan/plan.dart';
+import '../platform/window_frame.dart' show macDesktop;
 import '../settings/backup.dart' show cloudBackupFailed;
 import '../show/output_status.dart' show ReceiverStatus;
 import '../show/playlist_pane.dart' show Watch;
@@ -168,6 +169,7 @@ class HealthGaugeState extends State<HealthGauge> {
                   onPressed: () => _panel.isShowing ? _close() : this.open(),
                   builder: (context, st) => FocusRing(
                     show: st.focused,
+                    radius: macDesktop ? 40 : MpRadius.control,
                     child: AnimatedContainer(
                       duration: st.pressed ? Duration.zero : t.dur(MpMotion.durPress),
                       curve: MpMotion.easeOut,
@@ -177,7 +179,7 @@ class HealthGaugeState extends State<HealthGauge> {
                         color: st.pressed || _panel.isShowing
                             ? t.c.bgControlPress : st.hovered ? t.c.bgControlHover : t.c.bgRaised,
                         border: t.highContrast ? Border.all(color: t.c.stroke) : null,
-                        borderRadius: BorderRadius.circular(MpRadius.button),
+                        borderRadius: BorderRadius.circular(macDesktop ? 40 : MpRadius.button),
                       ),
                       child: ExcludeSemantics(child: Row(
                         mainAxisSize: MainAxisSize.min,
