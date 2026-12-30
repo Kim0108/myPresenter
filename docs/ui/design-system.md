@@ -43,8 +43,8 @@ One grid for every screen of Live and Edit: three fixed columns and four fixed r
 | Centre | flexible | flexible | the item on air or picked, shaped by its kind (slide grid, media card, video line), the strip's tool drawer under it; Edit's storyboard |
 | Right rail | 480 px | 384 px | the multiview of Layar jemaat, Broadcast and Layar stage (Live); the small On air picture and the inspector (Edit) |
 | Title bar | 48 px | 48 px | tabs, search field (Ctrl+K), clock, health, Help, Settings |
-| Service map | 40 px | 40 px | the rundown's name; segments with done marks and progress; "Service N today" and Start again |
 | Panel headers | 40 px | 40 px | title, one quiet fact, the panel's few controls |
+| First row in Live | 52 px | 52 px | the rundown's name and date; the parts of the service with done marks and times, or the item's header when there are fewer than two parts; what is on air with End Live or Start again. One height (`PanelTop`), so one line runs under the three panels |
 | Footer | 56 px | 56 px | where the keys go and the last note with Undo; the service strip (Live) or the save line (Edit); the clears F1–F6 |
 
 The rails are 288/480 from 1600 epx and 232/384 below (`LayoutClass.leftRail`, `rightRail`). Rows that stack a body line and a caption (rundown rows, strip parts, clears) grow by 36 px per step of Windows text size (`MpTheme.twoLines`); one-line rows grow by 20.

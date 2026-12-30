@@ -1312,6 +1312,25 @@ class SectionLabel extends StatelessWidget {
   }
 }
 
+/// The first row of the three panels in Live. They share one height, so the line under them runs
+/// straight across the window. The on-air title and its position need the room of two lines.
+class PanelTop extends StatelessWidget {
+  const PanelTop({super.key, required this.child});
+  final Widget child;
+
+  static double heightOf(MpTheme t) => t.twoLines(52);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = MpTheme.of(context);
+    return Container(
+      constraints: BoxConstraints(minHeight: heightOf(t)),
+      foregroundDecoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.c.strokeRegion))),
+      child: child,
+    );
+  }
+}
+
 /// The one panel header of the grid (layout v2): 40 epx, a title, a quiet fact after it, and the
 /// panel's few controls at the end. Every rail, the centre and every strip tool start with it.
 class RegionHeader extends StatelessWidget {

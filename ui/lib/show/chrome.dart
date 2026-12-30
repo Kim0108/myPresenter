@@ -87,6 +87,8 @@ class ModeTabs extends StatelessWidget {
     final t = MpTheme.of(context);
     final s = S.of(context);
     final radius = macDesktop ? 40.0 : MpRadius.seg + 2;
+    // On a Mac the tabs look as tall as the search field beside them. The click area keeps the full height.
+    final slim = EdgeInsets.symmetric(vertical: macDesktop ? (MpHeight.titlebar - 4 - MpHeight.control) / 2 : 0);
     final shortcut = [if (modeTab) keyName(Keys.modeTab), keyName(Keys.mode)].join(' · ');
     Widget tab(Mode target, MpIcons icon, String label, String tip, {bool enabled = true}) {
       final selected = mode == target;
@@ -105,7 +107,7 @@ class ModeTabs extends StatelessWidget {
               final ink = !enabled ? t.c.text4 : selected || st.hovered ? t.c.text1 : t.c.text3;
               final fill = st.pressed ? t.c.bgControlPress
                   : st.hovered && !selected ? t.c.bgRaised : const Color(0x00000000);
-              return FocusRing(
+              return Padding(padding: slim, child: FocusRing(
                 show: st.focused,
                 radius: radius,
                 child: AnimatedContainer(
@@ -130,7 +132,7 @@ class ModeTabs extends StatelessWidget {
                     ],
                   )),
                 ),
-              );
+              ));
             },
           ),
         ),
@@ -142,23 +144,26 @@ class ModeTabs extends StatelessWidget {
       label: s.modeTabs,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: MpSpace.s1, vertical: 4),
-        child: toolbarMaterial(context,
-          fallback: BoxDecoration(color: t.c.bgBase, borderRadius: BorderRadius.circular(radius),
-            border: Border.all(color: t.highContrast ? t.c.selectStroke : t.c.strokeRegion)),
-          child: Padding(padding: const EdgeInsets.all(MpSpace.sMinus1), child: MpSelectionTrack(
-            count: 2, index: mode.index, gap: 0,
-            duration: animate ? MpMotion.durMove : Duration.zero, curve: MpMotion.easeOut,
-            decoration: BoxDecoration(
-              color: macDesktop && !t.highContrast ? const Color(0x38ffffff) : t.c.select,
-              border: t.highContrast ? Border.all(color: t.c.selectStroke) : null,
-              borderRadius: BorderRadius.circular(radius - 2),
-            ),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              tab(Mode.live, MpIcons.broadcast, s.modeLive, s.modeLiveTip),
-              tab(Mode.edit, MpIcons.pencil, s.modeEdit, s.modeEditTip, enabled: canEdit),
-            ]),
+        child: Stack(fit: StackFit.expand, children: [
+          Padding(padding: slim, child: toolbarMaterial(context,
+            fallback: BoxDecoration(color: t.c.bgBase, borderRadius: BorderRadius.circular(radius),
+              border: Border.all(color: t.highContrast ? t.c.selectStroke : t.c.strokeRegion)),
+            child: Padding(padding: const EdgeInsets.all(MpSpace.sMinus1), child: MpSelectionTrack(
+              count: 2, index: mode.index, gap: 0,
+              duration: animate ? MpMotion.durMove : Duration.zero, curve: MpMotion.easeOut,
+              decoration: BoxDecoration(
+                color: macDesktop && !t.highContrast ? const Color(0x38ffffff) : t.c.select,
+                border: t.highContrast ? Border.all(color: t.c.selectStroke) : null,
+                borderRadius: BorderRadius.circular(radius - 2),
+              ),
+              child: const SizedBox.expand(),
+            )),
           )),
-        ),
+          Padding(padding: const EdgeInsets.all(MpSpace.sMinus1), child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            tab(Mode.live, MpIcons.broadcast, s.modeLive, s.modeLiveTip),
+            tab(Mode.edit, MpIcons.pencil, s.modeEdit, s.modeEditTip, enabled: canEdit),
+          ])),
+        ]),
       ),
     );
   }
@@ -312,7 +317,7 @@ class TitleTools extends StatelessWidget {
                 ).ceilToDouble() + buttonInsets <= available;
             return Row(children: [
               Expanded(child: Align(
-                alignment: Alignment.centerLeft,
+                alignment: macDesktop ? Alignment.centerRight : Alignment.centerLeft,
                 child: readiness ?? HealthGauge(health: health),
               )),
               if (visible) ConstrainedBox(
@@ -335,7 +340,7 @@ class TitleTools extends StatelessWidget {
               ),
             ]);
           })),
-          if (browser) const SizedBox(width: MpSpace.s0),
+          if (browser || macDesktop && t.textScale < 1.3) const SizedBox(width: MpSpace.s0),
           MpButton(
             label: lc.wideOrMore && !browser && !visible ? s.helpTitle : null,
             icon: MpIcons.help,

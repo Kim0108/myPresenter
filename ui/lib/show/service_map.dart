@@ -40,6 +40,12 @@ List<(SegmentView, SegState)> segmentStates(ShowController c, String untitled) {
   ];
 }
 
+/// The parts that [ServiceProgress] shows. One segment has no sequence to show: its heading stays in the rail.
+List<(SegmentView, SegState)> progressSegments(ShowController c, String untitled) {
+  final segments = segmentStates(c, untitled).where((pair) => pair.$2 != SegState.skipped).toList();
+  return segments.length < 2 ? const [] : segments;
+}
+
 /// A read-only timeline tied to the confirmed cue, even while the operator browses another item. Under each
 /// segment stands its time: how long it took, how long it has left, or when it starts. The end of the
 /// service closes the strip.
@@ -53,9 +59,8 @@ class ServiceProgress extends StatelessWidget {
     final t = MpTheme.of(context);
     final s = S.of(context);
     return Watch([show.lib, show.playlistId, show.air, show.viewed, show.done, show.skipped, show.core.link, show.serviceClock, show.liveSegment], (context) {
-      final segments = segmentStates(show, s.segmentUntitled).where((pair) => pair.$2 != SegState.skipped).toList();
-      // One segment has no sequence to show. Its heading stays in the rail.
-      if (segments.length < 2) return const SizedBox.shrink();
+      final segments = progressSegments(show, s.segmentUntitled);
+      if (segments.isEmpty) return const SizedBox.shrink();
       // The strip has its second line from the start when the rundown has lengths: it never grows in a service.
       final timed = show.lib.value.rundown(show.playlistId.value)?.segments.any((g) => g.items.any((it) => it.hasDurationSeconds())) ?? false;
       final times = [for (final (i, time) in segmentTimes(show, [for (final pair in segments) pair.$1.items]).indexed)
@@ -70,7 +75,7 @@ class ServiceProgress extends StatelessWidget {
       final lastKnown = show.core.link.value == Link.lost || show.core.link.value == Link.connecting;
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: MpSpace.s3),
-        height: t.height(timed ? MpHeight.controlLg + MpSpace.s1 : MpHeight.control),
+        height: PanelTop.heightOf(t),
         decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.c.strokeRegion))),
         child: Row(children: [Expanded(child: LayoutBuilder(builder: (context, box) {
           final timeStyle = t.caption.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
@@ -249,7 +254,8 @@ class ServiceSessionButton extends StatelessWidget {
       icon: MpIcons.reset,
       tooltip: s.startOverBtnTip,
       semanticLabel: s.startOver,
-      kind: ButtonKind.quiet,
+      // An icon alone lines up with the icons of the title bar above it.
+      kind: LayoutClass.current(context).wideOrMore ? ButtonKind.quiet : ButtonKind.ghost,
       onPressed: () async {
         if (serviceOn(show.air.value) || show.core.protocolMinor >= 69) {
           final go = await confirm(Overlay.of(context),
@@ -360,7 +366,8 @@ class _RundownPickerState extends State<RundownPicker> {
               show: st.focused,
               child: Container(
                 constraints: BoxConstraints(minHeight: t.height(MpHeight.controlLg)),
-                padding: const EdgeInsets.symmetric(horizontal: MpSpace.s1, vertical: MpSpace.s0),
+                // A name and its date on one line each fill a large control exactly.
+                padding: const EdgeInsets.symmetric(horizontal: MpSpace.s1, vertical: 1),
                 decoration: BoxDecoration(
                   color: st.pressed ? t.c.bgControlPress : st.hovered ? t.c.bgControlHover : t.c.bgRaised,
                   borderRadius: BorderRadius.circular(MpRadius.button),
