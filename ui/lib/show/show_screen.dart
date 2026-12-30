@@ -9,7 +9,7 @@ import 'package:flutter/widgets.dart';
 import '../api/client.dart' show Link;
 import '../api/pb/api.pb.dart' show Layer, Presentation, TimerOp;
 import '../design/icons.dart';
-import '../design/dialog.dart' show LiveKeys, confirm;
+import '../design/dialog.dart' show LiveKeys, WhileOnline, confirm;
 import '../backgrounds/browser.dart' show canMakeBackgrounds;
 import '../backgrounds/maker.dart' show openMaker;
 import '../platform/recovery.dart';
@@ -966,6 +966,7 @@ class _ShowScreenState extends State<ShowScreen> {
   bool _editAllowed = false;
 
   void _editAccessChanged() {
+    LiveKeys.offline.value = c.offline;
     if (c.core.link.value == Link.ok && c.remoteReadOnly && _mode.value == Mode.edit) _toLive();
     // The shell can mount before Welcome grants control. Update every Edit
     // entry point together, including the first rundown and Readiness actions.
@@ -1612,10 +1613,10 @@ class _ShowScreenState extends State<ShowScreen> {
                         if (mode == Mode.edit || _hasDraft || LiveKeys.fromEdit > 0)
                           Visibility(
                             visible: mode == Mode.edit, maintainState: true,
-                            child: _behindHelp(PageStorage(bucket: _editorStorage, child: Row(
+                            child: _behindHelp(WhileOnline(child: PageStorage(bucket: _editorStorage, child: Row(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: _editBody(context, left, right),
-                            ))),
+                            )))),
                           ),
                         if (mode == Mode.live)
                           ValueListenableBuilder<StripTool?>(valueListenable: _tool, builder: (context, tool, _) =>

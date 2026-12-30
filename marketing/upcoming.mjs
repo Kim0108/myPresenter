@@ -32,6 +32,7 @@ const after = {
   'Book names in 15 languages': '0.4.29',
   'Smooth monitors in the browser': '0.4.34',
   'New passcode': '0.4.34',
+  'Fast from far away': '0.4.40',
   '23-bring-songs': '0.4.26',
   '24-camera': '0.4.26',
   '25-midi-osc': '0.4.26'

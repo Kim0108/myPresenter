@@ -614,6 +614,8 @@ const web = [
     'Watch, prepare or control', 'Follow the live pictures, edit the rundown, or take control from another room.'],
   ['Smooth monitors in the browser', 'Monitor yang mulus di browser', 'Browser menggambar layar booth dengan kartu grafis komputer Anda, jadi latar bergerak dan transisi tampil mulus. Browser yang belum bisa tetap menerima gambar dari booth.',
     'Smooth monitors in the browser', 'The browser draws the booth’s screens on the graphics card of your computer, so moving backgrounds and transitions look smooth. A browser that cannot do this still gets pictures from the booth.'],
+  ['Fast from far away', 'Tetap cepat dari jauh', 'Di koneksi yang jauh, browser juga tersambung langsung ke booth, jadi perintah Anda tidak lewat server kami dulu. Bila jaringan menolaknya, semuanya lewat server.',
+    'Fast from far away', 'On a long line, the browser also connects straight to the booth, so a press does not travel through our server first. When the network refuses that, everything goes through the server.'],
   ['Smaller pictures on slow links', 'Gambar lebih ringan di koneksi lambat', 'Pratinjau menyesuaikan diri dengan koneksi, dan unggahan yang lambat tidak menahan klik Anda.',
     'Smaller pictures on slow links', 'Preview pictures adapt to the connection, and a slow upload does not hold up a click.'],
   ['New passcode', 'Kode akses baru', 'Buat kode akses baru di Pengaturan bila kode lama sudah diketahui terlalu banyak orang. Semua perangkat harus terhubung lagi dengan kode baru.',

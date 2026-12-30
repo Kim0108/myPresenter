@@ -961,6 +961,7 @@ enum Request_Body {
 class Request extends $pb.GeneratedMessage {
   factory Request({
     $fixnum.Int64? id,
+    $fixnum.Int64? beat,
     ListPresentations? listPresentations,
     GetPresentation? getPresentation,
     GetPlaylists? getPlaylists,
@@ -1034,6 +1035,7 @@ class Request extends $pb.GeneratedMessage {
   }) {
     final result = Request._();
     if (id != null) result.id = id;
+    if (beat != null) result.beat = beat;
     if (listPresentations != null) result.listPresentations = listPresentations;
     if (getPresentation != null) result.getPresentation = getPresentation;
     if (getPlaylists != null) result.getPlaylists = getPlaylists;
@@ -1274,6 +1276,8 @@ class Request extends $pb.GeneratedMessage {
       107
     ])
     ..a<$fixnum.Int64>(1, _omitFieldNames ? '' : 'id', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..a<$fixnum.Int64>(2, _omitFieldNames ? '' : 'beat', $pb.PbFieldType.OU6,
         defaultOrMaker: $fixnum.Int64.ZERO)
     ..aOM<ListPresentations>(10, _omitFieldNames ? '' : 'listPresentations',
         subBuilder: ListPresentations.$_createMessage)
@@ -1591,775 +1595,784 @@ class Request extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   void clearId() => $_clearField(1);
 
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get beat => $_getI64(1);
+  @$pb.TagNumber(2)
+  set beat($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasBeat() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearBeat() => $_clearField(2);
+
   @$pb.TagNumber(10)
-  ListPresentations get listPresentations => $_getN(1);
+  ListPresentations get listPresentations => $_getN(2);
   @$pb.TagNumber(10)
   set listPresentations(ListPresentations value) => $_setField(10, value);
   @$pb.TagNumber(10)
-  $core.bool hasListPresentations() => $_has(1);
+  $core.bool hasListPresentations() => $_has(2);
   @$pb.TagNumber(10)
   void clearListPresentations() => $_clearField(10);
   @$pb.TagNumber(10)
-  ListPresentations ensureListPresentations() => $_ensure(1);
+  ListPresentations ensureListPresentations() => $_ensure(2);
 
   @$pb.TagNumber(11)
-  GetPresentation get getPresentation => $_getN(2);
+  GetPresentation get getPresentation => $_getN(3);
   @$pb.TagNumber(11)
   set getPresentation(GetPresentation value) => $_setField(11, value);
   @$pb.TagNumber(11)
-  $core.bool hasGetPresentation() => $_has(2);
+  $core.bool hasGetPresentation() => $_has(3);
   @$pb.TagNumber(11)
   void clearGetPresentation() => $_clearField(11);
   @$pb.TagNumber(11)
-  GetPresentation ensureGetPresentation() => $_ensure(2);
+  GetPresentation ensureGetPresentation() => $_ensure(3);
 
   @$pb.TagNumber(12)
-  GetPlaylists get getPlaylists => $_getN(3);
+  GetPlaylists get getPlaylists => $_getN(4);
   @$pb.TagNumber(12)
   set getPlaylists(GetPlaylists value) => $_setField(12, value);
   @$pb.TagNumber(12)
-  $core.bool hasGetPlaylists() => $_has(3);
+  $core.bool hasGetPlaylists() => $_has(4);
   @$pb.TagNumber(12)
   void clearGetPlaylists() => $_clearField(12);
   @$pb.TagNumber(12)
-  GetPlaylists ensureGetPlaylists() => $_ensure(3);
+  GetPlaylists ensureGetPlaylists() => $_ensure(4);
 
   @$pb.TagNumber(20)
-  EditPresentation get editPresentation => $_getN(4);
+  EditPresentation get editPresentation => $_getN(5);
   @$pb.TagNumber(20)
   set editPresentation(EditPresentation value) => $_setField(20, value);
   @$pb.TagNumber(20)
-  $core.bool hasEditPresentation() => $_has(4);
+  $core.bool hasEditPresentation() => $_has(5);
   @$pb.TagNumber(20)
   void clearEditPresentation() => $_clearField(20);
   @$pb.TagNumber(20)
-  EditPresentation ensureEditPresentation() => $_ensure(4);
+  EditPresentation ensureEditPresentation() => $_ensure(5);
 
   @$pb.TagNumber(21)
-  EditPlaylist get editPlaylist => $_getN(5);
+  EditPlaylist get editPlaylist => $_getN(6);
   @$pb.TagNumber(21)
   set editPlaylist(EditPlaylist value) => $_setField(21, value);
   @$pb.TagNumber(21)
-  $core.bool hasEditPlaylist() => $_has(5);
+  $core.bool hasEditPlaylist() => $_has(6);
   @$pb.TagNumber(21)
   void clearEditPlaylist() => $_clearField(21);
   @$pb.TagNumber(21)
-  EditPlaylist ensureEditPlaylist() => $_ensure(5);
+  EditPlaylist ensureEditPlaylist() => $_ensure(6);
 
   @$pb.TagNumber(30)
-  LiveCommand get live => $_getN(6);
+  LiveCommand get live => $_getN(7);
   @$pb.TagNumber(30)
   set live(LiveCommand value) => $_setField(30, value);
   @$pb.TagNumber(30)
-  $core.bool hasLive() => $_has(6);
+  $core.bool hasLive() => $_has(7);
   @$pb.TagNumber(30)
   void clearLive() => $_clearField(30);
   @$pb.TagNumber(30)
-  LiveCommand ensureLive() => $_ensure(6);
+  LiveCommand ensureLive() => $_ensure(7);
 
   @$pb.TagNumber(40)
-  GetSetup get getSetup => $_getN(7);
+  GetSetup get getSetup => $_getN(8);
   @$pb.TagNumber(40)
   set getSetup(GetSetup value) => $_setField(40, value);
   @$pb.TagNumber(40)
-  $core.bool hasGetSetup() => $_has(7);
+  $core.bool hasGetSetup() => $_has(8);
   @$pb.TagNumber(40)
   void clearGetSetup() => $_clearField(40);
   @$pb.TagNumber(40)
-  GetSetup ensureGetSetup() => $_ensure(7);
+  GetSetup ensureGetSetup() => $_ensure(8);
 
   @$pb.TagNumber(41)
-  SetSettings get setSettings => $_getN(8);
+  SetSettings get setSettings => $_getN(9);
   @$pb.TagNumber(41)
   set setSettings(SetSettings value) => $_setField(41, value);
   @$pb.TagNumber(41)
-  $core.bool hasSetSettings() => $_has(8);
+  $core.bool hasSetSettings() => $_has(9);
   @$pb.TagNumber(41)
   void clearSetSettings() => $_clearField(41);
   @$pb.TagNumber(41)
-  SetSettings ensureSetSettings() => $_ensure(8);
+  SetSettings ensureSetSettings() => $_ensure(9);
 
   @$pb.TagNumber(42)
-  NewToken get newToken => $_getN(9);
+  NewToken get newToken => $_getN(10);
   @$pb.TagNumber(42)
   set newToken(NewToken value) => $_setField(42, value);
   @$pb.TagNumber(42)
-  $core.bool hasNewToken() => $_has(9);
+  $core.bool hasNewToken() => $_has(10);
   @$pb.TagNumber(42)
   void clearNewToken() => $_clearField(42);
   @$pb.TagNumber(42)
-  NewToken ensureNewToken() => $_ensure(9);
+  NewToken ensureNewToken() => $_ensure(10);
 
   @$pb.TagNumber(43)
-  PlayTestTone get playTestTone => $_getN(10);
+  PlayTestTone get playTestTone => $_getN(11);
   @$pb.TagNumber(43)
   set playTestTone(PlayTestTone value) => $_setField(43, value);
   @$pb.TagNumber(43)
-  $core.bool hasPlayTestTone() => $_has(10);
+  $core.bool hasPlayTestTone() => $_has(11);
   @$pb.TagNumber(43)
   void clearPlayTestTone() => $_clearField(43);
   @$pb.TagNumber(43)
-  PlayTestTone ensurePlayTestTone() => $_ensure(10);
+  PlayTestTone ensurePlayTestTone() => $_ensure(11);
 
   @$pb.TagNumber(44)
-  ListBibles get listBibles => $_getN(11);
+  ListBibles get listBibles => $_getN(12);
   @$pb.TagNumber(44)
   set listBibles(ListBibles value) => $_setField(44, value);
   @$pb.TagNumber(44)
-  $core.bool hasListBibles() => $_has(11);
+  $core.bool hasListBibles() => $_has(12);
   @$pb.TagNumber(44)
   void clearListBibles() => $_clearField(44);
   @$pb.TagNumber(44)
-  ListBibles ensureListBibles() => $_ensure(11);
+  ListBibles ensureListBibles() => $_ensure(12);
 
   @$pb.TagNumber(45)
-  LookupScripture get lookupScripture => $_getN(12);
+  LookupScripture get lookupScripture => $_getN(13);
   @$pb.TagNumber(45)
   set lookupScripture(LookupScripture value) => $_setField(45, value);
   @$pb.TagNumber(45)
-  $core.bool hasLookupScripture() => $_has(12);
+  $core.bool hasLookupScripture() => $_has(13);
   @$pb.TagNumber(45)
   void clearLookupScripture() => $_clearField(45);
   @$pb.TagNumber(45)
-  LookupScripture ensureLookupScripture() => $_ensure(12);
+  LookupScripture ensureLookupScripture() => $_ensure(13);
 
   @$pb.TagNumber(46)
-  SearchScripture get searchScripture => $_getN(13);
+  SearchScripture get searchScripture => $_getN(14);
   @$pb.TagNumber(46)
   set searchScripture(SearchScripture value) => $_setField(46, value);
   @$pb.TagNumber(46)
-  $core.bool hasSearchScripture() => $_has(13);
+  $core.bool hasSearchScripture() => $_has(14);
   @$pb.TagNumber(46)
   void clearSearchScripture() => $_clearField(46);
   @$pb.TagNumber(46)
-  SearchScripture ensureSearchScripture() => $_ensure(13);
+  SearchScripture ensureSearchScripture() => $_ensure(14);
 
   @$pb.TagNumber(47)
-  MakeScripture get makeScripture => $_getN(14);
+  MakeScripture get makeScripture => $_getN(15);
   @$pb.TagNumber(47)
   set makeScripture(MakeScripture value) => $_setField(47, value);
   @$pb.TagNumber(47)
-  $core.bool hasMakeScripture() => $_has(14);
+  $core.bool hasMakeScripture() => $_has(15);
   @$pb.TagNumber(47)
   void clearMakeScripture() => $_clearField(47);
   @$pb.TagNumber(47)
-  MakeScripture ensureMakeScripture() => $_ensure(14);
+  MakeScripture ensureMakeScripture() => $_ensure(15);
 
   @$pb.TagNumber(48)
-  SetPreviews get setPreviews => $_getN(15);
+  SetPreviews get setPreviews => $_getN(16);
   @$pb.TagNumber(48)
   set setPreviews(SetPreviews value) => $_setField(48, value);
   @$pb.TagNumber(48)
-  $core.bool hasSetPreviews() => $_has(15);
+  $core.bool hasSetPreviews() => $_has(16);
   @$pb.TagNumber(48)
   void clearSetPreviews() => $_clearField(48);
   @$pb.TagNumber(48)
-  SetPreviews ensureSetPreviews() => $_ensure(15);
+  SetPreviews ensureSetPreviews() => $_ensure(16);
 
   @$pb.TagNumber(49)
-  GetSuggestions get getSuggestions => $_getN(16);
+  GetSuggestions get getSuggestions => $_getN(17);
   @$pb.TagNumber(49)
   set getSuggestions(GetSuggestions value) => $_setField(49, value);
   @$pb.TagNumber(49)
-  $core.bool hasGetSuggestions() => $_has(16);
+  $core.bool hasGetSuggestions() => $_has(17);
   @$pb.TagNumber(49)
   void clearGetSuggestions() => $_clearField(49);
   @$pb.TagNumber(49)
-  GetSuggestions ensureGetSuggestions() => $_ensure(16);
+  GetSuggestions ensureGetSuggestions() => $_ensure(17);
 
   @$pb.TagNumber(50)
-  ProposeSong get proposeSong => $_getN(17);
+  ProposeSong get proposeSong => $_getN(18);
   @$pb.TagNumber(50)
   set proposeSong(ProposeSong value) => $_setField(50, value);
   @$pb.TagNumber(50)
-  $core.bool hasProposeSong() => $_has(17);
+  $core.bool hasProposeSong() => $_has(18);
   @$pb.TagNumber(50)
   void clearProposeSong() => $_clearField(50);
   @$pb.TagNumber(50)
-  ProposeSong ensureProposeSong() => $_ensure(17);
+  ProposeSong ensureProposeSong() => $_ensure(18);
 
   @$pb.TagNumber(51)
-  SearchLibrary get searchLibrary => $_getN(18);
+  SearchLibrary get searchLibrary => $_getN(19);
   @$pb.TagNumber(51)
   set searchLibrary(SearchLibrary value) => $_setField(51, value);
   @$pb.TagNumber(51)
-  $core.bool hasSearchLibrary() => $_has(18);
+  $core.bool hasSearchLibrary() => $_has(19);
   @$pb.TagNumber(51)
   void clearSearchLibrary() => $_clearField(51);
   @$pb.TagNumber(51)
-  SearchLibrary ensureSearchLibrary() => $_ensure(18);
+  SearchLibrary ensureSearchLibrary() => $_ensure(19);
 
   @$pb.TagNumber(52)
-  CheckPlaylist get checkPlaylist => $_getN(19);
+  CheckPlaylist get checkPlaylist => $_getN(20);
   @$pb.TagNumber(52)
   set checkPlaylist(CheckPlaylist value) => $_setField(52, value);
   @$pb.TagNumber(52)
-  $core.bool hasCheckPlaylist() => $_has(19);
+  $core.bool hasCheckPlaylist() => $_has(20);
   @$pb.TagNumber(52)
   void clearCheckPlaylist() => $_clearField(52);
   @$pb.TagNumber(52)
-  CheckPlaylist ensureCheckPlaylist() => $_ensure(19);
+  CheckPlaylist ensureCheckPlaylist() => $_ensure(20);
 
   @$pb.TagNumber(53)
-  RenameLook get renameLook => $_getN(20);
+  RenameLook get renameLook => $_getN(21);
   @$pb.TagNumber(53)
   set renameLook(RenameLook value) => $_setField(53, value);
   @$pb.TagNumber(53)
-  $core.bool hasRenameLook() => $_has(20);
+  $core.bool hasRenameLook() => $_has(21);
   @$pb.TagNumber(53)
   void clearRenameLook() => $_clearField(53);
   @$pb.TagNumber(53)
-  RenameLook ensureRenameLook() => $_ensure(20);
+  RenameLook ensureRenameLook() => $_ensure(21);
 
   @$pb.TagNumber(54)
-  AskHelp get askHelp => $_getN(21);
+  AskHelp get askHelp => $_getN(22);
   @$pb.TagNumber(54)
   set askHelp(AskHelp value) => $_setField(54, value);
   @$pb.TagNumber(54)
-  $core.bool hasAskHelp() => $_has(21);
+  $core.bool hasAskHelp() => $_has(22);
   @$pb.TagNumber(54)
   void clearAskHelp() => $_clearField(54);
   @$pb.TagNumber(54)
-  AskHelp ensureAskHelp() => $_ensure(21);
+  AskHelp ensureAskHelp() => $_ensure(22);
 
   @$pb.TagNumber(55)
-  Diagnose get diagnose => $_getN(22);
+  Diagnose get diagnose => $_getN(23);
   @$pb.TagNumber(55)
   set diagnose(Diagnose value) => $_setField(55, value);
   @$pb.TagNumber(55)
-  $core.bool hasDiagnose() => $_has(22);
+  $core.bool hasDiagnose() => $_has(23);
   @$pb.TagNumber(55)
   void clearDiagnose() => $_clearField(55);
   @$pb.TagNumber(55)
-  Diagnose ensureDiagnose() => $_ensure(22);
+  Diagnose ensureDiagnose() => $_ensure(23);
 
   @$pb.TagNumber(56)
-  ImportDeck get importDeck => $_getN(23);
+  ImportDeck get importDeck => $_getN(24);
   @$pb.TagNumber(56)
   set importDeck(ImportDeck value) => $_setField(56, value);
   @$pb.TagNumber(56)
-  $core.bool hasImportDeck() => $_has(23);
+  $core.bool hasImportDeck() => $_has(24);
   @$pb.TagNumber(56)
   void clearImportDeck() => $_clearField(56);
   @$pb.TagNumber(56)
-  ImportDeck ensureImportDeck() => $_ensure(23);
+  ImportDeck ensureImportDeck() => $_ensure(24);
 
   @$pb.TagNumber(57)
-  IdentifyDisplays get identifyDisplays => $_getN(24);
+  IdentifyDisplays get identifyDisplays => $_getN(25);
   @$pb.TagNumber(57)
   set identifyDisplays(IdentifyDisplays value) => $_setField(57, value);
   @$pb.TagNumber(57)
-  $core.bool hasIdentifyDisplays() => $_has(24);
+  $core.bool hasIdentifyDisplays() => $_has(25);
   @$pb.TagNumber(57)
   void clearIdentifyDisplays() => $_clearField(57);
   @$pb.TagNumber(57)
-  IdentifyDisplays ensureIdentifyDisplays() => $_ensure(24);
+  IdentifyDisplays ensureIdentifyDisplays() => $_ensure(25);
 
   @$pb.TagNumber(58)
-  ImportProPresenter get importPropresenter => $_getN(25);
+  ImportProPresenter get importPropresenter => $_getN(26);
   @$pb.TagNumber(58)
   set importPropresenter(ImportProPresenter value) => $_setField(58, value);
   @$pb.TagNumber(58)
-  $core.bool hasImportPropresenter() => $_has(25);
+  $core.bool hasImportPropresenter() => $_has(26);
   @$pb.TagNumber(58)
   void clearImportPropresenter() => $_clearField(58);
   @$pb.TagNumber(58)
-  ImportProPresenter ensureImportPropresenter() => $_ensure(25);
+  ImportProPresenter ensureImportPropresenter() => $_ensure(26);
 
   @$pb.TagNumber(59)
-  GetLooks get getLooks => $_getN(26);
+  GetLooks get getLooks => $_getN(27);
   @$pb.TagNumber(59)
   set getLooks(GetLooks value) => $_setField(59, value);
   @$pb.TagNumber(59)
-  $core.bool hasGetLooks() => $_has(26);
+  $core.bool hasGetLooks() => $_has(27);
   @$pb.TagNumber(59)
   void clearGetLooks() => $_clearField(59);
   @$pb.TagNumber(59)
-  GetLooks ensureGetLooks() => $_ensure(26);
+  GetLooks ensureGetLooks() => $_ensure(27);
 
   @$pb.TagNumber(60)
-  ApplyUpdate get applyUpdate => $_getN(27);
+  ApplyUpdate get applyUpdate => $_getN(28);
   @$pb.TagNumber(60)
   set applyUpdate(ApplyUpdate value) => $_setField(60, value);
   @$pb.TagNumber(60)
-  $core.bool hasApplyUpdate() => $_has(27);
+  $core.bool hasApplyUpdate() => $_has(28);
   @$pb.TagNumber(60)
   void clearApplyUpdate() => $_clearField(60);
   @$pb.TagNumber(60)
-  ApplyUpdate ensureApplyUpdate() => $_ensure(27);
+  ApplyUpdate ensureApplyUpdate() => $_ensure(28);
 
   @$pb.TagNumber(61)
-  AllowNdi get allowNdi => $_getN(28);
+  AllowNdi get allowNdi => $_getN(29);
   @$pb.TagNumber(61)
   set allowNdi(AllowNdi value) => $_setField(61, value);
   @$pb.TagNumber(61)
-  $core.bool hasAllowNdi() => $_has(28);
+  $core.bool hasAllowNdi() => $_has(29);
   @$pb.TagNumber(61)
   void clearAllowNdi() => $_clearField(61);
   @$pb.TagNumber(61)
-  AllowNdi ensureAllowNdi() => $_ensure(28);
+  AllowNdi ensureAllowNdi() => $_ensure(29);
 
   @$pb.TagNumber(62)
-  EditLook get editLook => $_getN(29);
+  EditLook get editLook => $_getN(30);
   @$pb.TagNumber(62)
   set editLook(EditLook value) => $_setField(62, value);
   @$pb.TagNumber(62)
-  $core.bool hasEditLook() => $_has(29);
+  $core.bool hasEditLook() => $_has(30);
   @$pb.TagNumber(62)
   void clearEditLook() => $_clearField(62);
   @$pb.TagNumber(62)
-  EditLook ensureEditLook() => $_ensure(29);
+  EditLook ensureEditLook() => $_ensure(30);
 
   @$pb.TagNumber(63)
-  RenameStageLayout get renameStageLayout => $_getN(30);
+  RenameStageLayout get renameStageLayout => $_getN(31);
   @$pb.TagNumber(63)
   set renameStageLayout(RenameStageLayout value) => $_setField(63, value);
   @$pb.TagNumber(63)
-  $core.bool hasRenameStageLayout() => $_has(30);
+  $core.bool hasRenameStageLayout() => $_has(31);
   @$pb.TagNumber(63)
   void clearRenameStageLayout() => $_clearField(63);
   @$pb.TagNumber(63)
-  RenameStageLayout ensureRenameStageLayout() => $_ensure(30);
+  RenameStageLayout ensureRenameStageLayout() => $_ensure(31);
 
   @$pb.TagNumber(64)
-  CheckForUpdates get checkForUpdates => $_getN(31);
+  CheckForUpdates get checkForUpdates => $_getN(32);
   @$pb.TagNumber(64)
   set checkForUpdates(CheckForUpdates value) => $_setField(64, value);
   @$pb.TagNumber(64)
-  $core.bool hasCheckForUpdates() => $_has(31);
+  $core.bool hasCheckForUpdates() => $_has(32);
   @$pb.TagNumber(64)
   void clearCheckForUpdates() => $_clearField(64);
   @$pb.TagNumber(64)
-  CheckForUpdates ensureCheckForUpdates() => $_ensure(31);
+  CheckForUpdates ensureCheckForUpdates() => $_ensure(32);
 
   @$pb.TagNumber(65)
-  RestoreBackup get restoreBackup => $_getN(32);
+  RestoreBackup get restoreBackup => $_getN(33);
   @$pb.TagNumber(65)
   set restoreBackup(RestoreBackup value) => $_setField(65, value);
   @$pb.TagNumber(65)
-  $core.bool hasRestoreBackup() => $_has(32);
+  $core.bool hasRestoreBackup() => $_has(33);
   @$pb.TagNumber(65)
   void clearRestoreBackup() => $_clearField(65);
   @$pb.TagNumber(65)
-  RestoreBackup ensureRestoreBackup() => $_ensure(32);
+  RestoreBackup ensureRestoreBackup() => $_ensure(33);
 
   @$pb.TagNumber(66)
-  EditStageLayout get editStageLayout => $_getN(33);
+  EditStageLayout get editStageLayout => $_getN(34);
   @$pb.TagNumber(66)
   set editStageLayout(EditStageLayout value) => $_setField(66, value);
   @$pb.TagNumber(66)
-  $core.bool hasEditStageLayout() => $_has(33);
+  $core.bool hasEditStageLayout() => $_has(34);
   @$pb.TagNumber(66)
   void clearEditStageLayout() => $_clearField(66);
   @$pb.TagNumber(66)
-  EditStageLayout ensureEditStageLayout() => $_ensure(33);
+  EditStageLayout ensureEditStageLayout() => $_ensure(34);
 
   @$pb.TagNumber(67)
-  GetUsage get getUsage => $_getN(34);
+  GetUsage get getUsage => $_getN(35);
   @$pb.TagNumber(67)
   set getUsage(GetUsage value) => $_setField(67, value);
   @$pb.TagNumber(67)
-  $core.bool hasGetUsage() => $_has(34);
+  $core.bool hasGetUsage() => $_has(35);
   @$pb.TagNumber(67)
   void clearGetUsage() => $_clearField(67);
   @$pb.TagNumber(67)
-  GetUsage ensureGetUsage() => $_ensure(34);
+  GetUsage ensureGetUsage() => $_ensure(35);
 
   @$pb.TagNumber(68)
-  FitText get fitText => $_getN(35);
+  FitText get fitText => $_getN(36);
   @$pb.TagNumber(68)
   set fitText(FitText value) => $_setField(68, value);
   @$pb.TagNumber(68)
-  $core.bool hasFitText() => $_has(35);
+  $core.bool hasFitText() => $_has(36);
   @$pb.TagNumber(68)
   void clearFitText() => $_clearField(68);
   @$pb.TagNumber(68)
-  FitText ensureFitText() => $_ensure(35);
+  FitText ensureFitText() => $_ensure(36);
 
   @$pb.TagNumber(70)
-  GetHealth get getHealth => $_getN(36);
+  GetHealth get getHealth => $_getN(37);
   @$pb.TagNumber(70)
   set getHealth(GetHealth value) => $_setField(70, value);
   @$pb.TagNumber(70)
-  $core.bool hasGetHealth() => $_has(36);
+  $core.bool hasGetHealth() => $_has(37);
   @$pb.TagNumber(70)
   void clearGetHealth() => $_clearField(70);
   @$pb.TagNumber(70)
-  GetHealth ensureGetHealth() => $_ensure(36);
+  GetHealth ensureGetHealth() => $_ensure(37);
 
   @$pb.TagNumber(71)
-  ApplyFixes get applyFixes => $_getN(37);
+  ApplyFixes get applyFixes => $_getN(38);
   @$pb.TagNumber(71)
   set applyFixes(ApplyFixes value) => $_setField(71, value);
   @$pb.TagNumber(71)
-  $core.bool hasApplyFixes() => $_has(37);
+  $core.bool hasApplyFixes() => $_has(38);
   @$pb.TagNumber(71)
   void clearApplyFixes() => $_clearField(71);
   @$pb.TagNumber(71)
-  ApplyFixes ensureApplyFixes() => $_ensure(37);
+  ApplyFixes ensureApplyFixes() => $_ensure(38);
 
   @$pb.TagNumber(72)
-  UndoFix get undoFix => $_getN(38);
+  UndoFix get undoFix => $_getN(39);
   @$pb.TagNumber(72)
   set undoFix(UndoFix value) => $_setField(72, value);
   @$pb.TagNumber(72)
-  $core.bool hasUndoFix() => $_has(38);
+  $core.bool hasUndoFix() => $_has(39);
   @$pb.TagNumber(72)
   void clearUndoFix() => $_clearField(72);
   @$pb.TagNumber(72)
-  UndoFix ensureUndoFix() => $_ensure(38);
+  UndoFix ensureUndoFix() => $_ensure(39);
 
   @$pb.TagNumber(73)
-  EditTemplate get editTemplate => $_getN(39);
+  EditTemplate get editTemplate => $_getN(40);
   @$pb.TagNumber(73)
   set editTemplate(EditTemplate value) => $_setField(73, value);
   @$pb.TagNumber(73)
-  $core.bool hasEditTemplate() => $_has(39);
+  $core.bool hasEditTemplate() => $_has(40);
   @$pb.TagNumber(73)
   void clearEditTemplate() => $_clearField(73);
   @$pb.TagNumber(73)
-  EditTemplate ensureEditTemplate() => $_ensure(39);
+  EditTemplate ensureEditTemplate() => $_ensure(40);
 
   @$pb.TagNumber(74)
-  EditRundown get editRundown => $_getN(40);
+  EditRundown get editRundown => $_getN(41);
   @$pb.TagNumber(74)
   set editRundown(EditRundown value) => $_setField(74, value);
   @$pb.TagNumber(74)
-  $core.bool hasEditRundown() => $_has(40);
+  $core.bool hasEditRundown() => $_has(41);
   @$pb.TagNumber(74)
   void clearEditRundown() => $_clearField(74);
   @$pb.TagNumber(74)
-  EditRundown ensureEditRundown() => $_ensure(40);
+  EditRundown ensureEditRundown() => $_ensure(41);
 
   @$pb.TagNumber(75)
-  GetDisplayPresets get getDisplayPresets => $_getN(41);
+  GetDisplayPresets get getDisplayPresets => $_getN(42);
   @$pb.TagNumber(75)
   set getDisplayPresets(GetDisplayPresets value) => $_setField(75, value);
   @$pb.TagNumber(75)
-  $core.bool hasGetDisplayPresets() => $_has(41);
+  $core.bool hasGetDisplayPresets() => $_has(42);
   @$pb.TagNumber(75)
   void clearGetDisplayPresets() => $_clearField(75);
   @$pb.TagNumber(75)
-  GetDisplayPresets ensureGetDisplayPresets() => $_ensure(41);
+  GetDisplayPresets ensureGetDisplayPresets() => $_ensure(42);
 
   @$pb.TagNumber(76)
-  EditDisplayPreset get editDisplayPreset => $_getN(42);
+  EditDisplayPreset get editDisplayPreset => $_getN(43);
   @$pb.TagNumber(76)
   set editDisplayPreset(EditDisplayPreset value) => $_setField(76, value);
   @$pb.TagNumber(76)
-  $core.bool hasEditDisplayPreset() => $_has(42);
+  $core.bool hasEditDisplayPreset() => $_has(43);
   @$pb.TagNumber(76)
   void clearEditDisplayPreset() => $_clearField(76);
   @$pb.TagNumber(76)
-  EditDisplayPreset ensureEditDisplayPreset() => $_ensure(42);
+  EditDisplayPreset ensureEditDisplayPreset() => $_ensure(43);
 
   @$pb.TagNumber(77)
-  RenameDisplayPreset get renameDisplayPreset => $_getN(43);
+  RenameDisplayPreset get renameDisplayPreset => $_getN(44);
   @$pb.TagNumber(77)
   set renameDisplayPreset(RenameDisplayPreset value) => $_setField(77, value);
   @$pb.TagNumber(77)
-  $core.bool hasRenameDisplayPreset() => $_has(43);
+  $core.bool hasRenameDisplayPreset() => $_has(44);
   @$pb.TagNumber(77)
   void clearRenameDisplayPreset() => $_clearField(77);
   @$pb.TagNumber(77)
-  RenameDisplayPreset ensureRenameDisplayPreset() => $_ensure(43);
+  RenameDisplayPreset ensureRenameDisplayPreset() => $_ensure(44);
 
   @$pb.TagNumber(78)
-  ImportMedia get importMedia => $_getN(44);
+  ImportMedia get importMedia => $_getN(45);
   @$pb.TagNumber(78)
   set importMedia(ImportMedia value) => $_setField(78, value);
   @$pb.TagNumber(78)
-  $core.bool hasImportMedia() => $_has(44);
+  $core.bool hasImportMedia() => $_has(45);
   @$pb.TagNumber(78)
   void clearImportMedia() => $_clearField(78);
   @$pb.TagNumber(78)
-  ImportMedia ensureImportMedia() => $_ensure(44);
+  ImportMedia ensureImportMedia() => $_ensure(45);
 
   @$pb.TagNumber(79)
-  ListMedia get listMedia => $_getN(45);
+  ListMedia get listMedia => $_getN(46);
   @$pb.TagNumber(79)
   set listMedia(ListMedia value) => $_setField(79, value);
   @$pb.TagNumber(79)
-  $core.bool hasListMedia() => $_has(45);
+  $core.bool hasListMedia() => $_has(46);
   @$pb.TagNumber(79)
   void clearListMedia() => $_clearField(79);
   @$pb.TagNumber(79)
-  ListMedia ensureListMedia() => $_ensure(45);
+  ListMedia ensureListMedia() => $_ensure(46);
 
   @$pb.TagNumber(80)
-  FitSavedLyrics get fitSavedLyrics => $_getN(46);
+  FitSavedLyrics get fitSavedLyrics => $_getN(47);
   @$pb.TagNumber(80)
   set fitSavedLyrics(FitSavedLyrics value) => $_setField(80, value);
   @$pb.TagNumber(80)
-  $core.bool hasFitSavedLyrics() => $_has(46);
+  $core.bool hasFitSavedLyrics() => $_has(47);
   @$pb.TagNumber(80)
   void clearFitSavedLyrics() => $_clearField(80);
   @$pb.TagNumber(80)
-  FitSavedLyrics ensureFitSavedLyrics() => $_ensure(46);
+  FitSavedLyrics ensureFitSavedLyrics() => $_ensure(47);
 
   @$pb.TagNumber(81)
-  MediaPosterRequest get mediaPoster => $_getN(47);
+  MediaPosterRequest get mediaPoster => $_getN(48);
   @$pb.TagNumber(81)
   set mediaPoster(MediaPosterRequest value) => $_setField(81, value);
   @$pb.TagNumber(81)
-  $core.bool hasMediaPoster() => $_has(47);
+  $core.bool hasMediaPoster() => $_has(48);
   @$pb.TagNumber(81)
   void clearMediaPoster() => $_clearField(81);
   @$pb.TagNumber(81)
-  MediaPosterRequest ensureMediaPoster() => $_ensure(47);
+  MediaPosterRequest ensureMediaPoster() => $_ensure(48);
 
   @$pb.TagNumber(82)
-  CheckPlaylist get checkRundownFiles => $_getN(48);
+  CheckPlaylist get checkRundownFiles => $_getN(49);
   @$pb.TagNumber(82)
   set checkRundownFiles(CheckPlaylist value) => $_setField(82, value);
   @$pb.TagNumber(82)
-  $core.bool hasCheckRundownFiles() => $_has(48);
+  $core.bool hasCheckRundownFiles() => $_has(49);
   @$pb.TagNumber(82)
   void clearCheckRundownFiles() => $_clearField(82);
   @$pb.TagNumber(82)
-  CheckPlaylist ensureCheckRundownFiles() => $_ensure(48);
+  CheckPlaylist ensureCheckRundownFiles() => $_ensure(49);
 
   @$pb.TagNumber(83)
-  Empty get getBoothAccess => $_getN(49);
+  Empty get getBoothAccess => $_getN(50);
   @$pb.TagNumber(83)
   set getBoothAccess(Empty value) => $_setField(83, value);
   @$pb.TagNumber(83)
-  $core.bool hasGetBoothAccess() => $_has(49);
+  $core.bool hasGetBoothAccess() => $_has(50);
   @$pb.TagNumber(83)
   void clearGetBoothAccess() => $_clearField(83);
   @$pb.TagNumber(83)
-  Empty ensureGetBoothAccess() => $_ensure(49);
+  Empty ensureGetBoothAccess() => $_ensure(50);
 
   @$pb.TagNumber(84)
-  SetBoothAccess get setBoothAccess => $_getN(50);
+  SetBoothAccess get setBoothAccess => $_getN(51);
   @$pb.TagNumber(84)
   set setBoothAccess(SetBoothAccess value) => $_setField(84, value);
   @$pb.TagNumber(84)
-  $core.bool hasSetBoothAccess() => $_has(50);
+  $core.bool hasSetBoothAccess() => $_has(51);
   @$pb.TagNumber(84)
   void clearSetBoothAccess() => $_clearField(84);
   @$pb.TagNumber(84)
-  SetBoothAccess ensureSetBoothAccess() => $_ensure(50);
+  SetBoothAccess ensureSetBoothAccess() => $_ensure(51);
 
   @$pb.TagNumber(85)
-  CheckLyrics get checkLyrics => $_getN(51);
+  CheckLyrics get checkLyrics => $_getN(52);
   @$pb.TagNumber(85)
   set checkLyrics(CheckLyrics value) => $_setField(85, value);
   @$pb.TagNumber(85)
-  $core.bool hasCheckLyrics() => $_has(51);
+  $core.bool hasCheckLyrics() => $_has(52);
   @$pb.TagNumber(85)
   void clearCheckLyrics() => $_clearField(85);
   @$pb.TagNumber(85)
-  CheckLyrics ensureCheckLyrics() => $_ensure(51);
+  CheckLyrics ensureCheckLyrics() => $_ensure(52);
 
   @$pb.TagNumber(86)
-  DuplicateDisplayPreset get duplicateDisplayPreset => $_getN(52);
+  DuplicateDisplayPreset get duplicateDisplayPreset => $_getN(53);
   @$pb.TagNumber(86)
   set duplicateDisplayPreset(DuplicateDisplayPreset value) =>
       $_setField(86, value);
   @$pb.TagNumber(86)
-  $core.bool hasDuplicateDisplayPreset() => $_has(52);
+  $core.bool hasDuplicateDisplayPreset() => $_has(53);
   @$pb.TagNumber(86)
   void clearDuplicateDisplayPreset() => $_clearField(86);
   @$pb.TagNumber(86)
-  DuplicateDisplayPreset ensureDuplicateDisplayPreset() => $_ensure(52);
+  DuplicateDisplayPreset ensureDuplicateDisplayPreset() => $_ensure(53);
 
   @$pb.TagNumber(87)
-  PlanAttachmentCard get listPlanAttachments => $_getN(53);
+  PlanAttachmentCard get listPlanAttachments => $_getN(54);
   @$pb.TagNumber(87)
   set listPlanAttachments(PlanAttachmentCard value) => $_setField(87, value);
   @$pb.TagNumber(87)
-  $core.bool hasListPlanAttachments() => $_has(53);
+  $core.bool hasListPlanAttachments() => $_has(54);
   @$pb.TagNumber(87)
   void clearListPlanAttachments() => $_clearField(87);
   @$pb.TagNumber(87)
-  PlanAttachmentCard ensureListPlanAttachments() => $_ensure(53);
+  PlanAttachmentCard ensureListPlanAttachments() => $_ensure(54);
 
   @$pb.TagNumber(88)
-  ImportPlanAttachment get importPlanAttachment => $_getN(54);
+  ImportPlanAttachment get importPlanAttachment => $_getN(55);
   @$pb.TagNumber(88)
   set importPlanAttachment(ImportPlanAttachment value) => $_setField(88, value);
   @$pb.TagNumber(88)
-  $core.bool hasImportPlanAttachment() => $_has(54);
+  $core.bool hasImportPlanAttachment() => $_has(55);
   @$pb.TagNumber(88)
   void clearImportPlanAttachment() => $_clearField(88);
   @$pb.TagNumber(88)
-  ImportPlanAttachment ensureImportPlanAttachment() => $_ensure(54);
+  ImportPlanAttachment ensureImportPlanAttachment() => $_ensure(55);
 
   @$pb.TagNumber(89)
-  SetMediaCollection get setMediaCollection => $_getN(55);
+  SetMediaCollection get setMediaCollection => $_getN(56);
   @$pb.TagNumber(89)
   set setMediaCollection(SetMediaCollection value) => $_setField(89, value);
   @$pb.TagNumber(89)
-  $core.bool hasSetMediaCollection() => $_has(55);
+  $core.bool hasSetMediaCollection() => $_has(56);
   @$pb.TagNumber(89)
   void clearSetMediaCollection() => $_clearField(89);
   @$pb.TagNumber(89)
-  SetMediaCollection ensureSetMediaCollection() => $_ensure(55);
+  SetMediaCollection ensureSetMediaCollection() => $_ensure(56);
 
   @$pb.TagNumber(93)
-  PublishPlanAttachment get publishPlanAttachment => $_getN(56);
+  PublishPlanAttachment get publishPlanAttachment => $_getN(57);
   @$pb.TagNumber(93)
   set publishPlanAttachment(PublishPlanAttachment value) =>
       $_setField(93, value);
   @$pb.TagNumber(93)
-  $core.bool hasPublishPlanAttachment() => $_has(56);
+  $core.bool hasPublishPlanAttachment() => $_has(57);
   @$pb.TagNumber(93)
   void clearPublishPlanAttachment() => $_clearField(93);
   @$pb.TagNumber(93)
-  PublishPlanAttachment ensurePublishPlanAttachment() => $_ensure(56);
+  PublishPlanAttachment ensurePublishPlanAttachment() => $_ensure(57);
 
   @$pb.TagNumber(94)
-  RenderOutput get renderOutput => $_getN(57);
+  RenderOutput get renderOutput => $_getN(58);
   @$pb.TagNumber(94)
   set renderOutput(RenderOutput value) => $_setField(94, value);
   @$pb.TagNumber(94)
-  $core.bool hasRenderOutput() => $_has(57);
+  $core.bool hasRenderOutput() => $_has(58);
   @$pb.TagNumber(94)
   void clearRenderOutput() => $_clearField(94);
   @$pb.TagNumber(94)
-  RenderOutput ensureRenderOutput() => $_ensure(57);
+  RenderOutput ensureRenderOutput() => $_ensure(58);
 
   @$pb.TagNumber(95)
-  DeckPhone get deckPhone => $_getN(58);
+  DeckPhone get deckPhone => $_getN(59);
   @$pb.TagNumber(95)
   set deckPhone(DeckPhone value) => $_setField(95, value);
   @$pb.TagNumber(95)
-  $core.bool hasDeckPhone() => $_has(58);
+  $core.bool hasDeckPhone() => $_has(59);
   @$pb.TagNumber(95)
   void clearDeckPhone() => $_clearField(95);
   @$pb.TagNumber(95)
-  DeckPhone ensureDeckPhone() => $_ensure(58);
+  DeckPhone ensureDeckPhone() => $_ensure(59);
 
   @$pb.TagNumber(96)
-  GetDeckPage get getDeckPage => $_getN(59);
+  GetDeckPage get getDeckPage => $_getN(60);
   @$pb.TagNumber(96)
   set getDeckPage(GetDeckPage value) => $_setField(96, value);
   @$pb.TagNumber(96)
-  $core.bool hasGetDeckPage() => $_has(59);
+  $core.bool hasGetDeckPage() => $_has(60);
   @$pb.TagNumber(96)
   void clearGetDeckPage() => $_clearField(96);
   @$pb.TagNumber(96)
-  GetDeckPage ensureGetDeckPage() => $_ensure(59);
+  GetDeckPage ensureGetDeckPage() => $_ensure(60);
 
   @$pb.TagNumber(97)
-  $core.String get testSignal => $_getSZ(60);
+  $core.String get testSignal => $_getSZ(61);
   @$pb.TagNumber(97)
-  set testSignal($core.String value) => $_setString(60, value);
+  set testSignal($core.String value) => $_setString(61, value);
   @$pb.TagNumber(97)
-  $core.bool hasTestSignal() => $_has(60);
+  $core.bool hasTestSignal() => $_has(61);
   @$pb.TagNumber(97)
   void clearTestSignal() => $_clearField(97);
 
   @$pb.TagNumber(98)
-  Empty get getPlanSync => $_getN(61);
+  Empty get getPlanSync => $_getN(62);
   @$pb.TagNumber(98)
   set getPlanSync(Empty value) => $_setField(98, value);
   @$pb.TagNumber(98)
-  $core.bool hasGetPlanSync() => $_has(61);
+  $core.bool hasGetPlanSync() => $_has(62);
   @$pb.TagNumber(98)
   void clearGetPlanSync() => $_clearField(98);
   @$pb.TagNumber(98)
-  Empty ensureGetPlanSync() => $_ensure(61);
+  Empty ensureGetPlanSync() => $_ensure(62);
 
   @$pb.TagNumber(99)
-  Empty get disconnectLaptop => $_getN(62);
+  Empty get disconnectLaptop => $_getN(63);
   @$pb.TagNumber(99)
   set disconnectLaptop(Empty value) => $_setField(99, value);
   @$pb.TagNumber(99)
-  $core.bool hasDisconnectLaptop() => $_has(62);
+  $core.bool hasDisconnectLaptop() => $_has(63);
   @$pb.TagNumber(99)
   void clearDisconnectLaptop() => $_clearField(99);
   @$pb.TagNumber(99)
-  Empty ensureDisconnectLaptop() => $_ensure(62);
+  Empty ensureDisconnectLaptop() => $_ensure(63);
 
   @$pb.TagNumber(100)
-  InspectMusicLink get inspectMusicLink => $_getN(63);
+  InspectMusicLink get inspectMusicLink => $_getN(64);
   @$pb.TagNumber(100)
   set inspectMusicLink(InspectMusicLink value) => $_setField(100, value);
   @$pb.TagNumber(100)
-  $core.bool hasInspectMusicLink() => $_has(63);
+  $core.bool hasInspectMusicLink() => $_has(64);
   @$pb.TagNumber(100)
   void clearInspectMusicLink() => $_clearField(100);
   @$pb.TagNumber(100)
-  InspectMusicLink ensureInspectMusicLink() => $_ensure(63);
+  InspectMusicLink ensureInspectMusicLink() => $_ensure(64);
 
   @$pb.TagNumber(101)
-  FontSamples get fontSamples => $_getN(64);
+  FontSamples get fontSamples => $_getN(65);
   @$pb.TagNumber(101)
   set fontSamples(FontSamples value) => $_setField(101, value);
   @$pb.TagNumber(101)
-  $core.bool hasFontSamples() => $_has(64);
+  $core.bool hasFontSamples() => $_has(65);
   @$pb.TagNumber(101)
   void clearFontSamples() => $_clearField(101);
   @$pb.TagNumber(101)
-  FontSamples ensureFontSamples() => $_ensure(64);
+  FontSamples ensureFontSamples() => $_ensure(65);
 
   @$pb.TagNumber(102)
-  EditBackground get editBackground => $_getN(65);
+  EditBackground get editBackground => $_getN(66);
   @$pb.TagNumber(102)
   set editBackground(EditBackground value) => $_setField(102, value);
   @$pb.TagNumber(102)
-  $core.bool hasEditBackground() => $_has(65);
+  $core.bool hasEditBackground() => $_has(66);
   @$pb.TagNumber(102)
   void clearEditBackground() => $_clearField(102);
   @$pb.TagNumber(102)
-  EditBackground ensureEditBackground() => $_ensure(65);
+  EditBackground ensureEditBackground() => $_ensure(66);
 
   @$pb.TagNumber(103)
-  RenderBackground get renderBackground => $_getN(66);
+  RenderBackground get renderBackground => $_getN(67);
   @$pb.TagNumber(103)
   set renderBackground(RenderBackground value) => $_setField(103, value);
   @$pb.TagNumber(103)
-  $core.bool hasRenderBackground() => $_has(66);
+  $core.bool hasRenderBackground() => $_has(67);
   @$pb.TagNumber(103)
   void clearRenderBackground() => $_clearField(103);
   @$pb.TagNumber(103)
-  RenderBackground ensureRenderBackground() => $_ensure(66);
+  RenderBackground ensureRenderBackground() => $_ensure(67);
 
   @$pb.TagNumber(104)
-  ImportSongs get importSongs => $_getN(67);
+  ImportSongs get importSongs => $_getN(68);
   @$pb.TagNumber(104)
   set importSongs(ImportSongs value) => $_setField(104, value);
   @$pb.TagNumber(104)
-  $core.bool hasImportSongs() => $_has(67);
+  $core.bool hasImportSongs() => $_has(68);
   @$pb.TagNumber(104)
   void clearImportSongs() => $_clearField(104);
   @$pb.TagNumber(104)
-  ImportSongs ensureImportSongs() => $_ensure(67);
+  ImportSongs ensureImportSongs() => $_ensure(68);
 
   @$pb.TagNumber(105)
-  ImportBible get importBible => $_getN(68);
+  ImportBible get importBible => $_getN(69);
   @$pb.TagNumber(105)
   set importBible(ImportBible value) => $_setField(105, value);
   @$pb.TagNumber(105)
-  $core.bool hasImportBible() => $_has(68);
+  $core.bool hasImportBible() => $_has(69);
   @$pb.TagNumber(105)
   void clearImportBible() => $_clearField(105);
   @$pb.TagNumber(105)
-  ImportBible ensureImportBible() => $_ensure(68);
+  ImportBible ensureImportBible() => $_ensure(69);
 
   @$pb.TagNumber(106)
-  Empty get findCameras => $_getN(69);
+  Empty get findCameras => $_getN(70);
   @$pb.TagNumber(106)
   set findCameras(Empty value) => $_setField(106, value);
   @$pb.TagNumber(106)
-  $core.bool hasFindCameras() => $_has(69);
+  $core.bool hasFindCameras() => $_has(70);
   @$pb.TagNumber(106)
   void clearFindCameras() => $_clearField(106);
   @$pb.TagNumber(106)
-  Empty ensureFindCameras() => $_ensure(69);
+  Empty ensureFindCameras() => $_ensure(70);
 
   @$pb.TagNumber(107)
-  FindControllers get findControllers => $_getN(70);
+  FindControllers get findControllers => $_getN(71);
   @$pb.TagNumber(107)
   set findControllers(FindControllers value) => $_setField(107, value);
   @$pb.TagNumber(107)
-  $core.bool hasFindControllers() => $_has(70);
+  $core.bool hasFindControllers() => $_has(71);
   @$pb.TagNumber(107)
   void clearFindControllers() => $_clearField(107);
   @$pb.TagNumber(107)
-  FindControllers ensureFindControllers() => $_ensure(70);
+  FindControllers ensureFindControllers() => $_ensure(71);
 }
 
 enum Response_Result {

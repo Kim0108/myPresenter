@@ -3,7 +3,7 @@
 import 'newer_texts.dart';
 
 /// Which list of English texts the numbers below belong to.
-const textsId = 'ee02988a5fd2';
+const textsId = '4036cf6b2bf3';
 
 /// The texts of a language, with newer ones over them.
 class NewerTexts extends TextsOver {
@@ -4641,4 +4641,6 @@ class NewerTexts extends TextsOver {
   @override String get panelShowLeftTip => texts[4629] ?? base.panelShowLeftTip;
   @override String get panelHideInspectorTip => texts[4630] ?? base.panelHideInspectorTip;
   @override String get panelShowInspectorTip => texts[4631] ?? base.panelShowInspectorTip;
+  @override String get webSlow => texts[4632] ?? base.webSlow;
+  @override String get webOnline => texts[4633] ?? base.webOnline;
 }

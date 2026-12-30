@@ -169,7 +169,7 @@ Press Ctrl+K, type `isaiah 60:1`, and add it to the service. The search knows th
 <br>
 
 <!-- count -->
-**[See all 321 features with pictures](https://mypresenter.app/features/)**, or read [the plain list](docs/FEATURES.md).
+**[See all 322 features with pictures](https://mypresenter.app/features/)**, or read [the plain list](docs/FEATURES.md).
 <!-- /count -->
 
 ## Songs and Bibles in your language

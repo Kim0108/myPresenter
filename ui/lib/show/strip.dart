@@ -140,7 +140,7 @@ class ServiceStrip extends StatelessWidget {
     final s = S.of(context);
     final t = MpTheme.of(context);
     final c = show;
-    return Watch([c.lib, c.air, c.audio, c.liveSegment, c.hiddenOutputs, open], (context) {
+    return Watch([c.lib, c.air, c.audio, c.liveSegment, c.hiddenOutputs, c.core.link, open], (context) {
       final a = c.air.value;
       final av = c.audio.value;
       final stage = c.lib.value.screens.any((screen) => screen.stage);
@@ -175,14 +175,14 @@ class ServiceStrip extends StatelessWidget {
                 : look.isEmpty ? '${_unnamedLayout(s, a)} ($keys)'
                 : a.lookPicked ? s.displayTipPicked(look, keys) : s.displayTipAuto(look, keys),
             active: a.lookPicked, warn: hidden, open: open.value == StripTool.display,
-            onPressed: () => onOpen(StripTool.display),
+            onPressed: c.offline ? null : () => onOpen(StripTool.display),
           )),
           if (hasMessage)
             SizedBox(width: toolWidth, child: _Part(
               icon: MpIcons.chat, label: s.messageShort, value: a.message,
               tooltip: a.message == null ? s.messageTipOff(keyName(Keys.message)) : s.messageTipOn(a.message!),
               active: a.message != null, warn: false, open: open.value == StripTool.message,
-              onPressed: () => onOpen(StripTool.message),
+              onPressed: c.offline ? null : () => onOpen(StripTool.message),
             )),
           Row(mainAxisSize: MainAxisSize.min, children: [
             // Next comes first: it keeps its words and its key, and the name of the sound takes what is left.
@@ -196,7 +196,7 @@ class ServiceStrip extends StatelessWidget {
                       tooltip: s.liveAudioNowTip(audioName),
                       active: true, warn: noSound,
                       open: open.value == StripTool.audio, level: c.meter,
-                      onPressed: () => onOpen(StripTool.audio),
+                      onPressed: c.offline ? null : () => onOpen(StripTool.audio),
                     )),
                   ))),
             Container(height: t.height(28), width: 1, color: t.c.stroke, margin: const EdgeInsets.symmetric(horizontal: MpSpace.s0)),
@@ -232,7 +232,7 @@ class _Part extends StatelessWidget {
   final String? value, shortValue;
   final bool active, warn, open, inline;
   final String tooltip;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   /// The sound at the output, for a part whose [value] plays now: moving bars replace the icon and a long
   /// name runs, as on an audio player.
@@ -262,14 +262,15 @@ class _Part extends StatelessWidget {
                 ) > box.maxWidth - 2 * MpSpace.s2 - 2 - 18 - MpSpace.s1;
             final stacked = compact || stackPreset;
             final iconOnly = room < 61;
-            final foreground = active || open ? t.c.text1 : t.c.text2;
+            final off = onPressed == null;
+            final foreground = off ? t.c.text4 : active || open ? t.c.text1 : t.c.text2;
             final glyph = playing ? _SoundBars(level!, color: foreground, size: stacked ? 16 : 18)
                 : MpIcon(warn ? (icon == MpIcons.monitor ? MpIcons.eyeOff : MpIcons.warn) : icon, color: warn ? t.c.warn : foreground, size: stacked ? 16 : 18);
             // Preserve the full accessible name. Only the built-in media
             // preset has a short label, never abbreviate a custom preset.
             final short = stacked && shortValue != null;
             final valueStyle = (compact || short ? t.label : active || warn ? t.bodyStrong : t.body).copyWith(
-              color: active || warn ? t.c.text1 : foreground, fontFeatures: const [FontFeature.tabularFigures()],
+              color: !off && (active || warn) ? t.c.text1 : foreground, fontFeatures: const [FontFeature.tabularFigures()],
             );
             final valueLine = value == null ? null : playing ? _RunningText(value!, style: valueStyle)
                 : Text(short && compact ? shortValue! : value!, style: valueStyle, maxLines: 1, overflow: TextOverflow.ellipsis);
@@ -298,9 +299,9 @@ class _Part extends StatelessWidget {
                   ? Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
                       glyph,
                       const SizedBox(width: MpSpace.s1),
-                      Text(label, style: t.body.copyWith(color: t.c.text2), maxLines: 1),
+                      Text(label, style: t.body.copyWith(color: off ? foreground : t.c.text2), maxLines: 1),
                       Text(' · ', style: t.body.copyWith(color: t.c.text4), maxLines: 1),
-                      Flexible(child: Text(value!, style: (active || warn ? t.bodyStrong : t.body).copyWith(color: active || warn ? t.c.text1 : foreground),
+                      Flexible(child: Text(value!, style: (active || warn ? t.bodyStrong : t.body).copyWith(color: !off && (active || warn) ? t.c.text1 : foreground),
                         maxLines: 1, overflow: TextOverflow.ellipsis)),
                     ])
                   : Row(mainAxisAlignment: level == null ? MainAxisAlignment.center : MainAxisAlignment.start, children: [

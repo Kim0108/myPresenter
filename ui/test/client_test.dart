@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +19,7 @@ class Server {
   final requests = <Request>[];
   final sockets = <WebSocket>[];
   var answer = true;
+  var way = Duration.zero;
   var monitoring = false;
   var sendWelcome = true;
   Presentation? deck;
@@ -65,7 +67,8 @@ class Server {
               MediaAsset(path: 'unavailable.png', missing: true),
             ]))).writeToBuffer());
           } else if (answer) {
-            ws.add(ServerMessage(response: Response(id: m.request.id, done: Done())).writeToBuffer());
+            final done = ServerMessage(response: Response(id: m.request.id, done: Done())).writeToBuffer();
+            way == Duration.zero ? ws.add(done) : Timer(way, () => ws.add(done));
           }
         }
       });
@@ -394,6 +397,57 @@ void main() {
     await server.http.close(force: true);
   });
 
+  test('a booth on another continent gets the time of the way, a silent one does not', () async {
+    final server = Server()..way = const Duration(milliseconds: 200);
+    final c = CoreClient(await server.start(), slowAfter: const Duration(milliseconds: 100), lostAfter: const Duration(milliseconds: 150));
+    await c.start();
+    await until(() => c.link.value == Link.ok);
+    await c.request(Request(listMedia: ListMedia()));
+    final links = <Link>[];
+    c.link.addListener(() => links.add(c.link.value));
+    await c.live(LiveCommand(next: Empty()));
+    expect(links, isEmpty, reason: 'far away is not slow');
+    // A short path answers quickly for a while, and then the relay is alone again.
+    await Future.delayed(const Duration(seconds: 2));
+    server.way = Duration.zero;
+    await c.live(LiveCommand(next: Empty()));
+    server.way = const Duration(milliseconds: 200);
+    await c.live(LiveCommand(next: Empty()));
+    expect(links, isEmpty);
+    server.answer = false;
+    await expectLater(c.live(LiveCommand(next: Empty())), throwsA(isA<CoreError>()));
+    expect(links, [Link.slow, Link.lost]);
+    await c.close();
+    await server.http.close(force: true);
+  });
+
+  test('a silent booth stops the controls at once, and its next answer brings them back on the same line', () async {
+    final server = Server()..protocolMinor = 96;
+    final c = CoreClient(await server.start(), beat: const Duration(milliseconds: 40), quiet: const Duration(milliseconds: 250));
+    await c.start();
+    await until(() => c.link.value == Link.ok && server.requests.length > 2);
+    expect(server.requests.every((r) => r.whichBody() == Request_Body.notSet), isTrue);
+    await c.live(LiveCommand(next: Empty()));
+    final sent = server.requests.lastWhere((r) => r.hasLive());
+    expect(server.requests.any((r) => r.id == sent.beat && r.whichBody() == Request_Body.notSet), isTrue);
+
+    server.answer = false;
+    final waiting = c.live(LiveCommand(next: Empty()));
+    await expectLater(waiting, throwsA(isA<CoreError>().having((e) => e.code, 'code', ErrorCode.ERROR_CODE_CORE_UNAVAILABLE)));
+    expect(c.link.value, Link.lost);
+    final before = server.requests.where((r) => r.hasLive()).length;
+    await expectLater(c.live(LiveCommand(next: Empty())), throwsA(isA<CoreError>()));
+    await Future.delayed(const Duration(milliseconds: 100));
+    expect(server.requests.where((r) => r.hasLive()), hasLength(before), reason: 'nothing is sent while offline');
+
+    server.answer = true;
+    await until(() => c.link.value == Link.ok);
+    expect(server.hellos, hasLength(1));
+    await c.live(LiveCommand(next: Empty()));
+    await c.close();
+    await server.http.close(force: true);
+  });
+
   test('a media request timeout leaves the Live connection open', () async {
     final server = Server()..answer = false;
     final c = CoreClient(await server.start());
@@ -453,4 +507,18 @@ void main() {
     await c.close();
     await server.http.close(force: true);
   });
+
+  test('an attempt that hangs in a dead line makes room for a new one', () => fakeAsync((time) {
+    final asked = <int>[];
+    final client = CoreClient(Uri.parse('ws://booth'), beat: const Duration(seconds: 1), connector: (_) {
+      asked.add(time.elapsed.inMilliseconds);
+      return Completer<socket.WebSocket>().future;
+    });
+    unawaited(client.start());
+    time.elapse(const Duration(seconds: 40));
+    // The first attempt and every fourth one after it have the full time.
+    expect(asked, [0, 12250, 16750, 21750, 26750, 39750]);
+    unawaited(client.close());
+    time.flushTimers();
+  }));
 }

@@ -12,6 +12,7 @@ pub mod desktop;
 pub mod editors;
 pub mod draft_output;
 pub mod diagnostics;
+pub mod direct;
 pub mod flight;
 pub mod free_bibles;
 pub mod gpu;

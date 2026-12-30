@@ -893,7 +893,11 @@ class ShowController {
     return reply.presentation.presentation;
   }
 
-  bool get liveControlsAvailable => !remoteReadOnly && (!kIsWeb || boothConnected);
+  bool get liveControlsAvailable => !remoteReadOnly && !offline;
+
+  /// A browser that lost its booth shows the last known state and controls nothing. The booth's own app keeps
+  /// its controls while its core restarts.
+  bool get offline => kIsWeb && !boothConnected;
 
   final lib = ValueNotifier<Lib>(const Lib());
   final displayVersion = ValueNotifier<int>(0);
@@ -2675,6 +2679,8 @@ class ShowController {
   /// True only when the core acknowledged this take. Telemetry still owns the tally.
   Future<bool> send(Target t, {bool explicit = false}) async {
     if (!liveControlsAvailable || !explicit && needsClick(t)) return false;
+    // While the booth is silent one command may wait, so that a line that wakes up never plays several at once.
+    if (kIsWeb && pending.value != null && core.link.value == Link.slow) return false;
     final change = _sequence;
     if (change != null && !change.accepted.isCompleted &&
         (_showingChange(t.item, t.presentationId) || _showingChange(liveItem, air.value.presentationId))) {

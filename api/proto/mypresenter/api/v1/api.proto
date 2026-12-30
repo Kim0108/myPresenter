@@ -97,6 +97,7 @@ message Welcome {
 
 message Request {
   uint64 id = 1;  // chosen by the client, echoed in the Response
+  uint64 beat = 2;  // 1.96, on the booth bridge. The last beat that the booth answered: a Live command more than five seconds after it is refused. A request without a body is a beat
   oneof body {
     ListPresentations list_presentations = 10;
     GetPresentation get_presentation = 11;

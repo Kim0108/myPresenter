@@ -77,7 +77,7 @@ pub struct Turn {
 impl Turn {
     /// The address of each turn: URL over UDP, in order (the port is 3478 unless the URL names one).
     /// The second server stands in when the first does not answer.
-    fn servers(&self) -> impl Iterator<Item = SocketAddr> + '_ {
+    pub(crate) fn servers(&self) -> impl Iterator<Item = SocketAddr> + '_ {
         self.urls.iter().filter_map(|url| {
             let rest = url.strip_prefix("turn:")?;
             let (host, query) = rest.split_once('?').unwrap_or((rest, ""));
@@ -295,7 +295,7 @@ impl Laptop {
 
 /// One UDP socket on each IPv4 address of this PC except loopback and link-local. The laptop
 /// tries them all and keeps the first that answers.
-fn lan_sockets() -> Vec<UdpSocket> {
+pub(crate) fn lan_sockets() -> Vec<UdpSocket> {
     let Ok(interfaces) = if_addrs::get_if_addrs() else { return Vec::new() };
     interfaces
         .iter()
@@ -311,7 +311,7 @@ fn lan_sockets() -> Vec<UdpSocket> {
 
 /// This PC's public address as the STUN server sees it, and the LAN socket address behind it. The
 /// request goes from the socket that routes to the server, bound now when no LAN socket does.
-fn public_address(server: SocketAddr, sockets: &mut Vec<UdpSocket>) -> Option<(SocketAddr, SocketAddr)> {
+pub(crate) fn public_address(server: SocketAddr, sockets: &mut Vec<UdpSocket>) -> Option<(SocketAddr, SocketAddr)> {
     let probe = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
     probe.connect(server).ok()?;
     let ip = probe.local_addr().ok()?.ip();
@@ -369,10 +369,34 @@ fn binding_reply(data: &[u8], id: &[u8]) -> Option<SocketAddr> {
     None
 }
 
-struct Datagram {
-    data: Vec<u8>,
-    source: SocketAddr,
-    destination: SocketAddr,
+pub(crate) struct Datagram {
+    pub data: Vec<u8>,
+    pub source: SocketAddr,
+    pub destination: SocketAddr,
+}
+
+/// A thread for each socket hands on what arrives, until `stop`.
+pub(crate) fn listen<T: Send + 'static>(sockets: &[Arc<UdpSocket>], stop: &Arc<AtomicBool>, to: &std::sync::mpsc::Sender<T>, wrap: fn(Datagram) -> T) {
+    for socket in sockets {
+        let (socket, to, stop) = (socket.clone(), to.clone(), stop.clone());
+        let _ = std::thread::Builder::new().name("laptop socket".into()).spawn(move || {
+            let Ok(destination) = socket.local_addr() else { return };
+            let _ = socket.set_read_timeout(Some(Duration::from_millis(250)));
+            let mut buf = vec![0u8; 2048];
+            while !stop.load(Relaxed) {
+                match socket.recv_from(&mut buf) {
+                    Ok((n, source)) => {
+                        if to.send(wrap(Datagram { data: buf[..n].to_vec(), source, destination })).is_err() {
+                            return;
+                        }
+                    }
+                    // Windows reports an earlier ICMP "port unreachable" on the next receive.
+                    Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::ConnectionReset | ErrorKind::Interrupted) => {}
+                    Err(_) => return,
+                }
+            }
+        });
+    }
 }
 
 struct Picture {
@@ -385,26 +409,7 @@ fn receive(mut rtc: Rtc, sockets: Vec<UdpSocket>, stop: Arc<AtomicBool>, id: u64
     let laptop = input();
     let sockets: Vec<Arc<UdpSocket>> = sockets.into_iter().map(Arc::new).collect();
     let (datagrams, incoming) = channel::<Datagram>();
-    for socket in &sockets {
-        let (socket, datagrams, stop) = (socket.clone(), datagrams.clone(), stop.clone());
-        let _ = std::thread::Builder::new().name("laptop socket".into()).spawn(move || {
-            let Ok(destination) = socket.local_addr() else { return };
-            let _ = socket.set_read_timeout(Some(Duration::from_millis(250)));
-            let mut buf = vec![0u8; 2048];
-            while !stop.load(Relaxed) {
-                match socket.recv_from(&mut buf) {
-                    Ok((n, source)) => {
-                        if datagrams.send(Datagram { data: buf[..n].to_vec(), source, destination }).is_err() {
-                            return;
-                        }
-                    }
-                    // Windows reports an earlier ICMP "port unreachable" on the next receive.
-                    Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::ConnectionReset | ErrorKind::Interrupted) => {}
-                    Err(_) => return,
-                }
-            }
-        });
-    }
+    listen(&sockets, &stop, &datagrams, |d| d);
     drop(datagrams);
     let backlog = Arc::new(AtomicUsize::new(0));
     let (pictures, picture_queue) = channel::<Picture>();

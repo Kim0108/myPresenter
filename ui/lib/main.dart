@@ -4,7 +4,6 @@ import 'dart:ui' show AppExitType;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show ServicesBinding;
 import 'package:flutter/widgets.dart';
-import 'package:web_socket/web_socket.dart';
 
 import 'api/client.dart';
 import 'app.dart';
@@ -13,6 +12,7 @@ import 'design/theme.dart' show ensureEditorFont;
 import 'design/widgets.dart' show fieldNames;
 import 'l10n/newer_texts.dart' show fetchNewerTexts;
 import 'platform/desktop.dart';
+import 'platform/direct_native.dart' if (dart.library.js_interop) 'platform/direct_web.dart';
 import 'platform/window_frame.dart' show windowsUpdate;
 import 'platform/windows.dart' show bindBrowserFieldNames;
 import 'platform/recovery.dart';
@@ -63,10 +63,13 @@ void _browser({bool expired = false}) {
 
 void _operator(Uri uri, {required Locale locale, bool supervised = false, bool transferred = false, DesktopCore? desktop}) {
   late final ShowController show;
-  final client = CoreClient(
+  late final CoreClient client;
+  client = CoreClient(
     uri,
-    connector: desktop?.connect ?? WebSocket.connect,
+    connector: desktop?.connect ?? (uri) => connectCore(uri, fastest: () => client.fastest),
     acceptsSession: desktop?.accepts,
+    quiet: const Duration(milliseconds: kIsWeb ? 3500 : 1000),
+    beat: kIsWeb ? const Duration(seconds: 1) : null,
     onSnapshot: (s) => show.onSnapshot(s),
     onEvent: (e) => show.onEvent(e),
     onTelemetry: (t) => show.onTelemetry(t),
@@ -75,6 +78,7 @@ void _operator(Uri uri, {required Locale locale, bool supervised = false, bool t
       _browser(expired: expired);
     } : null,
   )..webControlTaken = transferred;
+  watchNetwork(client.network);
   WidgetsFlutterBinding.ensureInitialized();
   show = ShowController(client, recovery: kIsWeb || supervised ? EditRecovery.open() : null,
     // The Windows supervisor closes this window when persistence finishes.

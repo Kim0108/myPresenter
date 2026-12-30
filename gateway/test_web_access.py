@@ -347,9 +347,9 @@ class WebAccessTest(unittest.IsolatedAsyncioTestCase):
         closed, reconnecting = asyncio.Event(), asyncio.Event()
         relay, lookup = self.gateway.relay, self.gateway.browser_grant
 
-        async def delay_cleanup(browser, target):
+        async def delay_cleanup(browser, target, replaced):
             try:
-                await relay(browser, target)
+                await relay(browser, target, replaced)
             finally:
                 closed.set()
                 await reconnecting.wait()
@@ -368,6 +368,24 @@ class WebAccessTest(unittest.IsolatedAsyncioTestCase):
             self.gateway.relay = relay
             self.gateway.browser_grant = reconnect
             replacement, target = await self.open_tunnel(token, 27)
+            await replacement.send_bytes(b"command")
+            self.assertEqual(await target.receive_bytes(), b"command")
+            await replacement.close()
+        await self.native.close()
+
+    async def test_a_page_on_another_network_takes_the_place_of_its_dead_line(self):
+        await self.register_booth(27)
+        token = await self.connect(True)
+        browser, target = await self.open_tunnel(token, 27, "?page=one&turn=2")
+        # A second tab, and an attempt of the same page that comes late.
+        for other in ("page=two&turn=3", "page=one&turn=1", "page=one&turn=x"):
+            async with self.client.get(f"/access/core?{other}", headers=self.browser(token)) as refused:
+                self.assertEqual(refused.status, 401)
+        async with asyncio.timeout(4):
+            # The booth answers the end of the old relay, and the old browser never does.
+            end = asyncio.create_task(target.receive())
+            replacement, target = await self.open_tunnel(token, 27, "?page=one&turn=3")
+            self.assertIn((await end).type, (WSMsgType.CLOSE, WSMsgType.CLOSED, WSMsgType.CLOSING))
             await replacement.send_bytes(b"command")
             self.assertEqual(await target.receive_bytes(), b"command")
             await replacement.close()
@@ -452,8 +470,8 @@ class WebAccessTest(unittest.IsolatedAsyncioTestCase):
         await browser.close()
         await self.native.close()
 
-    async def open_tunnel(self, token, epoch=None):
-        browser = await self.client.ws_connect("/access/core", headers={"Origin": self.gateway.origin, "Cookie": f"{COOKIE}={token}"})
+    async def open_tunnel(self, token, epoch=None, page=""):
+        browser = await self.client.ws_connect("/access/core" + page, headers={"Origin": self.gateway.origin, "Cookie": f"{COOKIE}={token}"})
         opened = await self.native.receive_json(timeout=2)
         self.assertEqual((opened["event"], opened["operate"], opened["control_epoch"]), ("open", epoch is not None, epoch))
         target = await self.client.ws_connect("/agent/core", headers={

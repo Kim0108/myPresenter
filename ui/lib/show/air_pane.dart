@@ -352,7 +352,7 @@ class MultiView extends StatelessWidget {
                   key: const ValueKey('stage-timer'), icon: timer?.running == false ? MpIcons.pause : MpIcons.timer,
                   kind: ButtonKind.ghost, selected: timerOpen || timer != null,
                   iconColor: timer != null && timer.remaining.ceil() < 0 ? t.c.warn : null,
-                  tooltip: legacy ? s.liveStageTimers : s.liveStageTimer, onPressed: onStageTimer,
+                  tooltip: legacy ? s.liveStageTimers : s.liveStageTimer, onPressed: c.offline ? null : onStageTimer,
                 ),
               )))),
           ]);
@@ -362,7 +362,7 @@ class MultiView extends StatelessWidget {
             ObjectAction(s.monitorOpenWindow(name), MpIcons.enlarge, () => previews.openWindow(sc, s), tip: s.monitorOpenWindowTip(name)),
           if (output != null && onInspect != null)
             ObjectAction(s.openDetails, MpIcons.monitor, () => onInspect!(output.screenId), tip: s.openDetailsTip),
-          if (clock && onStageTimer != null) ObjectAction(s.liveStageTimer, MpIcons.timer, onStageTimer!, tip: s.liveStageTimerTip),
+          if (clock && onStageTimer != null && !c.offline) ObjectAction(s.liveStageTimer, MpIcons.timer, onStageTimer!, tip: s.liveStageTimerTip),
           if (eye && c.canSetVisibility && !c.changingOutputs.value.contains(id))
             ObjectAction(hidden ? s.liveScreenShow(name) : s.liveScreenHide(name), hidden ? MpIcons.eye : MpIcons.eyeOff, () {
               if (c.canSetVisibility && c.hiddenOutputs.value.contains(id) == hidden) c.setOutputVisible(id, hidden);

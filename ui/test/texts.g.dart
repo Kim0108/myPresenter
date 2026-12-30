@@ -4636,4 +4636,6 @@ List<String> everyText(S s, int n, String t) => [
   s.panelShowLeftTip,
   s.panelHideInspectorTip,
   s.panelShowInspectorTip,
+  s.webSlow,
+  s.webOnline,
 ];

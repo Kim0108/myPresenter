@@ -130,7 +130,7 @@ impl Client {
         self.ws.send(frame).await.unwrap();
     }
     async fn request(&mut self, id: u64, body: pb::request::Body) {
-        self.send(pb::client_message::Msg::Request(pb::Request { id, body: Some(body) })).await;
+        self.send(pb::client_message::Msg::Request(pb::Request { id, body: Some(body), beat: 0 })).await;
     }
     async fn recv(&mut self) -> Msg {
         let frame = tokio::time::timeout(Duration::from_secs(5), self.ws.next()).await.expect("message within 5 s").unwrap().unwrap();

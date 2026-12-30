@@ -433,7 +433,7 @@ void main() {
       core.link.value = Link.lost;
       await tester.pump();
       expect(find.text(liveEdit), findsNothing);
-      expect(find.text('Last known data. Live controls are paused.'), findsWidgets);
+      expect(find.text('Disconnected from the booth. All controls are off until the connection is back.'), findsWidgets);
       core.link.value = Link.ok;
       await tester.pump();
       expect(find.text(liveEdit), findsOneWidget);

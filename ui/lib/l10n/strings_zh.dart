@@ -1273,10 +1273,10 @@ class SZh extends S {
   String get webBoothOnline => 'Booth online';
 
   @override
-  String get webLastData => 'Last known data. Live controls are paused.';
+  String get webLastData => 'Disconnected from the booth. All controls are off until the connection is back.';
 
   @override
-  String get webBoothLost => 'Disconnected';
+  String get webBoothLost => 'Disconnected. Reconnecting…';
 
   @override
   String webLastContact(String time) {
@@ -16400,6 +16400,12 @@ class SZh extends S {
 
   @override
   String get panelShowInspectorTip => 'Show the card details. They are at the right of the rundown again.';
+
+  @override
+  String get webSlow => 'Waiting for the booth…';
+
+  @override
+  String get webOnline => 'Online';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).

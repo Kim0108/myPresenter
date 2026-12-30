@@ -331,7 +331,7 @@ class _SlidesPaneState extends State<SlidesPane> {
         children: [
           ResumeSession(show: c, onReview: widget.onReview),
           Expanded(
-            child: Watch([?widget.previews?.nextBeside, c.lib, c.laptopLink, c.songOrderVersion, c.playlistId, c.viewed, c.revealLive, c.air, c.cue, c.skipped, c.pending, c.sentShowing, c.docsVersion, c.temp, c.advance, c.liveSegment, c.standby, c.core.link, widget.tileSize, ?widget.materials, ?widget.setup?.looks, ?widget.checks?.check], (
+            child: _Offline(show: c, child: Watch([?widget.previews?.nextBeside, c.lib, c.laptopLink, c.songOrderVersion, c.playlistId, c.viewed, c.revealLive, c.air, c.cue, c.skipped, c.pending, c.sentShowing, c.docsVersion, c.temp, c.advance, c.liveSegment, c.standby, c.core.link, widget.tileSize, ?widget.materials, ?widget.setup?.looks, ?widget.checks?.check], (
               context,
             ) {
               final checks = widget.checks;
@@ -912,7 +912,7 @@ class _SlidesPaneState extends State<SlidesPane> {
                   LiveNextCue(show: c, notesOnly: true),
                 ],
               );
-            }),
+            })),
           ),
         ],
       ),
@@ -2072,4 +2072,18 @@ class _VideoLine extends StatelessWidget {
       },
     );
   }
+}
+
+/// Without its booth a browser shows the slides for reading only, and they look like it.
+class _Offline extends StatelessWidget {
+  const _Offline({required this.show, required this.child});
+  final ShowController show;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: show.core.link, child: child,
+    builder: (context, _, child) => AnimatedOpacity(
+      opacity: show.offline ? .5 : 1, duration: MpTheme.of(context).dur(MpMotion.durPress), curve: MpMotion.easeOut, child: child),
+  );
 }

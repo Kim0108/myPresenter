@@ -486,8 +486,8 @@
   "webAccessWait": "Access is temporarily limited. Try again later.",
   "webAccessUnavailable": "The access service is unavailable. Try again.",
   "webBoothOnline": "Booth online",
-  "webLastData": "Last known data. Live controls are paused.",
-  "webBoothLost": "Disconnected",
+  "webLastData": "Disconnected from the booth. All controls are off until the connection is back.",
+  "webBoothLost": "Disconnected. Reconnecting…",
   "webLastContact": "Last response at {time}",
   "@webLastContact": {"placeholders": {"time": {"type": "String"}}},
   "coreConnecting": "Connecting to the core…",
@@ -7419,5 +7419,7 @@
   "panelHideLeftTip": "Hide the left panel. Gives its space to the rundown. Press again to show it.",
   "panelShowLeftTip": "Show the left panel. The list of rundowns and templates is in view again.",
   "panelHideInspectorTip": "Hide the card details. Gives their space to the rundown. What is on air stays in view.",
-  "panelShowInspectorTip": "Show the card details. They are at the right of the rundown again."
+  "panelShowInspectorTip": "Show the card details. They are at the right of the rundown again.",
+  "webSlow": "Waiting for the booth…",
+  "webOnline": "Online"
 }

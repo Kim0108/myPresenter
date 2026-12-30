@@ -2415,13 +2415,13 @@ abstract class S {
   /// No description provided for @webLastData.
   ///
   /// In en, this message translates to:
-  /// **'Last known data. Live controls are paused.'**
+  /// **'Disconnected from the booth. All controls are off until the connection is back.'**
   String get webLastData;
 
   /// No description provided for @webBoothLost.
   ///
   /// In en, this message translates to:
-  /// **'Disconnected'**
+  /// **'Disconnected. Reconnecting…'**
   String get webBoothLost;
 
   /// No description provided for @webLastContact.
@@ -27881,6 +27881,18 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Show the card details. They are at the right of the rundown again.'**
   String get panelShowInspectorTip;
+
+  /// No description provided for @webSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the booth…'**
+  String get webSlow;
+
+  /// No description provided for @webOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get webOnline;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

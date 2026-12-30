@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from slide_remote import SlideRemote
+from direct import Direct
 from laptop import Laptop
 from backup import Backups
 
@@ -79,6 +80,11 @@ class Grant:
     agent: asyncio.Future | None = None
     target: web.WebSocketResponse | None = None
     tunnel: str = ""
+    booth_ip: str = ""  # where the booth opened this relay from
+    page: str = ""  # the page that opened the relay
+    turn: int = 0  # which of its attempts this was
+    replaced: asyncio.Event | None = None
+    released: asyncio.Event | None = None
     finished: asyncio.Event | None = None
     plan: bool = False
     requested_control: bool = False
@@ -161,6 +167,7 @@ class Gateway:
         self.db.row_factory = sqlite3.Row
         self.remote = SlideRemote(self)
         self.laptop = Laptop(self)
+        self.direct = Direct(self)
         self.db.executescript("""
             PRAGMA journal_mode=WAL;
             PRAGMA foreign_keys=ON;
@@ -633,7 +640,7 @@ class Gateway:
             self.plan_file_booths.discard(access_id)
         features = data.get("planFeatures")
         self.plan_features[access_id] = frozenset(
-            name for name in ("scripture", "librarySearch", "rundownFiles", "fileRemoval", "pptx", "slidePreview", "cardPreview", "canva", "canvaPackages", "googleSlides", "planMaterials", "planSync", "lyricEdits", "lyricPreview", "lyricStructure", "lyricMerge", "lyricDelete", "laptop")
+            name for name in ("scripture", "librarySearch", "rundownFiles", "fileRemoval", "pptx", "slidePreview", "cardPreview", "canva", "canvaPackages", "googleSlides", "planMaterials", "planSync", "lyricEdits", "lyricPreview", "lyricStructure", "lyricMerge", "lyricDelete", "laptop", "direct")
             if isinstance(features, list) and name in features
         )
 
@@ -706,6 +713,10 @@ class Gateway:
                     if isinstance(data, dict) and data.get("event") == "laptop_answer":
                         if self.controls.get(access_id) is ws:
                             self.laptop.answer(access_id, data)
+                        continue
+                    if isinstance(data, dict) and data.get("event") == "direct_answer":
+                        if self.controls.get(access_id) is ws:
+                            self.direct.answer(access_id, data)
                         continue
                     if isinstance(data, dict) and data.get("event") == "service":
                         if self.controls.get(access_id) is ws and self.booth(access_id)["enabled"] and self.remote.speakers:
@@ -834,7 +845,19 @@ class Gateway:
         grant = self.browser_grant(request)
         # A browser can reconnect on the close frame before the old relay has
         # released its slot. Recheck the session and ownership after teardown.
-        if grant and grant.active is not None and grant.active.closed:
+        # A page that comes back from another network has lost its old line, and
+        # nothing here can know that before the line has been silent for long.
+        page, turn = clean(request.query.get("page"), 32), request.query.get("turn", "")
+        turn = int(turn) if turn.isascii() and turn.isdigit() and len(turn) < 10 else 0
+        again = grant and grant.active is not None and page and page == grant.page and turn > grant.turn
+        if again:
+            grant.replaced.set()
+            # The booth gives control to one browser at a time, so it hears of
+            # the end before the same page opens its next relay.
+            with suppress(TimeoutError):
+                async with asyncio.timeout(2):
+                    await grant.released.wait()
+        if again or grant and grant.active is not None and grant.active.closed:
             await grant.finished.wait()
             grant = self.browser_grant(request)
         if not grant or grant.active is not None:
@@ -853,6 +876,8 @@ class Gateway:
             grant.claim_until = 0.0
         grant.agent = asyncio.get_running_loop().create_future()
         grant.finished = asyncio.Event()
+        grant.page, grant.turn, grant.replaced, grant.released = page, turn, asyncio.Event(), asyncio.Event()
+        released = grant.released
         grant.tunnel = secrets.token_urlsafe(32)
         self.tunnels[grant.tunnel] = token
         try:
@@ -867,7 +892,7 @@ class Gateway:
             await control.send_json({"event": "state", "entries": self.rows(grant.booth)})
             remaining = max(0, grant.expires - time.time())
             async with asyncio.timeout(remaining):
-                await self.relay(browser, target)
+                await self.relay(browser, target, grant.replaced)
         except (TimeoutError, ConnectionError):
             pass
         except asyncio.CancelledError:
@@ -882,17 +907,19 @@ class Gateway:
             grant.finished.set()
             if target:
                 await target.close()
+            released.set()
             await browser.close()
         return browser
 
     @staticmethod
-    async def relay(browser, target):
+    async def relay(browser, target, replaced):
         async def pump(source, sink):
             async for msg in source:
                 if msg.type != WSMsgType.BINARY:
                     return
                 await sink.send_bytes(msg.data)
-        tasks = [asyncio.create_task(pump(browser, target)), asyncio.create_task(pump(target, browser))]
+        tasks = [asyncio.create_task(pump(browser, target)), asyncio.create_task(pump(target, browser)),
+                 asyncio.create_task(replaced.wait())]
         try:
             await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
         finally:
@@ -909,7 +936,7 @@ class Gateway:
         target = self.websocket(heartbeat=15, max_msg_size=MAX_FRAME)
         # A slow upgrade can outlive the browser and its one-use session.
         agent, finished = grant.agent, grant.finished
-        grant.target = target
+        grant.target, grant.booth_ip = target, self.client(request)[1]
         self.tunnels.pop(nonce, None)
         await target.prepare(request)
         if grant.agent is agent and grant.target is target and not agent.done():
@@ -1222,7 +1249,7 @@ class Gateway:
                         return await self.remote.view(request)
                     if path != "/favicon.ico" and not path.startswith(("/remote/", "/laptop")) and not re.fullmatch("/[a-zA-Z][0-9]{3}/?", path):
                         raise web.HTTPNotFound()
-                if request.method not in ("GET", "HEAD") or path.startswith(("/agent/", "/internal/", "/texts/", "/remote/slides/", "/remote/speaker/", "/remote/texts/", "/laptop/")) or path in ("/access/core", "/remote/", "/remote/step", "/remote/controller.js", "/remote/qr.js", "/laptop") or re.fullmatch("/[a-zA-Z][0-9]{3}/?", path):
+                if request.method not in ("GET", "HEAD") or path.startswith(("/agent/", "/internal/", "/texts/", "/remote/slides/", "/remote/speaker/", "/remote/texts/", "/laptop/")) or path in ("/access/core", "/access/direct", "/remote/", "/remote/step", "/remote/controller.js", "/remote/qr.js", "/laptop") or re.fullmatch("/[a-zA-Z][0-9]{3}/?", path):
                     return await handler(request)
                 if path in ("/access/", "/access"):
                     raise web.HTTPPermanentRedirect("/")
@@ -1247,6 +1274,7 @@ class Gateway:
         app.router.add_get("/agent/slide-images", self.remote.upload)
         app.router.add_get("/{code:[a-zA-Z][0-9]{3}}{slash:/?}", self.remote.view)
         self.laptop.routes(app)
+        self.direct.routes(app)
         app.router.add_get(r"/texts/{list:[0-9a-f]{12}}/{language:[a-z]{2}(?:-[A-Z]{2})?}.json", self.texts)
         app.router.add_post("/access/session", self.session)
         app.router.add_post("/access/resume", self.resume)

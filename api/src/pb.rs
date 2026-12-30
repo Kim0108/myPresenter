@@ -205,6 +205,9 @@ pub struct Request {
     /// chosen by the client, echoed in the Response
     #[prost(uint64, tag = "1")]
     pub id: u64,
+    /// 1.96, on the booth bridge. The last beat that the booth answered: a Live command more than five seconds after it is refused. A request without a body is a beat
+    #[prost(uint64, tag = "2")]
+    pub beat: u64,
     #[prost(
         oneof = "request::Body",
         tags = "10, 11, 12, 20, 21, 30, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 64, 62, 97, 70, 71, 72, 63, 65, 66, 67, 68, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 98, 83, 84, 85, 86, 87, 88, 89, 93, 95, 96, 94, 99, 100, 101, 102, 103, 104, 105, 106, 107"
@@ -43637,6 +43640,9 @@ impl serde::Serialize for Request {
         if self.id != 0 {
             len += 1;
         }
+        if self.beat != 0 {
+            len += 1;
+        }
         if self.body.is_some() {
             len += 1;
         }
@@ -43645,6 +43651,11 @@ impl serde::Serialize for Request {
             #[allow(clippy::needless_borrow)]
             #[allow(clippy::needless_borrows_for_generic_args)]
             struct_ser.serialize_field("id", ToString::to_string(&self.id).as_str())?;
+        }
+        if self.beat != 0 {
+            #[allow(clippy::needless_borrow)]
+            #[allow(clippy::needless_borrows_for_generic_args)]
+            struct_ser.serialize_field("beat", ToString::to_string(&self.beat).as_str())?;
         }
         if let Some(v) = self.body.as_ref() {
             match v {
@@ -43871,6 +43882,7 @@ impl<'de> serde::Deserialize<'de> for Request {
     {
         const FIELDS: &[&str] = &[
             "id",
+            "beat",
             "list_presentations",
             "listPresentations",
             "get_presentation",
@@ -44014,6 +44026,7 @@ impl<'de> serde::Deserialize<'de> for Request {
         #[allow(clippy::enum_variant_names)]
         enum GeneratedField {
             Id,
+            Beat,
             ListPresentations,
             GetPresentation,
             GetPlaylists,
@@ -44106,6 +44119,7 @@ impl<'de> serde::Deserialize<'de> for Request {
                     {
                         match value {
                             "id" => Ok(GeneratedField::Id),
+                            "beat" => Ok(GeneratedField::Beat),
                             "listPresentations" | "list_presentations" => Ok(GeneratedField::ListPresentations),
                             "getPresentation" | "get_presentation" => Ok(GeneratedField::GetPresentation),
                             "getPlaylists" | "get_playlists" => Ok(GeneratedField::GetPlaylists),
@@ -44196,6 +44210,7 @@ impl<'de> serde::Deserialize<'de> for Request {
                     V: serde::de::MapAccess<'de>,
             {
                 let mut id__ = None;
+                let mut beat__ = None;
                 let mut body__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
@@ -44204,6 +44219,14 @@ impl<'de> serde::Deserialize<'de> for Request {
                                 return Err(serde::de::Error::duplicate_field("id"));
                             }
                             id__ =
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
+                        GeneratedField::Beat => {
+                            if beat__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("beat"));
+                            }
+                            beat__ =
                                 Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
                             ;
                         }
@@ -44700,6 +44723,7 @@ impl<'de> serde::Deserialize<'de> for Request {
                 }
                 Ok(Request {
                     id: id__.unwrap_or_default(),
+                    beat: beat__.unwrap_or_default(),
                     body: body__,
                 })
             }

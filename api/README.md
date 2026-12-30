@@ -54,6 +54,15 @@ WebSocket upgrades with a browser `Origin` header, including on loopback.
    changed. A client that cannot keep up gets the newest one, never a backlog (the socket send buffer
    is 64 KiB; what does not fit waits in a one-message slot that newer telemetry overwrites).
 
+### Beats of a browser in protocol 1.96
+
+A Web client on the booth bridge sends a `Request` without a body every second. The bridge answers it
+with `Done`. Without that answer for three and a half seconds the client counts as offline: it stops
+its controls and says so, and a later answer brings them back on the same connection. Each Live command
+carries the `id` of the last answered beat in `Request.beat`. A command that arrives more than five
+seconds after that beat waited in a line that stood still. The booth refuses it with `CORE_UNAVAILABLE`,
+because the operator has seen since then that it was not sent. Without `beat` nothing is refused.
+
 ### Screens drawn in the browser in protocol 1.95
 
 A Web client on the booth bridge can draw its previews itself. It sets `PreviewRequest.scene` to the

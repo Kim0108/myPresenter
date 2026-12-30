@@ -40,7 +40,7 @@ void main() {
     expect(more, findsNothing);
     expect(find.text('10 menit lagi'), findsNothing);
     expect(find.text('On Stage · “On stage”'), findsOneWidget);
-    expect(find.text('Last known data. Live controls are paused.'), findsWidgets);
+    expect(find.text('Disconnected from the booth. All controls are off until the connection is back.'), findsWidgets);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     expect(core.sent, isEmpty);
 
@@ -143,7 +143,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(input, findsNothing);
     expect(find.text('25:00'), findsOneWidget);
-    expect(find.text('Last known data. Live controls are paused.'), findsWidgets);
+    expect(find.text('Disconnected from the booth. All controls are off until the connection is back.'), findsWidgets);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     expect(core.sent, isEmpty);
 

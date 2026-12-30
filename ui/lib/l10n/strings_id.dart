@@ -1272,10 +1272,10 @@ class SId extends S {
   String get webBoothOnline => 'Booth online';
 
   @override
-  String get webLastData => 'Data terakhir. Kontrol tayang dijeda.';
+  String get webLastData => 'Terputus dari booth. Semua kontrol mati sampai tersambung lagi.';
 
   @override
-  String get webBoothLost => 'Terputus';
+  String get webBoothLost => 'Terputus. Menyambung lagi…';
 
   @override
   String webLastContact(String time) {
@@ -16266,4 +16266,10 @@ class SId extends S {
 
   @override
   String get panelShowInspectorTip => 'Tampilkan detail kartu. Detailnya kembali di sebelah kanan rundown.';
+
+  @override
+  String get webSlow => 'Menunggu booth…';
+
+  @override
+  String get webOnline => 'Online';
 }

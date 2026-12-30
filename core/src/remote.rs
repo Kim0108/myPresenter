@@ -1,7 +1,7 @@
 //! The booth's access profile and outbound Web gateway. The frame loop never handles its traffic.
 
 use api::pb;
-use futures_util::{SinkExt, StreamExt};
+use futures_util::{Sink, SinkExt, StreamExt};
 use prost::Message as _;
 use serde::{Deserialize, Serialize};
 use std::{io::Write, net::SocketAddr, path::{Path, PathBuf}, sync::{Arc, Mutex, RwLock, atomic::{AtomicBool, Ordering}}, time::Duration};
@@ -575,6 +575,17 @@ enum GatewayEvent {
         #[serde(default)]
         turn: Option<crate::laptop::Turn>,
     },
+    /// The WebRTC offer of an operator's browser for a short path beside the relay of `session` (direct.rs).
+    /// `near`: that browser has the public address of this booth.
+    DirectOffer {
+        id: String,
+        session: String,
+        sdp: String,
+        #[serde(default)]
+        near: bool,
+        #[serde(default)]
+        turn: Option<crate::laptop::Turn>,
+    },
 }
 
 #[derive(Deserialize)]
@@ -619,6 +630,8 @@ async fn connect_gateway(
     let mut sessions = JoinSet::new();
     let mut files = JoinSet::new();
     let mut answers = JoinSet::new();
+    // Where each browser's relay takes its short path. A relay that has ended refuses it.
+    let mut paths: std::collections::HashMap<String, tokio::sync::mpsc::Sender<crate::direct::Direct>> = std::collections::HashMap::new();
     let mut plan_notifications = false;
     let mut sync_supported = false;
     let mut last_progress = Vec::new();
@@ -754,7 +767,10 @@ async fn connect_gateway(
                         let operator = if !plan && operate {
                             control_epoch.map(|epoch| (browser_operating.clone(), epoch))
                         } else { None };
-                        sessions.spawn(relay(url.clone(), session, addr, profiles.clone(), plan, operator));
+                        let (path, direct) = tokio::sync::mpsc::channel(1);
+                        paths.retain(|_, relay| !relay.is_closed());
+                        if !plan { paths.insert(session.clone(), path); }
+                        sessions.spawn(relay(url.clone(), session, addr, profiles.clone(), plan, operator, direct));
                     }
                     GatewayEvent::CanvaCode { source, code } => {
                         if let [first, rest @ ..] = code.as_bytes()
@@ -870,6 +886,20 @@ async fn connect_gateway(
                             Err(error) => serde_json::json!({"event":"laptop_answer","id":id,"error":error}),
                         });
                     }
+                    GatewayEvent::DirectOffer { id, session, sdp, near, turn } if id.len() <= 64 => {
+                        let relay = paths.get(&session).cloned();
+                        answers.spawn_blocking(move || {
+                            let made = relay.ok_or("off").and_then(|relay| {
+                                let (sdp, path) = crate::direct::answer(&sdp, near, turn.as_ref())?;
+                                relay.try_send(path).map_err(|_| "off")?;
+                                Ok(sdp)
+                            });
+                            match made {
+                                Ok(sdp) => serde_json::json!({"event":"direct_answer","id":id,"sdp":sdp}),
+                                Err(error) => serde_json::json!({"event":"direct_answer","id":id,"error":error}),
+                            }
+                        });
+                    }
                     _ => {}
                 },
                 Message::Ping(_) => control.flush().await.ok()?,
@@ -962,7 +992,7 @@ fn profile_message(p: &Profile, live: Option<&str>) -> Option<Message> {
     Some(Message::Text(serde_json::to_string(&serde_json::json!({
         "enabled":p.enabled,"name":p.name,"passcode":p.passcode,"pairingCode":p.pairing_code(),"planFiles":true,
         "frameRate":p.frame_rate.to_string(),"liveRundown":live,
-        "planFeatures":["scripture","librarySearch","rundownFiles","fileRemoval","pptx","slidePreview","cardPreview","canva","canvaPackages","googleSlides","planMaterials","planSync","lyricEdits","lyricPreview","lyricStructure","lyricMerge","lyricDelete","laptop"],
+        "planFeatures":["scripture","librarySearch","rundownFiles","fileRemoval","pptx","slidePreview","cardPreview","canva","canvaPackages","googleSlides","planMaterials","planSync","lyricEdits","lyricPreview","lyricStructure","lyricMerge","lyricDelete","laptop","direct"],
         "browserControl":p.browser_control,"controlEpoch":p.control_epoch
     })).ok()?.into()))
 }
@@ -978,7 +1008,115 @@ impl Drop for Operator {
     fn drop(&mut self) { self.0.store(false, Ordering::Release); }
 }
 
-async fn relay(url: Url, session: String, addr: SocketAddr, mut profiles: watch::Receiver<Profile>, plan: bool, operator: Option<(Arc<AtomicBool>, u64)>) -> Option<()> {
+type Tunnel = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
+
+/// A Live command counts only this long after the last beat that its browser had an answer to. The browser stops
+/// its controls earlier, so what comes later waited in a line that stood still.
+const TOO_LATE: Duration = Duration::from_secs(5);
+
+/// The beats of one browser: each second a request without a body.
+#[derive(Default)]
+struct Beats(std::collections::VecDeque<(u64, std::time::Instant)>);
+
+impl Beats {
+    fn heard(&mut self, id: u64, now: std::time::Instant) {
+        if self.0.len() == 16 { self.0.pop_front(); }
+        self.0.push_back((id, now));
+    }
+
+    /// An older browser program names no beat.
+    fn in_time(&self, beat: u64, now: std::time::Instant) -> bool {
+        beat == 0 || self.0.iter().any(|(id, at)| *id == beat && now.duration_since(*at) <= TOO_LATE)
+    }
+}
+
+/// How long the line to the gateway may stand still. A packet that comes late does less harm than a new connection.
+const STANDSTILL: Duration = Duration::from_secs(10);
+/// What may wait for a relay that stands still while the short path goes on: answers and positions, and less of
+/// the scenes. Pictures wait for the relay itself, so they never stand in front of an answer.
+const ANSWERS: usize = 2 * 1024 * 1024;
+const SCENES: usize = 128 * 1024;
+
+/// Frames to the browser. The relay carries each one, and a short path a copy (direct.rs). A task of its own
+/// writes to the relay, so that a line that stands still holds up no command of the browser.
+struct ToBrowser {
+    relay: tokio::sync::mpsc::UnboundedSender<Message>,
+    writer: JoinSet<()>,
+    waiting: Arc<(std::sync::atomic::AtomicUsize, tokio::sync::Notify)>,
+    sent: u32,
+    direct: Option<crate::direct::Sending>,
+}
+
+impl ToBrowser {
+    fn new(mut line: impl Sink<Message> + Send + Unpin + 'static) -> Self {
+        let (relay, mut frames) = tokio::sync::mpsc::unbounded_channel::<Message>();
+        let waiting = Arc::<(std::sync::atomic::AtomicUsize, tokio::sync::Notify)>::default();
+        let mut writer = JoinSet::new();
+        let written = waiting.clone();
+        writer.spawn(async move {
+            while let Some(frame) = frames.recv().await {
+                let size = frame.len();
+                if !matches!(tokio::time::timeout(STANDSTILL, line.send(frame)).await, Ok(Ok(()))) { return; }
+                written.0.fetch_sub(size, Ordering::AcqRel);
+                written.1.notify_one();
+            }
+        });
+        Self { relay, writer, waiting, sent: 0, direct: None }
+    }
+
+    /// Without a short path only one frame waits: telemetry keeps its latest value while nobody reads it.
+    fn room(&self, most: usize) -> bool {
+        let waiting = self.waiting.0.load(Ordering::Acquire);
+        waiting == 0 || waiting < most && self.direct.as_ref().is_some_and(crate::direct::Sending::is_open)
+    }
+
+    /// Returns when the relay has taken a frame, and None when it has ended.
+    async fn written(&mut self) -> Option<()> {
+        tokio::select! {
+            _ = self.writer.join_next() => None,
+            () = self.waiting.1.notified() => Some(()),
+        }
+    }
+
+    fn send(&mut self, message: Message) -> Option<()> {
+        if let Message::Binary(frame) = &message {
+            if let Some(direct) = &self.direct { direct.copy(self.sent, frame); }
+            self.sent = self.sent.wrapping_add(1);
+        }
+        self.waiting.0.fetch_add(message.len(), Ordering::AcqRel);
+        self.relay.send(message).ok()
+    }
+}
+
+/// Frames from the browser, each once and in order, from the path that brings it first.
+struct FromBrowser {
+    relay: futures_util::stream::SplitStream<Tunnel>,
+    order: crate::direct::InOrder,
+    direct: Option<crate::direct::Receiving>,
+}
+
+impl FromBrowser {
+    /// Safe to drop between frames: what has arrived is in `order`.
+    async fn next(&mut self) -> Option<Result<Message, tungstenite::Error>> {
+        loop {
+            if let Some(frame) = self.order.pop() { return Some(Ok(Message::Binary(frame))); }
+            tokio::select! {
+                biased;
+                message = self.relay.next() => match message? {
+                    Ok(Message::Binary(frame)) => self.order.relayed(frame),
+                    other => return Some(other),
+                },
+                copy = async { self.direct.as_mut()?.next().await }, if self.direct.is_some() => match copy {
+                    Some((number, frame)) => self.order.copied(number, frame),
+                    None => self.direct = None,
+                },
+            }
+        }
+    }
+}
+
+async fn relay(url: Url, session: String, addr: SocketAddr, mut profiles: watch::Receiver<Profile>, plan: bool, operator: Option<(Arc<AtomicBool>, u64)>,
+               mut shorter: tokio::sync::mpsc::Receiver<crate::direct::Direct>) -> Option<()> {
     let initial = profiles.borrow_and_update().clone();
     if !initial.enabled { return None; }
     let _operator = operator.filter(|(_, epoch)| initial.browser_control && *epoch == initial.control_epoch)
@@ -990,12 +1128,15 @@ async fn relay(url: Url, session: String, addr: SocketAddr, mut profiles: watch:
     // A cue is a small packet. Do not wait for another write or a delayed TCP acknowledgement.
     let (upstream, _) = tokio::time::timeout(Duration::from_secs(4),
         connect_async_with_config(request, None, true)).await.ok()?.ok()?;
-    let (mut upstream, mut browser) = upstream.split();
+    let (upstream, browser) = upstream.split();
+    let mut upstream = ToBrowser::new(upstream);
+    let mut browser = FromBrowser { relay: browser, order: Default::default(), direct: None };
     let (mut local, _) = tokio::time::timeout(Duration::from_secs(4),
         connect_async_with_config(format!("ws://{addr}/api"), None, true)).await.ok()?.ok()?;
     let mut hello_seen = false;
     let mut last_request = 0;
     let mut paths = web_policy::Paths::of_this_core();
+    let mut beats = Beats::default();
     let mut previews = WebPreviews::default();
     let preview_ready = previews.ready.clone();
     let mut outbound_previews = std::collections::VecDeque::new();
@@ -1003,7 +1144,6 @@ async fn relay(url: Url, session: String, addr: SocketAddr, mut profiles: watch:
     let mut pictures: JoinSet<Option<Vec<u8>>> = JoinSet::new();
     let mut picture_parts = std::collections::VecDeque::new();
     let mut picture_streams = 0;
-    let mut flushing = None;
     let mut jobs = JoinSet::new();
     let mut requests = RequestBudget::default();
     let mut plan_snapshot = None;
@@ -1017,6 +1157,8 @@ async fn relay(url: Url, session: String, addr: SocketAddr, mut profiles: watch:
                 if !p.enabled || p.passcode != initial.passcode
                     || operating && (!p.browser_control || p.control_epoch != initial.control_epoch) { return None; }
             }
+            // A newer path takes the place of the one before it, which ends then.
+            Some(path) = shorter.recv() => (upstream.direct, browser.direct) = path.split(),
             msg = browser.next() => match msg?.ok()? {
                 Message::Binary(bytes) if !plan => {
                     if bytes.len() > 2 * 1024 * 1024 || !requests.take() { return None; }
@@ -1037,15 +1179,25 @@ async fn relay(url: Url, session: String, addr: SocketAddr, mut profiles: watch:
                         pb::client_message::Msg::Request(request) if hello_seen => {
                             if request.id <= last_request { return None; }
                             last_request = request.id;
+                            let now = std::time::Instant::now();
+                            if request.body.is_none() {
+                                beats.heard(request.id, now);
+                                upstream.send(Message::Binary(done(request.id).into()))?;
+                                continue;
+                            }
+                            if matches!(request.body, Some(pb::request::Body::Live(_))) && !beats.in_time(request.beat, now) {
+                                upstream.send(Message::Binary(error(request.id, pb::ErrorCode::CoreUnavailable, "The command came too late").into()))?;
+                                continue;
+                            }
                             if let Some(pb::request::Body::SetPreviews(asked)) = request.body.as_mut() {
                                 if !previews.ask(request.id, asked) {
-                                    upstream.send(Message::Binary(refused(request.id, "Select up to four output previews").into())).await.ok()?;
+                                    upstream.send(Message::Binary(refused(request.id, "Select up to four output previews").into()))?;
                                     continue;
                                 }
                                 // Scenes stay: a browser has to get everything that counts as sent.
                                 outbound_previews.retain(|m: &pb::ServerMessage| matches!(m.msg, Some(pb::server_message::Msg::WebScene(_))));
                             } else if !paths.prepare(request.body.as_mut()?, operating) {
-                                upstream.send(Message::Binary(refused(request.id, "This action requires the booth operator").into())).await.ok()?;
+                                upstream.send(Message::Binary(refused(request.id, "This action requires the booth operator").into()))?;
                                 continue;
                             } else if matches!(request.body.as_ref(), Some(pb::request::Body::ImportPlanAttachment(_) | pb::request::Body::ImportDeck(_) | pb::request::Body::ImportMedia(_))) {
                                 paths.begin_import(request.id);
@@ -1068,18 +1220,13 @@ async fn relay(url: Url, session: String, addr: SocketAddr, mut profiles: watch:
                     };
                     local.send(Message::Text(value.to_string().into())).await.ok()?;
                 }
-                Message::Ping(_) => { flushing.get_or_insert_with(|| tokio::time::Instant::now() + Duration::from_secs(1)); }
+                Message::Ping(mark) => upstream.send(Message::Pong(mark))?,
                 Message::Close(_) => return None,
                 _ => {}
             },
-            // A slow preview upload must not stop us reading the next cue. Flush one frame at
-            // a time, keep a single deadline, and give commands priority between pictures.
-            result = tokio::time::timeout_at(flushing.unwrap_or_else(tokio::time::Instant::now), upstream.flush()),
-                if flushing.is_some() => {
-                result.ok()?.ok()?;
-                flushing = None;
-            }
-            msg = local.next(), if flushing.is_none() => match msg?.ok()? {
+            // A slow upload must not stop us reading the next cue. Commands go between pictures.
+            result = upstream.written() => result?,
+            msg = local.next(), if upstream.room(ANSWERS) => match msg?.ok()? {
                 Message::Binary(bytes) if !plan => {
                     let message = pb::ServerMessage::decode(bytes.clone()).ok()?;
                     if operating {
@@ -1088,7 +1235,7 @@ async fn relay(url: Url, session: String, addr: SocketAddr, mut profiles: watch:
                         paths.observe_monitor(&message);
                     }
                     let bytes = web_response(message, bytes, operating, &mut previews);
-                    upstream.send(Message::Binary(bytes)).await.ok()?;
+                    upstream.send(Message::Binary(bytes))?;
                 }
                 Message::Text(text) if plan => {
                     // Only a snapshot received on the local connection may supply
@@ -1107,14 +1254,14 @@ async fn relay(url: Url, session: String, addr: SocketAddr, mut profiles: watch:
                                 Ok(render) => local.send(Message::Text(render.to_string().into())).await.ok()?,
                                 Err(reason) => {
                                     let error = serde_json::json!({"response":{"id":"1","error":{"message":reason}}});
-                                    upstream.send(Message::Text(error.to_string().into())).await.ok()?;
+                                    upstream.send(Message::Text(error.to_string().into()))?;
                                 }
                             }
                             plan_picture = None;
                             continue;
                         }
                     }
-                    upstream.send(Message::Text(text)).await.ok()?;
+                    upstream.send(Message::Text(text))?;
                 }
                 Message::Ping(_) => local.flush().await.ok()?,
                 Message::Close(_) => return None,
@@ -1145,10 +1292,10 @@ async fn relay(url: Url, session: String, addr: SocketAddr, mut profiles: watch:
                     for content in message.pictures { pictures.spawn_blocking(move || crate::web_scene::picture(&content)); }
                 }
             }
-            _ = std::future::ready(()), if flushing.is_none() && !(outbound_previews.is_empty() && picture_parts.is_empty()) => {
+            _ = std::future::ready(()), if !(outbound_previews.is_empty() && picture_parts.is_empty())
+                && upstream.room(if matches!(outbound_previews.front(), Some(pb::ServerMessage { msg: Some(pb::server_message::Msg::WebScene(_)) })) { SCENES } else { 0 }) => {
                 let message = outbound_previews.pop_front().or_else(|| picture_parts.pop_front())?;
-                upstream.feed(Message::Binary(message.encode_to_vec().into())).await.ok()?;
-                flushing = Some(tokio::time::Instant::now() + Duration::from_secs(1));
+                upstream.send(Message::Binary(message.encode_to_vec().into()))?;
             }
         }
     }
@@ -1339,10 +1486,16 @@ fn plan_request(value: &serde_json::Value) -> bool {
         request.contains_key("fitSavedLyrics") && request.get("fitSavedLyrics").is_some_and(|r| r.get("draft").is_some() && r.get("splits").is_none() && r.get("presentationId").is_none())
 }
 
-fn refused(id: u64, message: &str) -> Vec<u8> {
-    pb::ServerMessage { msg: Some(pb::server_message::Msg::Response(pb::Response {
-        id, result: Some(pb::response::Result::Error(api::library::error(pb::ErrorCode::Unauthorized, message))),
-    })) }.encode_to_vec()
+fn refused(id: u64, message: &str) -> Vec<u8> { error(id, pb::ErrorCode::Unauthorized, message) }
+
+fn error(id: u64, code: pb::ErrorCode, message: &str) -> Vec<u8> {
+    answer(id, pb::response::Result::Error(api::library::error(code, message)))
+}
+
+fn done(id: u64) -> Vec<u8> { answer(id, pb::response::Result::Done(pb::Done::default())) }
+
+fn answer(id: u64, result: pb::response::Result) -> Vec<u8> {
+    pb::ServerMessage { msg: Some(pb::server_message::Msg::Response(pb::Response { id, result: Some(result) })) }.encode_to_vec()
 }
 
 #[cfg(test)]
@@ -1439,6 +1592,20 @@ mod tests {
             "turn":{"urls":["turn:203.0.113.7:3478"]}}"#);
         assert!(matches!(relayed, Ok(super::GatewayEvent::LaptopOffer { laptop, turn: Some(turn), .. })
             if laptop == "p1" && turn.urls == ["turn:203.0.113.7:3478"]));
+    }
+
+    #[test]
+    fn the_offer_of_a_short_path_parses_and_this_booth_says_that_it_knows_it() {
+        // The same JSON the gateway's direct.py sends (gateway/test_direct.py).
+        let offer = serde_json::from_str(r#"{"event":"direct_offer","id":"a1","session":"s1","sdp":"v=0\r\n","near":true,
+            "turn":{"urls":["turn:203.0.113.7:3478"]}}"#);
+        assert!(matches!(offer, Ok(super::GatewayEvent::DirectOffer { id, session, sdp, near: true, turn: Some(_) })
+            if id == "a1" && session == "s1" && sdp == "v=0\r\n"));
+        let profile = super::profile_message(&super::Profile {
+            enabled: true, name: String::new(), access_id: String::new(), passcode: String::new(), token: String::new(),
+            browser_control: true, shared_decks: Default::default(), control_epoch: 0, frame_rate: Default::default(),
+        }, None).unwrap().into_text().unwrap();
+        assert!(profile.contains(r#""direct""#), "without it the gateway sends no offer");
     }
 
     #[test]
@@ -1695,5 +1862,28 @@ mod tests {
         ] {
             assert!(!plan_changed(frame), "forwarded {frame}");
         }
+    }
+
+    #[test]
+    fn a_command_that_waited_in_a_dead_line_is_not_played() {
+        use std::time::{Duration, Instant};
+        let (mut beats, start) = (super::Beats::default(), Instant::now());
+        for i in 1..=40 { beats.heard(i, start + Duration::from_secs(i)); }
+        let at = |seconds| start + Duration::from_secs(seconds);
+        assert!(beats.in_time(39, at(41)));
+        assert!(!beats.in_time(39, at(45)), "the line stood still after this beat");
+        assert!(!beats.in_time(3, at(41)) && !beats.in_time(99, at(41)), "forgotten and unknown beats prove nothing");
+        assert!(beats.in_time(0, at(45)), "an older browser program names none");
+    }
+
+    #[tokio::test]
+    async fn a_relay_that_stands_still_holds_up_no_command() {
+        let dead = futures_util::sink::unfold((), |(), _: super::Message| std::future::pending::<Result<(), ()>>());
+        let mut browser = super::ToBrowser::new(Box::pin(dead));
+        assert!(browser.room(0));
+        for _ in 0..3 { browser.send(super::Message::Binary(vec![1; 100].into())).unwrap(); }
+        assert!(!browser.room(super::ANSWERS), "without a short path the booth's news waits, and stays the latest");
+        browser.writer.abort_all();
+        assert!(browser.written().await.is_none(), "the end of the line ends the relay");
     }
 }

@@ -389,8 +389,8 @@
   "webAccessWait": "Akses dibatasi sementara. Coba lagi nanti.",
   "webAccessUnavailable": "Layanan akses tidak tersedia. Coba lagi.",
   "webBoothOnline": "Booth online",
-  "webLastData": "Data terakhir. Kontrol tayang dijeda.",
-  "webBoothLost": "Terputus",
+  "webLastData": "Terputus dari booth. Semua kontrol mati sampai tersambung lagi.",
+  "webBoothLost": "Terputus. Menyambung lagi…",
   "webLastContact": "Respons terakhir pukul {time}",
   "coreConnecting": "Menyambung ke core…",
   "outputsSending": "{n} output mengirim",
@@ -4667,5 +4667,7 @@
   "panelHideLeftTip": "Sembunyikan panel kiri. Ruangnya dipakai untuk rundown. Tekan lagi untuk menampilkannya.",
   "panelShowLeftTip": "Tampilkan panel kiri. Daftar rundown dan templat kembali terlihat.",
   "panelHideInspectorTip": "Sembunyikan detail kartu. Ruangnya dipakai untuk rundown. Yang sedang tayang tetap terlihat.",
-  "panelShowInspectorTip": "Tampilkan detail kartu. Detailnya kembali di sebelah kanan rundown."
+  "panelShowInspectorTip": "Tampilkan detail kartu. Detailnya kembali di sebelah kanan rundown.",
+  "webSlow": "Menunggu booth…",
+  "webOnline": "Online"
 }

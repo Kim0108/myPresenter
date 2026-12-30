@@ -286,7 +286,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
           ],
         ))),
         body: FocusTraversalGroup(child: info != null
-            ? ViewOnly(note: setup.browser ? s.setDemoOnly : null, child: _page(context, info))
+            ? ViewOnly(note: setup.browser ? s.setDemoOnly : widget.setup.show.offline ? s.webLastData : null, child: _page(context, info))
             : setup.browser ? SheetPage(title: s.setGeneral, open: [_language(s, '')], children: [Para(s.setAtBooth, hint: true)])
             : _waiting(context)),
         footer: _draft == null ? null : _applyBar(context),

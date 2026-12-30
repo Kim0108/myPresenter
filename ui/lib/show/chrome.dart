@@ -430,7 +430,7 @@ class _BoothLinkState extends State<_BoothLink> {
       builder: (context, link, _) {
         final text = switch (link) {
           Link.ok => core.readOnly ? s.boothMonitor : s.webOperating,
-          Link.slow => s.coreSlow,
+          Link.slow => s.webSlow,
           Link.connecting => s.webAccessConnecting,
           Link.lost => s.webBoothLost,
         };
@@ -449,12 +449,12 @@ class _BoothLinkState extends State<_BoothLink> {
         final warning = link == Link.lost || link == Link.slow || error != null || transferred || older;
         final action = readOnly ? s.webTakeControl : s.webReleaseControl;
         final icon = warning ? MpIcons.warn : readOnly ? MpIcons.monitor : MpIcons.remote;
-        final state = text == detail ? text : '$text. $detail';
+        final state = '${connected ? '${s.webOnline}. ' : ''}${text == detail ? text : '$text. $detail'}';
         final label = older ? '$state. ${s.olderBoothHint}' : state;
         // Keep the menu name in sync with the disabled Edit button. A
         // transfer still has a warning icon, border, live label and detail.
         final brief = older && !transferred && error == null ? s.olderBooth :
-            connected && !readOnly ? s.webControlBrief : text;
+            connected && !transferred ? '${s.webOnline} · ${readOnly ? text : s.webControlBrief}' : text;
         return Semantics(
           liveRegion: true,
           child: MpActionMenu(
@@ -481,7 +481,9 @@ class _BoothLinkState extends State<_BoothLink> {
                       border: Border.all(color: warning ? t.c.warn : st.hovered ? t.c.stroke : t.c.bgPanel),
                     ),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      MpIcon(icon, size: 18, color: warning ? t.c.warn : t.c.text2),
+                      if (connected && !warning) ...[
+                        Container(width: 8, height: 8, decoration: BoxDecoration(color: t.c.ok, shape: BoxShape.circle)),
+                      ] else MpIcon(icon, size: 18, color: warning ? t.c.warn : t.c.text2),
                       const SizedBox(width: MpSpace.s1),
                       if (t.textScale < 1.65) ...[
                         Flexible(child: ExcludeSemantics(child: Text(
@@ -586,10 +588,10 @@ class FooterStatus extends StatelessWidget {
             c.air.value.slide != null && c.air.value.revisedSlide != null =>
           (MpIcons.check, t.c.text2, s.cardPresetSaved, n.undo),
         _ when n != null => (n.error ? MpIcons.err : MpIcons.check, n.error ? t.c.err : t.c.text2, noteText(s, n), n.undo),
-        Link.slow => (MpIcons.warn, t.c.warn, s.coreSlow, false),
+        Link.slow => (MpIcons.warn, t.c.warn, kIsWeb ? s.webSlow : s.coreSlow, false),
         Link.lost when c.engine?.state.value == Rescue.looking => (MpIcons.err, t.c.err,
             c.engine!.percent.value == null ? s.coreLostLooking : s.coreLostLoading(c.engine!.percent.value!), false),
-        Link.lost => (MpIcons.err, t.c.err, s.coreLost, false),
+        Link.lost => (MpIcons.err, t.c.err, kIsWeb ? s.webBoothLost : s.coreLost, false),
         Link.connecting => (MpIcons.dot, t.c.text3, s.coreConnecting, false),
         Link.ok when typingIn.value == '' => (MpIcons.keyboard, t.c.text2, s.keysTypeShort, false),
         Link.ok when typingIn.value != null => (MpIcons.keyboard, t.c.text2, s.keysType(typingIn.value!), false),

@@ -45,6 +45,9 @@ class CoreError implements Exception {
 /// never stalls a UI frame (owner decision from the API research). Telemetry is about 200 bytes.
 const bigFrame = 32 * 1024;
 
+/// A dead line answers no attempt to connect, and the system repeats such an attempt ever more rarely. A new one
+/// gets through as soon as the line is back. Every fourth attempt keeps the full time, for a very slow network.
+const _stuck = Duration(seconds: 4);
 const _backoff = [Duration(milliseconds: 250), Duration(milliseconds: 500), Duration(seconds: 1)];
 
 ServerMessage _decode(Uint8List bytes) => ServerMessage.fromBuffer(bytes);
@@ -84,6 +87,8 @@ class CoreClient implements Core, HelpSource {
     this.acceptsSession,
     this.slowAfter = const Duration(milliseconds: 150),
     this.lostAfter = const Duration(seconds: 1),
+    this.quiet = const Duration(seconds: 1),
+    this.beat,
     this.handshakeTimeout = const Duration(seconds: 12),
   });
 
@@ -97,6 +102,18 @@ class CoreClient implements Core, HelpSource {
   final bool Function(String session)? acceptsSession;
   final Duration slowAfter, lostAfter, handshakeTimeout;
 
+  /// How long the line may bring nothing at all while an answer is due. Over the internet a packet can come
+  /// seconds late, and it still comes sooner than a new connection.
+  final Duration quiet;
+
+  /// A browser asks the booth this often whether it is there, and knows within [quiet] that it is not.
+  final Duration? beat;
+  Timer? _beats;
+  final _unanswered = <Int64, Stopwatch>{};
+  Int64 _lastBeat = Int64.ZERO;
+  DateTime? _asked;
+  var _offline = false;
+
   /// The active operator language can change without reopening the socket.
   String? saveFailedText;
 
@@ -106,6 +123,12 @@ class CoreClient implements Core, HelpSource {
   /// Round trip of the last answered request.
   @override
   final ValueNotifier<Duration?> roundTrip = ValueNotifier(null);
+
+  /// The distance to the booth over the relay: the shortest round trip of the first two seconds, or the first
+  /// one after them. Later answers may come over a short path (direct.dart), and that path can end.
+  Duration? fastest;
+  final _joined = Stopwatch();
+  final _heard = Stopwatch();
 
   final _help = StreamController<HelpAnswer>.broadcast();
   final _webPreviews = StreamController<WebPreviewFrame>.broadcast();
@@ -154,6 +177,9 @@ class CoreClient implements Core, HelpSource {
     // A socket can stall before the upgrade, the Welcome or the first picture.
     // A late result from an expired attempt must never replace its successor.
     final attempt = _handshake = Timer(handshakeTimeout, _dropped);
+    final opening = beat == null || _failures % 4 == 0 ? null : Timer(_stuck, () {
+      if (attempt == _handshake && _ws == null) _dropped();
+    });
     try {
       if (kIsWeb && _failures % 10 == 3) {
         final session = await resumeBrowser();
@@ -171,10 +197,15 @@ class CoreClient implements Core, HelpSource {
       }
       _ws = ws;
       _welcomed = false;
+      fastest = null;
+      _joined..reset()..start();
+      _heard..reset()..start();
       ws.events.listen((event) {
         if (!identical(ws, _ws)) return;
         switch (event) {
-          case BinaryDataReceived(:final data): _frame(ws, data);
+          case BinaryDataReceived(:final data):
+            _heard.reset();
+            _frame(ws, data);
           case CloseReceived(:final code, :final reason): _ended(code, reason);
           case TextDataReceived(): break;
         }
@@ -199,6 +230,8 @@ class CoreClient implements Core, HelpSource {
       );
     } catch (_) {
       if (attempt == _handshake) _dropped();
+    } finally {
+      opening?.cancel();
     }
   }
 
@@ -207,6 +240,83 @@ class CoreClient implements Core, HelpSource {
     _handshake = null;
     _failures = 0;
     _setLink(Link.ok);
+    if (beat case final every? when protocolMinor >= 96) {
+      _askBooth();
+      _beats?.cancel();
+      _beats = Timer.periodic(every, (_) => _askBooth());
+    }
+  }
+
+  /// One beat (api/README.md). The oldest one without an answer tells how long the booth has been silent. A page
+  /// in the background sends fewer beats, so the time between two of them says nothing.
+  void _askBooth() {
+    final ws = _ws;
+    if (ws == null) return;
+    final silent = _unanswered.values.firstOrNull?.elapsed ?? Duration.zero;
+    // After so long the system repeats what is lost ever more rarely, and a new connection is sooner there.
+    if (silent > quiet * 2 + _way) return _dropped();
+    // A computer that slept still shows the slide of then. The answer to this beat proves the line.
+    final now = DateTime.now(), slept = now.difference(_asked ?? now) > quiet + const Duration(seconds: 1);
+    _asked = now;
+    if (slept) _proveSoon(ws);
+    if (silent > quiet || slept) {
+      _goOffline();
+    } else if (silent > const Duration(milliseconds: 1500) + _way && link.value == Link.ok) {
+      _setLink(Link.slow);
+    }
+    final id = Int64(_nextId++);
+    _unanswered[id] = Stopwatch()..start();
+    try {
+      ws.sendBytes(ClientMessage(request: Request(id: id)).writeToBuffer());
+    } on WebSocketConnectionClosed {
+      _dropped();
+    }
+  }
+
+  /// The controls stop at once, and the connection stays: news on it brings them back sooner than a new one.
+  /// The booth refuses a Live command that is still on its way (core/src/remote.rs), so nothing moves later.
+  void _goOffline() {
+    if (_offline) return;
+    _offline = true;
+    _setLink(Link.lost);
+    _pending.removeWhere((_, p) {
+      if (!p.live) return false;
+      p.cancelTimers();
+      p.done.completeError(CoreError(ErrorCode.ERROR_CODE_CORE_UNAVAILABLE, 'offline'));
+      return true;
+    });
+  }
+
+  /// The browser says that its network went away, or that it came back or somebody looks at the page again. That
+  /// is sooner than a missed beat.
+  void network({required bool online}) {
+    if (!online) {
+      if (_beats?.isActive ?? false) _goOffline();
+      return;
+    }
+    final ws = _ws;
+    if (ws == null) {
+      if (_handshake == null) unawaited(_open());
+      return;
+    }
+    if (!(_beats?.isActive ?? false)) return;
+    _askBooth();
+    if (_offline) _proveSoon(ws);
+  }
+
+  /// Another network has another address, and a line that slept may be gone: the old one stays silent there.
+  void _proveSoon(WebSocket ws) => Timer(const Duration(seconds: 1) + _way * 2, () {
+    if (_offline && identical(ws, _ws)) _dropped();
+  });
+
+  void _boothAnswered(Int64 id) {
+    _lastBeat = id;
+    _unanswered.removeWhere((sent, _) => sent <= id);
+    if ((_unanswered.values.firstOrNull?.elapsed ?? Duration.zero) > quiet) return;
+    if (_offline || link.value == Link.slow && !_pending.values.any((p) => p.slow)) {
+      _offline = false;
+      _setLink(Link.ok);
+    }
   }
 
   void _frame(WebSocket source, Uint8List bytes) {
@@ -287,10 +397,13 @@ class CoreClient implements Core, HelpSource {
         onTelemetry?.call(m.telemetry);
         if (first && _welcomed) _connected();
       case ServerMessage_Msg.response:
+        if (_unanswered.containsKey(m.response.id)) return _boothAnswered(m.response.id);
         final p = _pending.remove(m.response.id);
         if (p == null) return;
         p.cancelTimers();
-        roundTrip.value = p.clock.elapsed;
+        final trip = roundTrip.value = p.clock.elapsed;
+        final best = fastest;
+        if (best == null || trip < best && _joined.elapsed < const Duration(seconds: 2)) fastest = trip;
         if (p.live && kIsWeb && webPreviews) {
           previewPacing.liveResponse(_arrival.elapsedMilliseconds, p.clock.elapsed);
         }
@@ -365,7 +478,7 @@ class CoreClient implements Core, HelpSource {
 
   Future<Response> _sendRequest(Request r, Duration timeout, {ValueChanged<DeckProgress>? progress}) {
     final ws = _ws;
-    if (ws == null || !_welcomed || r.hasLive() && !_positionReady || r.hasEditPresentation() && !_synced) {
+    if (ws == null || !_welcomed || _offline || r.hasLive() && !_positionReady || r.hasEditPresentation() && !_synced) {
       return Future.error(CoreError(ErrorCode.ERROR_CODE_CORE_UNAVAILABLE, 'not connected'));
     }
     if (r.hasLive() && readOnly) {
@@ -373,8 +486,14 @@ class CoreClient implements Core, HelpSource {
     }
     final id = Int64(_nextId++);
     r.id = id;
+    if (r.hasLive() && _lastBeat > Int64.ZERO) r.beat = _lastBeat;
     final p = _Pending(Completer<Response>(), Stopwatch()..start(), live: r.hasLive(), progress: progress);
-    p.begin(timeout, () {
+    void late() {
+      // The booth is there and works on the answer: the line brings other news, or the beats watch it.
+      if (_pending.containsKey(id) && p.clock.elapsed < handshakeTimeout && ((_beats?.isActive ?? false) || _heard.elapsed < quiet + _way)) {
+        p.timer = Timer(lostAfter, late);
+        return;
+      }
       if (_pending.remove(id) != null) {
         p.cancelTimers();
         p.done.completeError(CoreError(ErrorCode.ERROR_CODE_CORE_UNAVAILABLE, 'no answer in $timeout'));
@@ -385,11 +504,14 @@ class CoreClient implements Core, HelpSource {
             r.hasImportDeck() && (r.importDeck.canvaUrl.isNotEmpty || r.importDeck.driveUrl.isNotEmpty || r.importDeck.refreshCanva);
         if (!background) _dropped();
       }
-    });
+    }
+
+    p.begin(timeout, late);
     _pending[id] = p;
     // No polling while idle, scanning a document, or importing media.
-    if (p.live && slowAfter < timeout) {
-      p.warning = Timer(slowAfter, () {
+    final slow = slowAfter + _way;
+    if (p.live && slow < timeout) {
+      p.warning = Timer(slow, () {
         p.slow = true;
         if (link.value == Link.ok) _setLink(Link.slow);
       });
@@ -402,9 +524,12 @@ class CoreClient implements Core, HelpSource {
     return p.done.future;
   }
 
-  /// A live command; the answer comes within [lostAfter] or the link counts as lost.
+  /// A live command; the answer comes within [lostAfter] or the link counts as lost. A booth on another
+  /// continent gets the time of the way on top: a line that is only long is not lost.
   @override
-  Future<Response> live(LiveCommand c) => request(Request(live: c), timeout: lostAfter);
+  Future<Response> live(LiveCommand c) => request(Request(live: c), timeout: lostAfter + _way * 2);
+
+  Duration get _way => fastest ?? Duration.zero;
 
   void _setLink(Link l) {
     if (link.value != l) link.value = l;
@@ -440,6 +565,11 @@ class CoreClient implements Core, HelpSource {
     _ws = null;
     _handshake?.cancel();
     _handshake = null;
+    _beats?.cancel();
+    _unanswered.clear();
+    _lastBeat = Int64.ZERO;
+    _asked = null;
+    _offline = false;
     _inbox = Future.value();
     _positionReady = false;
     _synced = false;

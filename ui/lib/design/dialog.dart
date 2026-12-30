@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' show max;
 
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb;
 import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -29,6 +29,9 @@ abstract final class LiveKeys {
 
   /// A page lies over the workspace and leaves only the strip at the bottom in view.
   static final covered = ValueNotifier(false);
+
+  /// Set by the workspace: a browser has lost its booth (ShowController.offline).
+  static final offline = ValueNotifier(false);
 
   /// The windows, pages and questions over the workspace now.
   static final above = ValueNotifier(0);
@@ -66,6 +69,22 @@ abstract final class LiveKeys {
   });
 }
 
+/// What a browser shows without its booth: the last known state, and nothing in it can be used. Work in progress
+/// stays, and Escape still closes a window. The booth's own app keeps its controls.
+class WhileOnline extends StatelessWidget {
+  const WhileOnline({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => !kIsWeb ? child : ValueListenableBuilder(valueListenable: LiveKeys.offline, child: child,
+    builder: (context, offline, child) => Stack(fit: StackFit.passthrough, children: [
+      IgnorePointer(ignoring: offline, child: AnimatedOpacity(opacity: offline ? .5 : 1,
+        duration: MpTheme.of(context).dur(MpMotion.durPress), curve: MpMotion.easeOut, child: child)),
+      if (offline) Positioned(bottom: MpSpace.s3, left: MpSpace.s2, right: MpSpace.s2, child: Center(child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520), child: MpBanner(text: S.of(context).webLastData)))),
+    ]));
+}
+
 /// A window or page over the workspace, from its opening to its closing. One that was opened in Edit waits while Live
 /// is in view, with everything in it, and is there again when the operator is back.
 class WorkspaceWindow {
@@ -101,7 +120,7 @@ class WorkspaceWindow {
 
   Widget wrap(Widget child, {ValueListenable<bool>? hidden}) => ListenableBuilder(listenable: Listenable.merge([_away, hidden]), child: child,
     builder: (_, child) => Offstage(offstage: _away.value || hidden?.value == true, child: TickerMode(enabled: !_away.value,
-      child: Focus(focusNode: _here, canRequestFocus: false, skipTraversal: true, child: ExcludeFocus(excluding: _away.value, child: child!)))));
+      child: Focus(focusNode: _here, canRequestFocus: false, skipTraversal: true, child: ExcludeFocus(excluding: _away.value, child: WhileOnline(child: child!))))));
 
   void close() {
     if (_edit) {
