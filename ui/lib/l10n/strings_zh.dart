@@ -16370,6 +16370,9 @@ class SZhTw extends SZh {
   SZhTw() : super('zh_TW');
 
   @override
+  String get libraryUsedHere => '已使用';
+
+  @override
   String get editUndoRemove => '還原已移除的卡片';
 
   @override
@@ -16618,6 +16621,12 @@ class SZhTw extends SZh {
   String get editFitSavedApplied => '已儲存投影片分段';
 
   @override
+  String get lyricSplitLive => '目前投影片仍在播送中。再次選擇它或前進一張，即可使用新的投影片分段。';
+
+  @override
+  String get libraryPosterUnavailable => '預覽無法使用';
+
+  @override
   String get editFitSavedChanged => '歌曲或畫面已變更。請再次檢查投影片分段。';
 
   @override
@@ -16837,6 +16846,221 @@ class SZhTw extends SZh {
   String livePartKey(String key) {
     return '按 $key 立即顯示這個段落';
   }
+
+  @override
+  String get lyricOptions => '檢查選項';
+
+  @override
+  String get lyricAllHint => '拼字、Chorus 與投影片分段';
+
+  @override
+  String get lyricReviewAllBusy => '正在檢查拼字、Chorus 與投影片分段';
+
+  @override
+  String get lyricReviewBreaksBusy => '正在檢查投影片分段';
+
+  @override
+  String get lyricReviewWordsBusy => '正在檢查拼字與出處';
+
+  @override
+  String get lyricReviewCancel => '取消檢查';
+
+  @override
+  String get lyricReviewCanceled => '檢查已取消。歌詞沒有變更。';
+
+  @override
+  String lyricReviewElapsed(int n) {
+    return '$n 秒';
+  }
+
+  @override
+  String get lyricReviewNext => '下一個建議';
+
+  @override
+  String get lyricReviewRerun => '歌詞已變更。再次精修以取得新建議。';
+
+  @override
+  String get lyricReviewApplyBusy => '正在儲存投影片分段';
+
+  @override
+  String get lyricReviewClose => '關閉檢查';
+
+  @override
+  String get lyricReviewIgnore => '保留目前投影片';
+
+  @override
+  String get lyricReviewSaveBusy => '正在儲存歌曲';
+
+  @override
+  String get lyricReviewError => '部分檢查失敗。請再次執行檢查。';
+
+  @override
+  String get lyricReviewDraft => '這張卡片的順序';
+
+  @override
+  String lyricDraftReady(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n 個段落');
+    return '$_temp0';
+  }
+
+  @override
+  String get lyricDraftGuide => '儲存前先精修歌詞';
+
+  @override
+  String get lyricDraftExisting => '這首歌已在資料庫中';
+
+  @override
+  String get lyricDraftOriginal => '還原原始歌詞';
+
+  @override
+  String get lyricReviewComplete => '檢查完成';
+
+  @override
+  String lyricReviewActions(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n 項變更待檢查');
+    return '$_temp0';
+  }
+
+  @override
+  String get lyricReviewWordingDone => '沒有建議的字詞變更';
+
+  @override
+  String get lyricReviewPrevious => '上一個建議';
+
+  @override
+  String get lyricKeep => '保留';
+
+  @override
+  String get libraryAll => '全部';
+
+  @override
+  String get librarySongs => '歌曲';
+
+  @override
+  String get libraryReadings => '經文';
+
+  @override
+  String get libraryDecks => '簡報';
+
+  @override
+  String get libraryDeckFilter => '搜尋標題或投影片文字';
+
+  @override
+  String get librarySeeSlides => '查看投影片';
+
+  @override
+  String get libraryDeckList => '返回簡報';
+
+  @override
+  String get libraryDeckAdd => '加入聚會流程…';
+
+  @override
+  String get libraryUseChanged => '這張卡片已變更。請重新檢查清單。';
+
+  @override
+  String libraryLocations(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '已用在 $count 張卡片');
+    return '$_temp0';
+  }
+
+  @override
+  String libraryOpenUse(String name, String segment) {
+    return '在 $segment 中開啟 $name';
+  }
+
+  @override
+  String libraryAlreadyHere(String segment) {
+    return '已在 $segment 中';
+  }
+
+  @override
+  String get libraryOtherCollection => '在其他分類集中找到';
+
+  @override
+  String get libraryShowMatches => '顯示符合項目';
+
+  @override
+  String libraryInCollection(String collection) {
+    return '$collection 中沒有符合項目';
+  }
+
+  @override
+  String get libraryMedia => '圖片與影片';
+
+  @override
+  String get libraryAddContent => '新增內容';
+
+  @override
+  String get libraryNoMedia => '找不到媒體';
+
+  @override
+  String get libraryMediaAtBooth => '在控制台電腦的資料庫中新增圖片或影片';
+
+  @override
+  String get libraryDecksAtBooth => '將 PDF 或 PowerPoint 檔案匯入控制台電腦的資料庫';
+
+  @override
+  String get libraryMissingFile => '檔案遺失';
+
+  @override
+  String get libraryPicture => '圖片';
+
+  @override
+  String get libraryVideo => '影片';
+
+  @override
+  String get libraryLoading => '正在載入媒體…';
+
+  @override
+  String get librarySearching => '正在搜尋…';
+
+  @override
+  String get librarySearchFailed => '資料庫無法使用。請檢查控制台連線。';
+
+  @override
+  String get libraryChooseSegment => '選擇段落';
+
+  @override
+  String get libraryAddSegmentFirst => '先新增段落';
+
+  @override
+  String get libraryCollections => '分類集';
+
+  @override
+  String get libraryAllCollections => '所有分類集';
+
+  @override
+  String get libraryCollection => '分類集';
+
+  @override
+  String get libraryNoCollection => '無分類集';
+
+  @override
+  String get libraryNewCollection => '建立分類集';
+
+  @override
+  String get libraryCollectionName => '分類集名稱';
+
+  @override
+  String get librarySaveCollection => '儲存分類集';
+
+  @override
+  String get libraryCollectionNameError => '請使用 1 到 80 個字元';
+
+  @override
+  String get libraryCollectionSaveError => '無法儲存分類集。請再試一次。';
+
+  @override
+  String get libraryPickBackground => '為這張卡片選擇背景';
+
+  @override
+  String get libraryUseBackground => '用作背景';
+
+  @override
+  String get libraryUseSongBackground => '還原預設背景';
+
+  @override
+  String get libraryBackgroundItemMissing => '卡片無法使用。請選擇其他卡片。';
 
   @override
   String editSongSaved(String name) {
@@ -17913,6 +18137,15 @@ class SZhTw extends SZh {
   String get scrEntranceMore => '方向與動態';
 
   @override
+  String get lyricSourceName => '資料庫中的歌曲標題';
+
+  @override
+  String get lyricSourceHint => '這裡的變更會套用到這首歌的每一次使用（包含其他流程）';
+
+  @override
+  String get lyricNotInOrder => '這個部分不在歌曲順序中';
+
+  @override
   String get scrLookBackground => '預設背景';
 
   @override
@@ -18674,13 +18907,112 @@ class SZhTw extends SZh {
   String get editInTemplate => '在範本中編輯';
 
   @override
+  String get libraryHint => '搜尋資料庫';
+
+  @override
+  String get libraryImportFile => '匯入檔案…';
+
+  @override
+  String get libraryAddsTo => '加到段落結尾，不送出畫面';
+
+  @override
   String get editLyricsAction => '編輯歌詞';
 
   @override
   String get editSlidesAction => '編輯投影片';
 
   @override
+  String get lyricCheck => '精修歌詞';
+
+  @override
+  String get lyricScopeWords => '檢查字詞與拼字';
+
+  @override
+  String lyricChorusReason(int n) {
+    return '這在歌曲中出現 $n 次。把所有出現處標記為 Chorus？';
+  }
+
+  @override
+  String lyricRename(String name) {
+    return '把標籤改為「$name」？';
+  }
+
+  @override
+  String get lyricKeepLabelTip => '保留。保留目前標籤。歌詞不會改變。';
+
+  @override
+  String lyricAcceptLabelTip(String name) {
+    return '接受。把這首歌的標籤改為「$name」。歌詞與歌曲順序保持不變。';
+  }
+
+  @override
+  String get lyricScopeSlides => '將歌詞調整至適合投影片';
+
+  @override
+  String get lyricReviewDone => '沒有建議的變更';
+
+  @override
+  String get lyricChecking => '正在檢查歌詞出處…';
+
+  @override
+  String get lyricReferenceMatched => '出處相符';
+
+  @override
+  String get lyricReferenceNoMatch => '找不到相符的出處';
+
+  @override
+  String get lyricReferenceUnavailable => '線上歌詞服務無法使用。請再試一次。';
+
+  @override
+  String get lyricUnchecked => '未檢查';
+
+  @override
+  String get lyricUncheckedSave => '沒有網路。現在先儲存歌曲，之後再檢查歌詞。';
+
+  @override
   String get planFindUnchecked => '歌詞未檢查。請連上網路，然後選擇「精修歌詞」。';
+
+  @override
+  String get lyricInternetUnavailable => '網路連線無法使用。請重新連線，然後選擇「精修歌詞」。';
+
+  @override
+  String get lyricReviewChanged => '歌詞已變更。請再次檢查。';
+
+  @override
+  String get lyricCheckerBusy => '另一個歌詞檢查正在執行。請等它完成，然後選擇「精修歌詞」。';
+
+  @override
+  String get lyricRulesUnavailable => '拼字規則尚未載入。如果持續發生，請檢查安裝。';
+
+  @override
+  String get lyricReviewFailed => '無法檢查歌詞。請再試一次。';
+
+  @override
+  String get libraryMediaAll => '所有媒體';
+
+  @override
+  String get libraryMediaBackgrounds => '背景';
+
+  @override
+  String get librarySongArt => '背景分類集';
+
+  @override
+  String get libraryBackgroundFiles => '背景檔案';
+
+  @override
+  String get libraryMediaStandalone => '海報與影片';
+
+  @override
+  String get libraryImportBackground => '匯入背景';
+
+  @override
+  String get libraryNoBackgrounds => '還沒有背景檔案';
+
+  @override
+  String get libraryMediaMotion => '動態背景';
+
+  @override
+  String get libraryMediaStill => '靜態背景';
 
   @override
   String get editSaveUnconfirmed => '控制台尚未確認儲存。請先檢查聚會流程，再決定是否重試。';
@@ -18698,6 +19030,31 @@ class SZhTw extends SZh {
 
   @override
   String get outputNextSlide => '下一張投影片';
+
+  @override
+  String bibleAfterCard(String card) {
+    return '在「$card」之後';
+  }
+
+  @override
+  String get bibleSearchExample => '試試「約翰福音 3:16」或「愛」';
+
+  @override
+  String get bibleNoMatch => '找不到經節。請檢查出處，或減少搜尋字詞。';
+
+  @override
+  String biblePreviewHere(String screen) {
+    return '在 $screen 上預覽';
+  }
+
+  @override
+  String get bibleSearchMissing => '請先選擇聚會流程';
+
+  @override
+  String get biblePreviewReading => '正在準備投影片…';
+
+  @override
+  String get bibleSeeResults => '返回結果';
 
   @override
   String get outputDestinations => '輸出畫面';
@@ -19061,6 +19418,307 @@ class SZhTw extends SZh {
   String get livePictureOnly => '音訊繼續播放';
 
   @override
+  String get libraryMotionPreview => '播放預覽';
+
+  @override
+  String get librarySeekHint => '選擇一個位置預覽。按 Space 播放或暫停。';
+
+  @override
+  String get lyricScopeWordsHint => '把歌詞與可用的出處比對';
+
+  @override
+  String get lyricScopeSlidesHint => '如果歌詞放不下，建議新增一張投影片';
+
+  @override
+  String get bibleSearch => '尋找經文';
+
+  @override
+  String get bibleSearchHint => '出處或經節文字';
+
+  @override
+  String get biblePreview => '預覽投影片';
+
+  @override
+  String get bibleSearchResults => '結果';
+
+  @override
+  String get bibleSplitAcross => '分成多張投影片';
+
+  @override
+  String get libraryLiturgy => '禮拜程序';
+
+  @override
+  String get lyricLanguages => '歌詞語言';
+
+  @override
+  String get lyricAddTranslation => '新增翻譯';
+
+  @override
+  String get lyricTranslate => '翻譯';
+
+  @override
+  String get lyricLead => '主要';
+
+  @override
+  String get lyricTranslationPlace => '翻譯';
+
+  @override
+  String get lyricBelow => '在主要語言下方';
+
+  @override
+  String get lyricAbove => '在主要語言上方';
+
+  @override
+  String get lyricSung => '演唱語言';
+
+  @override
+  String get lyricFormat => '格式';
+
+  @override
+  String get lyricSingle => '單一語言';
+
+  @override
+  String get lyricMulti => '多語言';
+
+  @override
+  String get lyricMultiExample => '多語言範例';
+
+  @override
+  String lyricExamplePairs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 組');
+    return '$_temp0';
+  }
+
+  @override
+  String get lyricFindGap => '尋找空行';
+
+  @override
+  String get lyricTwoScreens => '顯示兩個畫面';
+
+  @override
+  String get lyricEnlarge => '放大一個畫面';
+
+  @override
+  String get lyricSaveUnconfirmed => '控制台尚未確認歌詞。請再次儲存開啟中的草稿以檢查。';
+
+  @override
+  String get lyricDiscardTitle => '要捨棄歌詞草稿嗎？';
+
+  @override
+  String get lyricDiscardBody => '你會遺失未儲存的歌詞變更。已儲存的版面會繼續生效。';
+
+  @override
+  String get lyricDiscard => '捨棄歌詞草稿';
+
+  @override
+  String get lyricStyleHelp => '歌詞變更會套用到所有使用這首歌的卡片';
+
+  @override
+  String get lyricMoreLang => '新增語言';
+
+  @override
+  String get lyricPasteColumn => '貼上歌詞';
+
+  @override
+  String get lyricLinesHelp => '每行歌詞貼一行。程式會略過空行與括號中的段落名稱。';
+
+  @override
+  String get lyricPaired => '所有行都已配對';
+
+  @override
+  String lyricRemaining(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '缺少 $count 行');
+    return '$_temp0';
+  }
+
+  @override
+  String lyricField(String name, int line) {
+    return '$name 第 $line 行';
+  }
+
+  @override
+  String lyricLineCount(int total, int lines) {
+    return '共 $lines 行，已有 $total 行';
+  }
+
+  @override
+  String get lyricCheckLanguage => '選擇這一欄的語言';
+
+  @override
+  String lyricDetected(String name) {
+    return '已偵測 · $name';
+  }
+
+  @override
+  String songLanguage(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'id': '印尼文',
+      'en': '英文',
+      'zh': '中文',
+      'zh_Hans': '簡體中文',
+      'zh_Hant': '繁體中文',
+      'af': '南非荷蘭文',
+      'bbc': '巴塔克托巴文',
+      'ceb': '宿霧文',
+      'cs': '捷克文',
+      'da': '丹麥文',
+      'de': '德文',
+      'es': '西班牙文',
+      'fi': '芬蘭文',
+      'fil': '菲律賓文',
+      'fr': '法文',
+      'hi': '印地文',
+      'hu': '匈牙利文',
+      'it': '義大利文',
+      'ja': '日文',
+      'jv': '爪哇文',
+      'ko': '韓文',
+      'la': '拉丁文',
+      'ms': '馬來文',
+      'nia': '尼亞斯文',
+      'nl': '荷蘭文',
+      'no': '挪威文',
+      'pl': '波蘭文',
+      'pt': '葡萄牙文',
+      'ro': '羅馬尼亞文',
+      'ru': '俄文',
+      'su': '巽他文',
+      'sv': '瑞典文',
+      'sw': '斯瓦希里文',
+      'ta': '坦米爾文',
+      'th': '泰文',
+      'uk': '烏克蘭文',
+      'vi': '越南文',
+      'yo': '約魯巴文',
+      'zu': '祖魯文',
+      'akb': '巴塔克安哥拉文',
+      'am': '阿姆哈拉文',
+      'ar': '阿拉伯文',
+      'ban': '峇里文',
+      'bg': '保加利亞文',
+      'bn': '孟加拉文',
+      'bts': '巴塔克西馬隆貢文',
+      'btx': '巴塔克卡羅文',
+      'ca': '加泰隆尼亞文',
+      'cy': '威爾斯文',
+      'ee': '埃維文',
+      'el': '希臘文',
+      'et': '愛沙尼亞文',
+      'fa': '波斯文',
+      'fj': '斐濟文',
+      'gu': '古吉拉特文',
+      'ha': '豪薩文',
+      'haw': '夏威夷文',
+      'he': '希伯來文',
+      'hil': '希利蓋農文',
+      'hr': '克羅埃西亞文',
+      'ht': '海地克里奧爾文',
+      'hy': '亞美尼亞文',
+      'ig': '伊博文',
+      'ilo': '伊洛卡諾文',
+      'is': '冰島文',
+      'ka': '喬治亞文',
+      'km': '高棉文',
+      'kn': '坎納達文',
+      'lg': '盧干達文',
+      'ln': '林加拉文',
+      'lo': '寮文',
+      'lt': '立陶宛文',
+      'lus': '米佐文',
+      'lv': '拉脫維亞文',
+      'mg': '馬拉加西文',
+      'mi': '毛利文',
+      'ml': '馬拉雅拉姆文',
+      'mr': '馬拉提文',
+      'my': '緬甸文',
+      'ne': '尼泊爾文',
+      'nij': '達雅克恩加朱文',
+      'ny': '齊切瓦文',
+      'om': '奧羅莫文',
+      'pa': '旁遮普文',
+      'rw': '盧安達文',
+      'sda': '托拉查文',
+      'si': '僧伽羅文',
+      'sk': '斯洛伐克文',
+      'sl': '斯洛維尼亞文',
+      'sm': '薩摩亞文',
+      'sn': '紹納文',
+      'sq': '阿爾巴尼亞文',
+      'sr': '塞爾維亞文',
+      'st': '南索托文',
+      'te': '泰盧固文',
+      'tet': '德頓文',
+      'tn': '茨瓦納文',
+      'to': '東加文',
+      'tpi': '托克皮辛文',
+      'tr': '土耳其文',
+      'tw': '特威文',
+      'ur': '烏爾都文',
+      'xh': '科薩文',
+      'other': '$code',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get songLanguageFind => '尋找或輸入語言';
+
+  @override
+  String songLanguageTyped(String name) {
+    return '使用「$name」';
+  }
+
+  @override
+  String get lyricNoSave => '等歌曲離開畫面後再儲存';
+
+  @override
+  String get lyricKeepPages => '保留歌曲投影片';
+
+  @override
+  String get lyricOnePair => '每張投影片 1 組';
+
+  @override
+  String get lyricTwoPairs => '每張投影片最多 2 組';
+
+  @override
+  String lyricSourcePage(int n) {
+    return '歌詞投影片 $n';
+  }
+
+  @override
+  String get lyricPaging => '投影片分段';
+
+  @override
+  String lyricRemoveTitle(String name) {
+    return '要移除「$name」欄嗎？';
+  }
+
+  @override
+  String get lyricRemoveDetails => '儲存後，所有投影片都會使用其他語言';
+
+  @override
+  String get lyricRemove => '移除語言';
+
+  @override
+  String lyricCardPages(int source, int count) {
+    String _temp0 = intl.Intl.pluralLogic(source, locale: localeName, other: '$source 張歌詞投影片');
+    String _temp1 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 張投影片');
+    return '所有畫面 · $_temp0 · 這張卡片有 $_temp1';
+  }
+
+  @override
+  String lyricShared(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 張投影片');
+    return '所有畫面 · $_temp0';
+  }
+
+  @override
+  String get lyricFitBox => '文字會縮小以符合框。把框加高可使用較大的文字。';
+
+  @override
+  String get lyricWrongLanguage => '另一欄已使用這個語言。';
+
+  @override
   String get planSung => '演唱的語言';
 
   @override
@@ -19083,6 +19741,118 @@ class SZhTw extends SZh {
 
   @override
   String get planReadingChanged => '讀經或卡片已變更。請檢查 myPlan 的最新文字。';
+
+  @override
+  String get readingEdit => '編輯禮拜程序';
+
+  @override
+  String get readingSplit => '為直播拆分';
+
+  @override
+  String get readingOutput => '直播輸出';
+
+  @override
+  String get readingHint => '按 Enter 換行。空行或說話者變更會開始新的會眾投影片。';
+
+  @override
+  String readingPage(int page) {
+    return '會眾投影片 $page';
+  }
+
+  @override
+  String readingPart(int part, int count) {
+    return '第 $part 部分，共 $count 部分';
+  }
+
+  @override
+  String readingParts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 個部分');
+    return '$_temp0';
+  }
+
+  @override
+  String readingPosition(int page, int part, int count) {
+    return '投影片 $page · 部分 $part/$count';
+  }
+
+  @override
+  String readingKeep(int page) {
+    return '會眾畫面停留在投影片 $page';
+  }
+
+  @override
+  String get readingChange => '兩個畫面都會變更';
+
+  @override
+  String readingSummary(int pages, int parts) {
+    String _temp0 = intl.Intl.pluralLogic(pages, locale: localeName, other: '$pages 張會眾投影片');
+    String _temp1 = intl.Intl.pluralLogic(parts, locale: localeName, other: '$parts 個部分');
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String readingPreviewPart(int part) {
+    return '預覽第 $part 部分';
+  }
+
+  @override
+  String get readingNoTarget => '選擇可用的直播輸出';
+
+  @override
+  String get readingUnavailable => '在「輸出」中新增直播，才能拆分讀經';
+
+  @override
+  String get readingLocked => '等這段讀經離開畫面後再儲存變更';
+
+  @override
+  String get readingEnd => '會眾投影片結束';
+
+  @override
+  String get readingTip => '選擇每個部分的行數。其餘內容會留在這張投影片上。';
+
+  @override
+  String get readingOneLine => '在文字中按 Enter 開始新的一行';
+
+  @override
+  String get readingEditLine => '前往文字';
+
+  @override
+  String get readingNextPart => '下一個部分';
+
+  @override
+  String get readingPreviousPart => '上一個部分';
+
+  @override
+  String get readingStart => '輸入或貼上文字，以查看它的部分';
+
+  @override
+  String get readingSubtitle => '在 Live 中，按空白鍵前進一個部分';
+
+  @override
+  String get readingMissing => '直播輸出無法使用。請檢查「輸出」。';
+
+  @override
+  String readingLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count 行');
+    return '$_temp0';
+  }
+
+  @override
+  String get readingPartsTab => '直播部分';
+
+  @override
+  String get readingNext => '下一個';
+
+  @override
+  String get readingFinish => '讀經結束';
+
+  @override
+  String readingCount(int page, int part) {
+    return '部分 $page.$part 的行數';
+  }
+
+  @override
+  String get readingStep => '空白鍵 · 下一個部分';
 
   @override
   String get planAttachmentAtReference => '插入到指定位置';
@@ -19191,6 +19961,253 @@ class SZhTw extends SZh {
   String get liveAddTitle => '歌名（選填）';
 
   @override
+  String get songAuto => '自動';
+
+  @override
+  String get songOutputs => '輸出設定';
+
+  @override
+  String songSaveHint(String name) {
+    return '$name · 選擇後儲存到這張卡片，供會眾畫面使用';
+  }
+
+  @override
+  String songDraftHint(String name) {
+    return '$name · 選擇後在此畫面預覽';
+  }
+
+  @override
+  String songMoodHint(String name) {
+    return '$name · myPresenter 會為每張投影片選擇動畫。';
+  }
+
+  @override
+  String songEffectHint(String name) {
+    return '$name · 選擇後在預覽中使用這個效果';
+  }
+
+  @override
+  String get songSampleStart => '一起唱';
+
+  @override
+  String get songSampleWord => '喜樂';
+
+  @override
+  String get songSampleOld => '愛';
+
+  @override
+  String get songSearch => '尋找背景';
+
+  @override
+  String get songDraftTip => '背景。開啟此畫面的背景。按 Esc 返回，不做變更。';
+
+  @override
+  String songPickTip(String name) {
+    return '$name。把這個背景儲存在歌曲卡片上，供會眾畫面使用。選擇「復原」可還原先前的背景。';
+  }
+
+  @override
+  String songDraftPickTip(String name) {
+    return '$name。變更此畫面預覽中的背景。選擇「復原」可還原先前的背景。';
+  }
+
+  @override
+  String get songFileTip => '檔案。開啟此畫面的圖片與影片。按 Esc 返回，不做變更。';
+
+  @override
+  String songCardTip(String name) {
+    return '$name。下一個變更會套用到這首歌的每一張投影片。也可以改選單張投影片。';
+  }
+
+  @override
+  String songSlideTip(String name) {
+    return '$name。下一個變更會在這張投影片每次出現時套用。其他投影片保持不變。';
+  }
+
+  @override
+  String get songAnimationTip => '歌詞動畫。開啟所選畫面的文字效果。關閉這個區塊可隱藏控制項。';
+
+  @override
+  String get songByMood => '依氛圍';
+
+  @override
+  String get songByAnimation => '固定動畫';
+
+  @override
+  String get songAccentTip => '強調字詞。設定此畫面特定字詞的效果。選擇「關閉」可移除效果。';
+
+  @override
+  String get songFlowTip => '歌詞切換時。設定此畫面上投影片切換到下一張的方式。選擇「關閉」可移除效果。';
+
+  @override
+  String get songEntryTip => '歌詞出現方式。顯示此畫面的氛圍與固定動畫。選擇「復原」可還原先前的選擇。';
+
+  @override
+  String songFilePriority(String name) {
+    return '「$name」優先於這張投影片的其他背景。';
+  }
+
+  @override
+  String get songRemoveCardFile => '移除卡片背景檔案';
+
+  @override
+  String songSlideBackground(int number) {
+    return '第 $number 張投影片有自己的背景。要變更，請選擇「只有第 $number 張投影片」。';
+  }
+
+  @override
+  String songSlideMotion(int number) {
+    return '第 $number 張投影片有自己的動畫。要變更，請選擇「只有第 $number 張投影片」。';
+  }
+
+  @override
+  String get songSlidePriority => '這張投影片有自己的背景。請在投影片版面中變更。';
+
+  @override
+  String songFixed(String name) {
+    return '所有投影片都使用「$name」。若要變更，請選擇「這首歌的所有投影片」。';
+  }
+
+  @override
+  String get songScope => '背景與動畫適用於';
+
+  @override
+  String get songScopeBackground => '背景適用於';
+
+  @override
+  String get songScopeMotion => '動畫適用於';
+
+  @override
+  String get songAnimation => '歌詞動畫';
+
+  @override
+  String songAlpha(String screen) {
+    return '$screen 顯示歌詞時不加背景。可在控制台電腦的「輸出」中變更。';
+  }
+
+  @override
+  String get songAlphaTip => '輸出設定。開啟會眾畫面的設定。不按「套用」就關閉設定即可取消。';
+
+  @override
+  String get songFile => '檔案…';
+
+  @override
+  String get songUpdateCore => '請更新控制台電腦上的 myPresenter，才能使用動態背景與歌曲氛圍。';
+
+  @override
+  String get songPhrase => '選擇第一個和最後一個字詞';
+
+  @override
+  String get songAccent => '強調字詞';
+
+  @override
+  String get songFlow => '歌詞切換時';
+
+  @override
+  String get songReset => '重設字詞效果與轉場';
+
+  @override
+  String get songResetTip => '重設字詞效果與轉場。還原此畫面的預設字詞效果與轉場。選擇「復原」可還原你的變更。';
+
+  @override
+  String get songWordTip => '選擇字詞。為所選畫面上的這張投影片加上強調效果。再次選擇該字詞可移除強調效果。';
+
+  @override
+  String songGuide(String scope) {
+    return '若要選擇字詞，請在「$scope」中選擇一張投影片。';
+  }
+
+  @override
+  String get songNoScene => '所選背景優先顯示。';
+
+  @override
+  String get songProtected => '這個輸出保留透明背景。';
+
+  @override
+  String get songRestore => '依歌曲氛圍';
+
+  @override
+  String get songProfile => '背景與歌詞動畫';
+
+  @override
+  String get songDisable => '停用自動動態';
+
+  @override
+  String get songProfile1 => '親密敬拜';
+
+  @override
+  String get songProfile2 => '禱告、降服';
+
+  @override
+  String get songProfile3 => '莊嚴敬拜';
+
+  @override
+  String get songProfile4 => '聖詩、敬畏';
+
+  @override
+  String get songProfile5 => '喜樂讚美';
+
+  @override
+  String get songProfile6 => '福音慶典';
+
+  @override
+  String get songProfile7 => '得勝、凱旋';
+
+  @override
+  String get songProfile8 => '原音、不插電';
+
+  @override
+  String get songProfile9 => '沉浸式敬拜';
+
+  @override
+  String get songProfile10 => '逐漸build up到高潮';
+
+  @override
+  String get songAccent1 => '光暈';
+
+  @override
+  String get songAccent2 => '帶入焦點';
+
+  @override
+  String get songAccent3 => '短暫放大';
+
+  @override
+  String get songAccent4 => '光影掃過';
+
+  @override
+  String get songAccent5 => '提早顯示';
+
+  @override
+  String get songAccent6 => '稍微上移';
+
+  @override
+  String get songFlow1 => '保留相同字詞';
+
+  @override
+  String get songFlow2 => '取代變更的行';
+
+  @override
+  String get songFlow3 => '一起淡入淡出';
+
+  @override
+  String get songFlow4 => '放大';
+
+  @override
+  String get songFlow5 => '保留先前字詞';
+
+  @override
+  String get songFlow6 => '向上滑動';
+
+  @override
+  String get songChangeEntry => '歌詞出現方式';
+
+  @override
+  String get songMotionSuggestion => '建議動態';
+
+  @override
+  String get songAutoEffect => '自動進場';
+
+  @override
   String get liveBackgroundOff => '背景已關閉';
 
   @override
@@ -19242,7 +20259,30 @@ class SZhTw extends SZh {
   String get liveAddTextTip => '加入文字。開啟面板，把文字卡片加入這個段落。在你確認之前，什麼都不會加入。';
 
   @override
+  String get libraryAddContentTip => '新增內容。開啟面板，從資料庫為這個段落挑選內容。挑選前不會加入任何內容。';
+
+  @override
   String get frReturnSetupTip => '回到設置。離開練習並回到設置步驟。實際畫面不會改變。';
+
+  @override
+  String get bibleSearchTip => '尋找經文。結果只顯示聖經經節與段落。再次選擇可顯示全部內容。';
+
+  @override
+  String get bibleSeeResultsTip => '返回結果。關閉預覽，再次顯示結果。什麼都不會加入。';
+
+  @override
+  String get biblePreviewTip => '預覽投影片。顯示這節經文產生的投影片。什麼都不會加入，畫面不會改變。';
+
+  @override
+  String get bibleResultsTip => '結果。返回搜尋結果。什麼都不會加入。';
+
+  @override
+  String get bibleSplitAutoTip => '依畫面調整。讓程式選擇這節經文需要的投影片張數。預覽會更新。';
+
+  @override
+  String bibleSplitPartsTip(int parts) {
+    return '$parts。把這節經文分成 $parts 張投影片。預覽會更新。';
+  }
 
   @override
   String editAddToSegmentTip(String segment) {
@@ -19304,6 +20344,9 @@ class SZhTw extends SZh {
   String get liveLyricsSaveTip => '儲存變更。把變更儲存到歌曲。畫面不會改變。';
 
   @override
+  String get lyricReviewCloseTip => '關閉檢查。隱藏這個結果。歌詞不會改變。';
+
+  @override
   String get editLyricsTip => '編輯歌詞。開啟這首歌的歌詞供編輯。對播出中投影片的變更不會顯示在畫面上，直到你選擇「套用到 Live」。';
 
   @override
@@ -19319,7 +20362,93 @@ class SZhTw extends SZh {
   String get editInTemplateTip => '在範本中編輯。開啟這個聚會流程來源的範本。儲存之前，什麼都不會改變。';
 
   @override
+  String libraryUsesTip(String label) {
+    return '$label。開啟使用這個項目的卡片清單。畫面不會改變。';
+  }
+
+  @override
+  String libraryOpenUseTip(String name, String segment) {
+    return '在 $segment 中開啟 $name。前往聚會流程中的這張卡片。畫面不會改變。';
+  }
+
+  @override
+  String libraryAddMenuTip(String label) {
+    return '$label。開啟聚會流程與段落清單。選擇前不會加入任何內容。';
+  }
+
+  @override
+  String libraryAddToTip(String segment) {
+    return '加入 $segment。把它作為卡片加入這個段落。畫面不會改變。';
+  }
+
+  @override
+  String get readingGoTextTip => '前往文字。移到文字框中的這個部分，以便編輯。輸入之前，什麼都不會改變。';
+
+  @override
+  String get readingBothScreensTip => '顯示兩個畫面。返回兩個畫面的預覽。畫面不會改變。';
+
+  @override
+  String get readingBackSlidesTip => '返回投影片。返回投影片清單。畫面不會改變。';
+
+  @override
+  String get lyricEnlargeTip => '放大一個畫面。在這裡以較大尺寸顯示一個畫面的預覽。畫面不會改變。';
+
+  @override
+  String get readingSaveCardTip => '儲存到卡片。把讀經儲存在資料庫中，並在這張卡片上使用它。畫面不會改變。';
+
+  @override
+  String get readingSaveChangesTip => '儲存變更。把讀經儲存在資料庫中。使用它的卡片會取得新文字。讀經在畫面上時無法儲存。';
+
+  @override
+  String get readingSaveLibraryTip => '儲存到資料庫。把這段讀經儲存在資料庫中。畫面不會改變。';
+
+  @override
+  String readingAddTip(String segment) {
+    return '加入 $segment。把這段讀經儲存在資料庫中，並作為卡片加入 $segment。畫面不會改變。';
+  }
+
+  @override
+  String get lyricPasteCancelTip => '取消。關閉貼上框，不使用其中的文字。什麼都不會儲存。';
+
+  @override
+  String get lyricPasteApplyTip => '套用。把貼上的行放入這個語言。選擇「儲存變更」之前，什麼都不會儲存。';
+
+  @override
+  String lyricPasteTip(String label) {
+    return '貼上歌詞 · $label。開啟貼上框，貼上這個語言的行。選擇「套用」之前，什麼都不會改變。';
+  }
+
+  @override
+  String get lyricAddLanguageTip => '新增語言。為另一種語言新增一欄，並開啟貼上框。選擇「儲存變更」之前，什麼都不會儲存。';
+
+  @override
+  String get lyricFindGapTip => '尋找空行。移到歌詞中的下一個空行。什麼都不會改變。';
+
+  @override
+  String get lyricSaveTip => '儲存變更。把所有語言的歌詞儲存在歌曲資料庫中。歌曲在畫面上時無法儲存。';
+
+  @override
+  String get lyricOptionsTip => '檢查選項。檢查字詞與拼字，或讓歌詞適合投影片。只有接受建議時，歌詞才會改變。';
+
+  @override
+  String get lyricReviewCancelTip => '取消檢查。停止正在執行的檢查。歌詞保持原樣。';
+
+  @override
+  String get lyricReviewPrevTip => '上一個建議。顯示上一個建議。歌詞不會改變。';
+
+  @override
+  String get lyricReviewNextTip => '下一個建議。顯示下一個建議。歌詞不會改變。';
+
+  @override
+  String get lyricSuggestionsCloseTip => '關閉檢查。關閉建議。未接受的建議不會被使用。';
+
+  @override
   String get editStageTip => '編輯講台版面。在編輯器中開啟這個預設顯示組合的講台版面。你未儲存的變更會保留。';
+
+  @override
+  String lyricPositionTip(String name) {
+    return '$name。把文字移到投影片上的這個位置。按 Ctrl+Z 可移回。';
+  }
 
   @override
   String outputBackToTip(String screen) {
@@ -19336,6 +20465,21 @@ class SZhTw extends SZh {
 
   @override
   String get scrFrameRateTip => '所有輸出的幀率。選擇影像切換台的幀率。選擇「套用」後畫面會變更。';
+
+  @override
+  String get readingApplyTip => '套用。把這份講稿儲存在卡片上。你可以再次編輯它。';
+
+  @override
+  String get readingManuscriptTip => 'PIC 講稿。開啟輸入框，為這張卡片撰寫讀經。選擇「套用」之前，什麼都不會儲存。';
+
+  @override
+  String get readingEditTip => 'PIC 講稿。開啟講稿以便編輯。選擇「套用」之前，什麼都不會儲存。';
+
+  @override
+  String get readingCopyTip => '複製文字。把講稿複製到剪貼簿。卡片與畫面不會改變。';
+
+  @override
+  String get readingPrepareTip => '準備投影片。用這份講稿開啟新增文字步驟。加入投影片之前，卡片不會改變。';
 
   @override
   String frBackTip(String step) {
@@ -19417,6 +20561,238 @@ class SZhTw extends SZh {
   }
 
   @override
+  String get songImport => '匯入歌曲';
+
+  @override
+  String get songImportTip => '匯入歌曲。開啟視窗，從其他程式加入歌曲。選擇來源之前，不會有任何變更。';
+
+  @override
+  String get songImportHint => '把其他程式的歌曲加入這個資料庫。已有的歌曲會略過。';
+
+  @override
+  String get songImportLooking => '正在這台電腦上尋找歌曲…';
+
+  @override
+  String get songImportHere => '在這台電腦上找到';
+
+  @override
+  String songImportFrom(String name, num n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '從 $name 匯入 $n 首歌曲');
+    return '$_temp0';
+  }
+
+  @override
+  String songImportFromTip(String name) {
+    return '從 $name 匯入。把它的歌曲加入資料庫。控制台會先儲存備份，畫面不會改變。';
+  }
+
+  @override
+  String get songImportElsewhere => '從其他位置';
+
+  @override
+  String get songImportFilesTip => '選擇檔案。開啟這台電腦的檔案視窗，再加入檔案中的歌曲。控制台會先儲存備份，畫面不會改變。';
+
+  @override
+  String get songImportFolderTip => '選擇資料夾。開啟這台電腦的資料夾視窗，再加入該資料夾中的所有歌曲。控制台會先儲存備份，畫面不會改變。';
+
+  @override
+  String songImporting(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '已加入 $n 首歌曲…');
+    return '$_temp0';
+  }
+
+  @override
+  String get songImportCanClose => '你可以關閉這個視窗。匯入會繼續，畫面不會改變。';
+
+  @override
+  String songImportDone(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '已加入 $n 首歌曲到資料庫');
+    return '$_temp0';
+  }
+
+  @override
+  String get songImportNothing => '找不到歌曲';
+
+  @override
+  String get songImportNothingHint => '選擇其他程式存放歌曲的檔案或資料夾。';
+
+  @override
+  String songImportAll(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '你已有全部 $n 首歌曲');
+    return '$_temp0';
+  }
+
+  @override
+  String songImportAlready(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n 首歌曲已在資料庫中。');
+    return '$_temp0';
+  }
+
+  @override
+  String songImportUnread(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n 個檔案無法讀取：');
+    return '$_temp0';
+  }
+
+  @override
+  String get songImportBackup => '匯入前的資料庫已備份在「設定 > 匯入與備份」。';
+
+  @override
+  String get songImportMore => '匯入更多歌曲';
+
+  @override
+  String get songImportMoreTip => '匯入更多歌曲。再次顯示來源。已加入的歌曲會保留在資料庫中。';
+
+  @override
+  String get songImportStopped => '匯入已停止。已加入的歌曲會保留在資料庫中。再次匯入可加入其餘歌曲。';
+
+  @override
+  String get bibleAdd => '新增譯本';
+
+  @override
+  String get bibleAddTip => '新增譯本。開啟視窗，可下載免費聖經。也可以在那裡使用自己的檔案。';
+
+  @override
+  String get bibleFreeFrom => '來自 eBible.org 的免費聖經，直接下載到這台電腦。';
+
+  @override
+  String get bibleCanClose => '下載會繼續。你可以關閉這個視窗。';
+
+  @override
+  String get bibleOtherLanguages => '其他語言';
+
+  @override
+  String get bibleFind => '尋找語言或聖經';
+
+  @override
+  String bibleFindNone(String words) {
+    return '找不到符合「$words」的免費聖經。請試試該語言的英文名稱。';
+  }
+
+  @override
+  String get bibleGet => '下載';
+
+  @override
+  String bibleGetTip(String name, String size) {
+    return '下載 $name。從 eBible.org 取得 $size，並把這本聖經儲存在控制台電腦上。畫面不會改變。';
+  }
+
+  @override
+  String get bibleHere => '已在你的清單中';
+
+  @override
+  String get bibleGetting => '正在下載…';
+
+  @override
+  String get bibleWhole => '整本聖經';
+
+  @override
+  String get bibleNewTestament => '新約';
+
+  @override
+  String get biblePublicDomain => '公有領域';
+
+  @override
+  String get bibleOwnLicence => '自有授權';
+
+  @override
+  String get biblePsalmNumbers => '這裡的詩篇 23 是第 22 篇';
+
+  @override
+  String get bibleNotDownloaded => '尚未下載。請檢查這台電腦的網路連線，然後再試一次。';
+
+  @override
+  String bibleComing(String name) {
+    return '正在下載 $name…';
+  }
+
+  @override
+  String bibleReady(String name) {
+    return '$name 已可使用';
+  }
+
+  @override
+  String get bibleOwnFile => '使用自己的檔案';
+
+  @override
+  String get bibleAddHint => '選擇教會使用的聖經檔案。';
+
+  @override
+  String get bibleFile => '選擇檔案';
+
+  @override
+  String get bibleFileTip => '選擇檔案。開啟這台電腦的檔案視窗，再顯示檔案內容。儲存之前，什麼都不會改變。';
+
+  @override
+  String get bibleFolderTip => '選擇資料夾。開啟這台電腦的資料夾視窗，再顯示資料夾包含哪些書卷。儲存之前，什麼都不會改變。';
+
+  @override
+  String get bibleReading => '正在讀取聖經…';
+
+  @override
+  String get bibleSaving => '正在儲存聖經…';
+
+  @override
+  String get bibleName => '名稱';
+
+  @override
+  String get bibleShort => '簡稱';
+
+  @override
+  String get bibleShortHint => '最多 12 個英文字母與數字，例如 TB2。它可以顯示在畫面上的出處之後。';
+
+  @override
+  String get bibleLanguage => '語言';
+
+  @override
+  String get bibleOtherLanguage => '其他語言';
+
+  @override
+  String get bibleCopyright => '版權';
+
+  @override
+  String bibleBooks(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n 卷書');
+    return '$_temp0';
+  }
+
+  @override
+  String get bibleSaveTip => '新增譯本。把這本聖經儲存在控制台電腦上，供你的經節使用。畫面不會改變。';
+
+  @override
+  String bibleReplaces(String name) {
+    return '$name 已在你的清單中。如果儲存，這個檔案會取代它。';
+  }
+
+  @override
+  String bibleExists(String name) {
+    return '$name 已被使用。請選擇另一個最多 12 個英文字母與數字的簡稱，例如 TB2。';
+  }
+
+  @override
+  String get bibleUnreadable =>
+      'myPresenter 在這個檔案中找不到聖經。EasyWorship 與 SWORD 使用自有格式，無法讀取。請試試同一本聖經的 OSIS、USFM、Zefania、Excel 或 CSV 格式。';
+
+  @override
+  String get bibleNotSaved => '聖經尚未儲存。請再試一次。';
+
+  @override
+  String get bibleRemove => '移除譯本';
+
+  @override
+  String bibleRemoveTip(String name) {
+    return '移除 $name。先詢問，然後從控制台電腦刪除這個譯本。聚會流程中的經節會保留。';
+  }
+
+  @override
+  String bibleRemoveTitle(String name) {
+    return '要移除 $name 嗎？';
+  }
+
+  @override
+  String get bibleRemoveBody => '已在聚會流程中的經節會保留。若要再次使用這個譯本，請重新加入。';
+
+  @override
   String get frLibSongs => '從其他程式匯入歌曲';
 
   @override
@@ -19425,5 +20801,78 @@ class SZhTw extends SZh {
   @override
   String frLibSongsFound(String names) {
     return '在這台電腦找到：$names。你會在最後一步匯入。';
+  }
+
+  @override
+  String songImportCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n 首歌曲');
+    return '$_temp0';
+  }
+
+  @override
+  String songImportTitles(String titles) {
+    return '$titles 等';
+  }
+
+  @override
+  String get songImportWhat => '其他程式存放歌曲的位置';
+
+  @override
+  String get songImportWhatOpenLP => '%APPDATA%\\openlp\\data\\songs 中的 songs.sqlite 檔案';
+
+  @override
+  String get songImportWhatEasyWorship => 'Public Documents\\Softouch\\EasyWorship 資料夾';
+
+  @override
+  String get songImportWhatFreeShow => 'Documents\\FreeShow\\Shows 資料夾';
+
+  @override
+  String get songImportWhatOpenSong => 'Documents\\OpenSong\\Songs 資料夾';
+
+  @override
+  String get songImportWhatProPresenter6 => 'Documents\\ProPresenter6 資料夾';
+
+  @override
+  String get songImportWhatProPresenter7 => 'Documents\\ProPresenter\\Libraries 中的 .pro 檔案';
+
+  @override
+  String get songImportWhatFiles => '歌曲檔案，或存放全部歌曲的資料夾';
+
+  @override
+  String songImportOf(int n, int all) {
+    return '$n / $all 首歌曲';
+  }
+
+  @override
+  String get songImportUnreadHelp => '這些檔案已損壞或不含歌詞。請從其他程式重新匯出歌曲，或用「建立歌曲」貼上歌詞。';
+
+  @override
+  String get bibleFormats =>
+      'ProPresenter、OpenLP、FreeShow、OpenSong、MyBible、MySword 與 e-Sword 的檔案，Excel 與 CSV 表格，以及 OSIS、Zefania、USFM、USX 與 JSON。zip 也可以。';
+
+  @override
+  String bibleSomeBooks(int n) {
+    return '66 卷書中只有 $n 卷';
+  }
+
+  @override
+  String get bibleOther => '選擇其他檔案';
+
+  @override
+  String get bibleOtherTip => '選擇其他檔案。返回第一步，重新選擇檔案。什麼都不會儲存。';
+
+  @override
+  String get bibleNotRemoved => '譯本仍在。請再試一次。';
+
+  @override
+  String songImportDoneUnread(int n, int files) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '已加入 $n 首歌曲');
+    String _temp1 = intl.Intl.pluralLogic(files, locale: localeName, other: '$files 個檔案無法讀取');
+    return '$_temp0，$_temp1。再次開啟「匯入歌曲」可查看是哪些檔案。';
+  }
+
+  @override
+  String songImportNoneNew(String name) {
+    return '$name：它的歌曲都已在資料庫中。';
   }
 }
