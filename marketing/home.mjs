@@ -3,7 +3,7 @@ import { comparePages, demo, featurePages, guideHome, homes, repository } from '
 import { formats, questions } from './content.mjs'
 import { featureCount } from './features.mjs'
 import { icon } from './icons.mjs'
-import { pictureOf, translate } from './languages.mjs'
+import { pictureOf, translate, written } from './languages.mjs'
 import { mission, missionCss } from './mission.mjs'
 import { origin } from './preview.mjs'
 import { get, page, shot, style, ways } from './page.mjs'
@@ -29,7 +29,7 @@ function opening(lang, download) {
         'myPresenter shows lyrics, Bible verses, sermon slides and video in your church. It is free for Windows and Mac.')}</p>
       <p class="start">${get(lang, download)}
         <a class="button quiet" href="${demo}">${icon('globe')} ${t('Coba di browser', 'Try it in the browser')}</a></p>
-      <p class="fine">${t('Demonya tidak perlu akun. Dibuat oleh GKBJ Taman Kencana, sebuah gereja di Jakarta.', 'The demo needs no account. Made by GKBJ Taman Kencana, a church in Jakarta.')}</p>
+      <p class="fine">${t('Demonya tidak perlu akun. Dibuat oleh GKBJ Taman Kencana, sebuah gereja di Jakarta.', 'The demo needs no account. Made by GKBJ Taman Kencana, a church in Jakarta.')}${written.includes(lang) ? '' : ` ${t('', 'The buttons of the app at the booth are in English and Indonesian for now. myPlan and Remote are in your language.')}`}</p>
     </div>
   </div>
   <figure class="screens" aria-label="${t('Contoh: satu lagu di tiga layar', 'Example: one song on three screens')}">

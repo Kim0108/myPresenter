@@ -22,14 +22,14 @@ function show(to) {
   old.forEach((words, i) => { words.classList.add('leave'); words.addEventListener('animationend', () => words.remove()); texts[i].before(words) })
   cues.forEach((cue, i) => { cue.className = i === to ? 'on' : i === to + 1 ? 'next' : ''; cue.toggleAttribute('aria-current', i === to) })
   const last = to === lines.length - 1
-  label.textContent = last ? press.dataset.again : next; press.querySelector('kbd').hidden = last
+  label.textContent = last ? press.dataset.again : next
 }
 function go(to) { touched = true; show(to); one('.screens [role=status]').textContent = lines[to].join(' ') }
 const forward = () => go((now + 1) % lines.length)
 press.addEventListener('click', forward)
 cues.forEach((cue, i) => cue.addEventListener('click', () => go(i)))
 
-// Space moves the slides while they are in view. After the last slide it scrolls the page again, as everywhere.
+// Space moves the slides while they are in view, and starts again after the last one, as the button says. The arrow keys scroll the page.
 let inView = false
 new IntersectionObserver(([entry]) => {
   inView = entry.isIntersecting
@@ -39,7 +39,7 @@ new IntersectionObserver(([entry]) => {
 addEventListener('keydown', event => {
   if (event.code !== 'Space' || event.repeat || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return
   const slide = event.target.closest('.deck li button')
-  if (!inView || now === lines.length - 1 || (!slide && event.target.closest('a,button,input,summary'))) return
+  if (!inView || (!slide && event.target.closest('a,button,input,summary'))) return
   // As in the app: after a click on a slide, Space goes on from there.
   event.preventDefault(); slide?.blur(); forward()
 })

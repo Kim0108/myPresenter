@@ -137,7 +137,6 @@
   "Download myPresenter free for Windows and Mac": "Windows와 Mac용 myPresenter 무료 다운로드",
   "Free, open-source church presentation software for Windows 10, Windows 11 and macOS 13 or later. Install once, then update in the app.": "Windows 10, Windows 11, macOS 13 이상에서 쓰는 무료 오픈 소스 예배 자막 프로그램. 한 번 설치하면 앱 안에서 업데이트합니다.",
   "Download myPresenter": "myPresenter 다운로드",
-  "Free with every feature, without an account. The graphics chip inside the processor is enough to start.": "모든 기능이 무료이고 계정이 필요 없습니다. 프로세서에 내장된 그래픽으로도 시작할 수 있습니다.",
   "Send it to the booth computer": "방송실 컴퓨터로 보내기",
   "myPresenter runs on a Windows computer or a Mac. Send the link of this page to that computer.": "myPresenter는 Windows 컴퓨터나 Mac에서 실행됩니다. 이 페이지의 링크를 그 컴퓨터로 보내세요.",
   "Link copied": "링크를 복사했습니다",
@@ -289,5 +288,6 @@
   "myPlan is free and needs no account. Install myPresenter first, then sign in with the ID and passcode of your booth.": "myPlan은 무료이고 계정이 필요 없습니다. 먼저 myPresenter를 설치한 다음, 방송실 ID와 비밀번호로 로그인하세요.",
   "The buttons of the app at the booth are in English and Indonesian for now. myPlan and Remote are in your language.": "방송실 앱의 버튼은 아직 영어와 인도네시아어로만 나옵니다. myPlan과 Remote는 한국어로 쓸 수 있습니다.",
   "New": "신규",
-  "The demo needs no account. Made by GKBJ Taman Kencana, a church in Jakarta.": "데모는 계정이 필요 없습니다. 자카르타의 GKBJ Taman Kencana 교회가 만듭니다."
+  "The demo needs no account. Made by GKBJ Taman Kencana, a church in Jakarta.": "데모는 계정이 필요 없습니다. 자카르타의 GKBJ Taman Kencana 교회가 만듭니다.",
+  "Free with every feature, without an account. You do not need a separate graphics card to start.": "모든 기능이 무료이고 계정이 필요 없습니다. 시작할 때 별도의 그래픽 카드는 필요 없습니다."
 }

@@ -137,7 +137,6 @@
   "Download myPresenter free for Windows and Mac": "Windows और Mac के लिए myPresenter मुफ़्त डाउनलोड करें",
   "Free, open-source church presentation software for Windows 10, Windows 11 and macOS 13 or later. Install once, then update in the app.": "Windows 10, Windows 11 और macOS 13 या उससे नए के लिए चर्च का मुफ़्त, ओपन सोर्स प्रस्तुति सॉफ़्टवेयर। एक बार लगाएँ, फिर ऐप में ही अपडेट करें।",
   "Download myPresenter": "myPresenter डाउनलोड करें",
-  "Free with every feature, without an account. The graphics chip inside the processor is enough to start.": "हर सुविधा मुफ़्त, बिना खाते के। शुरू करने के लिए प्रोसेसर में लगी ग्राफ़िक्स चिप काफ़ी है।",
   "Send it to the booth computer": "इसे बूथ के कंप्यूटर पर भेजें",
   "myPresenter runs on a Windows computer or a Mac. Send the link of this page to that computer.": "myPresenter Windows कंप्यूटर या Mac पर चलता है। इस पेज का लिंक उस कंप्यूटर पर भेजें।",
   "Link copied": "लिंक कॉपी हो गया",
@@ -289,5 +288,6 @@
   "myPlan is free and needs no account. Install myPresenter first, then sign in with the ID and passcode of your booth.": "myPlan मुफ़्त है और खाते की ज़रूरत नहीं। पहले myPresenter लगाएँ, फिर अपने बूथ की ID और पासकोड से साइन इन करें।",
   "The buttons of the app at the booth are in English and Indonesian for now. myPlan and Remote are in your language.": "बूथ के ऐप के बटन अभी अंग्रेज़ी और इंडोनेशियाई में हैं। myPlan और Remote हिन्दी में हैं।",
   "New": "नया",
-  "The demo needs no account. Made by GKBJ Taman Kencana, a church in Jakarta.": "डेमो के लिए खाता नहीं चाहिए। जकार्ता के एक चर्च, GKBJ Taman Kencana, ने इसे बनाया है।"
+  "The demo needs no account. Made by GKBJ Taman Kencana, a church in Jakarta.": "डेमो के लिए खाता नहीं चाहिए। जकार्ता के एक चर्च, GKBJ Taman Kencana, ने इसे बनाया है।",
+  "Free with every feature, without an account. You do not need a separate graphics card to start.": "हर सुविधा मुफ़्त, बिना खाते के। शुरू करने के लिए अलग ग्राफ़िक्स कार्ड की ज़रूरत नहीं।"
 }

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { apps, downloadPages, guideHome } from './addresses.mjs'
+import { apps, demo, downloadPages, guideHome } from './addresses.mjs'
 import { icon } from './icons.mjs'
 import { language, translate, written } from './languages.mjs'
 import { page, style, ways } from './page.mjs'
@@ -40,11 +40,12 @@ export function renderDownload({ lang, download, downloads }) {
     description: t('Aplikasi presentasi gereja gratis dan open source untuk Windows 10, Windows 11, dan macOS 13 ke atas. Pasang sekali, lalu perbarui dari aplikasi.', 'Free, open-source church presentation software for Windows 10, Windows 11 and macOS 13 or later. Install once, then update in the app.'),
     main: `<div class="get wrap">
   <h1>${t('Unduh myPresenter', 'Download myPresenter')}</h1>
-  <p class="lead">${t('Gratis dengan semua fiturnya, tanpa mendaftar. Chip grafis bawaan prosesor sudah cukup untuk mulai.', 'Free with every feature, without an account. The graphics chip inside the processor is enough to start.')}</p>
+  <p class="lead">${t('Gratis dengan semua fiturnya, tanpa mendaftar. Untuk mulai, Anda tidak perlu kartu grafis terpisah.', 'Free with every feature, without an account. You do not need a separate graphics card to start.')}</p>
   ${written.includes(lang) ? '' : `<p class="tongue">${t('', 'The buttons of the app at the booth are in English and Indonesian for now. myPlan and Remote are in your language.')}</p>`}
   <div class="send"><h2>${t('Kirim ke komputer booth', 'Send it to the booth computer')}</h2>
     <p>${t('myPresenter dipasang di komputer Windows atau Mac. Kirim tautan halaman ini ke komputer itu.', 'myPresenter runs on a Windows computer or a Mac. Send the link of this page to that computer.')}</p>
-    <button type="button" class="button" data-done="${t('Tautan disalin', 'Link copied')}">${icon('launch')} <span>${t('Kirim tautan', 'Send the link')}</span></button></div>
+    <button type="button" class="button" data-done="${t('Tautan disalin', 'Link copied')}">${icon('launch')} <span>${t('Kirim tautan', 'Send the link')}</span></button>
+    <a class="button quiet" href="${demo}">${icon('globe')} ${t('Coba di browser', 'Try it in the browser')}</a></div>
   <ul class="systems">
     ${target('windows', 'Windows', t('Windows 10 atau 11, x64', 'Windows 10 or 11, x64'), 'Windows-x64.exe', [t('Windows bisa menampilkan “penerbit tidak dikenal”, karena kami belum memakai sertifikat berbayar. Pilih “Info selengkapnya”, lalu “Tetap jalankan”.', 'Windows can show “Unknown publisher”, because we have no paid certificate yet. Choose “More info” and then “Run anyway”.'),
       t('Aplikasi memeriksa tanda tangan setiap pembaruan.', 'The app checks the signature of each update.')][Number(downloads.windows.authenticode)])}

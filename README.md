@@ -20,6 +20,8 @@
 </p>
 <!-- /download -->
 
+<p align="center"><sub>Windows can show "Unknown publisher". On a Mac, test your projector and sound before a service. <a href="#download">What your computer needs</a></sub></p>
+
 <p align="center">
   <a href="https://mypresenter.app/features/">All features</a> ·
   <a href="https://mypresenter.app/guide/">Guide</a> ·
@@ -48,7 +50,7 @@ One press of Space changes three screens, and each gets its own picture:
 - **Stage**, for the musicians: the current and the next words.
 - **Broadcast**, for the stream: a transparent lower third that OBS or vMix puts over the camera.
 
-GKBJ Taman Kencana, a church in Jakarta, makes myPresenter for its own services and shares all of it. There is no subscription and no paid edition.
+GKBJ Taman Kencana, a church in Jakarta, makes myPresenter for its own services and shares all of it. The code is public since December 2026. There is no subscription and no paid edition.
 
 <p align="center">
   <a href="https://mypresenter.app/id/" lang="id">Bahasa Indonesia</a> ·
@@ -79,10 +81,10 @@ Your graphics card draws them live, so there are no video loops to buy or downlo
 
 ## Lyrics that move with the song
 
-<picture>
+<p><picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/lyrics-motion-still.webp">
   <img src="docs/readme/lyrics-motion.webp" alt="Six ways for the same two lines to appear, each over a different background">
-</picture>
+</picture></p>
 
 There are 22 ways for lyrics to appear, by line, word or letter. The app reads the title and the words, picks a style that fits the song, and gives a returning chorus a stronger one.
 
@@ -125,17 +127,17 @@ The song import skips a song that you already have, so you can run it again.
 
 Five years of ProPresenter cost $1,445 for each seat, and five years of EasyWorship start at $1,050. myPresenter is free with every feature, on as many computers as you need.
 
-| | myPresenter | FreeShow | OpenLP | ProPresenter | EasyWorship |
+| | myPresenter | ProPresenter | EasyWorship | FreeShow | OpenLP |
 | --- | --- | --- | --- | --- | --- |
-| Price | **Free, with every feature** | Free | Free | $289 a year for each seat | From $210 a year, by attendance |
-| Remote for speakers | **Android, iPhone and browser. Each speaker holds their own slides, from any network** | A remote for the whole presentation and a simple slide controller, on the booth network | One remote for the whole service | One remote app for the whole presentation | One remote app for the whole service |
-| Engine that draws the screens | **Our own, on the graphics card** | Chromium, through Electron | Python with Qt | Not listed | Not listed |
-| Moving backgrounds included | **262, drawn live, and all can be changed** | 23 effects and an editor | Not listed | 1,000 free media files | 52,100 backgrounds and media, in the Premium plan from $330 a year |
+| Price | **Free, with every feature** | $289 a year for each seat | From $210 a year, by attendance | Free | Free |
+| Remote for speakers | **Android, iPhone and browser. Each speaker holds their own slides, from any network** | One remote app for the whole presentation | One remote app for the whole service | A remote for the whole presentation and a simple slide controller, on the booth network | One remote for the whole service |
+| Engine that draws the screens | **Our own, on the graphics card** | Not listed | Not listed | Chromium, through Electron | Python with Qt |
+| Moving backgrounds included | **262, drawn live, and all can be changed** | 1,000 free media files | 52,100 backgrounds and media, in the Premium plan from $330 a year | 23 effects and an editor | Not listed |
 | Check of the whole rundown before the service | **Text, contrast, files, fonts and verses** | Not listed | Not listed | Not listed | Not listed |
-| Planning from home | **myPlan, free on Android, iPhone and in a browser** | Through Planning Center or ChurchApps | Not listed | Through Planning Center or its Cloud | Planning, in beta |
-| NDI output | Yes, with transparency | Yes, with transparency | No | Yes | Yes, with an alpha channel |
-| Source code | Open, GPL-3.0 | Open, GPL-3.0 | Open, GPL-3.0 or later | Closed | Closed |
-| Runs on | Windows, macOS | Windows, macOS, Linux | Windows, macOS, Linux, FreeBSD | Windows, macOS | Windows, macOS |
+| Planning from home | **myPlan, free on Android, iPhone and in a browser** | Through Planning Center or its Cloud | Planning, in beta | Through Planning Center or ChurchApps | Not listed |
+| NDI output | Yes, with transparency | Yes | Yes, with an alpha channel | Yes, with transparency | No |
+| Source code | Open, GPL-3.0 | Closed | Closed | Open, GPL-3.0 | Open, GPL-3.0 or later |
+| Runs on | Windows, macOS | Windows, macOS | Windows, macOS | Windows, macOS, Linux | Windows, macOS, Linux, FreeBSD |
 
 Checked on 24 December 2026. "Not listed" means that we did not find it in the feature list of that app. [What we do better, with the sources](https://mypresenter.app/compare/).
 
@@ -195,7 +197,7 @@ Sing in any language, with a translation under each line. The King James Version
 
 ![myPlan in a browser on a laptop and on a phone, with the same rundown](docs/readme/myplan.webp)
 
-The planner builds the rundown on a phone, a tablet or in a browser, also when the booth computer is off. The booth receives it when it connects. Sign in with the ID and passcode of your booth. Nobody needs an account.
+The planner builds the rundown on a phone, a tablet or in a browser, also when the booth computer is off. The booth receives it when it connects. Sign in with the ID and passcode of your booth, which the app at the booth shows under **Booth access**. Nobody needs an account.
 
 - Search the songs of your church, set the order of verses and choruses, and add readings.
 - Attach a PDF, a PowerPoint file, pictures or video from the device, Google Drive, Canva or Google Slides. An interrupted upload goes on where it stopped.
@@ -212,10 +214,10 @@ The planner builds the rundown on a phone, a tablet or in a browser, also when t
 
 ![Three phones: the speaker waits for their turn, gets the slide buttons, and goes to the next slide](docs/readme/remote.webp)
 
-Connect your booth once with its ID and passcode, in myPlan or in the browser. Then give each speaker a code of four characters or a QR. They open it in the app or in the browser of their phone, and need no account. The phone can use mobile data, so it does not need the Wi-Fi of the booth.
+Connect your booth once with the ID and passcode under **Booth access**, in myPlan or in the browser. Then give each speaker a code of four characters or a QR. They open it in the app or in the browser of their phone, and need no account. The phone can use mobile data, so it does not need the Wi-Fi of the booth.
 
 - Send or replace the slides from home, and rehearse with private notes and a timer.
-- The phone tells the speaker two cards before their turn. The slide buttons work only while their own card is on air, so nobody changes a screen by accident.
+- The phone tells the speaker two items before their turn. The slide buttons work only while their own card is on air, so nobody changes a screen by accident.
 - See the current slide, the next one, the time left and where the service is.
 
 <!-- remote -->
@@ -233,7 +235,7 @@ A guest who brings a laptop can show it on your screens too, from Chrome or Edge
 - **MIDI and OSC.** A pedal, a pad, QLab or TouchOSC changes the slides, goes to the chorus or clears the screens. [How to connect them](https://mypresenter.app/guide/midi-and-osc/).
 - **Stream Deck.** Our module for Bitfocus Companion puts the live controls on its keys, and the keys show what is on air. The module is on the [release page](https://github.com/blackshrub/myPresenter/releases/latest).
 
-Nothing of this shows in the workspace until you set it up.
+None of this shows in the workspace until you set it up.
 
 ## A high-performance engine of our own
 
@@ -244,10 +246,10 @@ We wrote the engine ourselves, for live screens. It draws every screen on the gr
 | 1,551 slide changes at 60 fps on a Windows PC | **0 frames skipped** |
 | Drawing a moving background in 1080p (NVIDIA Tesla T4, Linux) | **2.5 ms** median, 6 ms at most. One frame at 60 fps lasts 16.7 ms |
 | Two hours with three 1080p NDI screens (NVIDIA Tesla T4, Linux) | **29 of 215,756** frames skipped |
-| Eight hours on a booth computer, next to OBS, vMix and four NDI receivers | **99.65 %** of 1,729,343 frames on time. The longest wait was 659 ms, once |
+| Eight hours on a booth computer, next to OBS, vMix and four NDI receivers | **99.65 %** of 1.7 million frames on time. The longest wait was 659 ms, once |
 | Operator window after a sudden stop, on a Windows PC | Back in **3.3 seconds**, and the show went on |
 
-[All results and how we tested](https://mypresenter.app/features/#engine)
+[The tests and the computers](https://mypresenter.app/compare/#proof)
 
 <details>
 <summary><b>More measurements: from the key to the picture, engine work, processor load and size</b></summary>
@@ -281,11 +283,11 @@ We wrote the engine ourselves, for live screens. It draws every screen on the gr
 </p>
 <!-- /desktop -->
 
-| System | What you get |
+| You need | What you get |
 | --- | --- |
-| Windows 10 or 11, x64 | An installer with updates that install only when you restart the app. |
-| macOS 13 or later | One package for Apple silicon and Intel |
-| Any graphics chip | The one inside the processor is enough to start. Without a graphics chip the processor draws the screens and video can skip frames, so Readiness shows a warning |
+| Windows 10 or 11, x64 | An installer of about 160 MB. Updates install only when you restart the app |
+| macOS 13 or later | One package of about 220 MB for Apple silicon and Intel |
+| No separate graphics card | The graphics chip inside the processor is enough to start. Without a graphics chip the processor draws the screens and video can skip frames, so Readiness shows a warning |
 
 The Windows installer has no paid signing certificate yet, so Windows can show "Unknown publisher". Choose **More info**, then **Run anyway**. On a Mac, test your projector, USB audio and clicker first: we have not used them there in a service yet. [How to install, step by step](https://mypresenter.app/guide/install/).
 
@@ -301,7 +303,7 @@ A second operator can work in Chrome or Edge on another computer, with the ID an
 
 ## What it does not do
 
-- The buttons and the help of the booth app are in English and Indonesian only. myPlan and Remote are in nine languages.
+- The buttons and the help of the booth app are in English and Indonesian only.
 - It does not stream or record. OBS or vMix does that, and myPresenter gives them a transparent picture over NDI.
 - It has no CCLI report.
 - Morph and 3D effects from PowerPoint are simplified.
@@ -309,14 +311,6 @@ A second operator can work in Chrome or Edge on another computer, with the ID an
 - The speaker's laptop was tested on simulated networks, and not yet on many real Wi-Fi networks.
 
 ## Common questions
-
-<details>
-<summary><b>Does it need the internet during a service?</b></summary>
-<br>
-
-The booth does not: the engine, the songs, the Bibles and the backgrounds are on its computer. myPresenter Remote, myPlan and the laptop of a speaker do need it.
-
-</details>
 
 <details>
 <summary><b>May another church use it and change it?</b></summary>
@@ -346,12 +340,10 @@ To control myPresenter from your own script, or to read what is on the screens, 
 
 ## How it is built
 
-<picture>
+<p><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/charts/architecture-dark.svg">
   <img src="docs/readme/charts/architecture-light.svg" alt="The operator app and the planners talk to the core over one protocol. The core keeps the library and the live state, and the renderer draws the three screens and sends them to displays, NDI and OMT">
-</picture>
-
-The engine runs in its own process. The operator window can close, or open again, while the screens go on.
+</picture></p>
 
 | Folder | What is in it |
 | --- | --- |

@@ -137,7 +137,6 @@
   "Download myPresenter free for Windows and Mac": "免费下载 Windows 和 Mac 版 myPresenter",
   "Free, open-source church presentation software for Windows 10, Windows 11 and macOS 13 or later. Install once, then update in the app.": "免费开源的教会投影软件，适用于 Windows 10、Windows 11 和 macOS 13 或更高版本。安装一次，以后在应用里更新。",
   "Download myPresenter": "下载 myPresenter",
-  "Free with every feature, without an account. The graphics chip inside the processor is enough to start.": "所有功能免费，不用注册账号。处理器自带的显示芯片就够开始用了。",
   "Send it to the booth computer": "发送到控制台的电脑",
   "myPresenter runs on a Windows computer or a Mac. Send the link of this page to that computer.": "myPresenter 在 Windows 电脑或 Mac 上运行。请把本页链接发送到那台电脑。",
   "Link copied": "链接已复制",
@@ -289,5 +288,6 @@
   "myPlan is free and needs no account. Install myPresenter first, then sign in with the ID and passcode of your booth.": "myPlan 免费，不用注册账号。先安装 myPresenter，再用控制台的 ID 和密码登录。",
   "The buttons of the app at the booth are in English and Indonesian for now. myPlan and Remote are in your language.": "控制台应用的按钮目前是英文和印尼文。myPlan 和 Remote 已有简体中文。",
   "New": "新推出",
-  "The demo needs no account. Made by GKBJ Taman Kencana, a church in Jakarta.": "演示版不用注册账号。由雅加达的教会 GKBJ Taman Kencana 开发。"
+  "The demo needs no account. Made by GKBJ Taman Kencana, a church in Jakarta.": "演示版不用注册账号。由雅加达的教会 GKBJ Taman Kencana 开发。",
+  "Free with every feature, without an account. You do not need a separate graphics card to start.": "所有功能免费，不用注册账号。刚开始使用时，不需要另配独立显卡。"
 }

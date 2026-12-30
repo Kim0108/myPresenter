@@ -137,7 +137,6 @@
   "Download myPresenter free for Windows and Mac": "Télécharger myPresenter gratuitement pour Windows et Mac",
   "Free, open-source church presentation software for Windows 10, Windows 11 and macOS 13 or later. Install once, then update in the app.": "Logiciel de projection pour Églises, gratuit et open source, pour Windows 10, Windows 11 et macOS 13 ou plus récent. Une seule installation, puis les mises à jour dans l’application.",
   "Download myPresenter": "Télécharger myPresenter",
-  "Free with every feature, without an account. The graphics chip inside the processor is enough to start.": "Gratuit avec toutes les fonctions, sans compte. La puce graphique intégrée au processeur suffit pour commencer.",
   "Send it to the booth computer": "Envoyez-le à l’ordinateur de la régie",
   "myPresenter runs on a Windows computer or a Mac. Send the link of this page to that computer.": "myPresenter s’installe sur un ordinateur Windows ou un Mac. Envoyez le lien de cette page à cet ordinateur.",
   "Link copied": "Lien copié",
@@ -289,5 +288,6 @@
   "myPlan is free and needs no account. Install myPresenter first, then sign in with the ID and passcode of your booth.": "myPlan est gratuit et ne demande pas de compte. Installez d’abord myPresenter, puis connectez-vous avec l’ID et le code secret de votre régie.",
   "The buttons of the app at the booth are in English and Indonesian for now. myPlan and Remote are in your language.": "Pour l’instant, les boutons de l’application en régie sont en anglais et en indonésien. myPlan et Remote sont déjà en français.",
   "New": "Nouveau",
-  "The demo needs no account. Made by GKBJ Taman Kencana, a church in Jakarta.": "La démo ne demande pas de compte. Développé par GKBJ Taman Kencana, une église de Jakarta."
+  "The demo needs no account. Made by GKBJ Taman Kencana, a church in Jakarta.": "La démo ne demande pas de compte. Développé par GKBJ Taman Kencana, une église de Jakarta.",
+  "Free with every feature, without an account. You do not need a separate graphics card to start.": "Gratuit avec toutes les fonctions, sans compte. Pour commencer, pas besoin d’une carte graphique séparée."
 }

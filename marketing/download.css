@@ -8,6 +8,7 @@
 [data-os=macos] .systems [data-os=macos] { order:-1 }
 .send p { margin-block:.6rem 1.25rem }
 .send .button { width:100% }
+.send .button + .button { margin-top:.75rem }
 .systems { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.25rem; margin-top:clamp(2rem,4vw,3rem) }
 .systems li { padding:clamp(1.4rem,3vw,2.25rem); border-radius:1rem; background:var(--panel); box-shadow:0 0 0 1px var(--line) }
 /* The computer you are on has the green frame: it comes next. */

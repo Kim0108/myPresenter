@@ -137,7 +137,6 @@
   "Download myPresenter free for Windows and Mac": "Descargar myPresenter gratis para Windows y Mac",
   "Free, open-source church presentation software for Windows 10, Windows 11 and macOS 13 or later. Install once, then update in the app.": "Programa de presentación para iglesias, gratis y de código abierto, para Windows 10, Windows 11 y macOS 13 o posterior. Instálalo una vez y actualízalo desde la aplicación.",
   "Download myPresenter": "Descargar myPresenter",
-  "Free with every feature, without an account. The graphics chip inside the processor is enough to start.": "Gratis con todas las funciones, sin cuenta. El chip gráfico que trae el procesador basta para empezar.",
   "Send it to the booth computer": "Envíalo a la computadora de la cabina",
   "myPresenter runs on a Windows computer or a Mac. Send the link of this page to that computer.": "myPresenter funciona en una computadora con Windows o en un Mac. Envía el enlace de esta página a esa computadora.",
   "Link copied": "Enlace copiado",
@@ -289,5 +288,6 @@
   "myPlan is free and needs no account. Install myPresenter first, then sign in with the ID and passcode of your booth.": "myPlan es gratis y no necesita cuenta. Primero instala myPresenter y luego entra con el ID y la clave de tu cabina.",
   "The buttons of the app at the booth are in English and Indonesian for now. myPlan and Remote are in your language.": "Por ahora, los botones de la aplicación de la cabina están en inglés e indonesio. myPlan y Remote ya están en español.",
   "New": "Nuevo",
-  "The demo needs no account. Made by GKBJ Taman Kencana, a church in Jakarta.": "La demostración no pide cuenta. Hecho por GKBJ Taman Kencana, una iglesia de Yakarta."
+  "The demo needs no account. Made by GKBJ Taman Kencana, a church in Jakarta.": "La demostración no pide cuenta. Hecho por GKBJ Taman Kencana, una iglesia de Yakarta.",
+  "Free with every feature, without an account. You do not need a separate graphics card to start.": "Gratis con todas las funciones, sin cuenta. Para empezar no necesitas una tarjeta gráfica aparte."
 }
