@@ -20576,7 +20576,7 @@ class SZhTw extends SZh {
   String get songImportHere => '在這台電腦上找到';
 
   @override
-  String songImportFrom(String name, num n) {
+  String songImportFrom(String name, int n) {
     String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '從 $name 匯入 $n 首歌曲');
     return '$_temp0';
   }
