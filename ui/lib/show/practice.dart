@@ -381,7 +381,7 @@ class _LessonState extends State<_Lesson> {
       child: Focus(focusNode: _keys, autofocus: true, child: ColoredBox(color: t.c.bgPanel,
         child: Stack(children: [
           LayoutBuilder(builder: (context, box) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(padding: EdgeInsets.only(left: windowControlsWidth), child: _header(s, t, guide: grid && _side(box, t))),
+            WindowControlsSpace(child: _header(s, t, guide: grid && _side(box, t))),
             if (widget.exercise == _Exercise.layout) _instruction(s, t),
             Expanded(child: _workspace(s, t)),
             if (grid) _bottomBar(),

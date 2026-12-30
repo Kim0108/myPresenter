@@ -1,6 +1,7 @@
 // docs/ui/adaptive.md: layout classes from window size and Windows text size, and the rule that the
 // live controls (clears, strip, the program monitor) never need scrolling at the sizes the design lists.
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/services.dart' show MethodCall, StandardMethodCodec;
 import 'package:flutter/widgets.dart' hide Action, Element;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mypresenter_ui/design/layout.dart';
@@ -64,6 +65,34 @@ void main() {
       expect(tester.widget<ModeTabs>(tabs).mode, mode);
       expect(core.sent, isEmpty);
     }
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('In full screen the workspaces make room only while the window buttons show', (tester) async {
+    await tester.runAsync(loadFonts);
+    window(tester, const Size(1366, 768));
+    final (show, _) = await loadedRundown(tester);
+    await tester.pumpWidget(app(show));
+    await tester.pumpAndSettle();
+    final tabs = find.byType(ModeTabs), search = find.byType(SearchField);
+    Future<void> buttons(bool shown, [double top = 0]) async {
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage('mypresenter/appearance',
+        const StandardMethodCodec().encodeMethodCall(MethodCall('changed', {
+          'glass': false, 'scale': 1.0, 'reduce': false, 'contrast': false, 'controls': shown, 'top': top,
+        })), (_) {});
+      await tester.pumpAndSettle();
+    }
+
+    final normal = tester.getRect(tabs), field = tester.getRect(search);
+    expect(normal.left, 86);
+    await buttons(false);
+    expect(tester.getRect(tabs), normal.shift(const Offset(-86, 0)));
+    expect(tester.getRect(search), field, reason: 'the rest of the header stays');
+    await buttons(true, 24);
+    expect(tester.getRect(tabs), normal.shift(const Offset(0, 24)), reason: 'below the menu bar');
+    await buttons(true);
+    expect(tester.getRect(tabs), normal);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
