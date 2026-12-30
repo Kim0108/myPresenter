@@ -16373,7 +16373,7 @@ class SZhTw extends SZh {
   String get editUndoRemove => '還原已移除的卡片';
 
   @override
-  String get editUndoDisplay => '取消變更顯示';
+  String get editUndoDisplay => '復原顯示變更';
 
   @override
   String get editUndoClear => '還原先前輸出';
@@ -16382,7 +16382,7 @@ class SZhTw extends SZh {
   String get editUndoClearAll => '還原「清空全部」移除的所有內容：投影片、背景、音樂、講台訊息、計時器和圖形';
 
   @override
-  String get editUndoTimer => '取消重設計時器';
+  String get editUndoTimer => '復原計時器重設';
 
   @override
   String get plan => '計畫';
@@ -16675,7 +16675,7 @@ class SZhTw extends SZh {
   }
 
   @override
-  String get editPasteMissingSegment => '部分無法使用。請選擇另一個部分。';
+  String get editPasteMissingSegment => '段落無法使用。請選擇另一個段落。';
 
   @override
   String get liveNextCue => '下一個預備畫面';
@@ -16900,7 +16900,7 @@ class SZhTw extends SZh {
   }
 
   @override
-  String get planAddSection => '新增部分';
+  String get planAddSection => '新增段落';
 
   @override
   String get planAddNote => '新增講台備註';
@@ -16915,10 +16915,10 @@ class SZhTw extends SZh {
   String get planCheckContent => '檢查內容';
 
   @override
-  String get planNewSection => '新部分';
+  String get planNewSection => '新段落';
 
   @override
-  String get planSectionField => '部分名稱';
+  String get planSectionField => '段落名稱';
 
   @override
   String get planNoteField => '講台備註';
@@ -16934,7 +16934,7 @@ class SZhTw extends SZh {
 
   @override
   String planHelp(String move, String undo, String add) {
-    return '$move 移動 · Delete 移除 · $undo 復原 · Enter 重新命名部分或編輯備註 · $add 加入結果';
+    return '$move 移動 · Delete 移除 · $undo 復原 · Enter 重新命名段落或編輯備註 · $add 加入結果';
   }
 
   @override
@@ -16977,7 +16977,7 @@ class SZhTw extends SZh {
   String get planChanged => '聚會流程已變更。請檢查卡片後再試一次。';
 
   @override
-  String get planRestoreGone => '無法還原這張卡片。它的部分已被刪除。';
+  String get planRestoreGone => '無法還原這張卡片。它的段落已被刪除。';
 
   @override
   String get planAlreadyRestored => '這張卡片已在聚會流程中';
@@ -17367,7 +17367,7 @@ class SZhTw extends SZh {
   String get frLocalSummary => '準備開始練習。會眾、講台和 NDI 輸出都已關閉。';
 
   @override
-  String get frFirstService => '在 Live 中選擇「新增聚會流程」。使用大綱，或加入自己的部分。';
+  String get frFirstService => '在 Live 中選擇「新增聚會流程」。使用大綱，或加入自己的段落。';
 
   @override
   String get frReturnSetup => '回到設置';
@@ -17666,7 +17666,7 @@ class SZhTw extends SZh {
   String get scrAlphaNone => '無';
 
   @override
-  String get scrAlphaStraight => '直出';
+  String get scrAlphaStraight => '非預乘';
 
   @override
   String get scrAlphaPremultiplied => '預乘';
@@ -17687,10 +17687,10 @@ class SZhTw extends SZh {
   String get scrKeyHint => '切換台會用攝影機畫面取代這個顏色。這個輸出不會顯示背景。';
 
   @override
-  String get scrKeyFill => '遮罩 與 填充畫面';
+  String get scrKeyFill => '去背遮罩 與 填充畫面';
 
   @override
-  String get scrKeyFillHint => '這張卡會在一條 SDI 接頭送出歌詞，在另一條送出對應的 Key。在 ATEM 上啟用「Pre Multiplied Key（預乘/去背）」。這個輸出不會顯示背景。';
+  String get scrKeyFillHint => '這張卡會在一條 SDI 接頭送出歌詞，在另一條送出對應的遮罩。在 ATEM 上啟用「Pre Multiplied Key（預乘/去背）」。這個輸出不會顯示背景。';
 
   @override
   String get scrSdiOff => 'SDI 卡未連接';
@@ -17728,7 +17728,7 @@ class SZhTw extends SZh {
   String get scrRestore => '檢視先前的設定。選擇「套用」可還原。';
 
   @override
-  String get scrAssign => '使用顯示預設組合變更版面';
+  String get scrAssign => '使用預設顯示組合變更版面';
 
   @override
   String get scrLocalOnly => '在「編輯」中預覽這個輸出。選擇目的地才能送出。';
@@ -17796,7 +17796,7 @@ class SZhTw extends SZh {
   String get scrIsStage => '講台';
 
   @override
-  String get scrLooks => '顯示預設組合';
+  String get scrLooks => '預設顯示組合';
 
   @override
   String get scrLooksBody => '為每個輸出選擇圖層';
@@ -17950,7 +17950,7 @@ class SZhTw extends SZh {
   String get scrStartLayout => '開始時的版面';
 
   @override
-  String get scrNoLooks => '這個資料庫沒有顯示預設組合';
+  String get scrNoLooks => '這個資料庫沒有預設顯示組合';
 
   @override
   String get scrFrameRate => '所有輸出的幀率';
@@ -18683,7 +18683,7 @@ class SZhTw extends SZh {
   String get planFindUnchecked => '歌詞未檢查。請連上網路，然後選擇「精修歌詞」。';
 
   @override
-  String get editSaveUnconfirmed => '控制台尚未確認儲存。請先檢查聚會流程，並再試一次。';
+  String get editSaveUnconfirmed => '控制台尚未確認儲存。請先檢查聚會流程，再決定是否重試。';
 
   @override
   String get editSaveFailed => '未儲存。請檢查控制台電腦的磁碟機，然後再試一次。';
@@ -18798,7 +18798,7 @@ class SZhTw extends SZh {
   String get outputEnableClock => '要在聚會中顯示倒數，請在「音樂、背景與倒數」中開啟';
 
   @override
-  String get outputStageCountdown => '部分倒數';
+  String get outputStageCountdown => '段落倒數';
 
   @override
   String get outputStageVideoLeft => '影片剩餘時間';
@@ -19018,10 +19018,10 @@ class SZhTw extends SZh {
   String get outputExampleOnly => '僅編輯器預覽';
 
   @override
-  String get outputUseSegmentLogo => '允許部分 Logo';
+  String get outputUseSegmentLogo => '允許段落 Logo';
 
   @override
-  String get outputUseSegmentCountdown => '允許部分倒數';
+  String get outputUseSegmentCountdown => '允許段落倒數';
 
   @override
   String get outputSegmentExplain => '在「音樂、背景與倒數」中設定 Logo 與倒數';
@@ -19162,7 +19162,7 @@ class SZhTw extends SZh {
   String get liveLyricsSave => '儲存變更';
 
   @override
-  String get liveAddMissing => '原本的部分已不存在。請檢查聚會流程。';
+  String get liveAddMissing => '原本的段落已不存在。請檢查聚會流程。';
 
   @override
   String get liveMediaMoved => '目標卡片已移動或被移除。請關閉這個面板，重新選擇目的地。';
@@ -19236,10 +19236,10 @@ class SZhTw extends SZh {
   String get editLyricsAtSlideTip => '編輯歌詞。在這張投影片開啟歌曲編輯器。畫面不會改變。';
 
   @override
-  String get liveAddSongTip => '加入歌曲。開啟清單，為這個部分選擇歌曲。在你選擇之前，什麼都不會加入。';
+  String get liveAddSongTip => '加入歌曲。開啟清單，為這個段落選擇歌曲。在你選擇之前，什麼都不會加入。';
 
   @override
-  String get liveAddTextTip => '加入文字。開啟面板，把文字卡片加入這個部分。在你確認之前，什麼都不會加入。';
+  String get liveAddTextTip => '加入文字。開啟面板，把文字卡片加入這個段落。在你確認之前，什麼都不會加入。';
 
   @override
   String get frReturnSetupTip => '回到設置。離開練習並回到設置步驟。實際畫面不會改變。';
@@ -19307,7 +19307,7 @@ class SZhTw extends SZh {
   String get editLyricsTip => '編輯歌詞。開啟這首歌的歌詞供編輯。對播出中投影片的變更不會顯示在畫面上，直到你選擇「套用到 Live」。';
 
   @override
-  String get editLiturgyTip => '編輯禮拜。開啟這份禮拜供編輯。如果正在播出，輸入時畫面會同步更新。';
+  String get editLiturgyTip => '編輯禮拜程序。開啟這份禮拜程序供編輯。如果正在播出，輸入時畫面會同步更新。';
 
   @override
   String get editSlidesTip => '編輯投影片。開啟這張卡片的投影片供編輯。如果投影片正在播出，輸入時畫面會同步更新。';
@@ -19395,7 +19395,7 @@ class SZhTw extends SZh {
   String get planAddHitTip => '加入。把這個項目加到聚會流程中選取卡片之後。畫面不會改變。';
 
   @override
-  String get planAddSectionTip => '新增部分。開啟一列輸入部分名稱。按 Enter 之前，什麼都不會加入。';
+  String get planAddSectionTip => '新增段落。開啟一列輸入段落名稱。按 Enter 之前，什麼都不會加入。';
 
   @override
   String get planAddNoteTip => '新增講台備註。開啟一列輸入講台畫面的備註。按 Enter 之前，什麼都不會加入。';
