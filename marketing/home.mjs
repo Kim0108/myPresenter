@@ -137,6 +137,8 @@ ${parts.map(([id, , , heading, body]) => `    <section class="moment" id="${id}"
   <p class="lead">${t(`Pasang di komputer booth, lalu latihan lima menit dengan slide contoh. <a href="${guide}pasang/">Panduannya</a> menemani dari langkah pertama.`, `Install it on the booth computer and take the five-minute practice with sample slides. <a href="${guide}install/">The guide</a> starts at the first step.`)}</p>
   ${get(lang, download)}
   <p class="fine">${version ? `${t('Versi', 'Version')} ${version}. ` : ''}${t('Windows 10 atau 11, macOS 13 ke atas', 'Windows 10 or 11, macOS 13 or later')}</p>
-</div></section>
+</div>
+<img class="hall" src="/assets/features/hall-${pictureOf(lang)}.webp" width="1920" height="900" loading="lazy" decoding="async" alt="${t('Ilustrasi: ruang ibadah dilihat dari meja booth, dengan lirik di layar dan myPresenter di monitor', 'Illustration: a church hall seen from the booth desk, with lyrics on the screen and myPresenter on the monitor')}">
+</section>
 ${mission(lang)}` })
 }

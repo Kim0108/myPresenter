@@ -59,9 +59,11 @@
 .questions summary::after { content:""; flex:none; width:.6rem; height:.6rem; margin:.3rem .3rem 0; border:solid var(--dim); border-width:0 2px 2px 0; rotate:45deg }
 .questions [open] > summary::after { margin-top:.6rem; rotate:-135deg }
 .questions p { padding-bottom:1.4rem }
-.again { background:var(--panel); border-block:1px solid var(--line); padding-block:clamp(3.5rem,7vw,5.5rem); text-align:center }
+.again { background:var(--panel); border-block:1px solid var(--line); padding-top:clamp(3.5rem,7vw,5.5rem); text-align:center }
 .again .lead { margin:1rem auto 1.75rem }
 .again .fine { margin-top:.9rem }
+.hall { display:block; width:min(100%,80rem); height:auto; margin:clamp(2.5rem,5vw,3.5rem) auto 0 }
+@media (min-width:80rem) { .hall { border-radius:.875rem .875rem 0 0 } }
 
 @media (prefers-reduced-motion:no-preference) {
   .swap .audience .words:not(.leave) span { animation:come .55s cubic-bezier(.2,.8,.2,1) both } .swap .audience .words:not(.leave) span + span { animation-delay:.12s }
