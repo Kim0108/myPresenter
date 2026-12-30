@@ -39,6 +39,8 @@ Settings (this computer's displays, outputs, audio, remote control and backup; t
 
 Layout v2 (owner, 2026-12-11; prototype "myPresenter operator layout v2", canvas artifact Ghjzswvh94AmjSkbUP8W1J). One grid ([design-system.md](design-system.md#layout-grid-layout-v2-owner-2026-12-11)), two tabs of equal size at the top left: **Live** and **Edit**, switched with F12. The service map under the title bar is the master: the rundown's segments in a row, with done marks and how far the segment on air is.
 
+**Hide a side panel for a while** ([issue 38](https://github.com/blackshrub/myPresenter/issues/38)). A button in the title bar at the edge of each panel, also Ctrl+B and Ctrl+Shift+B. In Live only the rundown can hide: the monitors always stay. In Edit the left panel and the card details can hide, and what is on air keeps its place. Next, Advance Live and the clears do not move. Live and Edit each keep their own choice, and the app starts with every panel in view. Add content, a finding, Song order in a narrow window and other work that needs a hidden panel show it.
+
 ### Live (F12)
 
 Live is for picking and clicking cards, and for the strip's tools. A quick change to the card in view opens beside its slides.
@@ -260,7 +262,8 @@ ProPresenter keys kept as they are; Windows conventions elsewhere; everything re
 | Ctrl+E | edit the selected presentation | Show, Plan |
 | Alt+← / Alt+→ | move the selected card | Edit |
 | Ctrl+, | Settings | everywhere |
-| Ctrl+B | open or close the playlist drawer (compact windows) | Show |
+| Ctrl+B | hide or show the rundown in Live, the left panel in Edit | Show, Edit |
+| Ctrl+Shift+B | hide or show the card details | Edit |
 | Alt+↑ / Alt+↓ | move the selected playlist item | Plan |
 | Delete | remove from the playlist, with Undo | Plan |
 | Enter, double-click | rename a section, edit a stage note | Plan |

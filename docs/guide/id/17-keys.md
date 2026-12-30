@@ -39,6 +39,8 @@ Huruf tunggal hanya berfungsi di **Live**, saat Anda tidak mengetik di kolom tek
 - F12: berpindah antara **Live** dan **Edit**.
 - Di Windows dan Mac, Ctrl+Tab juga berpindah antara **Live** dan **Edit**.
 - Untuk mengubah pintasan ini, buka **Pengaturan**. Pilih **Pintasan**.
+- Ctrl+B: sembunyikan atau tampilkan rundown di **Live**, atau panel kiri di **Edit**.
+- Ctrl+Shift+B: sembunyikan atau tampilkan detail kartu di **Edit**.
 - Ctrl+1: buka **Live**.
 - Ctrl+2: rundown di **Edit**. Ctrl+3: lirik. Ctrl+4: layar.
 - Esc: tutup alat strip ibadah.
@@ -52,6 +54,7 @@ Huruf tunggal hanya berfungsi di **Live**, saat Anda tidak mengetik di kolom tek
 
 - Command+1 sampai Command+4 membuka halaman yang sama dengan Ctrl+1 sampai Ctrl+4.
 - Command+K membuka pencarian.
+- Command+B dan Command+Shift+B menyembunyikan atau menampilkan panel samping.
 - Ctrl+Tab memakai tombol Control. Command+Tab berpindah aplikasi.
 - Sebagian keyboard memerlukan tombol Fn untuk F1 sampai F12.
 

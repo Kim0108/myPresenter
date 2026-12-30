@@ -146,7 +146,11 @@ class EditView {
   final _orderButton = FocusNode(debugLabel: 'Song order');
   final _optionsButton = FocusNode(debugLabel: 'Card settings');
 
+  /// The window may have hidden the inspector. What opens in it asks for it first.
+  VoidCallback? showInspector;
+
   void _openDetail(_InspectorPage detail) {
+    showInspector?.call();
     _page.value = detail;
     if (detail == _InspectorPage.song) return; // The library focuses its search field.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -180,6 +184,7 @@ class EditView {
     if (doc == null) return;
     final index = flat(doc).ids.indexOf(itemId);
     if (index < 0) return;
+    showInspector?.call();
     endCardSelection();
     _resetInspector();
     target.value = null;
@@ -574,6 +579,7 @@ class EditView {
 
   void addTo(String? segmentId, {bool deck = false}) {
     if (!canChange) return;
+    showInspector?.call();
     endCardSelection();
     if (library.value && target.value == segmentId && mediaTarget.value == null && !deck) {
       _reopenLibrary.value++;
@@ -687,6 +693,7 @@ class EditView {
 
   void openMediaPicker(ItemLocation at, PlaylistItem item, {(CheckRun, Finding)? repair, Future<void> Function(String)? songFile}) {
     if (!canChange || at.planId != plan.id) return;
+    showInspector?.call();
     mediaTarget.value = (
       at: at, replace: item.hasMedia() ? item.media.deepCopy() : null,
       background: item.hasPresentation() ? item.presentation.deepCopy() : null, repair: repair, songFile: songFile,

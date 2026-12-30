@@ -63,6 +63,9 @@ abstract final class Keys {
   static const SingleActivator larger = _Command(LogicalKeyboardKey.equal, desktopOnly: true);
   static const SingleActivator smallerNumpad = _Command(LogicalKeyboardKey.numpadSubtract, desktopOnly: true);
   static const SingleActivator largerNumpad = _Command(LogicalKeyboardKey.numpadAdd, desktopOnly: true);
+  /// Hide or show a side panel: the rundown in Live, the left panel and the inspector in Edit.
+  static const SingleActivator leftPanel = _Command(LogicalKeyboardKey.keyB, desktopOnly: true);
+  static const SingleActivator inspector = _Command(LogicalKeyboardKey.keyB, shift: true, desktopOnly: true);
   static const SingleActivator find = _Command(LogicalKeyboardKey.keyF, desktopOnly: true);
   static const SingleActivator section = _Command(LogicalKeyboardKey.keyN, shift: true, desktopOnly: true);
   static const SingleActivator edit = _Command(LogicalKeyboardKey.keyE, desktopOnly: true);

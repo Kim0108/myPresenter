@@ -27809,6 +27809,42 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Make sure that the camera is on.\nCheck its cable or its network.\nOpen Settings, Cameras to see the picture.'**
   String get healthCameraSteps;
+
+  /// No description provided for @panelHideRundown.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the rundown'**
+  String get panelHideRundown;
+
+  /// No description provided for @panelShowRundown.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the rundown'**
+  String get panelShowRundown;
+
+  /// No description provided for @panelHideLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the left panel'**
+  String get panelHideLeft;
+
+  /// No description provided for @panelShowLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the left panel'**
+  String get panelShowLeft;
+
+  /// No description provided for @panelHideInspector.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the card details'**
+  String get panelHideInspector;
+
+  /// No description provided for @panelShowInspector.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the card details'**
+  String get panelShowInspector;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

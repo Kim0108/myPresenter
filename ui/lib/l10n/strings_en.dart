@@ -16363,4 +16363,22 @@ class SEn extends S {
   @override
   String get healthCameraSteps =>
       'Make sure that the camera is on.\nCheck its cable or its network.\nOpen Settings, Cameras to see the picture.';
+
+  @override
+  String get panelHideRundown => 'Hide the rundown';
+
+  @override
+  String get panelShowRundown => 'Show the rundown';
+
+  @override
+  String get panelHideLeft => 'Hide the left panel';
+
+  @override
+  String get panelShowLeft => 'Show the left panel';
+
+  @override
+  String get panelHideInspector => 'Hide the card details';
+
+  @override
+  String get panelShowInspector => 'Show the card details';
 }

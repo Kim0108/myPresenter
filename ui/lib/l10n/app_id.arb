@@ -4655,5 +4655,11 @@
   "camFindGone": "Kamera untuk latar ini tidak ada di Pengaturan. Lagu ini menampilkan latar otomatisnya.",
   "healthCamera": "Tidak ada gambar dari {name}",
   "healthCameraEffect": "Layar menahan gambar terakhir kamera, atau menampilkan latar otomatis lagu.",
-  "healthCameraSteps": "Pastikan kameranya menyala.\nPeriksa kabel atau jaringannya.\nBuka Pengaturan, Kamera untuk melihat gambarnya."
+  "healthCameraSteps": "Pastikan kameranya menyala.\nPeriksa kabel atau jaringannya.\nBuka Pengaturan, Kamera untuk melihat gambarnya.",
+  "panelHideRundown": "Sembunyikan rundown",
+  "panelShowRundown": "Tampilkan rundown",
+  "panelHideLeft": "Sembunyikan panel kiri",
+  "panelShowLeft": "Tampilkan panel kiri",
+  "panelHideInspector": "Sembunyikan detail kartu",
+  "panelShowInspector": "Tampilkan detail kartu"
 }

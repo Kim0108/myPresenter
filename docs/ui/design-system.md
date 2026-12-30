@@ -42,7 +42,7 @@ One grid for every screen of Live and Edit: three fixed columns and four fixed r
 | Left rail | 288 px | 232 px | the **Live / Edit** tabs (equal halves, F12) over the rundown by segment (Live) or Edit's rail (rundowns, templates, display presets, outputs, archive) |
 | Centre | flexible | flexible | the item on air or picked, shaped by its kind (slide grid, media card, video line), the strip's tool drawer under it; Edit's storyboard |
 | Right rail | 480 px | 384 px | the multiview of Layar jemaat, Broadcast and Layar stage (Live); the small On air picture and the inspector (Edit) |
-| Title bar | 48 px | 48 px | tabs, search field (Ctrl+K), clock, health, Help, Settings |
+| Title bar | 48 px | 48 px | tabs, the buttons that hide a side panel (Ctrl+B, Ctrl+Shift+B), search field (Ctrl+K), clock, health, Help, Settings |
 | Panel headers | 40 px | 40 px | title, one quiet fact, the panel's few controls |
 | First row in Live | 52 px | 52 px | the rundown's name and date; the parts of the service with done marks and times, or the item's header when there are fewer than two parts; what is on air with End Live or Start again. One height (`PanelTop`), so one line runs under the three panels |
 | Footer | 56 px | 56 px | where the keys go and the last note with Undo; the service strip (Live) or the save line (Edit); the clears F1–F6 |

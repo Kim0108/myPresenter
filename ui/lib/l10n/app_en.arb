@@ -7407,5 +7407,11 @@
   "healthCamera": "No picture from {name}",
   "@healthCamera": {"placeholders": {"name": {"type": "String"}}},
   "healthCameraEffect": "The screens keep the last picture of the camera, or show the automatic background of the song.",
-  "healthCameraSteps": "Make sure that the camera is on.\nCheck its cable or its network.\nOpen Settings, Cameras to see the picture."
+  "healthCameraSteps": "Make sure that the camera is on.\nCheck its cable or its network.\nOpen Settings, Cameras to see the picture.",
+  "panelHideRundown": "Hide the rundown",
+  "panelShowRundown": "Show the rundown",
+  "panelHideLeft": "Hide the left panel",
+  "panelShowLeft": "Show the left panel",
+  "panelHideInspector": "Hide the card details",
+  "panelShowInspector": "Show the card details"
 }
