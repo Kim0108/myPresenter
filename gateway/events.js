@@ -50,17 +50,17 @@ function readyCue(code,ready) {
   else readyCodes.delete(code);
 }
 
-function speakerEvents(root,t,previous) {
+// The gateway reads this cookie to send the page in the chosen language (build_remote.py).
+const languageCookie='mp_language=';
+function speakerEvents(root,previous) {
   const languages=root.querySelector('.mode');
   languages.classList.add('languages');
-  languages.setAttribute('role','group');
-  languages.setAttribute('aria-label',t('Bahasa','Language'));
   const panel=document.createElement('article');
   panel.id='events';
   panel.innerHTML=`
     <div id="saved" hidden>
-      <div class="row"><h1>${t('Acara saya','My events')}</h1>
-        <button id="addEvent" class="glyph" title="${t('Tambah acara','Add event')}" aria-label="${t('Tambah acara','Add event')}">
+      <div class="row"><h1>${t('My events')}</h1>
+        <button id="addEvent" class="glyph" title="${t('Add event')}" aria-label="${t('Add event')}">
           <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg>
         </button>
       </div>
@@ -80,13 +80,13 @@ function speakerEvents(root,t,previous) {
           <path stroke="var(--ink)" stroke-linejoin="round" d="M17 27l4 4-4 4"/>
         </g></g>
       </svg>
-      <h1>${t('Buka Remote','Open Remote')}</h1>
-      <p>${t('Ketik kode atau pindai QR dari undangan atau booth.','Enter the code or scan the QR from your invitation or booth.')}</p>
-      <label>${t('Kode akses','Access code')}
+      <h1>${t('Open Remote')}</h1>
+      <p>${t('Enter the code or scan the QR from your invitation or booth.')}</p>
+      <label>${t('Access code')}
         <input id="inviteCode" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="A123" aria-describedby="codeHint eventMessage" required>
       </label>
       <div id="codeHint" role="alert" hidden></div>
-      <button class="primary" id="openEvent">${t('Buka','Open')}
+      <button class="primary" id="openEvent">${t('Open')}
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M4 12h16m-7-7 7 7-7 7"/>
         </svg>
@@ -94,30 +94,30 @@ function speakerEvents(root,t,previous) {
       <div class="qr-options">
         <button type="button" id="scanQR" aria-haspopup="dialog">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8V4H7M17 4H21V8M21 16V20H17M7 20H3V16M3 12H21M8 8H10M14 16H16"/></svg>
-          ${t('Pindai QR','Scan QR')}
+          ${t('Scan QR')}
         </button>
         <button type="button" id="pickQR">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4H21V20H3ZM3 16L9 10L14 15L17 12L21 16M15 8H15.1"/></svg>
-          ${t('Gambar QR','QR image')}
+          ${t('QR image')}
         </button>
         <input type="file" accept="image/*" id="qrFile" hidden>
       </div>
-      <button class="quiet" type="button" id="cancelEvent">${t('Batal','Cancel')}</button>
+      <button class="quiet" type="button" id="cancelEvent">${t('Cancel')}</button>
     </form>
     <dialog id="scanDialog" aria-labelledby="scanTitle">
-      <h2 id="scanTitle">${t('Pindai QR','Scan QR')}</h2>
-      <p>${t('Arahkan kamera ke kode QR myPresenter.','Point your camera at the myPresenter QR code.')}</p>
+      <h2 id="scanTitle">${t('Scan QR')}</h2>
+      <p>${t('Point your camera at the myPresenter QR code.')}</p>
       <video muted playsinline></video>
-      <button type="button" id="stopScan" autofocus>${t('Batal','Cancel')}</button>
+      <button type="button" id="stopScan" autofocus>${t('Cancel')}</button>
     </dialog>
     <p id="eventMessage" role="status"></p>
-    <button id="reloadEvents" hidden>${t('Coba lagi','Try again')}</button>
+    <button id="reloadEvents" hidden>${t('Try again')}</button>
   `;
   root.append(panel);
   const saved=id('saved'), form=id('joinEvent'), input=id('inviteCode'), list=id('eventList');
   const message=id('eventMessage'), cancel=id('cancelEvent'), add=id('addEvent'), retry=id('reloadEvents');
   const cache=slideCache();
-  const unavailable=t('Tidak dapat terhubung. Periksa koneksi Anda.','Unable to connect. Check your connection.');
+  const unavailable=t('Unable to connect. Check your connection.');
   let events=previous?.events || [];
   let tag='', shownDay, request, timer;
   function stop(){
@@ -130,33 +130,47 @@ function speakerEvents(root,t,previous) {
     if(panel.isConnected && !document.hidden && !saved.hidden && events.length && !list.querySelector('.remove:disabled'))
       timer=setTimeout(()=>load(false,true),delay);
   }
-  for(const [code,name] of [['en','English'],['id','Bahasa Indonesia']]){
-    const button=languages.querySelector('[lang="'+code+'"]') || document.createElement('button');
-    button.textContent=code.toUpperCase();
-    button.lang=code;
-    button.title=name;
-    button.setAttribute('aria-label',name);
-    button.setAttribute('aria-pressed',String(document.documentElement.lang===code));
-    button.onclick=()=>{
-      if(document.documentElement.lang===code || id('openEvent').disabled || list.querySelector('.remove:disabled'))return;
-      try{localStorage.setItem(languageKey,code)}
-      catch{
-        message.textContent=t('Bahasa tidak dapat disimpan. Izinkan penyimpanan di browser.',
-          'Unable to save the language. Allow storage in your browser.');
-        return;
-      }
-      document.documentElement.lang=code;
-      const state={events,editing:!form.hidden,value:input.value,reload:!retry.hidden || (form.hidden && saved.hidden)};
-      stop();
-      window.removeEventListener('pageshow',restore);
-      window.removeEventListener('online',visibility);
-      window.removeEventListener('pagehide',stop);
-      document.removeEventListener('visibilitychange',visibility);
-      panel.remove();
-      speakerEvents(root,(id,en)=>code==='id'?id:en,state);
-    };
-    if(!button.isConnected)languages.append(button);
+  const language=document.createElement('select');
+  language.setAttribute('aria-label',t('Language'));
+  for(const [code,name] of Object.entries(languageNames)){
+    const option=new Option(name,code);
+    option.lang=code;
+    language.append(option);
   }
+  language.value=document.documentElement.lang;
+  async function speak(code){
+    if(code===document.documentElement.lang)return;
+    if(id('openEvent').disabled || list.querySelector('.remove:disabled')){language.value=document.documentElement.lang;return}
+    try{
+      document.cookie=languageCookie+code+';path=/;max-age=31536000;samesite=lax'+(location.protocol==='https:'?';secure':'');
+      if(!document.cookie.includes(languageCookie+code))throw new Error();
+      // The page has the texts of one language. The answer replaces them, so no screen shows half of two.
+      await new Promise((resolve,reject)=>{
+        const script=document.createElement('script');
+        script.onload=resolve;
+        script.onerror=reject;
+        script.src='/remote/texts/'+code+'.js';
+        document.head.append(script);
+      });
+    }catch{
+      language.value=document.documentElement.lang;
+      message.textContent=t('Could not change the language. Check your connection and allow cookies in your browser.');
+      return;
+    }
+    if(!panel.isConnected)return;
+    document.documentElement.lang=code;
+    const state={events,editing:!form.hidden,value:input.value,reload:!retry.hidden || (form.hidden && saved.hidden)};
+    stop();
+    window.removeEventListener('pageshow',restore);
+    window.removeEventListener('online',visibility);
+    window.removeEventListener('pagehide',stop);
+    document.removeEventListener('visibilitychange',visibility);
+    panel.remove();
+    speakerEvents(root,state);
+  }
+  language.onchange=()=>speak(language.value);
+  languages.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 4 6 4 9s-1 6-4 9c-3-3-4-6-4-9s1-6 4-9Z"/></svg>';
+  languages.append(language);
   function accessCode(value=input.value){
     let code=value.trim().toLowerCase();
     for(const host of [location.origin,'https://remote.mypresenter.app']){
@@ -169,8 +183,7 @@ function speakerEvents(root,t,previous) {
   }
   const scanner=id('scanDialog'), video=scanner.querySelector('video');
   const scan=id('scanQR'), pick=id('pickQR'), file=id('qrFile');
-  const invalid=t('Pilih kode QR dari booth atau undangan myPresenter.',
-    'Use the QR code from your booth or myPresenter invitation.');
+  const invalid=t('Use the QR code from your booth or myPresenter invitation.');
   function accept(value){
     const code=accessCode(value || '');
     if(!code){
@@ -187,15 +200,14 @@ function speakerEvents(root,t,previous) {
     file.value='';
     if(!image)return;
     id('openEvent').disabled=scan.disabled=pick.disabled=cancel.disabled=input.readOnly=true;
-    message.textContent=t('Membaca…','Reading…');
+    message.textContent=t('Reading…');
     let result;
     try{
       const {default:decode}=await import('/remote/qr.js');
       const pixels=await createImageBitmap(image);
       try{result=readInvitationQR(pixels,decode,accessCode)}finally{pixels.close()}
     }catch{
-      message.textContent=t('Gambar tidak terbaca. Pilih gambar QR yang jelas.',
-        'Could not read the image. Choose a clear QR code.');
+      message.textContent=t('Could not read the image. Choose a clear QR code.');
       return;
     }finally{
       id('openEvent').disabled=scan.disabled=pick.disabled=cancel.disabled=input.readOnly=false;
@@ -216,7 +228,7 @@ function speakerEvents(root,t,previous) {
   scan.onclick=async()=>{
     const session=camera={};
     message.textContent='';
-    scanner.querySelector('p').textContent=t('Arahkan kamera ke kode QR myPresenter.','Point your camera at the myPresenter QR code.');
+    scanner.querySelector('p').textContent=t('Point your camera at the myPresenter QR code.');
     scanner.showModal();
     function hidden(){if(document.hidden)stopCamera()}
     document.addEventListener('visibilitychange',hidden);
@@ -244,8 +256,7 @@ function speakerEvents(root,t,previous) {
     }catch{
       if(camera!==session)return;
       stopCamera();
-      message.textContent=t('Kamera tidak tersedia. Izinkan kamera atau pilih gambar QR.',
-        'Camera unavailable. Allow camera access or choose a QR image.');
+      message.textContent=t('Camera unavailable. Allow camera access or choose a QR image.');
     }
   };
   input.oninput=()=>{
@@ -276,20 +287,20 @@ function speakerEvents(root,t,previous) {
     if(!code){
       input.setAttribute('aria-invalid','true');
       id('codeHint').hidden=false;
-      id('codeHint').textContent=t('Gunakan satu huruf dan tiga angka, misalnya A123.','Use one letter and three digits, for example A123.');
+      id('codeHint').textContent=t('Use one letter and three digits, for example A123.');
       input.focus();
       return;
     }
     id('openEvent').disabled=scan.disabled=pick.disabled=cancel.disabled=input.readOnly=true;
-    message.textContent=t('Memeriksa kode…','Checking code…');
+    message.textContent=t('Checking code…');
     try{
       await speakerDevice(code);
       location.replace('/'+code);
     }catch(error){
       id('openEvent').disabled=scan.disabled=pick.disabled=cancel.disabled=input.readOnly=false;
       if(['404','409'].includes(error.message))input.setAttribute('aria-invalid','true');
-      message.textContent=error.message==='429'?t('Terlalu banyak percobaan. Coba lagi nanti.','Too many attempts. Try again later.'):
-        ['404','409'].includes(error.message)?t('Kode tidak aktif. Periksa kode atau hubungi penyelenggara.','This code is inactive. Check it or contact the organiser.'):unavailable;
+      message.textContent=error.message==='429'?t('Too many attempts. Try again later.'):
+        ['404','409'].includes(error.message)?t('This code is inactive. Check it or contact the organiser.'):unavailable;
       input.focus();
     }
   };
@@ -308,7 +319,7 @@ function speakerEvents(root,t,previous) {
       if(kind(event)!==group){
         group=kind(event);
         const heading=document.createElement('h2');
-        heading.textContent=[t('Sedang berlangsung','Live now'),t('Mendatang','Upcoming'),t('Sebelumnya','Past')][group];
+        heading.textContent=[t('Live now'),t('Upcoming'),t('Past')][group];
         list.append(heading);
       }
       const entry=document.createElement('div');
@@ -316,15 +327,15 @@ function speakerEvents(root,t,previous) {
       entry.dataset.code=event.code;
       entry.innerHTML=`<button class="open"><strong></strong><span></span><span></span></button>
         <button class="more quiet" aria-expanded="false">•••</button>
-        <button class="remove" hidden>${t('Hapus dari perangkat','Remove from device')}</button>`;
+        <button class="remove" hidden>${t('Remove from device')}</button>`;
       const [open,more,remove]=entry.querySelectorAll('button');
-      const title=event.name||t('Acara','Event');
+      const title=event.name||t('Event');
       open.firstChild.textContent=title;
       open.children[1].textContent=eventDetails(event);
-      open.lastChild.textContent=[event.locked && event.getReady && t('Bersiaplah','Get ready'),
+      open.lastChild.textContent=[event.locked && event.getReady && t('Get ready'),
         ...event.segments.filter(s=>s.mine).map(s=>s.name)].filter(Boolean).join(' · ');
       open.onclick=()=>location.assign('/'+event.code);
-      more.title=t('Opsi untuk ','Options for ')+title;
+      more.title=t('Options for {event}',{event:title});
       more.setAttribute('aria-label',more.title);
       more.onclick=()=>{
         remove.hidden=!remove.hidden;
@@ -342,7 +353,7 @@ function speakerEvents(root,t,previous) {
           events=events.filter(item=>item!==event);
           show();
           join(!events.length);
-          message.textContent=t('Acara dihapus dari perangkat ini.','Event removed from this device.');
+          message.textContent=t('Event removed from this device.');
         }catch{remove.disabled=false;message.textContent=unavailable;follow()}
       };
       list.append(entry);
@@ -360,7 +371,7 @@ function speakerEvents(root,t,previous) {
     stop();
     const controller=request=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),12000);
-    const loading=quiet?null:setTimeout(()=>{message.textContent=t('Memuat acara…','Loading events…')},300);
+    const loading=quiet?null:setTimeout(()=>{message.textContent=t('Loading events…')},300);
     let delay=0;
     try{
       const response=await fetch('/remote/speaker/events',{cache:'no-store',signal:controller.signal,
@@ -418,5 +429,11 @@ function speakerEvents(root,t,previous) {
     form.classList.toggle('complete',!!accessCode());
     follow();
   }
-  if(previous)languages.querySelector('[aria-pressed=true]').focus();
+  if(previous)language.focus();
+  else try{
+    // Until 0.4.37 the choice between English and Indonesian stood in the storage of the browser.
+    const kept=localStorage.getItem('myPresenter.remote.language');
+    localStorage.removeItem('myPresenter.remote.language');
+    if(kept && !document.cookie.includes(languageCookie))void speak(kept);
+  }catch{}
 }

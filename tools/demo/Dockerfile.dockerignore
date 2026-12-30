@@ -11,6 +11,7 @@
 !docs/guide
 !engine
 !gateway/phone.html
+!gateway/texts
 !gateway/requirements.txt
 !renderer
 !rust-toolchain.toml

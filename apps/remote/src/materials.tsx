@@ -20,7 +20,7 @@ function Movie({ source }: { source: { uri: string; headers: Record<string, stri
 function SlideNote({ storageKey }: { storageKey: string }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
-  const title = t('Catatan di perangkat ini', 'Notes on this device');
+  const title = t('Notes on this device');
   const [text, setText] = useState(() => readPrivate(storageKey));
   const dirty = useRef(false);
   const draft = useRef(text);
@@ -40,9 +40,9 @@ function SlideNote({ storageKey }: { storageKey: string }) {
         setText(value);
       }}/>
     <Notice>{error}</Notice>
-    <Button label={t('Simpan catatan', 'Save notes')} onPress={() => {
+    <Button label={t('Save notes')} onPress={() => {
       try { save(); setOpen(false); setError(''); }
-      catch { setError(t('Catatan tidak tersimpan.', 'Unable to save notes.')); }
+      catch { setError(t('Unable to save notes.')); }
     }}/>
   </Scene>;
 }
@@ -65,7 +65,7 @@ function Rehearsal({ api, code, info, done, attach }: {
   const remaining = target ? target - elapsed : elapsed;
   const files = useMemo(() => decks(info), [info]);
   function finish() {
-    const summary = !target ? '' : ' · ' + (remaining < 0 ? t('Lebih ', 'Over ') : t('Sisa ', 'Remaining ')) + clock(Math.abs(remaining));
+    const summary = !target ? '' : ' · ' + t(remaining < 0 ? 'Over {time}' : 'Remaining {time}', { time: clock(Math.abs(remaining)) });
     done(clock(elapsed) + summary);
   }
   function source(step: Frame) {
@@ -76,39 +76,39 @@ function Rehearsal({ api, code, info, done, attach }: {
   const index = current.n + files.slice(0, fileIndex).reduce((n, f) => n + (f.check.pages ?? 0), 0);
   return <>
     <View style={s.bar}>
-      <Text style={[s.tag, { color: colors.gold }]}>{t('LATIHAN', 'PRACTICE')}</Text>
-      <Button label={t('Selesai', 'Done')} onPress={finish} quiet/>
+      <Text style={[s.tag, { color: colors.gold }]}>{t('PRACTICE')}</Text>
+      <Button label={t('Done')} onPress={finish} quiet/>
     </View>
     <Page center>
       <View style={[s.row, { justifyContent: 'space-between' }]}>
-        <Text style={s.bold}>{current.video ? current.name : 'Slide ' + index}{(current.step ?? 0) > 1 && ' · ' + current.step}</Text>
+        <Text style={s.bold}>{current.video ? current.name : t('Slide {n}', { n: index })}{(current.step ?? 0) > 1 && ' · ' + current.step}</Text>
         <Text style={[s.bold, { color: remaining < 0 ? colors.red : colors.mint }]}>{clock(remaining)}</Text>
       </View>
-      {!current.version ? <Text style={s.body}>{t('Video operator', 'Operator video')}</Text> :
+      {!current.version ? <Text style={s.body}>{t('Operator video')}</Text> :
         current.movie || current.video ? <Movie key={position} source={source(current)}/> :
-          <Image key={position} source={source(current)} accessibilityLabel={'Slide ' + index} cachePolicy="memory" contentFit="contain" style={s.image}/>}
+          <Image key={position} source={source(current)} accessibilityLabel={t('Slide {n}', { n: index })} cachePolicy="memory" contentFit="contain" style={s.image}/>}
       {next && <View style={s.row}>
-        <Text style={[s.body, { flex: 1 }]}>{t('Berikutnya', 'Next')}{next.video && ' · ' + next.name}</Text>
+        <Text style={[s.body, { flex: 1 }]}>{t('Up next')}{next.video && ' · ' + next.name}</Text>
         {!next.video && <View style={{ width: '44%' }}><Image source={source({ ...next, movie: false })}
-          cachePolicy="memory" contentFit="contain" style={s.image} accessibilityLabel={t('Slide berikutnya', 'Next slide')}/></View>}
+          cachePolicy="memory" contentFit="contain" style={s.image} accessibilityLabel={t('Next slide')}/></View>}
       </View>}
       {!current.video && <SlideNote key={current.version + '.' + current.n}
         storageKey={['notes', code, current.version, current.n].join('.')}/>}
-      {!current.video && fileIndex >= 0 && <Button label={t('Sisipkan video setelah slide ini', 'Add video after this slide')}
+      {!current.video && fileIndex >= 0 && <Button label={t('Add video after this slide')}
         onPress={() => attach(index)} quiet/>}
     </Page>
     <View style={[s.row, { padding: 16 }]}>
-      <Button icon="prev" label={t('Sebelumnya', 'Previous')} iconOnly disabled={!position} style={{ flex: 1 }}
+      <Button icon="prev" label={t('Previous')} iconOnly disabled={!position} style={{ flex: 1 }}
         onPress={() => setPosition(position - 1)}/>
-      <Button label={next ? t('Lanjut', 'Next') : t('Selesai', 'Done')} primary style={{ flex: 2.3 }}
+      <Button label={next ? t('Next') : t('Done')} primary style={{ flex: 2.3 }}
         onPress={next ? () => setPosition(position + 1) : finish}/>
     </View>
   </>;
 }
 
 export function Materials({ api, event, back, outline, connected }: Props) {
-  const practice = t('Latihan', 'Practise');
-  const cancel = t('Batal', 'Cancel');
+  const practice = t('Practise');
+  const cancel = t('Cancel');
   const { code } = event;
   const [info, setInfo] = useState<Presentation>();
   const [mode, setMode] = useState<'home' | 'link' | 'change' | 'practice' | 'timer'>('home');
@@ -171,7 +171,7 @@ export function Materials({ api, event, back, outline, connected }: Props) {
             return;
           }
         }
-        if (data.problem) setError(t('Tautan tidak dapat disiapkan. Kirim PDF.', 'Unable to prepare link. Send a PDF.'));
+        if (data.problem) setError(t('Unable to prepare link. Send a PDF.'));
         delay = data.preparing || data.upload || decks(data).some(f => f.check.state === 'checking') ? 1800 : 10000;
       } catch (e) {
         if (cancelled) return;
@@ -198,7 +198,7 @@ export function Materials({ api, event, back, outline, connected }: Props) {
     if (controller.current || !active.current) return;
     const task = controller.current = new AbortController();
     setUploading(slides);
-    setProgress(slides ? t('Memeriksa file…', 'Checking files…') : t('Mengirim…', 'Sending…'));
+    setProgress(slides ? t('Checking files…') : t('Sending…'));
     setError('');
     try {
       await action(task.signal);
@@ -252,8 +252,8 @@ export function Materials({ api, event, back, outline, connected }: Props) {
       const files = result.assets;
       if (files.length > 24 || files.some(f => after ? !/\.mp4$/i.test(f.name) :
         !/\.(jpe?g|webp|png)$/i.test(f.name) && (files.length !== 1 || !/\.(pptx|pdf)$/i.test(f.name)))) {
-        setError(after ? t('Pilih video MP4.', 'Choose an MP4 video.') :
-          t('Pilih satu PDF, PPTX atau maksimal 24 gambar.', 'Choose one PDF, PPTX or up to 24 images.'));
+        setError(after ? t('Choose an MP4 video.') :
+          t('Choose one PDF, PPTX or up to 24 images.'));
         return;
       }
       files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
@@ -276,7 +276,7 @@ export function Materials({ api, event, back, outline, connected }: Props) {
         if (start == null) throw new RequestError(409);
         await send(selected, start, false, signal);
       }, true);
-    } catch { setError(t('File tidak dapat dibuka.', 'Cannot open file.')); }
+    } catch { setError(t('Cannot open file.')); }
   }
 
   const stop = () => { setMode('home'); setError(''); };
@@ -291,20 +291,20 @@ export function Materials({ api, event, back, outline, connected }: Props) {
       done={result => {
         stop();
         try { writePrivate(lastKey, result); }
-        catch { setError(t('Hasil latihan tidak tersimpan.', 'Rehearsal result was not saved.')); }
+        catch { setError(t('Rehearsal result was not saved.')); }
       }} attach={i => void pick(i)}/></Scene>;
   }
   const pending = info?.upload;
-  const links = info?.canvaAvailable && info.driveAvailable ? t('Canva, Google Slides atau Drive', 'Canva, Google Slides or Drive') :
+  const links = info?.canvaAvailable && info.driveAvailable ? t('Canva, Google Slides or Drive') :
     info?.driveAvailable ? 'Google Drive' : info?.canvaAvailable ? 'Canva' : '';
   return <>
     <Bar back={back}/>
     <Page>
       <View style={[s.stack, { marginTop: 12 }]}>
         {event.segments.some(x => x.mine) && <Text style={s.tag}>{event.segments.filter(x => x.mine).map(x => x.name).join(' · ')}</Text>}
-        <Tap accessibilityState={{ expanded: summary }} accessibilityHint={t('Urutan acara', 'Running order')} onPress={() => setSummary(x => !x)}
+        <Tap accessibilityState={{ expanded: summary }} accessibilityHint={t('Running order')} onPress={() => setSummary(x => !x)}
           style={[s.row, { minHeight: 48, justifyContent: 'space-between' }]}>
-          <Text style={s.title}>{event.name || t('Urutan acara', 'Running order')}</Text>
+          <Text style={s.title}>{event.name || t('Running order')}</Text>
           <Animated.View style={{ transform: [{ rotate: rotation.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }) }] }}>
             <Icon name="down" color={colors.muted}/>
           </Animated.View>
@@ -318,72 +318,71 @@ export function Materials({ api, event, back, outline, connected }: Props) {
       <Scene key={busy ? 'sending' : !connected || !info ? 'loading' : mode}
         back={mode === 'home' && !!info} style={{ gap: 16, paddingTop: 20, borderTopWidth: 1, borderColor: colors.line }}>
       {uploading || draft ? <View style={s.panel}>
-        <Text style={s.body}>{progress || t('Unggahan akan dilanjutkan saat terhubung.', 'Upload will resume when connected.')}</Text>
+        <Text style={s.body}>{progress || t('Upload will resume when connected.')}</Text>
         {!progress && !!draft && <Text style={s.small}>{draft.names.length > 1
-          ? draft.names.length + t(' gambar', ' images') : draft.names[0]}</Text>}
-        <Button label={t('Batalkan unggahan', 'Cancel upload')} onPress={cancelUpload}/>
+          ? t('{count} images', { count: draft.names.length }) : draft.names[0]}</Text>}
+        <Button label={t('Cancel upload')} onPress={cancelUpload}/>
       </View> : !busy && (!connected || (!info && !error)) ? <Loading>
         <View style={s.row}>
           <ActivityIndicator color={colors.mint}/>
-          <Text accessibilityLiveRegion="polite" style={s.body}>{connected ? t('Memuat…', 'Loading…') :
-            t('Menghubungkan ke acara…', 'Connecting to the event…')}</Text>
+          <Text accessibilityLiveRegion="polite" style={s.body}>{connected ? t('Loading…') :
+            t('Connecting to the event…')}</Text>
         </View>
       </Loading> :
         busy || info?.locked || checking ? <View style={s.panel}>
         <ActivityIndicator color={colors.mint}/>
-        <Text style={s.body}>{progress || (checking ? t('Memeriksa materi…', 'Checking slides…') : t('Memuat…', 'Loading…'))}</Text>
-      </View> : !info ? <Button label={t('Coba lagi', 'Retry')} onPress={retry}/> :
+        <Text style={s.body}>{progress || (checking ? t('Checking slides…') : t('Loading…'))}</Text>
+      </View> : !info ? <Button label={t('Retry')} onPress={retry}/> :
         mode === 'link' ? <>
           <Text style={s.bold}>{links}</Text>
-          <Text style={s.body}>{t('Gunakan tautan yang bisa dilihat siapa saja.', 'Use a link that anyone can view.')}</Text>
+          <Text style={s.body}>{t('Use a link that anyone can view.')}</Text>
           <Field accessibilityLabel={links} value={link} placeholder="https://" keyboardType="url" autoCapitalize="none" onChangeText={setLink}/>
-          <Button primary label={t('Kirim tautan', 'Send link')} disabled={!link.trim()} onPress={() => {
+          <Button primary label={t('Send link')} disabled={!link.trim()} onPress={() => {
             const url = link.trim();
             if (!/^https:\/\/(canva\.link|www\.canva\.com|drive\.google\.com|docs\.google\.com)\//i.test(url))
-              return setError(t('Periksa tautan.', 'Check the link.'));
+              return setError(t('Check the link.'));
             void run(() => api.link(code, url, /canva\./i.test(url) ? undefined : prior));
           }}/>
           <Button label={cancel} quiet onPress={stop}/>
         </> : mode === 'timer' ? <>
-          <Text style={s.bold}>{t('Durasi usulan (menit)', 'Requested time (minutes)')}</Text>
-          <Field accessibilityLabel={t('Menit', 'Minutes')} keyboardType="number-pad" maxLength={3} value={minutes} onChangeText={setMinutes}/>
-          <Button label={t('Simpan', 'Save')} primary onPress={() => {
+          <Text style={s.bold}>{t('Requested time (minutes)')}</Text>
+          <Field accessibilityLabel={t('Minutes')} keyboardType="number-pad" maxLength={3} value={minutes} onChangeText={setMinutes}/>
+          <Button label={t('Save')} primary onPress={() => {
             if (minutes && (!/^[1-9]\d*$/.test(minutes) || +minutes > 240))
-              return setError(t('Masukkan 1–240 menit.', 'Enter 1–240 minutes.'));
+              return setError(t('Enter 1–240 minutes.'));
             void run(() => api.options(code, { minutes: minutes ? +minutes : null }));
           }}/>
           <Button label={cancel} quiet onPress={stop}/>
         </> : <>
           {pending && mode !== 'change' && <View style={s.panel}>
-            <Text style={s.body}>{pending.failed ? t('Materi perlu diganti.', 'Replace these files.') :
-              pending.received.length + ' / ' + pending.total + t(' file diterima. Pilih kembali semua gambar untuk melanjutkan.', ' files received. Select the same images to resume.')}</Text>
-            <Button label={t('Batalkan unggahan', 'Discard upload')} onPress={() =>
+            <Text style={s.body}>{pending.failed ? t('Replace these files.') :
+              t('{count} of {total} files received. Select the same images to resume.', { count: pending.received.length, total: pending.total })}</Text>
+            <Button label={t('Discard upload')} onPress={() =>
               void run(() => api.options(code, { discard: pending.batch, count: pending.received.length }))}/>
           </View>}
           {docs.length > 0 && mode !== 'change' ? <>
             <View style={s.panel}>
-              <Text style={s.bold}>{docs.length > 1 ? docs.length + t(' gambar', ' images') : docs[0].name}</Text>
-              <Text style={s.body}>{info.files.some(f => f.check.state === 'error') || docs.some(f => f.check.state === 'error') ? t('Periksa materi bersama PIC.', 'Check slides with your organiser.') :
-                info.files.length && info.files.every(f => f.arrived) ? t('Siap di booth', 'Ready at booth') :
-                  t('Tersimpan · Menunggu booth', 'Saved · Awaiting booth')}</Text>
+              <Text style={s.bold}>{docs.length > 1 ? t('{count} images', { count: docs.length }) : docs[0].name}</Text>
+              <Text style={s.body}>{info.files.some(f => f.check.state === 'error') || docs.some(f => f.check.state === 'error') ? t('Check slides with your organiser.') :
+                info.files.length && info.files.every(f => f.arrived) ? t('Ready at booth') :
+                  t('Saved · Awaiting booth')}</Text>
               {info.files.filter(f => f.kind === 'video').map(f => <Text key={f.version} style={s.small}>{f.name} · {f.placed ?
-                t('Masuk urutan', 'In playback order') : t('Menunggu PIC', 'Awaiting organiser')}</Text>)}
+                t('In playback order') : t('Awaiting organiser')}</Text>)}
             </View>
-            {!!last && <Text style={s.body}>{t('Latihan terakhir', 'Last rehearsal')} · {last}</Text>}
-            {info.orderPending && <Text style={s.body}>{t('Menunggu urutan slide dari operator.', 'Waiting for the slide order from the operator.')}</Text>}
+            {!!last && <Text style={s.body}>{t('Last rehearsal')} · {last}</Text>}
+            {info.orderPending && <Text style={s.body}>{t('Waiting for the slide order from the operator.')}</Text>}
             {!!ready && <Button primary label={practice} onPress={() => setMode('practice')}/>}
-            <Button label={pending ? t('Pilih ulang file', 'Reselect files') : t('Ganti materi', 'Change slides')}
+            <Button label={pending ? t('Reselect files') : t('Change slides')}
               onPress={() => pending ? void pick() : setMode('change')}/>
-            <Button label={t('Usulkan durasi', 'Request time') + (info.minutes ? ' · ' + info.minutes + ' min' : '')}
+            <Button label={t('Request time') + (info.minutes ? ' · ' + info.minutes + ' min' : '')}
               quiet onPress={() => { setMinutes(info.minutes?.toString() ?? ''); setMode('timer'); }}/>
           </> : <>
-            <Button primary icon="upload" label={t('Pilih file', 'Choose files')} onPress={() => void pick()}/>
+            <Button primary icon="upload" label={t('Choose files')} onPress={() => void pick()}/>
             <Text style={[s.small, { textAlign: 'center' }]}>PDF · PowerPoint · JPG · PNG · WebP</Text>
             {!!links && <Button icon="link" label={links} onPress={() => setMode('link')}/>}
             {mode === 'change' && <Button label={cancel} quiet onPress={stop}/>}
           </>}
-          <Text style={[s.small, { lineHeight: 21 }]}>{t('Saat acara dimulai, materi terkunci. Tombol slide muncul saat giliran Anda.',
-            'Slides lock when the event starts. Controls appear when it’s your turn.')}</Text>
+          <Text style={[s.small, { lineHeight: 21 }]}>{t('Slides lock when the event starts. Controls appear when it’s your turn.')}</Text>
         </>}
       </Scene>
     </Page>

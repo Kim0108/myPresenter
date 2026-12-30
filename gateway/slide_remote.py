@@ -59,7 +59,8 @@ class SlideRemote:
         self.page, controller = build_remote.build()
         self.scripts = {
             path: (body, hashlib.sha256(body).hexdigest())
-            for path, body in (("/remote/controller.js", controller), ("/remote/qr.js", build_remote.qr_reader()))
+            for path, body in (("/remote/controller.js", controller), ("/remote/qr.js", build_remote.qr_reader()),
+                               *((f"/remote/texts/{code}.js", build_remote.texts(code)) for code in build_remote.LANGUAGES))
         }
 
     def lookup(self, booth, source):
@@ -293,6 +294,7 @@ class SlideRemote:
             self.gateway.spend("speaker-view:"+self.gateway.client(request)[1], 30, 60)
             if self.speakers.is_invitation(code) or self.presentation_code(code):
                 page = build_remote.speaker(page)
+        page = build_remote.speak(page, build_remote.language(request))
         return web.Response(body=page, content_type="text/html", charset="utf-8", headers={
             "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex",
             "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",

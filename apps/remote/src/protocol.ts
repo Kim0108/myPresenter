@@ -132,3 +132,15 @@ export function uploadStart(info: Presentation, draft: SlideDraft, restoring: bo
   if (!restoring && draft.before === pending.batch + ':' + pending.received.length &&
       (pending.failed || pending.batch !== draft.batch)) return 0;
 }
+
+/** The first language of the phone that the app has, such as es for es-MX. build_remote.py does the same for the pages. */
+export function firstLanguage(tags: string[], codes: string[]): string {
+  for (const tag of tags) {
+    const [first, ...rest] = tag.toLowerCase().split('-');
+    if (first === 'zh') return rest.some(part => ['hant', 'tw', 'hk', 'mo'].includes(part)) ? 'zh-Hant' : 'zh-Hans';
+    const base = first === 'in' ? 'id' : first;
+    const found = codes.find(code => code.split('-')[0] === base);
+    if (found) return found;
+  }
+  return 'en';
+}

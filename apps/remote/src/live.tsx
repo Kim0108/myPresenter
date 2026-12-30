@@ -21,7 +21,7 @@ const Preview = memo(function Preview({ album, index, label }: { album: string; 
     return () => clearTimeout(timeout);
   }, [url, loaded]);
   if (failed === url) return <View style={[s.image, { justifyContent: 'center', padding: 6 }]}>
-    <Text style={[s.small, { textAlign: 'center' }]}>{t('Pratinjau tidak tersedia', 'Preview unavailable')}</Text>
+    <Text style={[s.small, { textAlign: 'center' }]}>{t('Preview unavailable')}</Text>
   </View>;
   // Keep the decoded image until its replacement is ready. A new album resets the view.
   return <View style={s.image}>
@@ -29,7 +29,7 @@ const Preview = memo(function Preview({ album, index, label }: { album: string; 
       transition={reduced ? 0 : { duration: 110, effect: 'cross-dissolve', skipOnCacheHit: 'memory' }}
       onLoad={() => setLoaded(url)} onError={() => setFailed(url)} contentFit="contain" style={s.fill}/>
     {loading === url && loaded !== url && <View style={[s.image, { position: 'absolute', justifyContent: 'center' }]}>
-      <Text style={[s.small, { textAlign: 'center' }]}>{t('Memuat pratinjau…', 'Loading preview…')}</Text>
+      <Text style={[s.small, { textAlign: 'center' }]}>{t('Loading preview…')}</Text>
     </View>}
   </View>;
 });
@@ -38,16 +38,16 @@ export function Live({ session, onStep, back }: {
   session: Session; onStep: (dir: 'prev' | 'next') => void; back: () => void;
 }) {
   useKeepAwake();
-  const zoomHint = t('Ketuk untuk memperbesar tanpa mengubah tayangan.', 'Tap to enlarge without changing the live slide.');
-  const all = t('Semua slide', 'All slides');
-  const next = t('Berikutnya', 'Next');
+  const zoomHint = t('Tap to enlarge without changing the live slide.');
+  const all = t('All slides');
+  const next = t('Up next');
   const { width, height, fontScale } = useWindowDimensions();
   const [gallery, setGallery] = useState(false);
   const reduced = useReducedMotion();
   const [zoom, setZoom] = useState<number>();
   const [focus, setFocus] = useState(false);
   const { timer, pending, cue, reconnecting } = session;
-  const warning = t('Koneksi terputus. Menyambung ulang…', 'Connection lost. Reconnecting…');
+  const warning = t('Connection lost. Reconnecting…');
   const pos = session.position!;
   const { labels, captions, slides, counts } = useMemo(() => {
     const labels = (pos.labels ?? '').split(' ').map(l => l.split('.')[0]);
@@ -59,7 +59,7 @@ export function Live({ session, onStep, back }: {
       counts.set(label, n);
       return n;
     });
-    const captions = labels.map((label, i) => 'Slide ' + label +
+    const captions = labels.map((label, i) => t('Slide {n}', { n: label }) +
       (counts.get(label)! > 1 ? ' · ' + steps[i] + '/' + counts.get(label) : ''));
     return { labels, captions, slides, counts };
   }, [pos.labels]);
@@ -78,18 +78,18 @@ export function Live({ session, onStep, back }: {
       void Image.prefetch(origin + '/remote/slides/' + album + '/' + ahead, 'memory').catch(() => {});
     }
   }, [album, ahead, reconnecting]);
-  const active = t('Tayang', 'Live');
+  const active = t('Live');
   const following = !!album && index >= 0 && !!labels[index];
   const compact = height < 600;
   const caption = (i: number) => captions[i] ?? '';
-  const end = cue ? t('Tunggu operator memulai video.', 'Wait for the operator to start the video.') :
-    (pos.handoff ?? pos.page < pos.pages) ? t('Tunggu operator melanjutkan.', 'Wait for the operator to continue.') : t('Slide terakhir', 'Last slide');
+  const end = cue ? t('Wait for the operator to start the video.') :
+    (pos.handoff ?? pos.page < pos.pages) ? t('Wait for the operator to continue.') : t('Last slide');
   function close() { setZoom(undefined); setGallery(false); }
   return <>
     <Bar back={back} right={album ? <View style={s.row}>
       <Button icon="grid" label={all} iconOnly={width < 380 || fontScale > 1.15} onPress={() => setGallery(true)}/>
-      {following && <Button iconOnly icon={focus ? 'shrink' : 'expand'} label={focus ? t('Tampilkan slide berikutnya', 'Show next slide') :
-        t('Fokus pada slide aktif', 'Focus on current slide')} onPress={() => setFocus(!focus)}/>}
+      {following && <Button iconOnly icon={focus ? 'shrink' : 'expand'} label={focus ? t('Show next slide') :
+        t('Focus on current slide')} onPress={() => setFocus(!focus)}/>}
     </View> : <Text style={s.small}>Remote</Text>}/>
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={[s.content,
       { justifyContent: 'center', paddingVertical: compact ? 4 : 16, gap: 12, paddingHorizontal: 16 }]}>
@@ -99,7 +99,7 @@ export function Live({ session, onStep, back }: {
             paddingHorizontal: 9, backgroundColor: reconnecting ? colors.gold : colors.tally, borderRadius: 7 }}>
             {!reconnecting && <LiveDot badge/>}
             <Text accessibilityLiveRegion="polite" style={[s.tag, { color: reconnecting ? colors.bg : 'white' }]}>
-              {reconnecting ? t('PUTUS', 'OFFLINE') : active.toUpperCase()}
+              {reconnecting ? t('OFFLINE') : active.toUpperCase()}
             </Text>
           </View>
           <Text accessibilityLiveRegion="polite" style={[s.title, { fontSize: 36, fontVariant: ['tabular-nums'] }]}>
@@ -107,17 +107,17 @@ export function Live({ session, onStep, back }: {
           </Text>
         </View>
         {!reconnecting && !!timer && <View style={{ alignItems: 'flex-end' }}>
-          <Text style={s.small}>{timer[0] < 0 ? t('Lewat waktu', 'Over time') : timer[1] ? t('Sisa waktu', 'Time left') : t('Dijeda', 'Paused')}</Text>
+          <Text style={s.small}>{timer[0] < 0 ? t('Over time') : timer[1] ? t('Time left') : t('Paused')}</Text>
           <Text style={{ fontSize: 24, fontWeight: '600', fontVariant: ['tabular-nums'], color: timer[0] < 0 ? colors.red : colors.gold }}>{clock(timer[0])}</Text>
         </View>}
       </View>
       {!!album && (counts.get(labels[step]) ?? 0) > 1 && <Text style={s.small}>{caption(step)}</Text>}
-      {!album && <Text style={s.body}>{t('Booth tidak mengirim pratinjau slide.', 'The booth is not sending slide previews.')}</Text>}
+      {!album && <Text style={s.body}>{t('The booth is not sending slide previews.')}</Text>}
       {album && <View style={{ borderWidth: 2.5, borderRadius: 13, borderColor: reconnecting ? colors.line : colors.live,
         alignSelf: 'center', width: '100%', maxWidth: compact ? Math.max(220, (height - 220) * 16 / 9) : 650 }}>
         <Preview key={album} album={album} index={step} label={reconnecting ? caption(step) : active + ' · ' + caption(step)}/>
       </View>}
-      <LiveProgress paused={reconnecting} label="Slide" value={pos.page} total={pos.pages}/>
+      <LiveProgress paused={reconnecting} label={t('Slide')} value={pos.page} total={pos.pages}/>
       {following && !focus ? <View style={[s.panel, s.row, { padding: 10, paddingLeft: 16 }]}>
         <View style={[s.stack, s.fill]}>
           <Text style={s.tag}>{next}</Text><Text style={[s.bold, { fontSize: 20 }]}>{caption(index)}</Text>
@@ -128,11 +128,11 @@ export function Live({ session, onStep, back }: {
       </View> : !pos.next && <Text style={s.bold}>{end}</Text>}
     </ScrollView>
     <View style={{ padding: 16, paddingTop: 0, gap: 8 }}>
-      <Text style={[s.small, { textAlign: 'center' }, reconnecting && { color: colors.gold }]} accessibilityLiveRegion="polite">{reconnecting ? warning : pending && slow ? t('Menunggu booth…', 'Waiting for booth…') : ' '}</Text>
+      <Text style={[s.small, { textAlign: 'center' }, reconnecting && { color: colors.gold }]} accessibilityLiveRegion="polite">{reconnecting ? warning : pending && slow ? t('Waiting for booth…') : ' '}</Text>
       <View style={[s.row, { alignItems: 'stretch', gap: 12 }]}>
-        <Button icon="prev" iconOnly big={!compact} label={t('Sebelumnya', 'Previous')} disabled={reconnecting || !pos.prev} pending={pos.prev && pending}
+        <Button icon="prev" iconOnly big={!compact} label={t('Previous')} disabled={reconnecting || !pos.prev} pending={pos.prev && pending}
           onPress={() => onStep('prev')} style={{ flex: 1 }}/>
-        <Button icon="next" big={!compact} label={t('Lanjut', 'Next')} primary disabled={reconnecting || !pos.next} pending={pos.next && pending}
+        <Button icon="next" big={!compact} label={t('Next')} primary disabled={reconnecting || !pos.next} pending={pos.next && pending}
           onPress={() => onStep('next')} style={{ flex: 2.3 }}/>
       </View>
     </View>
@@ -143,7 +143,7 @@ export function Live({ session, onStep, back }: {
             <Text style={s.bold}>{zoom != null ? caption(zoom) : all}</Text>
             {zoom == null && <Text style={s.small}>{zoomHint}</Text>}
           </View>
-          <Button label={t('Tutup', 'Close')} icon="close" iconOnly onPress={close}/>
+          <Button label={t('Close')} icon="close" iconOnly onPress={close}/>
         </View>
         {reconnecting && <Text style={[s.small, { color: colors.gold, textAlign: 'center' }]}>{warning}</Text>}
         <Scene key={zoom ?? 'grid'} back={zoom == null} style={s.fill}>

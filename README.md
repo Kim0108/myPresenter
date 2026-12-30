@@ -165,7 +165,7 @@ Sing in any language, with a translation under each line. The King James Version
 
 </details>
 
-**The apps themselves.** myPlan is in nine languages: English, Indonesian, Spanish, French, Portuguese, Hindi, Korean, and Chinese in both scripts. The booth app has its buttons and help in English and Indonesian, and a volunteer has begun the Traditional Chinese (Taiwan) buttons. [Help with your language](CONTRIBUTING.md).
+**The apps themselves.** myPlan and Remote are in nine languages: English, Indonesian, Spanish, French, Portuguese, Hindi, Korean, and Chinese in both scripts. The booth app has its buttons and help in English and Indonesian, and a volunteer has begun the Traditional Chinese (Taiwan) buttons. [Help with your language](CONTRIBUTING.md).
 
 ## Bring your songs from another program
 

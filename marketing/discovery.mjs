@@ -40,7 +40,7 @@ ${pages.map(({ path, sources }) => `  <url><loc>${origin}${path}</loc>${day(sour
 - With it: myPlan to prepare the service on a phone or in a browser, and myPresenter Remote for each speaker, on Android, iPhone and in a browser. Speakers move only their own slides, on their turn, over any network. Any church can use both, free and without an account: people sign in with the ID and passcode of the booth. The code of the server is open (${repository}/tree/main/gateway).
 - Languages of songs and Bibles: any language, with a translation under each line. Traditional and Simplified Chinese are two separate languages.
 - Bibles: the King James Version and the Chinese Union Version of 1919 (和合本) in both scripts are included. Free Bibles in 1,000 languages can be downloaded in the app from eBible.org. Others come from files of ProPresenter, OpenLP, FreeShow, OpenSong, MyBible, MySword and e-Sword, or from OSIS, Zefania, USFM, USX, Excel, CSV and JSON. Book names are found in 15 languages.
-- Languages of the apps: myPlan and this site are in English, Indonesian, Spanish, French, Portuguese, Hindi, Korean, and Chinese in both scripts. The buttons and the guide of the booth app are in English and Indonesian. A volunteer is translating the buttons into Traditional Chinese (Taiwan), and the parts that are not done yet show in English.
+- Languages of the apps: myPlan, the Remote and this site are in English, Indonesian, Spanish, French, Portuguese, Hindi, Korean, and Chinese in both scripts. The buttons and the guide of the booth app are in English and Indonesian. A volunteer is translating the buttons into Traditional Chinese (Taiwan), and the parts that are not done yet show in English.
 - Made by GKBJ Taman Kencana, a church in Jakarta.
 
 ## Pages

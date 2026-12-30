@@ -315,6 +315,43 @@ fn private_address() -> Option<IpAddr> {
     ip.is_private().then_some(IpAddr::V4(ip))
 }
 
+/// The page in the first language of the phone that it has, chosen as `gateway/build_remote.py` does. It has no menu here.
+fn page(accept_language: &str) -> String {
+    let texts = |code| match code {
+        "es" => include_str!("../../../gateway/texts/es.json"),
+        "fr" => include_str!("../../../gateway/texts/fr.json"),
+        "hi" => include_str!("../../../gateway/texts/hi.json"),
+        "id" => include_str!("../../../gateway/texts/id.json"),
+        "ko" => include_str!("../../../gateway/texts/ko.json"),
+        "pt-BR" => include_str!("../../../gateway/texts/pt-BR.json"),
+        "zh-Hans" => include_str!("../../../gateway/texts/zh-Hans.json"),
+        "zh-Hant" => include_str!("../../../gateway/texts/zh-Hant.json"),
+        _ => "{}",
+    };
+    let language = accept_language
+        .split(',')
+        .find_map(|wanted| {
+            let tag = wanted.split(';').next()?.trim().to_lowercase();
+            let mut parts = tag.split(['-', '_']);
+            Some(match parts.next()? {
+                "en" => "en",
+                "es" => "es",
+                "fr" => "fr",
+                "hi" => "hi",
+                "id" | "in" => "id",
+                "ko" => "ko",
+                "pt" => "pt-BR",
+                "zh" if parts.any(|p| ["hant", "tw", "hk", "mo"].contains(&p)) => "zh-Hant",
+                "zh" => "zh-Hans",
+                _ => return None,
+            })
+        })
+        .unwrap_or("en");
+    include_str!("../../../gateway/phone.html")
+        .replacen("<html lang=\"en\">", &format!("<html lang=\"{language}\">"), 1)
+        .replacen("<script>", &format!("<script>globalThis.texts={};", texts(language).trim()), 1)
+}
+
 impl Phone {
     pub(super) fn matches(&self, token: &str) -> bool {
         self.token == token
@@ -393,10 +430,10 @@ impl Phone {
         // A one-slide card still shows the current slide and Stage timer.
         session.current()?;
         let router = axum::Router::new()
-            .route("/", get(|| async {
+            .route("/", get(|headers: axum::http::HeaderMap| async move {
                 ([(header::CACHE_CONTROL, "no-store"), (header::REFERRER_POLICY,"no-referrer"),
                     (header::CONTENT_SECURITY_POLICY, "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'")],
-                    Html(include_str!("../../../gateway/phone.html")))
+                    Html(page(headers.get(header::ACCEPT_LANGUAGE).and_then(|v| v.to_str().ok()).unwrap_or_default())))
             }))
             .route("/remote/slides/{album}/{index}", get(thumbnail))
             .route("/step", get(upgrade_phone)).with_state(session.clone());
@@ -646,6 +683,29 @@ mod tests {
         connect_async,
         tungstenite::{Message as Packet, client::IntoClientRequest},
     };
+
+    #[test]
+    fn the_page_speaks_the_first_language_of_the_phone_that_it_has() {
+        for (accept, code, close) in [
+            ("", "en", None),
+            ("de-DE,de;q=0.9", "en", None),
+            ("de, es-MX;q=0.8, en;q=0.5", "es", Some("Cerrar")),
+            ("in-ID", "id", Some("Tutup")),
+            ("pt-PT", "pt-BR", Some("Fechar")),
+            ("zh-TW,zh;q=0.9", "zh-Hant", Some("關閉")),
+            ("zh-CN", "zh-Hans", Some("关闭")),
+        ] {
+            let page = page(accept);
+            assert!(page.contains(&format!("<html lang=\"{code}\">")), "{accept}");
+            let (_, texts) = page.split_once("<script>globalThis.texts=").unwrap();
+            let texts = serde_json::Deserializer::from_str(texts)
+                .into_iter::<std::collections::HashMap<String, String>>()
+                .next()
+                .unwrap()
+                .unwrap();
+            assert_eq!(texts.get("Close").map(String::as_str), close, "{accept}");
+        }
+    }
 
     #[test]
     fn speaker_link_follows_the_continuation_but_not_another_use_of_the_same_file() {

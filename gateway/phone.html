@@ -19,6 +19,8 @@
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 body{position:fixed;inset:0;margin:0;touch-action:pinch-zoom;-webkit-user-select:none;user-select:none}
 svg{display:block;width:100%;flex:none}
+/* Korean breaks lines between words only. */
+:lang(ko){word-break:keep-all}
 button{display:flex;align-items:center;justify-content:center;gap:.6rem;color:var(--text);background:var(--raised);
  border:1px solid var(--line);border-radius:.85rem;font:inherit;font-weight:600;letter-spacing:-.015em;
  padding:.6rem .85rem;min-height:44px;min-width:44px;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -397,33 +399,29 @@ h1{margin:0;font-size:1.05rem;letter-spacing:-.02em}
 </dialog>
 <script>
 const id = code => document.getElementById(code);
-const languageKey = 'myPresenter.remote.language';
-const en = (() => {
-  try { return localStorage.getItem(languageKey)!=='id'; }
-  catch { return true; }
-})();
-document.documentElement.lang = en ? 'en' : 'id';
+// The page arrives with the texts of its language (gateway/texts). Without them it speaks English.
+const t = (text, values = {}) => (globalThis.texts?.[text] ?? text).replace(/\{(\w+)\}/g,(all,name)=>values[name] ?? all);
 const next = id('next'), prev = id('prev'), statusLine = id('status');
 const track = id('track');
-next.firstElementChild.textContent = en ? 'Next' : 'Lanjut';
-prev.title = prev.firstElementChild.textContent = en ? 'Previous' : 'Sebelumnya';
+next.firstElementChild.textContent = t('Next');
+prev.title = prev.firstElementChild.textContent = t('Previous');
 const gallery = id('gallery'), browse = id('browse'), overview = id('overview');
-const allSlides = en ? 'All slides' : 'Semua slide';
+const allSlides = t('All slides');
 browse.title = allSlides;
-id('galleryHint').textContent = en ? 'Select to enlarge without changing the live slide.' : 'Pilih untuk memperbesar tanpa mengubah tayangan.';
-const following = en ? 'Next' : 'Berikutnya';
-const live = en ? 'Live' : 'Tayang';
+id('galleryHint').textContent = t('Select to enlarge without changing the live slide.');
+const following = t('Up next');
+const live = t('Live');
 id('tally').textContent = live;
 const focusButton = id('focus'), thumbnail = id('thumbnail');
-focusButton.title = en ? 'Focus on the live slide' : 'Fokus pada slide yang tayang';
+focusButton.title = t('Focus on the live slide');
 focusButton.setAttribute('aria-label',focusButton.title);
 focusButton.onclick = () => {
   const focused = document.body.classList.toggle('focused');
   focusButton.setAttribute('aria-pressed',String(focused));
-  focusButton.title = focused ? (en ? 'Show next slide' : 'Tampilkan slide berikutnya') :
+  focusButton.title = focused ? t('Show next slide') :
     focusButton.getAttribute('aria-label');
 };
-id('close').firstElementChild.textContent = en ? 'Close' : 'Tutup';
+id('close').firstElementChild.textContent = t('Close');
 id('title').textContent = browse.lastElementChild.textContent = allSlides;
 let album = '', labels = [], prefetch, opener;
 // Count only the steps the speaker can reach. Skipped slides keep empty slots.
@@ -440,8 +438,8 @@ function describe(raw) {
     if (!item) continue;
     const count = counts.get(item.page);
     const step = count > 1 ? item.order+'/'+count : '';
-    item.step = step ? (en ? 'Step ' : 'Langkah ')+step : '';
-    item.name = 'Slide '+item.page+(step ? ', '+item.step : '');
+    item.step = step ? t('Step {n}',{n:step}) : '';
+    item.name = t('Slide {n}',{n:item.page})+(step ? ', '+item.step : '');
     item.short = item.page+(step ? ' · '+step : '');
   }
   return items;
@@ -481,15 +479,15 @@ function picture(frame, index) {
   };
   if (frame.id) setTimeout(()=>{
     if (valid() && img.parentElement !== frame)
-      caption(frame, en ? 'Loading preview…' : 'Memuat pratinjau…');
+      caption(frame, t('Loading preview…'));
   },350);
   img.onerror = () => {
     if (!valid()) return;
     if (++tries < 3) {
       setTimeout(()=>{ if (valid()) img.src = url; }, 900*tries);
     } else {
-      frame.setAttribute('aria-label',name+' · '+(en ? 'Unavailable' : 'Tidak tersedia'));
-      caption(frame, en ? 'Preview unavailable' : 'Pratinjau tidak tersedia');
+      frame.setAttribute('aria-label',name+' · '+t('Unavailable'));
+      caption(frame, t('Preview unavailable'));
       delete frame.dataset.src;
     }
   };
@@ -530,8 +528,8 @@ function handoff() {
   return current.handoff ?? (current.page < current.pages);
 }
 function endLabel() {
-  if (handoff()) return en ? 'Wait for operator' : 'Tunggu operator';
-  return en ? 'Last slide' : 'Slide terakhir';
+  if (handoff()) return t('Wait for operator');
+  return t('Last slide');
 }
 function showPictures() {
   if (current.album !== album) resetPictures();
@@ -545,15 +543,15 @@ function showPictures() {
   picture(id('still'),current.step);
   const after = current.next && labels[current.after];
   id('upcoming').classList.toggle('finished',!after);
-  id('futureLabel').textContent = after ? following : videoCue ? (en ? 'Wait for operator' : 'Tunggu operator') :
-    handoff() ? (en ? 'Pause' : 'Jeda') : (en ? 'End' : 'Selesai');
-  id('cue').textContent = after ? 'Slide '+after.page : videoCue ? videoTitle() : endLabel();
+  id('futureLabel').textContent = after ? following : videoCue ? t('Wait for operator') :
+    handoff() ? t('Pause') : t('End');
+  id('cue').textContent = after ? t('Slide {n}',{n:after.page}) : videoCue ? videoTitle() : endLabel();
   id('nextStep').textContent = after?.step || '';
   thumbnail.hidden = focusButton.hidden = !after;
   if (!after && document.body.classList.contains('focused')) focusButton.click();
   id('finish').toggleAttribute('hidden',!!after);
   if (after) {
-    thumbnail.setAttribute('aria-label',(en ? 'Enlarge preview, ' : 'Perbesar pratinjau, ')+after.name);
+    thumbnail.setAttribute('aria-label',t('Enlarge preview, {slide}',{slide:after.name}));
     picture(id('ahead'),current.after);
   } else {
     id('ahead').replaceChildren();
@@ -573,8 +571,8 @@ browse.onclick = () => openGallery(browse);
 thumbnail.onclick = () => openGallery(thumbnail);
 // Page the previews locally. Opening, enlarging and paging never cue a slide.
 const backPage = id('backPage'), morePage = id('morePage');
-backPage.setAttribute('aria-label',en ? 'Previous previews' : 'Pratinjau sebelumnya');
-morePage.setAttribute('aria-label',en ? 'Next previews' : 'Pratinjau berikutnya');
+backPage.setAttribute('aria-label',t('Previous previews'));
+morePage.setAttribute('aria-label',t('Next previews'));
 let visibleSlides = [], anchor = 0, enlarged = false, capacity = 1;
 function renderGallery() {
   if (!gallery.open || !visibleSlides.length) return;
@@ -662,19 +660,20 @@ function fillTrack(track,value,total) {
   fill.className = 'live-fill';
   fill.style.width = (100*value/total)+'%';
 }
-statusLine.textContent = en ? 'Connecting…' : 'Menyambung…';
+statusLine.textContent = t('Connecting…');
+id('label').textContent = t('Slide');
 const web = /^\/[A-Za-z][0-9]{3}\/?$/.test(location.pathname);
 const speaker = web && document.querySelector('main[data-speaker]');
 const key = (!speaker && location.hash.slice(1)) || location.pathname.slice(1,5).toLowerCase();
 if(location.hash)history.replaceState(null,'',location.pathname);
 const home = document.querySelector('main[data-events]');
-const portal = speaker ? speakerPortal(key,en) : null;
+const portal = speaker ? speakerPortal(key) : null;
 if (web) {
   if(!speaker)document.body.classList.add('direct');
   id('brand').hidden = true;
   const link = id('remoteHome');
   link.hidden = false;
-  link.title = link.lastElementChild.textContent = en ? 'Back' : 'Kembali';
+  link.title = link.lastElementChild.textContent = t('Back');
   link.setAttribute('aria-label', link.title);
 }
 const device = Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
@@ -695,15 +694,15 @@ function interruptConnection(){
     next.disabled = prev.disabled = true;
     clearPending();
     document.body.classList.add('interrupted');
-    id('tally').textContent = en ? 'Offline' : 'Putus';
+    id('tally').textContent = t('Offline');
     id('clock').hidden = true;
     videoCue=null;
-    id('notice').textContent = en ? 'Connection lost. Reconnecting…' : 'Koneksi terputus. Menyambung ulang…';
+    id('notice').textContent = t('Connection lost. Reconnecting…');
   } else {
     disable();
     portal?.disconnected();
   }
-  statusLine.textContent = en ? 'Reconnecting…' : 'Menyambung ulang…';
+  statusLine.textContent = t('Reconnecting…');
 }
 function disable(){
   document.body.classList.remove('interrupted');
@@ -714,7 +713,7 @@ function disable(){
   current = returnFocus = null;
   position(0,0);
   id('clock').hidden = true;
-  id('label').textContent = 'Slide';
+  id('label').textContent = t('Slide');
   clearPending();
 }
 function stop(){
@@ -723,7 +722,7 @@ function stop(){
   portal?.closed();
   clearTimeout(retry);
   document.body.classList.add('stopped');
-  statusLine.textContent = en ? 'Remote off. Scan a new code.' : 'Remote berhenti. Pindai kode baru.';
+  statusLine.textContent = t('Remote off. Scan a new code.');
 }
 function vibrate(ms) {
   if (!document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -780,19 +779,17 @@ function connect(){
     if(portal)return portal.standby(update.locked,update.video,update);
     document.body.classList.add('waiting');
     const code = document.createElement('small'), title = document.createElement('strong');
-    code.textContent = (en ? 'PRESENTATION REMOTE' : 'REMOTE PRESENTASI') + ' · ' + key.toUpperCase();
-    title.textContent = en ? 'Standby' : 'Siaga';
-    id('standby').replaceChildren(code,title,en ?
-      'Previews and controls appear when the operator starts this presentation.' :
-      'Pratinjau dan kontrol akan muncul saat operator menayangkan presentasi ini.');
-    statusLine.textContent = en ? 'Waiting for slides' : 'Menunggu tayangan';
+    code.textContent = t('PRESENTATION REMOTE') + ' · ' + key.toUpperCase();
+    title.textContent = t('Standby');
+    id('standby').replaceChildren(code,title,t('Previews and controls appear when the operator starts this presentation.'));
+    statusLine.textContent = t('Waiting for slides');
     return;
   }
   if ('videoCue' in update) {
     videoCue=update.videoCue;
     if(videoCue?.playing){disable();portal?.standby(true,videoCue);return}
     if(current && !current.next) {
-      id('futureLabel').textContent=videoCue?(en?'Wait for operator':'Tunggu operator'):(en?'Pause':'Jeda');
+      id('futureLabel').textContent=videoCue?t('Wait for operator'):t('Pause');
       id('cue').textContent=videoCue?videoTitle():endLabel();
       statusLine.textContent=(videoCue&&!current.album?videoTitle()+' · ':'')+endLabel();
     }
@@ -807,8 +804,8 @@ function connect(){
     const digits = n => String(n).padStart(2,'0');
     const hours = left >= 3600 ? Math.floor(left/3600)+':' : '';
     el.classList.toggle('over',seconds < 0);
-    id('clockLabel').textContent = seconds < 0 ? (en ? 'Over time' : 'Lewat waktu') :
-      running ? (en ? 'Time left' : 'Sisa waktu') : (en ? 'Paused' : 'Dijeda');
+    id('clockLabel').textContent = seconds < 0 ? t('Over time') :
+      running ? t('Time left') : t('Paused');
     el.textContent = (seconds < 0 ? '−' : '')+hours+digits(Math.floor(left/60)%60)+':'+digits(left%60);
     return;
   }
@@ -821,16 +818,16 @@ function connect(){
   portal?.live();
   if (pending && current && update.seq > current.seq) vibrate(12);
   current = update;
-  id('label').textContent = 'Slide';
+  id('label').textContent = t('Slide');
   clearPending();
   document.body.classList.add('ready');
   position(current.page,current.pages);
   showPictures();
   if (!album) {
     id('tally').hidden = false;
-    id('standby').textContent = en ? 'The booth is not sending slide previews.' : 'Booth tidak mengirim pratinjau slide.';
+    id('standby').textContent = t('The booth is not sending slide previews.');
   }
-  statusLine.textContent = current.next ? (en ? 'Connected' : 'Tersambung') : endLabel();
+  statusLine.textContent = current.next ? t('Connected') : endLabel();
   next.disabled = !current.next;
   prev.disabled = !current.prev;
   if (returnFocus && document.activeElement === document.body) {
@@ -840,7 +837,7 @@ function connect(){
   returnFocus = null;
  };
 }
-if(home) speakerPortal('',en);
+if(home) speakerPortal('');
 else if(portal) portal.start(connect);
 else connect();
 // Discard the old socket before opening another. Never replay a step whose
@@ -872,7 +869,7 @@ function step(event){
     if (!button.disabled) button.classList.add('sent');
     button.disabled = true;
   }
-  noticeDelay = setTimeout(()=>{ id('notice').textContent = en ? 'Waiting for booth…' : 'Menunggu booth…'; },900);
+  noticeDelay = setTimeout(()=>{ id('notice').textContent = t('Waiting for booth…'); },900);
   const socket = ws;
   try { socket.send(event.currentTarget.id+' '+current.seq); }
   catch { return reconnect(); }
@@ -935,7 +932,7 @@ window.addEventListener('pageshow', event=>{
   if (!event.persisted || home) return;
   if (!web) return stop();
   ended = false;
-  statusLine.textContent = en ? 'Reconnecting…' : 'Menyambung ulang…';
+  statusLine.textContent = t('Reconnecting…');
   if(portal)location.reload();else connect();
   stayAwake();
 });

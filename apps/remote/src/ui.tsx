@@ -3,28 +3,30 @@ import { ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions,
   type TextInputProps, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { language, RequestError } from './api';
+import { texts } from './languages';
 import type { EventInfo } from './protocol';
 import { Tap } from './motion';
 
-export const t = (indonesian: string, english: string) => language === 'id' ? indonesian : english;
+export const t = (text: string, values: Record<string, string | number> = {}) =>
+  (texts[language][text] ?? text).replace(/\{(\w+)\}/g, (all, name: string) => String(values[name] ?? all));
 export const colors = { bg: '#242930', panel: '#303741', line: '#464f5b', text: '#e1e5e9', muted: '#b7c1cd',
   mint: '#6fc6ac', ink: '#102921', red: '#ff9ca4', gold: '#e8c884', live: '#de717b', tally: '#a83947' };
 export const logoPaths = ['M1 1L18 10H1Z', 'M1 13H25L34 18L25 23H1Z', 'M1 26H18L1 35Z'];
 
 export function errorMessage(e: unknown) {
   switch (e instanceof RequestError ? e.status : 0) {
-    case 401: case 403: case 404: return t('Undangan tidak aktif. Periksa kode atau hubungi penyelenggara.', 'Invitation inactive. Check the code or contact the organiser.');
-    case 409: return t('Sesi berubah. Periksa kembali materi Anda.', 'The session changed. Check your slides.');
-    case 410: return t('Salinan file berubah atau sudah dihapus. Pilih file lagi.', 'The file changed or is no longer available. Choose it again.');
-    case 413: return t('File terlalu besar. Pilih file yang lebih kecil.', 'File too large. Choose a smaller file.');
-    case 400: case 415: case 422: return t('Periksa format file atau tautan.', 'Check the file format or link.');
-    case 429: return t('Terlalu banyak percobaan. Coba lagi nanti.', 'Too many attempts. Try again later.');
-    default: return t('Tidak dapat terhubung. Periksa koneksi Anda.', 'Unable to connect. Check your connection.');
+    case 401: case 403: case 404: return t('Invitation inactive. Check the code or contact the organiser.');
+    case 409: return t('The session changed. Check your slides.');
+    case 410: return t('The file changed or is no longer available. Choose it again.');
+    case 413: return t('File too large. Choose a smaller file.');
+    case 400: case 415: case 422: return t('Check the file format or link.');
+    case 429: return t('Too many attempts. Try again later.');
+    default: return t('Unable to connect. Check your connection.');
   }
 }
 
 export function details(event: EventInfo) {
-  const date = event.date && new Date(event.date + 'T12:00:00').toLocaleDateString(t('id-ID', 'en-GB'),
+  const date = event.date && new Date(event.date + 'T12:00:00').toLocaleDateString(language === 'en' ? 'en-GB' : language,
     { day: 'numeric', month: 'short', year: 'numeric' });
   const minutes = event.start;
   const time = minutes == null ? '' : [Math.floor(minutes / 60), minutes % 60].map(v => String(v).padStart(2, '0')).join(':');
@@ -36,6 +38,7 @@ const glyphs = {
   prev: 'M20 12H4M11 5L4 12L11 19', next: 'M4 12H20M13 5L20 12L13 19',
   plus: 'M4 12H20M12 4V20', close: 'M5 5L19 19M19 5L5 19',
   grid: 'M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z',
+  globe: 'M3 12A9 9 0 1 0 21 12A9 9 0 1 0 3 12M3 12H21M12 3C15 6 16 9 16 12S15 18 12 21C9 18 8 15 8 12S9 6 12 3',
   scan: 'M3 8V4H7M17 4H21V8M21 16V20H17M7 20H3V16M3 12H21M8 8H10M14 16H16',
   photo: 'M3 4H21V20H3ZM3 16L9 10L14 15L17 12L21 16M15 8H15.1',
   upload: 'M12 15V3M6 9L12 3L18 9M4 15V20H20V15',
@@ -72,7 +75,7 @@ export function Bar({ back, right }: { back?: () => void; right?: ReactNode }) {
   const { width, fontScale } = useWindowDimensions();
   const compact = width / fontScale < 320;
   return <View style={s.bar}>
-    {back ? <Button icon="back" iconOnly={compact} label={t('Acara saya', 'My events')} onPress={back} quiet style={{ paddingHorizontal: 0, flexShrink: 1 }}/> :
+    {back ? <Button icon="back" iconOnly={compact} label={t('My events')} onPress={back} quiet style={{ paddingHorizontal: 0, flexShrink: 1 }}/> :
       <View style={[s.row, { flexShrink: 1 }]}>
         <Svg width={22} height={24} viewBox="0 0 36 36" accessible={false}>
           <Path fill={colors.mint} d={logoPaths.join('')}/>

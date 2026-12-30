@@ -4,71 +4,62 @@
 // keeps the shared screen, so the speaker never has to do anything.
 'use strict';
 const $ = id => document.getElementById(id);
-const indonesian = navigator.language.toLowerCase().startsWith('id');
-const t = (id, en) => indonesian ? id : en;
-document.documentElement.lang = indonesian ? 'id' : 'en';
+// The page arrives with the texts of its language (gateway/texts). Without them it speaks English.
+const t = text => globalThis.texts?.[text] ?? text;
 
 const say = {
-  title: t('Bagikan layar laptop Anda', 'Share your laptop screen'),
-  ready: t('Siap membagikan layar', 'Ready to share your screen'),
-  enter: t('Masukkan kode 4 angka dari tim multimedia.', 'Enter the 4-digit code from the media team.'),
-  goes: t('Layar Anda dikirim ke tim multimedia di ', 'Your screen goes to the media team at '),
-  later: t('. Jemaat baru melihatnya saat tim multimedia menayangkannya.', '. The hall sees it only when they show it.'),
-  share: t('Bagikan layar', 'Share screen'),
-  connecting: t('Menyambungkan…', 'Connecting…'),
-  connected: t('Tersambung', 'Connected'),
-  rejoin: t('Menyambung ulang…', 'Reconnecting…'),
-  itself: t('Layar Anda tetap dibagikan. Halaman ini menyambung ulang sendiri, Anda tidak perlu melakukan apa pun.',
-    'Your screen is still shared. This page reconnects by itself. You do not need to do anything.'),
-  team: t('Tim multimedia di ', 'The media team at '),
-  shown: t(' menerima layar Anda. Mereka menayangkannya pada waktunya.', ' receives your screen. They show it when it is time.'),
-  hidden: t(' menerima layar Anda. Saat ini jemaat tidak melihatnya.', ' receives your screen. The hall does not see it now.'),
-  onAir: t('Sedang ditayangkan', 'On the screens now'),
-  seen: t('Jemaat melihat apa yang Anda bagikan.', 'The hall sees what you share.'),
-  sound: t('dengan suara', 'with sound'),
-  silent: t('tanpa suara', 'no sound'),
-  stopped: t('Berbagi layar dihentikan', 'Sharing stopped'),
-  ended: t('Tim multimedia memutus sambungan', 'The media team ended the connection'),
-  asked: t('Bagikan lagi jika tim multimedia memintanya.', 'Share again if the media team asks you to.'),
-  gone: t('Komputer multimedia tidak lagi menerima layar Anda.', "The media team's computer no longer receives your screen."),
-  again: t('Bagikan lagi', 'Share again'),
-  retry: t('Coba lagi', 'Try again'),
-  wrong: t('Kode tidak ditemukan. Periksa lagi kode dari tim multimedia.', 'This code is not correct. Check the code with the media team.'),
-  laptop: t('Buka halaman ini di laptop', 'Open this page on a laptop'),
-  browser: t('Browser ini tidak dapat membagikan layar. Di laptop, buka alamat ini di Chrome atau Edge:',
-    'This browser cannot share the screen. On a laptop, open this address in Chrome or Edge:'),
-  copied: t('Tautan disalin', 'Link copied'),
-  mac: t('macOS belum mengizinkan browser ini merekam layar. Buka Pengaturan Sistem > Privasi & Keamanan, lalu izinkan perekaman layar untuk browser ini.',
-    'macOS does not let this browser record the screen. Open System Settings > Privacy & Security. Then allow screen recording for this browser.'),
+  title: t('Share your laptop screen'),
+  ready: t('Ready to share your screen'),
+  enter: t('Enter the 4-digit code from the media team.'),
+  goes: t('Your screen goes to the media team at {booth}. The hall sees it only when they show it.'),
+  share: t('Share screen'),
+  connecting: t('Connecting…'),
+  connected: t('Connected'),
+  rejoin: t('Reconnecting…'),
+  itself: t('Your screen is still shared. This page reconnects by itself. You do not need to do anything.'),
+  shown: t('The media team at {booth} receives your screen. They show it when it is time.'),
+  hidden: t('The media team at {booth} receives your screen. The hall does not see it now.'),
+  onAir: t('On the screens now'),
+  seen: t('The hall sees what you share.'),
+  sound: t('with sound'),
+  silent: t('no sound'),
+  stopped: t('Sharing stopped'),
+  ended: t('The media team ended the connection'),
+  asked: t('Share again if the media team asks you to.'),
+  gone: t("The media team's computer no longer receives your screen."),
+  again: t('Share again'),
+  retry: t('Try again'),
+  wrong: t('This code is not correct. Check the code with the media team.'),
+  laptop: t('Open this page on a laptop'),
+  browser: t('This browser cannot share the screen. On a laptop, open this address in Chrome or Edge:'),
+  copied: t('Link copied'),
+  mac: t('macOS does not let this browser record the screen. Open System Settings > Privacy & Security. Then allow screen recording for this browser.'),
 };
 // A problem names itself in the heading. The text under it says what to do.
 const trouble = {
-  busy: [t('Laptop lain sedang tersambung', 'Another laptop is connected'),
-    t('Tunggu sampai tim multimedia memutuskan sambungannya, lalu coba lagi.', 'Wait until the media team disconnects it. Then try again.')],
-  off: [t('Komputer multimedia belum siap', "The media team's computer is not ready"),
-    t('Beri tahu tim multimedia, lalu coba lagi.', 'Tell the media team. Then try again.')],
-  failed: [t('Sambungan belum terbentuk', 'The connection did not start'),
-    t('Coba lagi. Jika gagal lagi, beri tahu tim multimedia.', 'Try again. If it fails again, tell the media team.')],
-  offline: [t('Tidak ada koneksi internet', 'No internet connection'),
-    t('Periksa koneksi laptop ini, lalu coba lagi.', 'Check the connection of this laptop. Then try again.')],
-  limit: [t('Terlalu banyak percobaan', 'Too many attempts'),
-    t('Tunggu beberapa menit, lalu coba lagi.', 'Wait a few minutes. Then try again.')],
+  busy: [t('Another laptop is connected'),
+    t('Wait until the media team disconnects it. Then try again.')],
+  off: [t("The media team's computer is not ready"),
+    t('Tell the media team. Then try again.')],
+  failed: [t('The connection did not start'),
+    t('Try again. If it fails again, tell the media team.')],
+  offline: [t('No internet connection'),
+    t('Check the connection of this laptop. Then try again.')],
+  limit: [t('Too many attempts'),
+    t('Wait a few minutes. Then try again.')],
 };
 // Why a connection takes longer. The page keeps trying in each case.
 const delay = {
-  offline: t('Laptop ini tidak tersambung ke internet. Halaman ini tersambung lagi begitu internet kembali.',
-    'This laptop has no internet connection. This page connects again as soon as the internet returns.'),
-  booth: t('Komputer multimedia belum menjawab. Halaman ini terus mencoba.', "The media team's computer does not answer yet. This page keeps trying."),
-  route: t('Belum ada jalur ke komputer multimedia. Halaman ini terus mencoba. Jika lebih dari satu menit, beri tahu tim multimedia.',
-    "There is no route to the media team's computer yet. This page keeps trying. If this takes more than a minute, tell the media team."),
-  limit: t('Terlalu banyak percobaan. Halaman ini mencoba lagi sebentar lagi.', 'Too many attempts. This page tries again soon.'),
+  offline: t('This laptop has no internet connection. This page connects again as soon as the internet returns.'),
+  booth: t("The media team's computer does not answer yet. This page keeps trying."),
+  route: t("There is no route to the media team's computer yet. This page keeps trying. If this takes more than a minute, tell the media team."),
+  limit: t('Too many attempts. This page tries again soon.'),
 };
 const fixed = {
-  label: t('Kode', 'Code'), check: t('Lanjut', 'Continue'), stop: t('Berhenti berbagi', 'Stop sharing'),
-  change: t('Ganti yang dibagikan', 'Change what I share'), cancel: t('Batal', 'Cancel'), back: t('Masukkan kode lain', 'Enter another code'),
-  copy: t('Salin tautan', 'Copy link'),
-  hint: t('Untuk PowerPoint atau Keynote, pilih seluruh layar, lalu nyalakan berbagi audio agar suaranya ikut terkirim.',
-    'For PowerPoint or Keynote, select the entire screen. Then turn on audio sharing to send the sound.'),
+  label: t('Code'), check: t('Continue'), stop: t('Stop sharing'),
+  change: t('Change what I share'), cancel: t('Cancel'), back: t('Enter another code'),
+  copy: t('Copy link'),
+  hint: t('For PowerPoint or Keynote, select the entire screen. Then turn on audio sharing to send the sound.'),
 };
 for (const [id, text] of Object.entries(fixed)) ($(id).querySelector('span') || $(id)).textContent = text;
 
@@ -89,6 +80,8 @@ function show(state, {title = say.title, lead = [], note = '', action = say.shar
     main.classList.add('arrive');
   }
   main.dataset.state = state;
+  // Another language loads the page again, and that would end a share.
+  $('languages').hidden = ['connecting', 'live', 'rejoin'].includes(state);
   for (const part of main.querySelectorAll('[data-part]')) part.hidden = !parts[state].includes(part.id);
   $('title').textContent = title;
   $('lead').replaceChildren(...lead);
@@ -97,10 +90,11 @@ function show(state, {title = say.title, lead = [], note = '', action = say.shar
   $(first[state])?.focus();
 }
 const strong = (text, className = '') => Object.assign(document.createElement('strong'), {textContent: text, className});
-const toBooth = () => [say.goes, strong(booth), say.later];
+const atBooth = text => { const [before, after] = text.split('{booth}'); return [before, strong(booth), after]; };
+const toBooth = () => atBooth(say.goes);
 // The booth says on the "air" channel whether the hall sees this screen. Until it does, say neither.
 const onAir = s => s.air ? {title: say.onAir, lead: [say.seen]}
-  : {title: say.connected, lead: [say.team, strong(booth), s.air === false ? say.hidden : say.shown]};
+  : {title: say.connected, lead: atBooth(s.air === false ? say.hidden : say.shown)};
 const problem = response => ({409: trouble.busy, 429: trouble.limit, 503: trouble.off})[response?.status]
   || (response ? trouble.failed : trouble.offline);
 
@@ -407,6 +401,18 @@ $('copy').onclick = () => navigator.clipboard.writeText(location.href).then(() =
   label.textContent = say.copied;
   setTimeout(() => label.textContent = fixed.copy, 2000);
 }, () => {});
+const language = $('language');
+language.ariaLabel = t('Language');
+language.append(...Object.entries(globalThis.languageNames ?? {}).map(([code, name]) => new Option(name, code)));
+for (const option of language.options) option.lang = option.value;
+language.value = document.documentElement.lang;
+language.onchange = () => {
+  const choice = 'mp_language=' + language.value;
+  document.cookie = choice + ';path=/;max-age=31536000;samesite=lax' + (location.protocol === 'https:' ? ';secure' : '');
+  if (!document.cookie.includes(choice)) return $('note').textContent = t('Could not change the language. Check your connection and allow cookies in your browser.');
+  if (/^[0-9]{4}$/.test(input.value)) location.search = '?code=' + input.value;
+  else location.reload();
+};
 
 if (!navigator.mediaDevices?.getDisplayMedia || !window.RTCPeerConnection) {
   show('unsupported', {title: say.laptop, lead: [say.browser, strong(location.host + location.pathname, 'address')]});

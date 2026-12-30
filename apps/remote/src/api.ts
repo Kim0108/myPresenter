@@ -2,13 +2,14 @@ import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { File } from 'expo-file-system';
 import type { DocumentPickerAsset } from 'expo-document-picker';
+import { getLocales } from 'expo-localization';
 import { draftFile, pruneDrafts } from './drafts';
+import { languageFor, languages, type Language } from './languages';
 import { freshDraft, type SlideDraft, type EventInfo, type Frame, type Presentation, type RemoteTarget } from './protocol';
 
 const local = __DEV__ && process.env.EXPO_PUBLIC_LOCAL_GATEWAY === '1';
 export const origin = local ? 'http://127.0.0.1:18371' : 'https://remote.mypresenter.app';
 const prefix = local ? 'test.' : 'remote.';
-export type Language = 'en' | 'id';
 export let language: Language = 'en';
 
 export function selectLanguage(value: Language) {
@@ -30,7 +31,9 @@ export function writePrivate(key: string, text: string) {
 
 export async function openDevice() {
   pruneDrafts();
-  language = await SecureStore.getItemAsync(prefix + 'language').catch(() => null) === 'id' ? 'id' : 'en';
+  // The app starts in the language of the phone, until somebody chooses another one.
+  const chosen = await SecureStore.getItemAsync(prefix + 'language').catch(() => null);
+  language = chosen && chosen in languages ? chosen as Language : languageFor(getLocales().map(l => l.languageTag));
   const key = prefix + 'device';
   let secret = await SecureStore.getItemAsync(key);
   if (!secret) {

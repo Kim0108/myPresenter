@@ -56,6 +56,20 @@ class WebAccessTest(unittest.IsolatedAsyncioTestCase):
         async with self.client.get("/remote/controller.js", headers={"Host":"plan.mypresenter.app"}) as other:
             self.assertEqual(other.status, 404)
 
+    async def test_remote_speaks_the_language_of_the_visitor(self):
+        host = {"Host": "access.mypresenter.app"}
+        for headers, code in (({}, "en"), ({"Accept-Language": "de,es-MX;q=0.8"}, "es"), ({"Accept-Language": "in-ID"}, "id"), ({"Accept-Language": "pt-PT"}, "pt-BR"),
+                              ({"Accept-Language": "zh-TW"}, "zh-Hant"), ({"Accept-Language": "zh-CN"}, "zh-Hans"),
+                              ({"Accept-Language": "ko", "Cookie": "mp_language=fr"}, "fr"), ({"Accept-Language": "ko", "Cookie": "mp_language=../x"}, "ko")):
+            for path in ("/a123", "/laptop"):
+                async with self.client.get(path, headers=host | headers) as page:
+                    source = await page.text()
+                    self.assertIn(f'<html lang="{code}">', source)
+                    self.assertLess(source.index(f'src="/remote/texts/{code}.js"'), source.index(".js", source.index(f"{code}.js") + len(code) + 3))
+            async with self.client.get(f"/remote/texts/{code}.js", headers=host) as script:
+                self.assertEqual(script.content_type, "text/javascript")
+                self.assertEqual("Close" in json.loads((await script.text()).split("globalThis.texts=")[1].strip().rstrip(";")), code != "en")
+
     async def test_remote_revalidates_scripts_by_content_on_the_presenter_host_only(self):
         headers = {"Host": "access.mypresenter.app"}
         for path in ("/remote/controller.js", "/remote/qr.js"):

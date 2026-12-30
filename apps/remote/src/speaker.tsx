@@ -135,7 +135,7 @@ function SegmentClock({ seconds }: { seconds: number }) {
     const timer = setInterval(() => setElapsed(seconds + Math.round((Date.now() - start) / 1000)), 1000);
     return () => clearInterval(timer);
   }, [seconds]);
-  return <Text accessibilityRole="timer" accessibilityLabel={t('Durasi segmen ', 'Segment elapsed ')+clock(elapsed)}
+  return <Text accessibilityRole="timer" accessibilityLabel={t('Segment elapsed {time}', { time: clock(elapsed) })}
     style={[s.small, { fontVariant: ['tabular-nums'] }]}>{clock(elapsed)}</Text>;
 }
 
@@ -145,11 +145,11 @@ export function Outline({ event, status }: { event: EventInfo; status?: Standby 
     {segments.map((segment, i) => {
       const live = !status?.stale && status?.current === i;
       const progress = live ? status?.progress : undefined;
-      const place = progress && (progress.kind === 'song' ? t('Lagu ', 'Song ') : t('Kartu ', 'Card ')) +
-        progress.number + t(' dari ', ' of ') + progress.total;
+      const place = progress && t(progress.kind === 'song' ? 'Song {n} of {total}' : 'Card {n} of {total}',
+        { n: progress.number, total: progress.total });
       const color = live ? colors.red : segment.mine ? colors.mint : colors.muted;
-      const label = segment.skipped ? t('Dilewati', 'Skipped') : live ? t('Tayang', 'Live') :
-        segment.done ? t('Selesai', 'Done') : segment.mine ? t('Giliran Anda', 'Your turn') : '';
+      const label = segment.skipped ? t('Skipped') : live ? t('Live') :
+        segment.done ? t('Done') : segment.mine ? t('Your turn') : '';
       return <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
         <View style={{ width: 16, alignItems: 'center' }}>
           {i !== segments.length - 1 && <View style={{ width: 2, backgroundColor: colors.line, position: 'absolute', top: 22, bottom: -22 }}/>}
@@ -160,7 +160,7 @@ export function Outline({ event, status }: { event: EventInfo; status?: Standby 
         </View>
         <View style={[s.fill, s.stack, { paddingVertical: 11 }]}>
           <View style={[s.row, { justifyContent: 'space-between', flexWrap: 'wrap' }]}>
-            <Text style={[s.bold, { color: live ? colors.text : color }]}>{segment.name || t('Segmen ', 'Segment ') + (i + 1)}</Text>
+            <Text style={[s.bold, { color: live ? colors.text : color }]}>{segment.name || t('Segment {n}', { n: i + 1 })}</Text>
             {live ? <View style={s.row}>
               <Text style={[s.tag, { color }]}>{label.toUpperCase()}</Text>
               {status?.segmentElapsed != null && <SegmentClock seconds={status.segmentElapsed}/>}
@@ -171,12 +171,12 @@ export function Outline({ event, status }: { event: EventInfo; status?: Standby 
             <View style={[s.row, { justifyContent: 'space-between', flexWrap: 'wrap' }]}>
               <Text style={s.small}>{place}</Text>
               {progress.total === progress.number && <Text style={[s.small, { color: colors.mint }]}>
-                {t('Kartu terakhir', 'Last card')}
+                {t('Last card')}
               </Text>}
             </View>
             <LiveProgress label={segment.name} value={progress.number} total={progress.total} text={place}/>
           </>}
-          {live && !!status?.remaining && <Text style={s.body}>{t('Sisa video ', 'Video remaining ')}{clock(status.remaining)}</Text>}
+          {live && !!status?.remaining && <Text style={s.body}>{t('Video remaining {time}', { time: clock(status.remaining) })}</Text>}
         </View>
       </View>;
     })}
@@ -189,26 +189,26 @@ function Waiting({ api, event, back, status }: Props & { status: Standby }) {
   const clip = status.video;
   const soon = !!status.getReady && !clip && !status.stale;
   const n = status.before;
-  const note = status.stale ? t('Menunggu kabar dari operator', 'Waiting for a booth update') : soon ? '' :
-      n ? t(n + ' segmen lagi sebelum giliran Anda.', n + ' segment' + (n > 1 ? 's' : '') + ' before your turn.') : '';
+  const note = status.stale ? t('Waiting for a booth update') : soon ? '' :
+      n ? t(n > 1 ? '{n} segments before your turn.' : '1 segment before your turn.', { n }) : '';
   return <>
     <Bar back={back} right={<Text style={s.small}>{event.name}</Text>}/>
     <Page>
       <View style={s.stack}>
         <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[s.title, soon && { color: colors.mint }]}>
-          {clip ? t('Video tayang', 'Video playing') : soon ? t('Bersiaplah', 'Get ready') : t('Siaga', 'Standby')}
+          {clip ? t('Video playing') : soon ? t('Get ready') : t('Standby')}
         </Text>
         {clip ? <>
           {clip.elapsed != null && !!clip.duration && <Text style={s.bold}>{clock(clip.elapsed)} / {clock(clip.duration)}</Text>}
-          {!!clip.timer && <Text style={s.body}>{t('Panggung ', 'Stage ')}{clock(clip.timer[0])}{!clip.timer[1] && t(' · Dijeda', ' · Paused')}</Text>}
-          {clip.next && <Image accessibilityLabel={t('Slide berikutnya', 'Next slide')} style={s.image} resizeMode="contain" source={api.preview(event.code, clip.next.step === 1 ? { ...clip.next, step: undefined } : clip.next)}/>}
+          {!!clip.timer && <Text style={s.body}>{t('Stage {time}', { time: clock(clip.timer[0]) })}{!clip.timer[1] && ' · ' + t('Paused')}</Text>}
+          {clip.next && <Image accessibilityLabel={t('Next slide')} style={s.image} resizeMode="contain" source={api.preview(event.code, clip.next.step === 1 ? { ...clip.next, step: undefined } : clip.next)}/>}
         </> : <>
           {!!note && <Text style={s.bold} accessibilityLiveRegion="polite">{note}</Text>}
-          {!!status.after && <Text style={s.body}>{t('Setelah ', 'After ')}{status.after}</Text>}
+          {!!status.after && <Text style={s.body}>{t('After {name}', { name: status.after })}</Text>}
         </>}
       </View>
       {!clip && <Outline event={event} status={status}/>}
-      {!clip && !status.stale && <Text style={s.small}>{t('Tombol slide muncul saat giliran Anda.', 'Slide controls appear when it’s your turn.')}</Text>}
+      {!clip && !status.stale && <Text style={s.small}>{t('Slide controls appear when it’s your turn.')}</Text>}
     </Page>
   </>;
 }
@@ -218,21 +218,20 @@ export function Speaker({ event, api, back }: { api: Gateway; event: RemoteTarge
   if (session.reconnecting && !session.position && (session.wait?.locked || 'kind' in event || event.locked)) return <>
     <Bar back={back}/>
     <Page center>
-      <Text style={s.title} accessibilityLiveRegion="polite">{t('Menyambung ulang…', 'Reconnecting…')}</Text>
-      <Text style={s.body}>{t('Menunggu posisi terbaru dari booth.', 'Waiting for the current position from the booth.')}</Text>
+      <Text style={s.title} accessibilityLiveRegion="polite">{t('Reconnecting…')}</Text>
+      <Text style={s.body}>{t('Waiting for the current position from the booth.')}</Text>
     </Page>
   </>;
   if (session.position) return <Live session={session} onStep={dir => send.current(dir, session.position)} back={back}/>;
   if ('kind' in event) return <Scene style={s.fill}>
     <Bar back={back}/>
     <Page center>
-      <Text style={s.tag}>{t('REMOTE PRESENTASI', 'PRESENTATION REMOTE')} · {event.code.toUpperCase()}</Text>
-      <Text style={s.title} accessibilityRole="header">{revoked ? t('Kode tidak aktif', 'Inactive code') :
-        session.wait ? t('Siaga', 'Standby') : t('Menghubungkan…', 'Connecting…')}</Text>
+      <Text style={s.tag}>{t('PRESENTATION REMOTE')} · {event.code.toUpperCase()}</Text>
+      <Text style={s.title} accessibilityRole="header">{revoked ? t('Inactive code') :
+        session.wait ? t('Standby') : t('Connecting…')}</Text>
       <Text style={s.body} accessibilityLiveRegion="polite">{revoked ?
-        t('Minta kode baru dari operator.', 'Ask the operator for a new code.') :
-        t('Pratinjau dan kontrol akan muncul saat operator menayangkan presentasi ini.',
-          'Previews and controls appear when the operator starts this presentation.')}</Text>
+        t('Ask the operator for a new code.') :
+        t('Previews and controls appear when the operator starts this presentation.')}</Text>
     </Page>
   </Scene>;
   if (session.wait?.locked) return <Waiting api={api} event={event} back={back} status={session.wait}/>;
@@ -240,7 +239,7 @@ export function Speaker({ event, api, back }: { api: Gateway; event: RemoteTarge
     <Bar back={back}/>
     <Page>
       <Text style={s.body} accessibilityLiveRegion="polite">
-        {t('Akses berakhir. Hubungi penyelenggara.', 'Access ended. Contact the organiser.')}
+        {t('Access ended. Contact the organiser.')}
       </Text>
     </Page>
   </>;

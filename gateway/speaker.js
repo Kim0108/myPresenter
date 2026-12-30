@@ -1,23 +1,22 @@
 // Loaded on the public origin only. Rehearsal never sends a slide command.
-function speakerPortal(code, english) {
-  const t = (id, en) => english ? en : id;
+function speakerPortal(code) {
   const root = document.createElement('div');
   root.id = 'guest';
   const brand = document.getElementById('brand').cloneNode(true);
   brand.removeAttribute('id');
   const path = '/remote/speaker/'+code;
   const label = {
-    title:t('Kirim slide ke tim multimedia','Send slides to the media team'),
-    attach:t('Pilih file','Choose files'),
-    link:t('Kirim tautan','Send link'),
-    practice:t('Latihan','Practise'),
-    back:t('Kembali','Back'),
-    replace:t('Ganti materi','Change slides'),
-    help:t('Saat acara dimulai, materi terkunci. Tombol slide muncul saat giliran Anda.','Slides lock when the event starts. Controls appear when it’s your turn.'),
-    unavailable:t('Tautan tidak aktif. Hubungi PIC ibadah.','This link is inactive. Contact the organiser.'),
-    retry:t('Coba lagi','Try again'),
-    prepare:t('Menyiapkan slide…','Preparing slides…'),
-    failed:t('Berkas belum terkirim. Periksa koneksi lalu coba lagi.','Could not send. Check your connection and try again.'),
+    title:t('Send slides to the media team'),
+    attach:t('Choose files'),
+    link:t('Send link'),
+    practice:t('Practise'),
+    back:t('Back'),
+    replace:t('Change slides'),
+    help:t('Slides lock when the event starts. Controls appear when it’s your turn.'),
+    unavailable:t('This link is inactive. Contact the organiser.'),
+    retry:t('Try again'),
+    prepare:t('Preparing slides…'),
+    failed:t('Could not send. Check your connection and try again.'),
   };
   const icon = {
     upload:'M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
@@ -38,14 +37,11 @@ function speakerPortal(code, english) {
       #guest:not(:has(#gp:not([hidden]),#gliveclip:not([hidden]))) .top{max-width:26rem}
       #guest .top>div{width:clamp(108px,33vw,144px)}
       #guest .mode{color:var(--muted);font-weight:600;font-size:.82rem;letter-spacing:.02em;text-align:end;overflow-wrap:anywhere}
-      #guest .languages{--cell:max(46px,2.25rem);position:relative;display:flex;flex:none;background:var(--panel);border-radius:14px}
-      #guest .languages:before{content:"";position:absolute;inset:3px auto 3px 3px;box-sizing:border-box;width:calc(var(--cell) - 6px);
-        background:#314f4a;border:1px solid #538578;border-radius:11px;pointer-events:none}
-      html[lang=id] #guest .languages:before{transform:translateX(var(--cell))}
-      #guest .languages button{position:relative;flex:none;width:var(--cell);min-height:44px;border:0;border-radius:12px;background:none;
-        padding:0 .26em;white-space:nowrap;font-size:.88rem;font-weight:700;color:var(--muted)}
-      #guest .languages button[aria-pressed=true]{color:#a3efd8}
-      @media(forced-colors:active){#guest .languages button[aria-pressed=true]{border:2px solid Highlight}}
+      #guest .top .languages{position:relative;display:grid;place-items:center;flex:none;width:46px;height:46px;background:var(--panel);
+        border-radius:14px;color:var(--text)}
+      #guest .top .languages svg{width:22px}
+      #guest .languages select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:1rem;color-scheme:dark}
+      #guest .languages:has(:focus-visible){outline:2px solid white}
       #guest article{display:grid;align-content:safe center;align-items:center;gap:16px;margin:auto;
         width:min(100%,26rem);max-height:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;scrollbar-width:thin;padding:5px}
       #guest h1{font-size:clamp(1.7rem,7vw,2.05rem);line-height:1.14;letter-spacing:-.038em;margin:0}
@@ -274,17 +270,16 @@ function speakerPortal(code, english) {
     <div class="top"><span class="mode"></span></div>
     <article id="ghold" hidden>
       <div id="gliveclip" hidden>
-        <div><h1>${t('Video tayang','Video on air')}</h1>
+        <div><h1>${t('Video on air')}</h1>
         <p id="gposition" class="elapsed" aria-live="off"></p><progress id="gplayed" aria-label="Video"></progress>
         <p id="gstageTime" aria-live="off" hidden></p></div>
-        <div><p class="small" id="gfollowing">${t('Slide setelah video','Slide after video')}</p>
-        <div class="card" id="gcontinuation"><img alt="${t('Slide setelah video','Slide after video')}"></div></div>
+        <div><p class="small" id="gfollowing">${t('Slide after video')}</p>
+        <div class="card" id="gcontinuation"><img alt="${t('Slide after video')}"></div></div>
       </div>
-      <h1 id="gstandbyTitle" aria-live="polite">${t('Siaga','On standby')}</h1>
+      <h1 id="gstandbyTitle" aria-live="polite">${t('On standby')}</h1>
       <div><p id="gstandbyNote" role="status" hidden></p><p id="gwhere" hidden></p></div>
-      <ol tabindex="0" id="gsegments" aria-label="${t('Urutan acara','Running order')}" hidden></ol>
-      <p>${t('Tombol slide muncul saat giliran Anda.',
-        'Slide controls appear when it’s your turn.')}</p>
+      <ol tabindex="0" id="gsegments" aria-label="${t('Running order')}" hidden></ol>
+      <p>${t('Slide controls appear when it’s your turn.')}</p>
     </article>
     <article id="gstart" hidden>
       <div class="intro"><h1>${label.title}</h1><p id="gdesc" hidden></p></div>
@@ -293,7 +288,7 @@ function speakerPortal(code, english) {
           <button id="gfile" class="primary">${svg('upload')}${label.attach}</button>
           <p class="types">PDF · PowerPoint · JPG · PNG · WebP</p>
         </div>
-        <button id="glink">${svg('link')}${t('Canva, Google Slides atau Drive','Canva, Google Slides or Drive')}</button>
+        <button id="glink">${svg('link')}${t('Canva, Google Slides or Drive')}</button>
         <button id="gcancel" class="quiet" hidden>${label.back}</button>
       </div>
       <p class="hint">${label.help}</p>
@@ -302,7 +297,7 @@ function speakerPortal(code, english) {
       <h1>${label.link}</h1>
       <p id="gpublic"></p>
       <form class="offer">
-        <label>${t('Tautan publik','Public link')}<input id="ginput" type="url" inputmode="url" required maxlength="2048" autocomplete="off" spellcheck="false" placeholder="https://…"></label>
+        <label>${t('Public link')}<input id="ginput" type="url" inputmode="url" required maxlength="2048" autocomplete="off" spellcheck="false" placeholder="https://…"></label>
         <button class="primary" type="submit">${label.link}</button>
       </form>
       <button class="quiet" id="gback">${label.back}</button>
@@ -310,7 +305,7 @@ function speakerPortal(code, english) {
     <article id="gwork" hidden>
       <h1 id="gprogress" role="status"></h1><progress id="gbar" aria-label="${label.prepare}"></progress>
       <p id="gdetail" aria-live="polite"></p>
-      <button id="gstopUpload" class="quiet" hidden>${t('Batalkan unggahan','Cancel upload')}</button>
+      <button id="gstopUpload" class="quiet" hidden>${t('Cancel upload')}</button>
     </article>
     <article id="gdone" hidden>
       <div class="intro"><div class="success">${svg('check')}<span id="gstate" role="status"></span></div>
@@ -319,41 +314,41 @@ function speakerPortal(code, english) {
       <div id="greceipt" role="status" hidden>${svg('film')}<div>
         <strong id="gclipname"></strong><p class="small" id="gclipstate"></p></div></div>
       <p class="small" id="glast" hidden></p>
-      <button class="primary" id="gpractice">${svg('play')}${t('Latihan slide','Practise slides')}</button>
+      <button class="primary" id="gpractice">${svg('play')}${t('Practise slides')}</button>
       <div class="pair"><button class="quiet" id="greplace">${label.replace}</button>
-        <button class="quiet" id="gmore">${t('Video & timer','Video & timer')}</button></div>
+        <button class="quiet" id="gmore">${t('Video & timer')}</button></div>
       <p class="hint">${label.help}</p>
     </article>
     <article id="goptions" hidden>
-      <h1>${t('Video dan timer','Video and timer')}</h1>
-      <label class="timer">${t('Target durasi (menit)','Target time (minutes)')}<input id="gminutes" type="number" inputmode="numeric" min="1" max="240" placeholder="40"></label>
-      <p class="small">${t('PIC akan menerima usulan timer panggung ini.','The organiser will see your requested Stage timer.')}</p>
-      <button id="gvideo">${t('Sisipkan video','Insert a video')}</button>
+      <h1>${t('Video and timer')}</h1>
+      <label class="timer">${t('Target time (minutes)')}<input id="gminutes" type="number" inputmode="numeric" min="1" max="240" placeholder="40"></label>
+      <p class="small">${t('The organiser will see your requested Stage timer.')}</p>
+      <button id="gvideo">${t('Insert a video')}</button>
       <p id="grequests" class="small" role="status" hidden></p>
-      <button id="gfinish" class="primary">${t('Selesai','Done')}</button>
+      <button id="gfinish" class="primary">${t('Done')}</button>
     </article>
     <article id="gp" hidden>
       <div class="pair topline"><strong id="gpage" aria-live="polite"></strong>
         <span id="gelapsed" class="elapsed" role="timer"></span>
         <button id="gexit" class="glyph" aria-label="${label.back}">${svg('close')}</button></div>
       <div class="card"><img alt=""><video id="gmovie" playsinline controls hidden></video><span class="cliphint" hidden></span></div>
-      <div class="pair navline"><button id="gprev" class="glyph" aria-label="${t('Sebelumnya','Previous')}">${svg('prev')}</button>
+      <div class="pair navline"><button id="gprev" class="glyph" aria-label="${t('Previous')}">${svg('prev')}</button>
         <span class="small upcoming"><img id="gupcoming" alt="" hidden><span id="gnextlabel"></span></span>
-        <button id="gnext" class="glyph" aria-label="${t('Berikutnya','Next')}">${svg('next')}</button></div>
-      <div class="note"><button class="primary" id="gend" hidden>${t('Selesai latihan','Finish rehearsal')}</button><button id="gaction"></button><div id="gnotes" hidden>
-        <label for="gnote">${t('Catatan di perangkat ini','Notes on this device')}</label>
-        <button id="gcloseNote" class="quiet">${t('Tutup','Close')}</button>
+        <button id="gnext" class="glyph" aria-label="${t('Next')}">${svg('next')}</button></div>
+      <div class="note"><button class="primary" id="gend" hidden>${t('Finish rehearsal')}</button><button id="gaction"></button><div id="gnotes" hidden>
+        <label for="gnote">${t('Notes on this device')}</label>
+        <button id="gcloseNote" class="quiet">${t('Close')}</button>
         <textarea id="gnote" rows="2" maxlength="2400"></textarea></div></div>
     </article>
     <article id="gsummary" hidden>
-      <h1>${t('Latihan selesai','Rehearsal complete')}</h1>
+      <h1>${t('Rehearsal complete')}</h1>
       <strong id="gduration"></strong><p id="gremaining"></p>
-      <button id="greturn" class="primary">${t('Kembali ke materi','Back to slides')}</button>
+      <button id="greturn" class="primary">${t('Back to slides')}</button>
     </article>
-    <article id="gerror" hidden><h1>${t('Periksa materi','Check presentation')}</h1>
+    <article id="gerror" hidden><h1>${t('Check presentation')}</h1>
       <p id="gproblem" class="alert" role="alert"></p><button id="gretry">${label.retry}</button>
-      <button id="gbackToFiles" class="quiet" hidden>${t('Kembali ke materi','Back to slides')}</button></article>
-    <button id="gdiscard" class="quiet" hidden>${t('Batalkan unggahan ini','Cancel this upload')}</button>
+      <button id="gbackToFiles" class="quiet" hidden>${t('Back to slides')}</button></article>
+    <button id="gdiscard" class="quiet" hidden>${t('Cancel this upload')}</button>
     <input hidden id="gupload" type="file" multiple accept=".pdf,.pptx,.jpg,.jpeg,.webp,.png">
     <input hidden id="gclip" type="file" accept=".mp4,video/mp4">
   `;
@@ -386,15 +381,14 @@ function speakerPortal(code, english) {
   let practiceUpdated=false, presentation;
   const cache=slideCache();
   let draft, resumeTimer, failures=0, restore=!!code;
-  const changed=t('File atau materi berubah. Periksa materi sebelum mengirim lagi.',
-    'The file or presentation changed. Check your slides before sending again.');
+  const changed=t('The file or presentation changed. Check your slides before sending again.');
   const note = el('notes').querySelector('textarea');
   function heading(reconnecting=false) {
     mode.classList.toggle('reconnecting',reconnecting);
-    mode.textContent = reconnecting ? t('Menyambung ulang…','Reconnecting…') :
+    mode.textContent = reconnecting ? t('Reconnecting…') :
       presentation ? presentation.name :
-      view==='hold' ? t('Ibadah berlangsung','Service in progress') :
-      view!=='p' ? '' : insert ? t('Posisi video','Video placement') : t('Latihan pribadi','Private rehearsal');
+      view==='hold' ? t('Service in progress') :
+      view!=='p' ? '' : insert ? t('Video placement') : t('Private rehearsal');
   }
   function show(name, focus) {
     if (view===name) return;
@@ -417,14 +411,14 @@ function speakerPortal(code, english) {
     el('cancel').hidden=true;
     if(root.contains(document.activeElement))document.activeElement.blur();
   }
-  if(!code)return speakerEvents(root,t);
+  if(!code)return speakerEvents(root);
   void cache.prune();
   const home=document.createElement('button');
   home.className='home';
-  home.innerHTML=svg('prev')+t('Acara saya','My events');
+  home.innerHTML=svg('prev')+t('My events');
   home.onclick=()=>location.replace('/remote/?list');
   brand.replaceWith(home);
-  const mine=t('Giliran Anda','Your turn');
+  const mine=t('Your turn');
   let lastView='', segmentTick;
   function segmentClock(node,seconds){
     clearInterval(segmentTick);
@@ -437,7 +431,7 @@ function speakerPortal(code, english) {
       const two=n=>String(n).padStart(2,'0');
       const value=(hours?hours+':':'')+two(Math.floor(elapsed/60)%60)+':'+two(elapsed%60);
       node.textContent=value;
-      node.setAttribute('aria-label',t('Durasi segmen ','Segment elapsed ')+value);
+      node.setAttribute('aria-label',t('Segment elapsed {time}',{time:value}));
     }
     tick();
     segmentTick=setInterval(tick,1000);
@@ -447,12 +441,12 @@ function speakerPortal(code, english) {
     const list=el('segments');
     const ready=!!status.getReady && !status.stale && !video;
     if(!status.stale && segments && !video)readyCue(code,status.getReady);
-    let note=status.stale?t('Menunggu kabar dari operator','Waiting for a booth update'):'';
-    const heading=ready?t('Bersiaplah','Get ready'):t('Siaga','Standby');
+    let note=status.stale?t('Waiting for a booth update'):'';
+    const heading=ready?t('Get ready'):t('Standby');
     if(el('standbyTitle').textContent!==heading)text('standbyTitle',heading);
     el('standbyTitle').classList.toggle('soon',ready);
-    if(!ready && !status.stale && before>0)note=t(before+' segmen lagi sebelum giliran Anda.',before+' segment'+(before>1?'s':'')+' before your turn.');
-    const where=after?t('Setelah ','After ')+after:'';
+    if(!ready && !status.stale && before>0)note=t(before>1?'{n} segments before your turn.':'1 segment before your turn.',{n:before});
+    const where=after?t('After {name}',{name:after}):'';
     if(el('standbyNote').textContent!==note)text('standbyNote',note);
     el('standbyNote').hidden=!note;
     text('where',where);
@@ -467,14 +461,14 @@ function speakerPortal(code, english) {
       segments?.forEach((s,index)=>{
         const li=document.createElement('li');
         const title=document.createElement('b');
-        title.textContent=s.name||t('Segmen ','Segment ')+(index+1);
+        title.textContent=s.name||t('Segment {n}',{n:index+1});
         const state=document.createElement('small');
         if(index===current){
           li.setAttribute('aria-current','step');
           const group=document.createElement('span');
           group.className='segment-time';
           state.className='air';
-          state.textContent=t('Tayang','Live');
+          state.textContent=t('Live');
           const elapsed=document.createElement('small');
           elapsed.setAttribute('role','timer');
           group.append(state,elapsed);
@@ -512,8 +506,8 @@ function speakerPortal(code, english) {
       if(index===current)return;
       const li=list.children[index];
       li.classList.toggle('mine',segment.mine && !segment.done && !segment.skipped);
-      li.querySelector('small').textContent=segment.skipped?t('Dilewati','Skipped'):
-        segment.done?t('Selesai','Done'):segment.mine?mine:'';
+      li.querySelector('small').textContent=segment.skipped?t('Skipped'):
+        segment.done?t('Done'):segment.mine?mine:'';
     });
     const elapsed=list.querySelector('.segment-time [role=timer]');
     if(elapsed)segmentClock(elapsed,status.segmentElapsed);
@@ -525,11 +519,11 @@ function speakerPortal(code, english) {
       card.hidden=!progress.title;
       card.textContent=progress.title||'';
       const label=list.querySelector('.last-card');
-      const place=(kind==='song'?t('Lagu ','Song '):t('Kartu ','Card '))+number+t(' dari ',' of ')+total;
+      const place=t(kind==='song'?'Song {n} of {total}':'Card {n} of {total}',{n:number,total});
       label.textContent=place;
       if(number===total){
         const last=document.createElement('span');
-        last.textContent=t('Kartu terakhir','Last card');
+        last.textContent=t('Last card');
         label.append(last);
       }
       bar.setAttribute('aria-valuenow',number);
@@ -540,7 +534,7 @@ function speakerPortal(code, english) {
     const time=list.querySelector('.video-remaining');
     if(time){
       time.hidden=!remaining;
-      time.textContent=remaining?t('Sisa video ','Video remaining ')+clock(remaining):'';
+      time.textContent=remaining?t('Video remaining {time}',{time:clock(remaining)}):'';
     }
   }
   function standby(locked,video,status={}) {
@@ -567,8 +561,8 @@ function speakerPortal(code, english) {
           text('position',clock(video.elapsed)+' / '+clock(video.duration));
         }else{bar.removeAttribute('value');text('position','')}
         el('stageTime').hidden=!video.timer;
-        if(video.timer)text('stageTime',t('Panggung ','Stage ')+(video.timer[0]<0?'+':'')+
-          clock(Math.abs(video.timer[0]))+(video.timer[1]?'':t(' · Jeda',' · Paused')));
+        if(video.timer)text('stageTime',t('Stage {time}',{time:(video.timer[0]<0?'+':'')+clock(Math.abs(video.timer[0]))})+
+          (video.timer[1]?'':' · '+t('Paused')));
         el('following').hidden=el('continuation').hidden=!video.next;
         picture(el('continuation').querySelector('img'),video.next);
       }
@@ -599,12 +593,12 @@ function speakerPortal(code, english) {
   function fault(status,reason) {
     if (status===409 && reason.includes('service is live')) standby(true);
     if (status===404 || status===401 || status===403) return label.unavailable;
-    if (status===413) return t('File terlalu besar. Maksimum 64 MB untuk slide, 24 MB untuk gambar dan 512 MB untuk video.','File too large. Slides up to 64 MB, images 24 MB, video 512 MB.');
-    if (status===429) return t('Tunggu sebentar, lalu coba lagi.','Please wait a moment and retry.');
-    if (/Google Slides/i.test(reason)) return t('Di Google Slides, pilih Bagikan, lalu Siapa saja yang memiliki link. Salin tautan itu atau kirim PDF.','In Google Slides, select Share, then Anyone with the link. Copy that link or send a PDF.');
-    if (/Canva/i.test(reason)) return t('Di Canva, pilih Bagikan lalu Tautan tampilan publik. Salin tautan itu atau kirim PDF.','In Canva, select Share, then Public view link. Copy that link or send a PDF.');
-    if (/drive|anyone/i.test(reason)) return t('Di Drive, pilih Siapa saja yang memiliki link dan Pelihat. Izinkan download.','In Drive, share with anyone with the link as a viewer. Allow downloads.');
-    if (status===415) return t('Gunakan PDF, PPTX, JPG, PNG atau MP4.','Use PDF, PPTX, JPG, PNG or MP4.');
+    if (status===413) return t('File too large. Slides up to 64 MB, images 24 MB, video 512 MB.');
+    if (status===429) return t('Please wait a moment and retry.');
+    if (/Google Slides/i.test(reason)) return t('In Google Slides, select Share, then Anyone with the link. Copy that link or send a PDF.');
+    if (/Canva/i.test(reason)) return t('In Canva, select Share, then Public view link. Copy that link or send a PDF.');
+    if (/drive|anyone/i.test(reason)) return t('In Drive, share with anyone with the link as a viewer. Allow downloads.');
+    if (status===415) return t('Use PDF, PPTX, JPG, PNG or MP4.');
     return label.failed;
   }
   function picture(img,slide) {
@@ -618,7 +612,7 @@ function speakerPortal(code, english) {
     img.onerror=()=>{
       if(img.dataset.src!==src)return;
       img.dataset.src='';
-      img.alt=t('Pratinjau tidak tersedia','Preview unavailable');
+      img.alt=t('Preview unavailable');
       if(view==='p')refresh();
     };
     img.alt='';
@@ -637,22 +631,22 @@ function speakerPortal(code, english) {
     return JSON.stringify([data.target,data.canva?.id,data.files.map(f=>[f.version,f.after,f.reference]),data.order]);
   }
   function clipStatus(f) {
-    if(f.reference)return t('Hanya referensi','Reference only');
-    if(f.check.state==='error')return t('Video tidak bisa diputar. Hubungi PIC.','Video unavailable. Contact the organiser.');
-    if(f.placed)return t('Sudah masuk urutan tayang','Added to the playback order');
-    if(!f.after)return t('Video diterima. PIC akan memilih posisi.','Video received. The organiser will choose a position.');
-    return t('Video diterima · usulan setelah slide ','Video received · requested after slide ')+f.after;
+    if(f.reference)return t('Reference only');
+    if(f.check.state==='error')return t('Video unavailable. Contact the organiser.');
+    if(f.placed)return t('Added to the playback order');
+    if(!f.after)return t('Video received. The organiser will choose a position.');
+    return t('Video received · requested after slide {n}',{n:f.after});
   }
   function render() {
     const docs=slides();
     el('link').hidden=!info.driveAvailable && !info.canvaAvailable;
-    text('link',info.driveAvailable && info.canvaAvailable ? t('Canva, Google Slides atau Drive','Canva, Google Slides or Drive') :
+    text('link',info.driveAvailable && info.canvaAvailable ? t('Canva, Google Slides or Drive') :
       info.driveAvailable ? 'Google Drive' : 'Canva');
     el('link').insertAdjacentHTML('afterbegin',svg('link'));
-    text('public',[info.canvaAvailable?t('Canva · Bagikan → Tautan tampilan publik.','Canva · Share → Public view link.'):null,
-      info.driveAvailable?t('Google Drive dan Google Slides · Siapa saja yang memiliki link → Pelihat.','Google Drive and Google Slides · Anyone with the link → Viewer.'):null].filter(Boolean).join(' '));
+    text('public',[info.canvaAvailable?t('Canva · Share → Public view link.'):null,
+      info.driveAvailable?t('Google Drive and Google Slides · Anyone with the link → Viewer.'):null].filter(Boolean).join(' '));
     if (info.preparing) {
-      progress(label.prepare,info.preparing.completed||0,info.preparing.total,t('Anda boleh menutup halaman ini.','You can close this page.'));
+      progress(label.prepare,info.preparing.completed||0,info.preparing.total,t('You can close this page.'));
       return;
     }
     const pending=info.upload;
@@ -660,15 +654,15 @@ function speakerPortal(code, english) {
     discard.hidden=!pending;
     const container=el(docs.length ? 'done' : 'start');
     if(discard.parentElement!==container)container.insertBefore(discard,container.querySelector('.hint'));
-    text('replace',pending ? t('Pilih ulang file','Reselect files') : label.replace);
+    text('replace',pending ? t('Reselect files') : label.replace);
     if(pending && pending.received.length===pending.total && !pending.failed){
       const done=pending.checked||0;
-      const status=pending.total>1 ? t('Sudah diperiksa ','Checked ')+done+' / '+pending.total+' · ' : '';
-      progress(label.prepare,done,pending.total>1?pending.total:0,status+t('Anda boleh menutup halaman ini.','You can close this page.'));
+      const status=pending.total>1 ? t('Checked {n} of {total}',{n:done,total:pending.total})+' · ' : '';
+      progress(label.prepare,done,pending.total>1?pending.total:0,status+t('You can close this page.'));
       return;
     }
-    const resume=pending?.failed?t('Pilih ulang file yang dapat dibuka.','Choose a working file.') :
-      pending ? t('Pilih kembali kumpulan gambar yang sama untuk melanjutkan.','Reselect the same images to resume.')+
+    const resume=pending?.failed?t('Choose a working file.') :
+      pending ? t('Reselect the same images to resume.')+
         ' ('+pending.received.length+'/'+pending.total+')' : '';
     el('desc').hidden=!resume;
     text('desc',resume);
@@ -676,28 +670,28 @@ function speakerPortal(code, english) {
     const checking=docs.some(f=>f.check.state==='checking');
     const broken=docs.some(f=>f.check.state==='error');
     const pages=sourcePages(docs);
-    text('state',info.assigned?t('Presentasi dipilih','Presentation selected'):
-      broken || info.files.some(f=>f.check.state==='error') ? t('Periksa materi bersama PIC.','Check slides with your organiser.') :
-      info.files.length && info.files.every(f=>f.arrived)?t('Siap di booth','Ready at booth'):t('Tersimpan · Menunggu booth','Saved · Awaiting booth'));
-    text('name',docs.length===1?docs[0].name:docs.length+t(' gambar',' images'));
-    const timing=info.timer ? t('Timer panggung ','Stage timer ')+clock(info.timer) :
-      info.minutes ? t('Usulan ','Requested ')+info.minutes+t(' menit',' min') : '';
+    text('state',info.assigned?t('Presentation selected'):
+      broken || info.files.some(f=>f.check.state==='error') ? t('Check slides with your organiser.') :
+      info.files.length && info.files.every(f=>f.arrived)?t('Ready at booth'):t('Saved · Awaiting booth'));
+    text('name',docs.length===1?docs[0].name:t('{count} images',{count:docs.length}));
+    const timing=info.timer ? t('Stage timer {time}',{time:clock(info.timer)}) :
+      info.minutes ? t('Requested {n} min',{n:info.minutes}) : '';
     const delta=docs.find(f=>f.check.changes)?.check.changes;
-    const revised=delta?.added ? delta.added+t(' slide baru',' new slides') :
-      delta?.changed ? delta.changed+t(' slide berubah',' changed slides') : '';
-    const detail=pages.length ? [docs.length===1?pages.length+' slide'+(english&&pages.length>1?'s':''):'',
-      revised || (info.order?.length?t('Urutan tayang','Playback order'):t('Pratinjau kiriman','Submitted slides')),timing].filter(Boolean).join(' · '):
-      t('Tim multimedia akan memeriksa tampilan.','The media team will verify playback.');
+    const revised=delta?.added ? t(delta.added>1?'{n} new slides':'1 new slide',{n:delta.added}) :
+      delta?.changed ? t(delta.changed>1?'{n} changed slides':'1 changed slide',{n:delta.changed}) : '';
+    const detail=pages.length ? [docs.length===1?t(pages.length>1?'{n} slides':'1 slide',{n:pages.length}):'',
+      revised || (info.order?.length?t('Playback order'):t('Submitted slides')),timing].filter(Boolean).join(' · '):
+      t('The media team will verify playback.');
     const affected=docs.find(f=>f.check.mediaPages?.length)?.check.mediaPages;
-    const mediaNote=affected ? t('Periksa media bersama PIC di slide ','Check the media with your organiser on slide ')+
-      affected[0]+(affected.length>1?t(' dan '+(affected.length-1)+' lainnya.',' and '+(affected.length-1)+' more.'):'.') : '';
-    text('detail2',resume || (broken?t('Periksa file bersama PIC.','Check the file with your organiser.'):checking?label.prepare:mediaNote||detail));
+    const mediaNote=affected ? t(affected.length>1?'Check the media with your organiser on slide {n} and {more} more.':
+      'Check the media with your organiser on slide {n}.',{n:affected[0],more:affected.length-1}) : '';
+    text('detail2',resume || (broken?t('Check the file with your organiser.'):checking?label.prepare:mediaNote||detail));
     try {
       const last=localStorage.getItem('mp-practice-'+code+'-'+info.target);
       el('last').hidden=!last;
-      if(last)text('last',t('Latihan terakhir','Last rehearsal')+' · '+last);
+      if(last)text('last',t('Last rehearsal')+' · '+last);
     }catch{}
-    if(info.orderPending)text('detail2',t('Menunggu urutan slide dari operator.','Waiting for the slide order from the operator.'));
+    if(info.orderPending)text('detail2',t('Waiting for the slide order from the operator.'));
     const ok=!info.orderPending && docs.some(f=>f.check.pages>(f.check.hidden?.length||0)) && !checking && !broken;
     el('cover').hidden=el('practice').hidden=el('video').hidden=!ok;
     const first=info.order?.find(p=>!p.video) || pages.find(p=>!docs.find(f=>f.version===p.version)?.check.hidden?.includes(p.n));
@@ -715,7 +709,7 @@ function speakerPortal(code, english) {
     show('done');
     if(practiceUpdated && !checking){
       practiceUpdated=false;
-      text('state',t('Materi diperbarui','Slides updated'));
+      text('state',t('Slides updated'));
       el(ok?'practice':'replace').focus();
     }
   }
@@ -752,7 +746,7 @@ function speakerPortal(code, english) {
         fail(label.unavailable,refresh);
       }else{
         // A failed status read says nothing about the upload. Preserve the active rehearsal.
-        if(!view)progress(t('Memeriksa status…','Checking status…'));
+        if(!view)progress(t('Checking status…'));
         heading(true);
       }
     } finally {
@@ -787,16 +781,15 @@ function speakerPortal(code, english) {
       }
       if(prev) x.setRequestHeader('If-Match','"'+prev+'"');
       const detail=(total>1?(index+1)+' / '+total+' · ':'')+file.name;
-      progress(t('Mengirim…','Sending…'),0,file.size,detail);
+      progress(t('Sending…'),0,file.size,detail);
       x.upload.onprogress=e=>{
-        if(transfer===x && e.lengthComputable) progress(e.loaded===e.total?t('Memeriksa file…','Checking file…'):
-          t('Mengirim ','Sending ')+Math.floor(100*e.loaded/e.total)+'%',e.loaded,e.total,detail);
+        if(transfer===x && e.lengthComputable) progress(e.loaded===e.total?t('Checking file…'):
+          t('Sending {percent}%',{percent:Math.floor(100*e.loaded/e.total)}),e.loaded,e.total,detail);
       };
       x.onload=()=>x.status>=200 && x.status<300?resolve():
         reject(Object.assign(new Error(fault(x.status,x.responseText)),{status:x.status}));
       x.onerror=x.ontimeout=()=>reject(new Error(index && total>1 ?
-        t(index+' dari '+total+' gambar sudah diterima. Lanjutkan dari gambar '+(index+1)+'.',
-          index+' of '+total+' images received. Resume at image '+(index+1)+'.') : label.failed));
+        t('{count} of {total} images received. Resume at image {next}.',{count:index,total,next:index+1}) : label.failed));
       x.timeout=900000;
       x.send(file);
     });
@@ -823,7 +816,7 @@ function speakerPortal(code, english) {
     event.target.value='';
     if(!files.length || view==='hold' || root.hidden) return;
     if(files.length>24 || files.length>1 && files.some(f=>!/\.(jpe?g|png|webp)$/i.test(f.name))){
-      fail(t('Pilih satu presentasi atau maksimal 24 gambar.','Choose one presentation or up to 24 images.'));return;
+      fail(t('Choose one presentation or up to 24 images.'));return;
     }
     if (files.length>1) files.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
     if(picker==='clip'){
@@ -866,7 +859,7 @@ function speakerPortal(code, english) {
         const digests=[];
         for(const [i,f] of files.entries()){
           if(point!==epoch)return;
-          progress(t('Memeriksa file…','Checking files…'),i,files.length,f.name);
+          progress(t('Checking files…'),i,files.length,f.name);
           if(f.size>(/\.(pdf|pptx)$/i.test(f.name)?64:24)*1024*1024)
             throw Object.assign(new Error(fault(413,'')),{status:413});
           const bytes=await f.arrayBuffer().catch(failChanged);
@@ -910,8 +903,8 @@ function speakerPortal(code, english) {
       if(point!==epoch)return;
       busy=false;
       if((!e.status || e.status>=500) && current.batch && cache.valid(created)){
-        progress(t('Unggahan akan dilanjutkan saat terhubung.','Upload will resume when connected.'),
-          null,null,files.length>1?files.length+t(' gambar',' images'):files[0].name);
+        progress(t('Upload will resume when connected.'),
+          null,null,files.length>1?t('{count} images',{count:files.length}):files[0].name);
         resumeTimer=setTimeout(()=>sendSlides(false),Math.min(30000,1500*2**failures++));
       }else{
         forget();
@@ -938,7 +931,7 @@ function speakerPortal(code, english) {
     e.preventDefault();
     const link=el('input').value.trim();
     if(!/^https:\/\/(canva\.link|www\.canva\.com|drive\.google\.com|docs\.google\.com)\//i.test(link)){
-      fail(t('Gunakan tautan Canva, Google Slides atau Google Drive.','Use a Canva, Google Slides or Google Drive link.'),()=>show('url','input'));return;
+      fail(t('Use a Canva, Google Slides or Google Drive link.'),()=>show('url','input'));return;
     }
     progress(label.prepare);
     const prev=typeof replacing==='string' && !/canva\./i.test(link) ? replacing : '';
@@ -972,7 +965,7 @@ function speakerPortal(code, english) {
     const left=target?target-elapsed:elapsed;
     text('elapsed',(left<0?'+':'')+clock(left));
     el('elapsed').classList.toggle('late',left<0);
-    el('elapsed').setAttribute('aria-label',left<0?t('Lewat waktu','Over time'):target?t('Sisa waktu','Remaining'):t('Durasi','Elapsed'));
+    el('elapsed').setAttribute('aria-label',left<0?t('Over time'):target?t('Remaining'):t('Elapsed'));
     return elapsed;
   }
   function clearMovie(){
@@ -993,10 +986,10 @@ function speakerPortal(code, english) {
     const hint=el('p').querySelector('.cliphint');
     const index=current.index??page+1;
     const clip=insert && info.files.find(f=>f.after===index && !f.reference);
-    text('page',current.video?'Video':'Slide '+index+' / '+original.length+(current.step>1?' · '+current.step:''));
-    text('nextlabel',insert?t('Pilih posisi','Choose position'):!next?t('Akhir materi','End of slides'):
-      next.video?'Video · '+next.name+(next.seconds?' · '+clock(next.seconds):''):
-      t('Berikutnya','Up next')+'\n'+(next.index===index&&!current.video?t('Langkah ','Step ')+next.step:'Slide '+next.index));
+    text('page',current.video?t('Video'):t('Slide {n}',{n:index+' / '+original.length})+(current.step>1?' · '+current.step:''));
+    text('nextlabel',insert?t('Choose position'):!next?t('End of slides'):
+      next.video?t('Video')+' · '+next.name+(next.seconds?' · '+clock(next.seconds):''):
+      t('Up next')+'\n'+(next.index===index&&!current.video?t('Step {n}',{n:next.step}):t('Slide {n}',{n:next.index})));
     const showNext=!insert && next && !next.video;
     el('upcoming').hidden=!showNext;
     picture(el('upcoming'),showNext?next:null);
@@ -1006,16 +999,16 @@ function speakerPortal(code, english) {
     el('prev').disabled=page===0;
     el('next').disabled=!next;
     el('end').hidden=insert||!!next;
-    text('action',insert?t('Kirim video setelah slide ','Send video after slide ')+index:t('Catatan pribadi','Private notes'));
+    text('action',insert?t('Send video after slide {n}',{n:index}):t('Private notes'));
     hint.hidden=!clip;
-    hint.textContent=clip?t('Video sesudah slide ini','Video follows'):'';
+    hint.textContent=clip?t('Video follows'):'';
     if(current.movie || current.video){
       const movie=el('movie');
       const unavailable=()=>{
         movie.hidden=true;
         hint.hidden=false;
-        hint.textContent=current.video ? current.name+t(' · Pratinjau tidak tersedia',' · Preview unavailable'):
-          t('Pratinjau gambar','Still preview');
+        hint.textContent=current.video ? current.name+' · '+t('Preview unavailable'):
+          t('Still preview');
       };
       if(!current.version)unavailable();
       else{
@@ -1030,7 +1023,7 @@ function speakerPortal(code, english) {
     try {note.value=localStorage.getItem(noteKey())||''}catch{note.value=''}
   }
   const noteKey=()=> 'mp-note-'+code+'-'+pages[page].version+'-'+pages[page].n;
-  note.oninput=()=>{try {localStorage.setItem(noteKey(),note.value)}catch{note.setCustomValidity(t('Penyimpanan tidak tersedia.','Storage unavailable.'));note.reportValidity()}};
+  note.oninput=()=>{try {localStorage.setItem(noteKey(),note.value)}catch{note.setCustomValidity(t('Storage unavailable.'));note.reportValidity()}};
   function practice(clip) {
     insert=clip;page=0;noteOpen=false;
     // Reopening video placement must use the original numbers, including hidden slides.
@@ -1063,8 +1056,8 @@ function speakerPortal(code, english) {
   tap('end',()=>{
     const elapsed=updateTime();
     stopPractice();
-    const summary=target?'Target '+clock(target)+' · '+(elapsed>target?t('Lebih ','Over '):t('Sisa ','Remaining '))+clock(target-elapsed)
-      : t('Latihan hanya di perangkat ini.','Private to this device.');
+    const summary=target?t('Target {time}',{time:clock(target)})+' · '+t(elapsed>target?'Over {time}':'Remaining {time}',{time:clock(target-elapsed)})
+      : t('Private to this device.');
     text('duration',clock(elapsed));
     text('remaining',summary);
     try {localStorage.setItem('mp-practice-'+code+'-'+info.target,clock(elapsed)+(target?' · '+summary:''))}catch{}
@@ -1090,7 +1083,7 @@ function speakerPortal(code, english) {
   });
   heading();
   setTimeout(()=>{
-    if(!view && !root.hidden)progress(t('Menyambungkan…','Connecting…'));
+    if(!view && !root.hidden)progress(t('Connecting…'));
   },300);
   async function start(connect=()=>{}) {
     try{
@@ -1111,7 +1104,7 @@ function speakerPortal(code, english) {
           summary.append(part);
         }
         const title=document.createElement('strong');
-        title.textContent=event.name || t('Urutan acara','Running order');
+        title.textContent=event.name || t('Running order');
         const schedule=document.createElement('span');
         schedule.textContent=eventDetails(event);
         summary.append(title,schedule);
@@ -1135,7 +1128,7 @@ function speakerPortal(code, english) {
     }catch(e){
       const status=Number(e.message);
       if([401,403,404,409].includes(status))forget();
-      fail(status===409?label.unavailable:status?fault(status,''):t('Periksa koneksi Anda.','Check your connection.'),()=>start(connect));
+      fail(status===409?label.unavailable:status?fault(status,''):t('Check your connection.'),()=>start(connect));
     }
   }
   return {

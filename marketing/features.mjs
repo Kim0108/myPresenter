@@ -669,8 +669,8 @@ const platforms = [
 ]
 
 const comfort = [
-  ['Indonesian and English', 'Bahasa Indonesia dan Inggris', 'Aplikasi operator, panduan, myPlan, dan Remote tersedia dalam kedua bahasa.',
-    'Indonesian and English', 'The operator app, the guide, myPlan and Remote come in both languages.'],
+  ['Indonesian and English', 'Bahasa tampilan', 'Aplikasi operator dan panduannya tersedia dalam bahasa Indonesia dan Inggris. myPlan dan Remote tersedia dalam sembilan bahasa: Indonesia, Inggris, Spanyol, Prancis, Portugis, Hindi, Korea, dan Tionghoa dalam kedua aksara.',
+    'Interface languages', 'The operator app and the guide come in Indonesian and English. myPlan and Remote come in nine languages: English, Indonesian, Spanish, French, Portuguese, Hindi, Korean, and Chinese in both scripts.'],
   ['Own shortcuts', 'Tombol pilihan sendiri', 'Ganti tombol untuk Live dan Edit.',
     'Your own shortcuts', 'Change the keys for Live and Edit.'],
   ['Larger text, high contrast, less motion', 'Teks besar, kontras tinggi, sedikit gerak', 'Sesuaikan jendela operator tanpa mengubah layar.',

@@ -1198,7 +1198,7 @@ class Gateway:
                         return await self.remote.view(request)
                     if path != "/favicon.ico" and not path.startswith(("/remote/", "/laptop")) and not re.fullmatch("/[a-zA-Z][0-9]{3}/?", path):
                         raise web.HTTPNotFound()
-                if request.method not in ("GET", "HEAD") or path.startswith(("/agent/", "/internal/", "/remote/slides/", "/remote/speaker/", "/laptop/")) or path in ("/access/core", "/remote/", "/remote/step", "/remote/controller.js", "/remote/qr.js", "/laptop") or re.fullmatch("/[a-zA-Z][0-9]{3}/?", path):
+                if request.method not in ("GET", "HEAD") or path.startswith(("/agent/", "/internal/", "/remote/slides/", "/remote/speaker/", "/remote/texts/", "/laptop/")) or path in ("/access/core", "/remote/", "/remote/step", "/remote/controller.js", "/remote/qr.js", "/laptop") or re.fullmatch("/[a-zA-Z][0-9]{3}/?", path):
                     return await handler(request)
                 if path in ("/access/", "/access"):
                     raise web.HTTPPermanentRedirect("/")
@@ -1216,8 +1216,8 @@ class Gateway:
         app = web.Application(client_max_size=128 * 1024, middlewares=middlewares)
         app.on_shutdown.append(self.shutdown)
         app.router.add_get("/remote/", self.remote.view)
-        app.router.add_get("/remote/controller.js", self.remote.controller)
-        app.router.add_get("/remote/qr.js", self.remote.controller)
+        for path in self.remote.scripts:
+            app.router.add_get(path, self.remote.controller)
         app.router.add_get("/remote/step", self.remote.connect)
         app.router.add_get("/remote/slides/{album:[0-9a-f]{32}}/{index:[0-9]{1,3}}", self.remote.thumbnail)
         app.router.add_get("/agent/slide-images", self.remote.upload)

@@ -388,7 +388,7 @@
 
 ### Language and comfort
 
-- **Indonesian and English.** The operator app, the guide, myPlan and Remote come in both languages.
+- **Interface languages.** The operator app and the guide come in Indonesian and English. myPlan and Remote come in nine languages: English, Indonesian, Spanish, French, Portuguese, Hindi, Korean, and Chinese in both scripts.
 - **Your own shortcuts.** Change the keys for Live and Edit.
 - **Larger text, high contrast, less motion.** Adjust the operator window without changing the screens.
 - **Clock in the computer’s format.** The stage clock follows the time format of the computer.

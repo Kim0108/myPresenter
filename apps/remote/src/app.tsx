@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, AppState, BackHandler, KeyboardAvoidingView, Linking, StatusBar, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, Animated, AppState, BackHandler, KeyboardAvoidingView, Linking, Modal, Pressable, ScrollView, StatusBar, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { SafeAreaProvider, SafeAreaView, initialWindowMetrics } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
-import { Gateway, language, openDevice, remember, saved, selectLanguage, type Language } from './api';
+import { Gateway, language, openDevice, remember, saved, selectLanguage } from './api';
+import { languages, type Language } from './languages';
 import { invitation, kind, type EventInfo, type RemoteTarget } from './protocol';
-import { Bar, Button, Field, Loading, Notice, Page, colors, details, errorMessage, s, t } from './ui';
+import { Bar, Button, Field, Icon, Loading, Notice, Page, colors, details, errorMessage, s, t } from './ui';
 import { QrOptions } from './qr';
 import { Speaker } from './speaker';
 import { useReadyNotifications } from './notifications';
 import { readyCue, watchRoute } from './feedback';
 import { Splash } from './splash';
-import { MotionProvider, Scene, Tap, useSelection } from './motion';
+import { MotionProvider, Scene, Tap, useReducedMotion, useSelection } from './motion';
 
 // Keep the system mark until the first React layout, without a second fade.
 SplashScreen.setOptions({ duration: 0, fade: false });
@@ -20,24 +21,29 @@ void SplashScreen.preventAutoHideAsync();
 function LanguagePicker({ value, onSelect, disabled }: {
   value: Language; onSelect: (code: Language) => void; disabled: boolean;
 }) {
-  const { fontScale } = useWindowDimensions();
-  const width = Math.max(46, Math.ceil(32 * fontScale));
-  const position = useSelection(value === 'id');
-  return <View style={{ flexDirection: 'row', borderRadius: 14, backgroundColor: colors.panel }}>
-    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 3, top: 3, bottom: 3, width: width - 6,
-      backgroundColor: '#314f4a', borderWidth: 1, borderColor: '#538578', borderRadius: 11,
-      transform: [{ translateX: Animated.multiply(position, width) }] }}/>
-    {(['en', 'id'] as const).map(code => {
-      const selected = code === value;
-      return <Tap key={code} accessibilityLanguage={code}
-        accessibilityLabel={code === 'en' ? 'English' : 'Bahasa Indonesia'}
-        accessibilityState={{ selected, disabled }} disabled={disabled}
-        onPress={() => { if (!selected) onSelect(code); }}
-        style={{ minHeight: 44, width, justifyContent: 'center', alignItems: 'center', borderRadius: 12 }}>
-        <Text style={{ color: selected ? '#a3efd8' : colors.muted, fontSize: 14, fontWeight: '700' }}>{code.toUpperCase()}</Text>
-      </Tap>;
-    })}
-  </View>;
+  const [open, setOpen] = useState(false);
+  const reduced = useReducedMotion();
+  const close = () => setOpen(false);
+  return <>
+    <Button icon="globe" iconOnly label={t('Language')} disabled={disabled} onPress={() => setOpen(true)} style={{ minHeight: 46 }}/>
+    <Modal visible={open} transparent statusBarTranslucent navigationBarTranslucent onRequestClose={close} animationType={reduced ? 'none' : 'fade'}>
+      <Pressable accessible={false} onPress={close} style={[s.fill, { backgroundColor: '#050609c9', justifyContent: 'center', alignItems: 'center', padding: 24 }]}>
+        <Pressable accessible={false} style={{ width: '100%', maxWidth: 340, maxHeight: '88%', backgroundColor: colors.panel, borderRadius: 20, overflow: 'hidden' }}>
+          <ScrollView accessibilityRole="radiogroup" accessibilityLabel={t('Language')} contentContainerStyle={{ padding: 8 }}>
+            {(Object.entries(languages) as [Language, string][]).map(([code, name]) => {
+              const checked = code === value;
+              return <Tap key={code} accessibilityRole="radio" accessibilityLanguage={code} accessibilityLabel={name}
+                accessibilityState={{ checked }} onPress={() => { close(); if (!checked) onSelect(code); }}
+                style={[s.row, { minHeight: 50, paddingHorizontal: 14, borderRadius: 12, justifyContent: 'space-between' }, checked && { backgroundColor: '#314f4a' }]}>
+                <Text style={[s.bold, { fontWeight: checked ? '700' : '500' }, checked && { color: '#a3efd8' }]}>{name}</Text>
+                {checked && <Icon name="check" color="#a3efd8"/>}
+              </Tap>;
+            })}
+          </ScrollView>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  </>;
 }
 
 function Pairing({ complete }: { complete: boolean }) {
@@ -72,7 +78,7 @@ function localDay() {
 function EventList({ events, open, remove, busy, today }: {
   today: string; events: EventInfo[]; open: (event: EventInfo) => void; remove: (event: EventInfo) => void; busy: boolean;
 }) {
-  const headings = [t('Sedang berlangsung', 'Live now'), t('Mendatang', 'Upcoming'), t('Sebelumnya', 'Past')];
+  const headings = [t('Live now'), t('Upcoming'), t('Past')];
   return headings.map((title, i) => {
     const items = events.filter(e => kind(e, today) === i).sort((a, b) =>
       (a.date.localeCompare(b.date) || (a.start ?? 0) - (b.start ?? 0)) * (i === 2 ? -1 : 1));
@@ -82,17 +88,17 @@ function EventList({ events, open, remove, busy, today }: {
       {items.map(event => <View key={event.code} style={[s.panel, s.row, { padding: 0, paddingRight: 6, gap: 0 }]}>
         <Tap disabled={busy} style={{ padding: 16, flex: 1, gap: 6, borderRadius: 16 }}
           onPress={() => open(event)}>
-          <Text style={s.bold}>{event.name || t('Acara', 'Event')}</Text>
+          <Text style={s.bold}>{event.name || t('Event')}</Text>
           <Text style={s.small}>{details(event)}</Text>
           {event.locked && event.getReady && <Text accessibilityLiveRegion="polite" style={[s.bold, { color: colors.mint }]}>
-            {t('Bersiaplah', 'Get ready')}
+            {t('Get ready')}
           </Text>}
           {event.segments.some(x => x.mine) && <Text style={[s.body, { color: colors.mint }]}>{event.segments.filter(x => x.mine).map(x => x.name).join(' · ')}</Text>}
         </Tap>
-        <Button icon="more" label={t('Opsi untuk ', 'Options for ') + event.name} iconOnly quiet disabled={busy}
-          onPress={() => Alert.alert(event.name, t('Materi dan perangkat lain tetap terhubung.', 'Your slides and other devices will stay connected.'), [
-            { text: t('Batal', 'Cancel'), style: 'cancel' },
-            { text: t('Hapus dari perangkat', 'Remove from device'), style: 'destructive', onPress: () => remove(event) },
+        <Button icon="more" label={t('Options for {event}', { event: event.name })} iconOnly quiet disabled={busy}
+          onPress={() => Alert.alert(event.name, t('Your slides and other devices will stay connected.'), [
+            { text: t('Cancel'), style: 'cancel' },
+            { text: t('Remove from device'), style: 'destructive', onPress: () => remove(event) },
           ], { cancelable: true })}/>
       </View>)}
     </View>;
@@ -120,7 +126,7 @@ function Home({ api, opening, onEnter, availableHeight }: {
   const save = useCallback((items: EventInfo[]) => {
     setToday(localDay());
     setEvents(items);
-    remember(items).catch(() => setMessage(t('Salinan luring tidak tersimpan.', 'Could not save the offline copy.')));
+    remember(items).catch(() => setMessage(t('Could not save the offline copy.')));
   }, []);
   const refresh = useCallback(async (auto = false, code?: string) => {
     const id = ++generation.current;
@@ -140,7 +146,7 @@ function Home({ api, opening, onEnter, availableHeight }: {
       const items = await api.events();
       if (id !== generation.current) return;
       if (!items) {
-        setMessage(t('Server ini hanya mendukung remote presentasi.', 'This server supports presentation remotes only.'));
+        setMessage(t('This server supports presentation remotes only.'));
         return;
       }
       save(items);
@@ -255,7 +261,7 @@ function Home({ api, opening, onEnter, availableHeight }: {
       await api.remove(event.code);
       if (generation.current !== id) return;
       save(events.filter(other => other.code !== event.code));
-      setMessage(t('Acara dihapus dari perangkat ini.', 'Event removed from this device.'));
+      setMessage(t('Event removed from this device.'));
     } catch (e) { setError(errorMessage(e)); }
     finally { if (generation.current === id) setBusy(false); }
   }
@@ -268,7 +274,7 @@ function Home({ api, opening, onEnter, availableHeight }: {
     setMessage('');
     const code = invitation(input);
     if (code) void refresh(false, code);
-    else setError(t('Gunakan satu huruf dan tiga angka, misalnya A123.', 'Use one letter and three digits, for example A123.'));
+    else setError(t('Use one letter and three digits, for example A123.'));
   }
   return <>
     <Bar right={<LanguagePicker value={selectedLanguage} disabled={busy} onSelect={value => {
@@ -277,24 +283,24 @@ function Home({ api, opening, onEnter, availableHeight }: {
         setSelectedLanguage(value);
         setError('');
         setMessage('');
-      } catch { setError(t('Bahasa tidak dapat disimpan.', 'Unable to save the language.')); }
+      } catch { setError(t('Unable to save the language.')); }
     }}/>}/>
     <Scene key={join ? 'join' : 'list'} style={s.fill} back={!join}>
     <Page center={join}>
       {join && availableHeight / fontScale >= 650 && <Pairing complete={!!invitation(input)}/>}
       <View style={[s.row, { justifyContent: 'space-between' }]}>
         <Text accessibilityRole="header" style={[s.title, join && { flex: 1, textAlign: 'center', fontSize: 32 }]}>
-          {join ? t('Buka Remote', 'Open Remote') : t('Acara saya', 'My events')}
+          {join ? t('Open Remote') : t('My events')}
         </Text>
-        {!join && <Button label={t('Tambah acara', 'Add event')} icon="plus" iconOnly disabled={busy}
+        {!join && <Button label={t('Add event')} icon="plus" iconOnly disabled={busy}
           onPress={() => { setAdding(true); setError(''); setMessage(''); }}/>}
       </View>
       {join && <>
-        <Text style={[s.body, { textAlign: 'center', lineHeight: 23 }]}>{t('Ketik kode atau pindai QR dari undangan atau booth.', 'Enter the code or scan the QR from your invitation or booth.')}</Text>
+        <Text style={[s.body, { textAlign: 'center', lineHeight: 23 }]}>{t('Enter the code or scan the QR from your invitation or booth.')}</Text>
         <View style={[s.stack, { marginTop: 10 }]}>
-          <Text style={s.bold}>{t('Kode akses', 'Access code')}</Text>
+          <Text style={s.bold}>{t('Access code')}</Text>
           <Field placeholder="A123" value={input} editable={!busy} autoCapitalize="characters" returnKeyType="go"
-            accessibilityLabel={t('Kode akses', 'Access code')} accessibilityHint={error || undefined} onSubmitEditing={submit}
+            accessibilityLabel={t('Access code')} accessibilityHint={error || undefined} onSubmitEditing={submit}
             style={[{ textAlign: 'center', fontSize: 27, letterSpacing: 6, fontWeight: '600' },
               error ? { borderColor: colors.red } : invitation(input) ? { borderColor: colors.mint } : null]}
             onChangeText={value => { setInput(value.length <= 4 ? value.toUpperCase() : value); setError(''); setMessage(''); }}/>
@@ -303,13 +309,13 @@ function Home({ api, opening, onEnter, availableHeight }: {
       <Notice>{error}</Notice>
       {message && <Text accessibilityLiveRegion="polite" style={s.body}>{message}</Text>}
       {join ? <>
-        <Button label={busy ? t('Memeriksa…', 'Checking…') : t('Buka', 'Open')} icon={busy ? undefined : 'next'}
+        <Button label={busy ? t('Checking…') : t('Open')} icon={busy ? undefined : 'next'}
           primary disabled={busy} onPress={submit} style={{ minHeight: 54 }}/>
         <QrOptions disabled={busy} report={note => { setMessage(note); setError(''); }}
           join={code => { setInput(code.toUpperCase()); void refresh(false, code); }}/>
-        {!!events.length && <Button label={t('Batal', 'Cancel')} quiet disabled={busy} onPress={cancel}/>}
+        {!!events.length && <Button label={t('Cancel')} quiet disabled={busy} onPress={cancel}/>}
       </> : <EventList today={today} events={events} busy={busy} open={setCurrent} remove={remove}/>}
-      {offline && !join && <Button label={t('Coba lagi', 'Retry')} disabled={busy} onPress={() => void refresh()}/>}
+      {offline && !join && <Button label={t('Retry')} disabled={busy} onPress={() => void refresh()}/>}
     </Page>
     </Scene>
   </>;
@@ -338,8 +344,8 @@ export default function App() {
       onTouchStart={opening ? dismiss : undefined} style={s.fill}>
       <View style={s.wrap}>
         {api ? <Home api={api} opening={opening} onEnter={dismiss} availableHeight={availableHeight}/> : <Page center>{failed ? <>
-          <Notice>{t('Buka kunci perangkat untuk mengakses acara.', 'Unlock your device to access events.')}</Notice>
-          <Button label={t('Coba lagi', 'Retry')} onPress={load}/>
+          <Notice>{t('Unlock your device to access events.')}</Notice>
+          <Button label={t('Retry')} onPress={load}/>
         </> : !opening && <ActivityIndicator color={colors.mint}/>}</Page>}
       </View>
     </SafeAreaView>

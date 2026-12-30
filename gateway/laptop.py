@@ -21,6 +21,8 @@ from pathlib import Path
 
 from aiohttp import web
 
+import build_remote
+
 ANSWER_SECONDS = 5
 TURN_SECONDS = 24 * 3600
 # Offers from one address in 10 minutes: after a drop the page tries again every few seconds.
@@ -98,6 +100,8 @@ class Laptop:
         if not self.gateway.serves(request):
             raise web.HTTPNotFound()
         body, kind = self.files[request.path]
+        if kind == "text/html":
+            body = build_remote.speak(body, build_remote.language(request))
         return web.Response(body=body, content_type=kind, charset="utf-8", headers=PAGE_HEADERS)
 
     async def lookup(self, request):

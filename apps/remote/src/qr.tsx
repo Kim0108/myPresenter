@@ -17,10 +17,8 @@ export function QrOptions({ disabled, join, report }: {
   const pending = useRef(false);
   const [hint, setHint] = useState('');
   const cancel = () => { pending.current = scanning.current = false; setMode(undefined); setHint(''); };
-  const unavailable = t('Kamera tidak tersedia. Pilih gambar QR atau ketik kode.',
-    'Camera unavailable. Choose a QR image or enter the code.');
-  const invalid = t('Pilih kode QR dari booth atau undangan myPresenter.',
-    'Use the QR code from your booth or myPresenter invitation.');
+  const unavailable = t('Camera unavailable. Choose a QR image or enter the code.');
+  const invalid = t('Use the QR code from your booth or myPresenter invitation.');
 
   useEffect(() => {
     const listener = AppState.addEventListener('change', state => {
@@ -43,8 +41,7 @@ export function QrOptions({ disabled, join, report }: {
         setMode('camera');
         return;
       }
-      report(t('Izinkan kamera di Pengaturan atau pilih gambar QR.',
-        'Allow camera access in Settings or choose a QR image.'));
+      report(t('Allow camera access in Settings or choose a QR image.'));
     } catch { report(unavailable); }
     cancel();
   }
@@ -63,27 +60,26 @@ export function QrOptions({ disabled, join, report }: {
       const codes = new Set(matches.map(match => invitation(match.data)).filter(Boolean));
       const [code] = codes;
       if (code && codes.size === 1) join(code);
-      else report(codes.size > 1 ? t('Pilih gambar dengan satu kode QR.', 'Choose an image with one QR code.') : invalid);
+      else report(codes.size > 1 ? t('Choose an image with one QR code.') : invalid);
     } catch {
-      if (pending.current) report(t('Gambar tidak terbaca. Pilih gambar QR yang jelas.', 'Could not read the image. Choose a clear QR code.'));
+      if (pending.current) report(t('Could not read the image. Choose a clear QR code.'));
     } finally { if (pending.current) cancel(); }
   }
 
-  const scanLabel = t('Pindai QR', 'Scan QR');
+  const scanLabel = t('Scan QR');
   const inactive = disabled || !!mode;
   const stack = width / fontScale < 375;
   return <>
     <View style={stack ? s.stack : s.row}>
       <Button label={scanLabel} icon="scan" onPress={scan} disabled={inactive} style={stack ? {} : s.fill}/>
-      <Button label={mode === 'photo' ? t('Membaca…', 'Reading…') : t('Gambar QR', 'QR image')}
+      <Button label={mode === 'photo' ? t('Reading…') : t('QR image')}
         icon="photo" onPress={photo} disabled={inactive} style={stack ? {} : s.fill}/>
     </View>
     <Modal visible={mode === 'camera'} onRequestClose={cancel} animationType={reduced ? 'none' : 'fade'}>
       <SafeAreaView style={[s.fill, { backgroundColor: colors.bg }]}>
         <ScrollView contentContainerStyle={[s.content, { alignItems: 'center', justifyContent: 'center' }]}>
           <Text accessibilityRole="header" style={s.title}>{scanLabel}</Text>
-          <Text accessibilityLiveRegion="polite" style={[s.body, { textAlign: 'center' }]}>{hint || t('Arahkan kamera ke kode QR myPresenter.',
-            'Point your camera at the myPresenter QR code.')}</Text>
+          <Text accessibilityLiveRegion="polite" style={[s.body, { textAlign: 'center' }]}>{hint || t('Point your camera at the myPresenter QR code.')}</Text>
           {mode === 'camera' && <View style={{ width: Math.min(width - 48, height * .52, 450), aspectRatio: 1,
             borderRadius: 24, overflow: 'hidden', borderWidth: 2, borderColor: colors.mint }}>
             <CameraView style={s.fill} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
@@ -96,7 +92,7 @@ export function QrOptions({ disabled, join, report }: {
                 join(code);
               }}/>
           </View>}
-          <Button icon="close" label={t('Batal', 'Cancel')} onPress={cancel}/>
+          <Button icon="close" label={t('Cancel')} onPress={cancel}/>
         </ScrollView>
       </SafeAreaView>
     </Modal>

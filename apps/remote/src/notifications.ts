@@ -3,7 +3,9 @@ import { AppState, Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { requireOptionalNativeModule } from 'expo';
 import type * as Notifications from 'expo-notifications';
-import type { Gateway, Language } from './api';
+import type { Gateway } from './api';
+import type { Language } from './languages';
+import { t } from './ui';
 
 // An older dev client can still present while a new native build is installing.
 function physicalDevice(): typeof Notifications | undefined {
@@ -35,7 +37,7 @@ export function useReadyNotifications(api: Gateway, language: Language, paired: 
       try {
         if (Platform.OS === 'android') {
           await notifications.setNotificationChannelAsync('get-ready', {
-            name: language === 'id' ? 'Bersiaplah' : 'Get ready',
+            name: t('Get ready'),
             importance: notifications.AndroidImportance.HIGH,
             // The gateway sends a generic cue only, with no invitation or slide data.
             lockscreenVisibility: notifications.AndroidNotificationVisibility.PUBLIC,
