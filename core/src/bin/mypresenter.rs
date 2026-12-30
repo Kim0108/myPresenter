@@ -783,6 +783,9 @@ fn edited_look(
     }
     for s in &asked.screens {
         if !screens.iter().any(|x| x.id == s.screen_id) {
+            // The preset can still have a row for an output that is gone, such as the screen of a
+            // fresh install after Settings set up another one. That row stays as it was saved.
+            if now.screens.iter().any(|x| x.screen_id == s.screen_id) { continue; }
             return Err(format!("no screen with id \"{}\"", s.screen_id));
         }
         let i = match look.screens.iter().position(|x| x.screen_id == s.screen_id) {
@@ -3773,4 +3776,35 @@ fn spelling_base(bibles: Option<String>) -> Option<std::path::PathBuf> {
         .chain(bibles.and_then(|b| std::path::Path::new(&b).parent().map(|d| d.to_path_buf())))
         .chain([std::path::PathBuf::from("data"), core::settings::data_dir()])
         .find(|d| d.join("spelling/house.json").is_file())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // A fresh install makes its presets for "default-screen". After Settings replace that output, the
+    // presets still have its row, and the editor sends it back with every save.
+    #[test]
+    fn a_preset_with_a_row_for_an_old_output_can_be_saved() {
+        use engine::model::{Look, ScreenLook};
+        let row = |id: &str| ScreenLook { screen_id: id.into(), foreground: true, ..Default::default() };
+        let look = Look {
+            id: "songs".into(),
+            name: "Songs".into(),
+            screens: vec![row("default-screen"), row("ndi-1")],
+            ..Default::default()
+        };
+        let lib = Library { looks: vec![look.clone()], ..Default::default() };
+        let cue = Cue::new(&lib, api::Library::from_model(&lib), None).unwrap();
+        let screens = [Screen { id: "ndi-1".into(), ..Default::default() }];
+        let mut asked = api::convert::card_look(&look);
+        for s in &mut asked.screens { s.foreground = false; }
+        for complete in [false, true] {
+            let saved = edited_look(&cue, &screens, Some(asked.clone()), complete).unwrap();
+            assert_eq!(saved.screens[0], look.screens[0], "the old output's row is untouched");
+            assert!(!saved.screens[1].foreground, "the output in use is edited");
+        }
+        asked.screens[0].screen_id = "unknown".into();
+        assert!(edited_look(&cue, &screens, Some(asked), true).is_err(), "a row the preset never had");
+    }
 }
