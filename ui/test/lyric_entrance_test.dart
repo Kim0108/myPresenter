@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mypresenter_ui/api/client.dart' show CoreError;
 import 'package:mypresenter_ui/backgrounds/browser.dart';
 import 'package:mypresenter_ui/api/pb/api.pb.dart'
     show
@@ -13,6 +14,7 @@ import 'package:mypresenter_ui/api/pb/api.pb.dart'
         DisplayPreset,
         Done,
         Entrance,
+        ErrorCode,
         Event,
         GeneratedMessageGenericExtensions,
         LookInfo,
@@ -166,6 +168,62 @@ void main() {
     expect(field().look.revealDirection, RevealDirection.REVEAL_DIRECTION_END);
     expect(field().look.afterMotion, AfterMotion.AFTER_MOTION_UP);
     expect(field().look.motionAmount, MotionAmount.MOTION_AMOUNT_STANDARD);
+    expect(core.sent, isEmpty);
+    await done(t);
+  });
+
+  testWidgets('Leaving Edit layout with changes can save them, and a failed save keeps them', (t) async {
+    final (_, core, edits) = await live(t, rundownTelemetry(slide: 0), fake: FakeCore()..protocolMinor = 48);
+    final previous = core.answer;
+    final looks = editorLooks();
+    var offline = false;
+    core.answer = (r) {
+      if (r.hasGetLooks()) return Response(looks: looks);
+      if (offline && r.hasEditRundown()) {
+        throw CoreError(ErrorCode.ERROR_CODE_CORE_UNAVAILABLE, 'connection closed');
+      }
+      return previous?.call(r);
+    };
+    EntranceField field() => t.widget<EntranceField>(find.byType(EntranceField));
+    final question = find.text('Discard the layout changes?');
+    // The first is in the header and waits while the question is open. The last is in the question.
+    final save = find.byWidgetPredicate((w) => w is MpButton && w.label == 'Save to card');
+    Future<void> choose(String now, String effect) async {
+      await tap(t, find.byType(CardLayoutLink));
+      await tap(t, find.text('Text animation'));
+      await tap(t, find.text(now).first);
+      await tap(t, find.text(effect).last);
+    }
+
+    await openLyrics(t);
+    await choose('Song default', 'Line by line');
+    expect(save, findsOneWidget);
+    await tap(t, find.text('Back to lyrics'));
+    expect(question, findsOneWidget);
+    expect(save, findsNWidgets(2));
+    expect(t.widget<MpButton>(save.first).onPressed, isNull);
+
+    offline = true;
+    await tap(t, save.last);
+    expect(question, findsNothing);
+    expect(find.textContaining('has not confirmed the save'), findsOneWidget);
+    expect(field().effect, Entrance.ENTRANCE_LINES);
+    expect(edits, isEmpty);
+
+    offline = false;
+    await tap(t, find.text('Back to lyrics'));
+    await tap(t, save.last);
+    expect(find.byType(LookEditor), findsNothing);
+    expect(
+      edits.single.replace.segments[2].items.first.presentation.displayOverride.look.entrance,
+      Entrance.ENTRANCE_LINES,
+    );
+
+    await choose('Line by line', 'Word by word');
+    await tap(t, find.text('Back to lyrics'));
+    await tap(t, find.text('Discard changes'));
+    expect(find.byType(LookEditor), findsNothing);
+    expect(edits, hasLength(1));
     expect(core.sent, isEmpty);
     await done(t);
   });
