@@ -11990,12 +11990,12 @@ class SEn extends S {
 
   @override
   String standbyTipLogo(String key) {
-    return 'Logo ($key). Shows the logo on all screens except Stage, which keeps the lyrics and timers. Press $key again to show the same slide.';
+    return 'Logo ($key). The audience sees the logo, Stage stays on, and outputs with alpha become transparent. Press $key again to show the same slide.';
   }
 
   @override
   String standbyTipBlack(String key) {
-    return 'Black screen ($key). All screens except Stage turn black, and Stage keeps the lyrics and timers. Press $key again to show the same slide.';
+    return 'Black screen ($key). The audience sees a black screen, Stage stays on, and outputs with alpha become transparent. Press $key again to show the same slide.';
   }
 
   @override

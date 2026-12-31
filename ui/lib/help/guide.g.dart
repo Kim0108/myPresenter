@@ -372,7 +372,7 @@ Media that you stopped before **Clear all** stays off. The Stage timer stays off
 
 You can also select **Logo** in the three-dot menu next to **Clear all**.
 
-All screens except Stage change to the logo. Stage continues. Outputs with alpha become transparent.
+The audience sees the logo. Stage continues. Outputs with alpha become transparent.
 
 **Show again** or Space shows the same slide. F7 also ends the logo. If you select a different slide, that slide shows and the logo ends.
 
@@ -384,7 +384,7 @@ If the picture or video on that slide is not ready, the logo stays until it is r
 2. Select **General**.
 3. Select **Select picture** next to **Logo on the screens**.
 
-Without a logo, this action is **Black screen** and the screens become black.
+Without a logo, this action is **Black screen**. The audience sees a black screen.
 
 ## Clear one layer
 
@@ -2206,7 +2206,7 @@ Single letters work only in **Live**, when you do not type in a text field.
 - F4 clears graphics that stay on screen across slides.
 - F5 stops the music. Video sound continues.
 - F6 clears the Stage message.
-- F7 shows the logo on all screens except Stage. Without a logo, the screens become black. Press F7 again to return.
+- F7 shows the logo or a black screen to the audience. Stage continues. Outputs with alpha become transparent. Press F7 again to return.
 - Ctrl+Z: undo a clear, a display preset change or a timer reset.
 
 ## Live
@@ -2269,7 +2269,7 @@ myPresenter keeps the keys and the words of ProPresenter. This page lists what s
 
 ## What is different
 
-- F7 clears announcements in ProPresenter. In myPresenter it shows the logo on all screens except Stage. Press F7 again to return.
+- F7 clears announcements in ProPresenter. In myPresenter it shows the logo or a black screen to the audience. Stage continues. Outputs with alpha become transparent. Press F7 again to return.
 - Space also sends the next slide. A key that you hold down sends only one slide.
 - Selecting a rundown card shows its slides without changing the next cue. To cue the card, double-click it. Enter does the same.
 - Ctrl+Z undoes a clear, also after F1.
@@ -3211,7 +3211,7 @@ Media yang Anda hentikan sebelum **Kosongkan semua** tetap mati. Timer Stage jug
 
 Anda juga bisa memilih **Logo** di menu tiga titik di sebelah **Kosongkan semua**.
 
-Semua layar kecuali Stage berganti ke logo. Stage tetap berjalan. Output dengan alpha menjadi transparan.
+Jemaat melihat logo. Stage tetap berjalan. Output dengan alpha menjadi transparan.
 
 **Tampilkan kembali** atau Spasi menampilkan slide yang sama. F7 juga mengakhiri logo. Jika Anda memilih slide lain, slide itu tampil dan logo berakhir.
 
@@ -3223,7 +3223,7 @@ Jika gambar atau video di slide itu belum siap, logo tetap tampil sampai isinya 
 2. Pilih **Umum**.
 3. Pilih **Pilih gambar** di sebelah **Logo di layar**.
 
-Tanpa logo, tindakan ini bernama **Layar hitam** dan layar menjadi hitam.
+Tanpa logo, tindakan ini bernama **Layar hitam**. Layar jemaat menjadi hitam.
 
 ## Kosongkan satu lapisan
 
@@ -5041,7 +5041,7 @@ Huruf tunggal hanya berfungsi di **Live**, saat Anda tidak mengetik di kolom tek
 - F4 mengosongkan grafis yang tetap ada saat slide berganti.
 - F5 menghentikan musik. Suara video tetap terdengar.
 - F6 mengosongkan pesan Stage.
-- F7 menampilkan logo di semua layar kecuali Stage. Tanpa logo, layar menjadi hitam. Tekan F7 lagi untuk kembali.
+- F7 menampilkan logo atau layar hitam untuk jemaat. Stage tetap berjalan. Output dengan alpha menjadi transparan. Tekan F7 lagi untuk kembali.
 - Ctrl+Z: urungkan mengosongkan, ganti preset tampilan atau reset timer.
 
 ## Live
@@ -5104,7 +5104,7 @@ myPresenter memakai tombol dan istilah ProPresenter. Halaman ini mendaftar hal y
 
 ## Yang berbeda
 
-- F7 mengosongkan pengumuman di ProPresenter. Di myPresenter, F7 menampilkan logo di semua layar kecuali Stage. Tekan F7 lagi untuk kembali.
+- F7 mengosongkan pengumuman di ProPresenter. Di myPresenter, F7 menampilkan logo atau layar hitam untuk jemaat. Stage tetap berjalan. Output dengan alpha menjadi transparan. Tekan F7 lagi untuk kembali.
 - Spasi juga mengirim slide berikutnya. Tombol yang Anda tahan hanya mengirim satu slide.
 - Saat Anda memilih kartu rundown, slide muncul di jendela tanpa mengubah urutan tayang. Untuk menyiapkannya, klik dua kali kartu itu. Enter juga bisa.
 - Ctrl+Z mengurungkan pengosongan, juga sesudah F1.

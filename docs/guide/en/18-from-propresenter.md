@@ -12,7 +12,7 @@ myPresenter keeps the keys and the words of ProPresenter. This page lists what s
 
 ## What is different
 
-- F7 clears announcements in ProPresenter. In myPresenter it shows the logo on all screens except Stage. Press F7 again to return.
+- F7 clears announcements in ProPresenter. In myPresenter it shows the logo or a black screen to the audience. Stage continues. Outputs with alpha become transparent. Press F7 again to return.
 - Space also sends the next slide. A key that you hold down sends only one slide.
 - Selecting a rundown card shows its slides without changing the next cue. To cue the card, double-click it. Enter does the same.
 - Ctrl+Z undoes a clear, also after F1.

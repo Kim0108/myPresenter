@@ -22,7 +22,7 @@ Huruf tunggal hanya berfungsi di **Live**, saat Anda tidak mengetik di kolom tek
 - F4 mengosongkan grafis yang tetap ada saat slide berganti.
 - F5 menghentikan musik. Suara video tetap terdengar.
 - F6 mengosongkan pesan Stage.
-- F7 menampilkan logo di semua layar kecuali Stage. Tanpa logo, layar menjadi hitam. Tekan F7 lagi untuk kembali.
+- F7 menampilkan logo atau layar hitam untuk jemaat. Stage tetap berjalan. Output dengan alpha menjadi transparan. Tekan F7 lagi untuk kembali.
 - Ctrl+Z: urungkan mengosongkan, ganti preset tampilan atau reset timer.
 
 ## Live

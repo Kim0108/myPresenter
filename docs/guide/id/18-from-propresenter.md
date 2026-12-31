@@ -12,7 +12,7 @@ myPresenter memakai tombol dan istilah ProPresenter. Halaman ini mendaftar hal y
 
 ## Yang berbeda
 
-- F7 mengosongkan pengumuman di ProPresenter. Di myPresenter, F7 menampilkan logo di semua layar kecuali Stage. Tekan F7 lagi untuk kembali.
+- F7 mengosongkan pengumuman di ProPresenter. Di myPresenter, F7 menampilkan logo atau layar hitam untuk jemaat. Stage tetap berjalan. Output dengan alpha menjadi transparan. Tekan F7 lagi untuk kembali.
 - Spasi juga mengirim slide berikutnya. Tombol yang Anda tahan hanya mengirim satu slide.
 - Saat Anda memilih kartu rundown, slide muncul di jendela tanpa mengubah urutan tayang. Untuk menyiapkannya, klik dua kali kartu itu. Enter juga bisa.
 - Ctrl+Z mengurungkan pengosongan, juga sesudah F1.

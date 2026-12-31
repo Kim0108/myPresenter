@@ -233,7 +233,7 @@ Other buttons have a tooltip that says what a press does (owner, 18 December 202
 Write the third sentence when a person could fear a loss or a change on the screens. Check each claim in the code that runs on the press: say Ctrl+Z only where undo works for that action, and say what undo does ("Undo removes it" after an add).
 
 - "Cancel. Closes the editor without saving. The saved song does not change."
-- "Logo (F7). Shows the logo on all screens except Stage, which keeps the lyrics and timers. Press F7 again to restore the screens."
+- "Logo (F7). The audience sees the logo, Stage stays on, and outputs with alpha become transparent. Press F7 again to show the same slide."
 - "Hapus elemen (Del). Menghapus elemen ini dari tata letak. Ctrl+Z mengembalikannya."
 
 Tooltips appear after 500 ms on hover and at once on keyboard focus. A task never depends on a tooltip alone: the screen or the guide also says it. `ui/test/tooltip_test.dart` fails on a button without a tooltip, or with a tooltip that only repeats its name. The core test `every_tooltip_follows_the_writing_rules` runs the guide's STE check (`core/src/help/ste.rs`) on every string whose key ends in `Tip`, after the name: one instruction in a sentence, no phrasal verbs ("brings it back" becomes "restores it"), no passive voice in an instruction, and only approved words.

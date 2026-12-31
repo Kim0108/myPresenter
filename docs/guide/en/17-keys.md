@@ -22,7 +22,7 @@ Single letters work only in **Live**, when you do not type in a text field.
 - F4 clears graphics that stay on screen across slides.
 - F5 stops the music. Video sound continues.
 - F6 clears the Stage message.
-- F7 shows the logo on all screens except Stage. Without a logo, the screens become black. Press F7 again to return.
+- F7 shows the logo or a black screen to the audience. Stage continues. Outputs with alpha become transparent. Press F7 again to return.
 - Ctrl+Z: undo a clear, a display preset change or a timer reset.
 
 ## Live

@@ -26,7 +26,7 @@ Media that you stopped before **Clear all** stays off. The Stage timer stays off
 
 You can also select **Logo** in the three-dot menu next to **Clear all**.
 
-All screens except Stage change to the logo. Stage continues. Outputs with alpha become transparent.
+The audience sees the logo. Stage continues. Outputs with alpha become transparent.
 
 **Show again** or Space shows the same slide. F7 also ends the logo. If you select a different slide, that slide shows and the logo ends.
 
@@ -38,7 +38,7 @@ If the picture or video on that slide is not ready, the logo stays until it is r
 2. Select **General**.
 3. Select **Select picture** next to **Logo on the screens**.
 
-Without a logo, this action is **Black screen** and the screens become black.
+Without a logo, this action is **Black screen**. The audience sees a black screen.
 
 ## Clear one layer
 

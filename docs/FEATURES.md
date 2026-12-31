@@ -81,7 +81,7 @@
 - **The sermon stays put.** Space does not leave a segment with a presentation. The operator selects the next segment on purpose.
 - **Clear by layer.** F1 to F6 clear everything, the slide, background, graphics, sound or Stage message, even while you type.
 - **Show again.** Bring back the same slide with its music, background and countdown after a clear.
-- **Church logo or black.** F7 puts the logo on every screen except Stage. Press it again to return.
+- **Church logo or black.** F7 shows the logo or a black screen to the audience. Stage stays on. Outputs with alpha become transparent. Press F7 again to return.
 - **Undo in Live.** Ctrl+Z takes back a clear, a preset change or a timer reset.
 - **Hide one screen.** The eye button blanks one screen while sound, countdown and the other screens go on.
 - **Correct lyrics on air.** Send the fix to the screens or save it without showing it. The corrected slide is marked New version.

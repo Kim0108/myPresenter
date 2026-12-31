@@ -20553,13 +20553,13 @@ abstract class S {
   /// No description provided for @standbyTipLogo.
   ///
   /// In en, this message translates to:
-  /// **'Logo ({key}). Shows the logo on all screens except Stage, which keeps the lyrics and timers. Press {key} again to show the same slide.'**
+  /// **'Logo ({key}). The audience sees the logo, Stage stays on, and outputs with alpha become transparent. Press {key} again to show the same slide.'**
   String standbyTipLogo(String key);
 
   /// No description provided for @standbyTipBlack.
   ///
   /// In en, this message translates to:
-  /// **'Black screen ({key}). All screens except Stage turn black, and Stage keeps the lyrics and timers. Press {key} again to show the same slide.'**
+  /// **'Black screen ({key}). The audience sees a black screen, Stage stays on, and outputs with alpha become transparent. Press {key} again to show the same slide.'**
   String standbyTipBlack(String key);
 
   /// No description provided for @laptopCard.

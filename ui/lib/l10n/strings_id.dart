@@ -11834,12 +11834,12 @@ class SId extends S {
 
   @override
   String standbyTipLogo(String key) {
-    return 'Logo ($key). Menampilkan logo di semua layar kecuali Stage, yang tetap menampilkan lirik dan timer. Tekan $key lagi untuk menampilkan slide yang sama.';
+    return 'Logo ($key). Jemaat melihat logo, Stage tetap berjalan, dan output dengan alpha menjadi transparan. Tekan $key lagi untuk menampilkan kembali slide yang sama.';
   }
 
   @override
   String standbyTipBlack(String key) {
-    return 'Layar hitam ($key). Semua layar kecuali Stage menjadi hitam, dan Stage tetap menampilkan lirik dan timer. Tekan $key lagi untuk menampilkan slide yang sama.';
+    return 'Layar hitam ($key). Layar jemaat menjadi hitam, Stage tetap berjalan, dan output dengan alpha menjadi transparan. Tekan $key lagi untuk menampilkan kembali slide yang sama.';
   }
 
   @override

@@ -26,7 +26,7 @@ Media yang Anda hentikan sebelum **Kosongkan semua** tetap mati. Timer Stage jug
 
 Anda juga bisa memilih **Logo** di menu tiga titik di sebelah **Kosongkan semua**.
 
-Semua layar kecuali Stage berganti ke logo. Stage tetap berjalan. Output dengan alpha menjadi transparan.
+Jemaat melihat logo. Stage tetap berjalan. Output dengan alpha menjadi transparan.
 
 **Tampilkan kembali** atau Spasi menampilkan slide yang sama. F7 juga mengakhiri logo. Jika Anda memilih slide lain, slide itu tampil dan logo berakhir.
 
@@ -38,7 +38,7 @@ Jika gambar atau video di slide itu belum siap, logo tetap tampil sampai isinya 
 2. Pilih **Umum**.
 3. Pilih **Pilih gambar** di sebelah **Logo di layar**.
 
-Tanpa logo, tindakan ini bernama **Layar hitam** dan layar menjadi hitam.
+Tanpa logo, tindakan ini bernama **Layar hitam**. Layar jemaat menjadi hitam.
 
 ## Kosongkan satu lapisan
 
