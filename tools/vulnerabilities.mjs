@@ -1,5 +1,6 @@
 // Does a library in one of our lock files have a known vulnerability? Asks osv.dev, which collects the advisories of
-// crates.io, npm, PyPI and pub.dev. Without network it says so and passes: a push must not wait for another site.
+// crates.io, npm, PyPI and pub.dev. It asks three times, because one lost connection let release 0.4.42 through unchecked.
+// Without network it says so and passes: a push must not wait for another site.
 //   node tools/vulnerabilities.mjs [folder of another checkout]
 // Update the library when it says something. When that is not possible yet, vulnerabilities.json says why, with a
 // date: after it the finding counts again. research/ and
@@ -33,6 +34,22 @@ for (const file of execFileSync('git', ['-C', root, 'ls-files'], { encoding: 'ut
   }
 }
 
+/** The answer to one question. A lost connection or a busy server gets two more tries. */
+async function ask(queries) {
+  for (const pause of [2000, 8000, 0]) {
+    try {
+      const answer = await fetch('https://api.osv.dev/v1/querybatch', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ queries }), signal: AbortSignal.timeout(20000),
+      });
+      if (!answer.ok) throw new Error(`osv.dev answers ${answer.status}`);
+      return await answer.json();
+    } catch (error) {
+      if (!pause) throw error;
+      await new Promise((done) => setTimeout(done, pause));
+    }
+  }
+}
+
 const packages = [...used.keys()];
 const known = new Map();
 try {
@@ -42,11 +59,7 @@ try {
       const [ecosystem, name, version] = key.split(' ');
       return { package: { ecosystem, name }, version };
     });
-    const answer = await fetch('https://api.osv.dev/v1/querybatch', {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ queries }), signal: AbortSignal.timeout(20000),
-    });
-    if (!answer.ok) throw new Error(`osv.dev answers ${answer.status}`);
-    (await answer.json()).results.forEach((r, at) => r.vulns && known.set(part[at], r.vulns.map((v) => v.id)));
+    (await ask(queries)).results.forEach((r, at) => r.vulns && known.set(part[at], r.vulns.map((v) => v.id)));
   }
 } catch (error) {
   console.log(`known vulnerabilities not checked: ${error.message}`);
