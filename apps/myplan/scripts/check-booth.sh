@@ -23,7 +23,8 @@ export MYPLAN_BOOTH_BIN="$CARGO_TARGET_DIR/debug/mypresenter"
 pdfium=$(python3 -c 'from pathlib import Path; import pypdfium2_raw; print(Path(pypdfium2_raw.__file__).with_name("libpdfium.so"))')
 test -f "$pdfium"
 if [[ ! -f "$CARGO_TARGET_DIR/debug/libpdfium.so" ]]; then
-  ln -s "$pdfium" "$CARGO_TARGET_DIR/debug/libpdfium.so"
+  # A shared target directory can outlive the checkout that supplied this link.
+  ln -sfn "$pdfium" "$CARGO_TARGET_DIR/debug/libpdfium.so"
 fi
 export LD_LIBRARY_PATH="$FFMPEG_DIR/lib:/opt/google/chrome${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export WGPU_BACKEND=vulkan
