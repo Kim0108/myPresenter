@@ -16576,6 +16576,12 @@ class SZhTw extends SZh {
   String get liveEditBar => '輸入時畫面會即時更新';
 
   @override
+  String get helpJumpTopic => '在歌曲中跳段';
+
+  @override
+  String get helpRemoteTopic => '使用投影片遙控器';
+
+  @override
   String get editArrangement => '資料庫中的歌曲順序';
 
   @override
@@ -17633,6 +17639,403 @@ class SZhTw extends SZh {
   @override
   String planFindEmpty(String name) {
     return '「$name」沒有啟用的投影片。「下一張」會略過它。';
+  }
+
+  @override
+  String get helpTitle => '說明';
+
+  @override
+  String get helpEmergency => '緊急情況';
+
+  @override
+  String get helpAsk => '提問';
+
+  @override
+  String get helpGuide => '使用指南';
+
+  @override
+  String get helpRun => '執行';
+
+  @override
+  String get helpCancel => '取消';
+
+  @override
+  String get helpNew => '新對話';
+
+  @override
+  String get helpClose => '按 Esc 關閉說明。輸出控制仍可使用。';
+
+  @override
+  String get helpEscCancel => '按 Esc 取消修復。再按一次 Esc 關閉說明。';
+
+  @override
+  String get helpOutputKeys => 'F1–F6 · 輸出控制';
+
+  @override
+  String get helpAskField => '問題';
+
+  @override
+  String get helpAskHint => '請用英文、印尼文或中文提問';
+
+  @override
+  String get helpAskIntro => '助理會使用使用指南與目前播出內容。只有「執行」能套用建議的變更。';
+
+  @override
+  String get helpSuggest1 => '如何把經文顯示在畫面上？';
+
+  @override
+  String get helpSuggest2 => '如何復原清空？';
+
+  @override
+  String get helpSuggest3 => '如何傳送講台訊息？';
+
+  @override
+  String get helpSuggest4 => '紅色與綠色外框代表什麼？';
+
+  @override
+  String get helpWriting => '撰寫回答…';
+
+  @override
+  String get helpRewriting => '檢查回答…';
+
+  @override
+  String get helpNoKeyMac => '助理需要 Anthropic 金鑰。請管理員在「鑰匙圈存取」中以名稱 myPresenter、帳號 anthropic 儲存。';
+
+  @override
+  String get helpNoKey => '助理需要 Anthropic 金鑰。請管理員在 Windows 認證管理員中加入「myPresenter/anthropic」。';
+
+  @override
+  String get helpOffline => '助理目前離線。仍可使用使用指南。';
+
+  @override
+  String get helpRateLimited => '這台電腦已達每分鐘 20 個問題的上限。請等一分鐘再試。';
+
+  @override
+  String get helpBusy => '助理忙碌中。請稍後再問。';
+
+  @override
+  String get helpKeyRejected => 'Anthropic 拒絕了金鑰。請管理員檢查。';
+
+  @override
+  String get helpFailed => '助理無法回答。請再問一次，或閱讀使用指南。';
+
+  @override
+  String get helpCoreLost => '核心程式沒有回應。助理離線期間請使用使用指南。';
+
+  @override
+  String get helpProposal => '建議的變更';
+
+  @override
+  String get helpProposalNote => '選擇「執行」套用這些變更';
+
+  @override
+  String get helpRestart => 'myPresenter 重新啟動時套用';
+
+  @override
+  String get helpConfirmRemove => '要從聚會流程移除這張卡片嗎？';
+
+  @override
+  String get helpRemoveAnyway => '移除卡片';
+
+  @override
+  String get helpBlocked => '請先在「編輯」中完成確認';
+
+  @override
+  String get helpReplaced => '較新的建議已取代這一項';
+
+  @override
+  String get helpSettingChanged => '音訊設定已改變。請索取新的建議。';
+
+  @override
+  String get helpCancelled => '已取消。沒有任何變更。';
+
+  @override
+  String helpRan(String what) {
+    return '完成：$what';
+  }
+
+  @override
+  String helpNotDone(String why) {
+    return '未完成：$why';
+  }
+
+  @override
+  String helpActSetLook(String name) {
+    return '套用預設顯示組合 $name。畫面立即改變。';
+  }
+
+  @override
+  String helpActStage(String screen, String name) {
+    return '把 $screen 設為版面 $name。講台立即改變。';
+  }
+
+  @override
+  String helpActScripture(String name) {
+    return '在正在播出的卡片之後加入 $name。畫面保持不變。';
+  }
+
+  @override
+  String helpActAdd(String name, int n) {
+    return '把 $name 加入聚會流程第 $n 個位置';
+  }
+
+  @override
+  String helpActMove(String name, int n) {
+    return '把 $name 移到聚會流程第 $n 個位置';
+  }
+
+  @override
+  String helpActRemove(String name) {
+    return '從聚會流程移除 $name';
+  }
+
+  @override
+  String helpActAccept(String before, String after, String name) {
+    return '在 $name 中把「$before」改為「$after」';
+  }
+
+  @override
+  String helpActReject(String before, String name) {
+    return '在 $name 中保留輸入的「$before」';
+  }
+
+  @override
+  String helpActText(int n, String name, String text) {
+    return '把 $name 的投影片 $n 改為「$text」';
+  }
+
+  @override
+  String helpActSetting(String setting, String before, String after) {
+    return '把 $setting 從 $before 改為 $after';
+  }
+
+  @override
+  String helpActStartTimer(String name) {
+    return '啟動計時器 $name';
+  }
+
+  @override
+  String helpActResetTimer(String name) {
+    return '重設計時器 $name';
+  }
+
+  @override
+  String helpActMessage(String text) {
+    return '在講台顯示「$text」';
+  }
+
+  @override
+  String helpActShowSlide(int n, String name) {
+    return '再次顯示 $name 的投影片 $n';
+  }
+
+  @override
+  String helpActUndo(String name) {
+    return '復原上次清空。$name 從開頭重新開始。';
+  }
+
+  @override
+  String helpActPrevious(int n, String name) {
+    return '顯示上一張投影片 · $name 第 $n 張';
+  }
+
+  @override
+  String get helpSetGain => '輸出音量（dB）';
+
+  @override
+  String get helpSetDelay => '聲音延遲（ms）';
+
+  @override
+  String get helpSetOutput => '音訊裝置';
+
+  @override
+  String get helpSetNdi => '所有 NDI 輸出的音訊';
+
+  @override
+  String get helpEmergencyIntro => '發生什麼問題？';
+
+  @override
+  String get helpOtherSymptoms => '其他問題';
+
+  @override
+  String get helpSymBlack => '畫面空白或全黑';
+
+  @override
+  String get helpSymLyrics => 'LED 或 YouTube 沒有歌詞';
+
+  @override
+  String get helpSymSound => '沒有聲音';
+
+  @override
+  String get helpSymWrong => '播出錯誤的投影片';
+
+  @override
+  String get helpSymStage => '講台空白';
+
+  @override
+  String get helpSymFrozen => '應用程式沒有回應';
+
+  @override
+  String get helpSymOther => '描述其他問題';
+
+  @override
+  String get helpWebBooth => '如要檢查或取得修復建議，請在控制台應用程式按 F9';
+
+  @override
+  String get helpWebBlack => '檢查 Live 投影片與輸出名稱下方的畫面。眼睛加斜線表示畫面已隱藏。';
+
+  @override
+  String get helpWebLyrics => '在 Live 中開啟「顯示」。如要檢查歌詞，請選擇預設顯示組合名稱旁的預覽圖示。點按名稱會立即改變畫面。';
+
+  @override
+  String get helpWebSound => '音訊播放時，開啟投影片下方的「音訊」，檢查音軌與音訊裝置。如有音樂清單，請在 Live 工具 → 音訊中選擇音軌。';
+
+  @override
+  String get helpWebWrong => '按 Esc 關閉說明。在 Live 中選擇聚會流程中的卡片，再點按正確的投影片。如果第一次點按只是預備投影片，再點一次即可顯示。';
+
+  @override
+  String get helpWebStage => '在 Live 中檢查講台畫面。如果畫面正確，請控制台操作人員檢查顯示器輸入。';
+
+  @override
+  String get helpWebFrozen => '檢查與控制台的連線。等目前投影片出現後，再送出下一個指令。';
+
+  @override
+  String helpWebHidden(String screens) {
+    return '$screens 上的畫面已隱藏。使用眼睛圖示顯示前，請先檢查目前投影片。';
+  }
+
+  @override
+  String get helpDescribeField => '問題';
+
+  @override
+  String get helpChecking => '檢查播出內容…';
+
+  @override
+  String get helpLooking => '尋找原因…';
+
+  @override
+  String get helpNoCause => '找不到原因';
+
+  @override
+  String get helpPerson => '請控制台操作人員協助';
+
+  @override
+  String helpFixed(String what) {
+    return '已修復。$what';
+  }
+
+  @override
+  String get helpStill => '問題仍然存在。請再次檢查輸出。';
+
+  @override
+  String get helpFixChanged => '播出內容已改變。請重新選擇問題，檢查新狀態。';
+
+  @override
+  String get helpOkSlide => '投影片已再次播出。';
+
+  @override
+  String get helpOkLook => '畫面已再次顯示投影片。';
+
+  @override
+  String helpOkSound(int db) {
+    return '聲音正在播放：音量表顯示 $db dB。';
+  }
+
+  @override
+  String get helpNoSoundYet => '音量表尚未顯示聲音。請檢查混音器與連接線。';
+
+  @override
+  String helpOkStage(String name) {
+    return '講台顯示 $name。';
+  }
+
+  @override
+  String get helpOkGeneric => '未發現其他問題。';
+
+  @override
+  String helpCoreAnswers(int ms) {
+    return '核心程式在 $ms ms 內回應。myPresenter 有回應。';
+  }
+
+  @override
+  String get helpAskAssistant => '詢問助理';
+
+  @override
+  String helpCauseCleared(String name, int n) {
+    return '投影片已清空（F2）· $name，投影片 $n';
+  }
+
+  @override
+  String get helpCauseNothing => '目前沒有內容播出。按空白鍵顯示下一張投影片。';
+
+  @override
+  String helpCauseLook(String name, String screens) {
+    return '預設顯示組合 $name 在 $screens 上隱藏投影片。';
+  }
+
+  @override
+  String helpCauseReceiver(String name) {
+    return '$name 尚未連接到畫面。請檢查 vMix 中的輸入。';
+  }
+
+  @override
+  String get helpCauseNoDevice => '尚未選擇音訊裝置。請在「設定」中選擇。';
+
+  @override
+  String helpCauseDevice(String name) {
+    return '$name 未連接。請重新連接。';
+  }
+
+  @override
+  String helpCauseGain(int db) {
+    return '輸出音量為 $db dB，太小而聽不見。';
+  }
+
+  @override
+  String helpCauseAudioCleared(String name) {
+    return '上次清空停止了 $name。';
+  }
+
+  @override
+  String get helpCauseNothingSounding => '目前沒有音軌或影片聲音播出。';
+
+  @override
+  String helpCauseOnAir(String name, int n, String line) {
+    return '正在播出：$name，投影片 $n：「$line」。';
+  }
+
+  @override
+  String helpCauseStageEmpty(String screen, String name) {
+    return '$screen 上的版面 $name 是空白的。';
+  }
+
+  @override
+  String get helpCauseNoStage => '尚未設定講台輸出。請在「輸出」中加入。';
+
+  @override
+  String helpCauseLayoutCleared(String screen) {
+    return '$screen 未顯示版面。';
+  }
+
+  @override
+  String get helpGuideSearch => '搜尋使用指南';
+
+  @override
+  String get helpGuideField => '使用指南搜尋';
+
+  @override
+  String helpGuideNone(String q) {
+    return '找不到「$q」的結果。請減少搜尋字詞。';
+  }
+
+  @override
+  String helpActAutoLook(String name) {
+    return '改回跟隨投影片預設顯示組合：$name。畫面立即改變。';
+  }
+
+  @override
+  String helpActAutoStage(String screen, String name) {
+    return '把 $screen 設為自動版面 $name。講台立即改變。';
   }
 
   @override
@@ -21845,6 +22248,38 @@ class SZhTw extends SZh {
 
   @override
   String get setCopiedTip => '已複製 token。再次把 token 複製到剪貼簿。只分享給你信任的人。';
+
+  @override
+  String get helpPracticeTip => '5 分鐘練習。開啟範例聚會與範例投影片。內容不會送到現場或直播。';
+
+  @override
+  String get helpAskTip => '提問。把問題送給助理。助理只會建議變更。選擇「執行」前不會有任何變更。';
+
+  @override
+  String get helpNewTip => '新對話。清空這個對話。未完成的建議將被捨棄，不會執行。';
+
+  @override
+  String get helpKeepCardTip => '取消。把卡片保留在聚會流程中。不會有任何變更。';
+
+  @override
+  String get helpRunConfirmTip => '執行。會先請你確認。這個建議會從聚會流程移除一張卡片。';
+
+  @override
+  String get helpRemoveCardTip => '移除卡片。執行建議，並從聚會流程移除卡片。選擇「取消」可保留卡片。';
+
+  @override
+  String get helpCancelTip => '取消。不執行就捨棄這個建議。不會有任何變更。';
+
+  @override
+  String helpPageTip(String title) {
+    return '$title。開啟這個使用指南頁面。不會有任何變更。';
+  }
+
+  @override
+  String get helpOtherTip => '其他問題。回到問題清單。未完成的修復將被捨棄，不會執行。';
+
+  @override
+  String get helpAskAssistantTip => '詢問助理。把這個問題送給助理。助理只會建議修復方式。由你決定是否執行。';
 
   @override
   String get planImportTip => '匯入簡報…開啟 PDF、PowerPoint 檔案或連結的匯入面板。在你開始之前，什麼都不會匯入。';
