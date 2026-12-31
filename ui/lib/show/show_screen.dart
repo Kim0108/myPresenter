@@ -1530,8 +1530,9 @@ class _ShowScreenState extends State<ShowScreen> {
                                 ? MpButton(icon: MpIcons.arrowLeft,
                                 label: s.backToEdit, tooltip: s.backToEditSongTip,
                                 large: true, strong: true, onPressed: _backToEdit)
-                                : IgnorePointer(child: TitleLogo(ready: c.ready,
-                                    compact: windowControlsWidth > 0 && headerWidth < 360 * t.textScale));
+                                // Room for the highlight of the panel button before it.
+                                : Padding(padding: const EdgeInsets.only(left: MpSpace.s1), child: IgnorePointer(child: TitleLogo(ready: c.ready,
+                                    compact: windowControlsWidth > 0 && headerWidth < 360 * t.textScale)));
                               if (headerWidth < 700 * t.textScale) return leading;
                               return SizedBox(width: searchLeft + (mode == Mode.edit && _songEditor ? _panelButtonWidth : 0),
                                 child: Align(alignment: Alignment.centerLeft, child: leading));

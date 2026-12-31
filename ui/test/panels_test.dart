@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mypresenter_ui/api/pb/api.pb.dart' show LiveGraphic;
+import 'package:mypresenter_ui/design/logo.dart' show TitleLogo;
 import 'package:mypresenter_ui/design/widgets.dart' show MpButton;
 import 'package:mypresenter_ui/edit/song_order.dart' show SongOrderList;
 import 'package:mypresenter_ui/edit/storyboard.dart' show EditInspector, EditRail, Storyboard;
@@ -56,6 +57,17 @@ Future<void> _done(WidgetTester tester) async {
 
 void main() {
   const both = TargetPlatformVariant({TargetPlatform.macOS, TargetPlatform.windows});
+
+  testWidgets('the highlight of the rundown button does not touch the wordmark', (tester) async {
+    for (final size in const [Size(1512, 949), Size(1920, 1032), Size(1024, 560)]) {
+      await _open(tester, size);
+      final button = tester.getRect(_button('Hide the rundown')), logo = tester.getRect(find.byType(TitleLogo));
+      expect(logo.left - button.right, greaterThanOrEqualTo(8), reason: '$size');
+      await _edit(tester);
+      expect(tester.getRect(find.byType(TitleLogo)).left, logo.left, reason: 'the wordmark keeps its place in Edit, $size');
+      await _done(tester);
+    }
+  }, variant: both);
 
   for (final size in const [Size(1366, 768), Size(1512, 949), Size(1920, 1032), Size(1024, 560)]) {
     testWidgets('Live hides the rundown and keeps the monitors, Next and the clears at ${size.width}', (tester) async {
