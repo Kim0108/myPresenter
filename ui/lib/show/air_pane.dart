@@ -476,8 +476,7 @@ class MultiView extends StatelessWidget {
                   ],
                   if (others.isNotEmpty) ...[
                     Container(height: 1, color: t.c.strokeSubtle, margin: EdgeInsets.symmetric(vertical: dividerGap)),
-                    for (final sc in others) _other(context, sc, disconnected ? null : out(sc.id),
-                      compact: box.maxWidth - 2 * inset < 80 + 220 * t.textScale),
+                    for (final sc in others) _other(context, sc, disconnected ? null : out(sc.id)),
                   ],
                 ],
               ),
@@ -488,21 +487,25 @@ class MultiView extends StatelessWidget {
     });
   }
 
-  Widget _other(BuildContext context, ScreenInfo screen, OutputState? output, {required bool compact}) {
+  Widget _other(BuildContext context, ScreenInfo screen, OutputState? output) {
     final t = MpTheme.of(context);
     final s = S.of(context);
     final name = liveOutputName(s, screen);
     final hidden = show.hiddenOutputs.value.contains(screen.id);
-    Widget row = SizedBox(height: t.height(40), child: Row(children: [
+    // Measure after the eye takes its place. Keep room for the name even
+    // when a fallback font or a longer translation widens the status.
+    final statusWidth = 220 * t.textScale;
+    Widget row = SizedBox(height: t.height(40), child: LayoutBuilder(builder: (_, box) => Row(children: [
       MpIcon(MpIcons.monitor, color: t.c.text2),
       const SizedBox(width: MpSpace.s1),
       Expanded(child: MpTooltip(message: name, onlyWhenClipped: true,
         child: Text(name, style: t.label.copyWith(color: hidden ? t.c.warn : t.c.text2), maxLines: 1, overflow: TextOverflow.ellipsis))),
       if (output != null) ...[
         const SizedBox(width: MpSpace.s1),
-        TallyLabel(output, compact: compact),
+        ConstrainedBox(constraints: BoxConstraints(maxWidth: statusWidth),
+          child: TallyLabel(output, compact: box.maxWidth < 80 + statusWidth)),
       ],
-    ]));
+    ])));
     if (output != null && onInspect != null) row = _receiver(s, t, output, name, row);
     return _OutputEye(key: ValueKey(screen.id), show: show, id: screen.id, name: name, inline: true, child: row);
   }
