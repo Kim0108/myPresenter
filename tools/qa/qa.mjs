@@ -165,7 +165,11 @@ async function screens() {
       const image = new Image();
       image.src = `data:image/png;base64,${f}`;
       await image.decode();
-      c.drawImage(image, 0, 0, 64, 36);
+      // Decode at full size first, as createImageBitmap did. Scaling an HTML image
+      // directly aliases the fine lettering on Stage in the JavaScript browser.
+      const pixels = new OffscreenCanvas(image.width, image.height);
+      pixels.getContext('2d').drawImage(image, 0, 0);
+      c.drawImage(pixels, 0, 0, 64, 36);
       return c.getImageData(0, 0, 64, 36).data;
     }));
     return [x.reduce((sum, v, i) => sum + Math.abs(v - y[i]), 0) / (64 * 36 * 3), Math.max(...x.filter((_, i) => i % 4 < 3))];
