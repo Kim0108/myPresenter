@@ -212,8 +212,9 @@ pub fn set(next: &Controllers, send: &Send) {
     if (old.osc, old.osc_port) != (next.osc, next.osc_port) {
         state.osc = None;
         state.osc_error.clear();
+        state.message = Default::default();
         if next.osc {
-            match listen(next.osc_port, send.clone()) {
+            match listen(next.osc_port, send.clone(), &mut state.osc_error) {
                 Ok(running) => state.osc = Some(running),
                 Err(e) => {
                     eprintln!("OSC port {}: {e}", next.osc_port);
@@ -227,16 +228,35 @@ pub fn set(next: &Controllers, send: &Send) {
     }
 }
 
-fn listen(port: u16, send: Send) -> std::io::Result<Running> {
-    // A port that was just given up can need a moment.
-    let socket = (0..5).find_map(|n| match UdpSocket::bind(("0.0.0.0", port)) {
-        Err(e) if n < 4 && e.kind() == std::io::ErrorKind::AddrInUse => { std::thread::sleep(Duration::from_millis(60)); None }
-        done => Some(done),
-    }).unwrap()?;
-    socket.set_read_timeout(Some(Duration::from_millis(200)))?;
+fn listen(port: u16, send: Send, error: &mut String) -> std::io::Result<Running> {
+    fn bind(port: u16) -> std::io::Result<UdpSocket> {
+        let socket = UdpSocket::bind(("0.0.0.0", port))?;
+        socket.set_read_timeout(Some(Duration::from_millis(200)))?;
+        Ok(socket)
+    }
+    // A free port must accept the very first key. A retiring listener may still be in recv_from.
+    let mut socket = bind(port);
+    if let Err(e) = &socket { *error = e.to_string(); }
     let on = Arc::new(AtomicBool::new(true));
     let running = Running(on.clone());
     std::thread::Builder::new().name("osc".into()).spawn(move || {
+        // Only this worker waits for the old port. The caller is drawing Live frames.
+        if socket.is_err() {
+            for _ in 0..4 {
+                if !matches!(&socket, Err(e) if e.kind() == std::io::ErrorKind::AddrInUse) { break; }
+                std::thread::sleep(Duration::from_millis(60));
+                if !on.load(Ordering::Relaxed) { return; }
+                socket = bind(port);
+            }
+            let mut guard = state();
+            let Some(state) = guard.as_mut() else { return };
+            if !on.load(Ordering::Relaxed) { return; }
+            state.osc_error = socket.as_ref().err().map(ToString::to_string).unwrap_or_default();
+        }
+        let socket = match socket {
+            Ok(socket) => socket,
+            Err(e) => { eprintln!("OSC port {port}: {e}"); return; }
+        };
         let mut packet = [0; 4096];
         while on.load(Ordering::Relaxed) {
             // Windows reports an answer that nobody took as an error of the next read.
@@ -460,10 +480,31 @@ mod tests {
         press();
         assert!(rx.recv_timeout(Duration::from_millis(300)).is_err(), "the port was just disabled");
         let taken = UdpSocket::bind("0.0.0.0:0").unwrap();
-        set(&Controllers { osc: true, osc_port: taken.local_addr().unwrap().port(), ..Default::default() }, &send);
+        let busy = taken.local_addr().unwrap().port();
+        let active = Controllers { osc: true, osc_port: busy, ..Default::default() };
+        set(&active, &send);
         assert!(!find(false).osc_error.is_empty(), "another program has this port");
+        assert!(find(false).last_message.is_empty(), "a new port has not received the previous port's message");
+        // The port only becomes available after set returns to the Live thread.
+        drop(taken);
+        let ready = || {
+            let until = Instant::now() + Duration::from_secs(3);
+            while !find(false).osc_error.is_empty() {
+                assert!(Instant::now() < until, "the port was released");
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            client.send_to(&message("/mypresenter/next", ",", &[]), ("127.0.0.1", busy)).unwrap();
+            assert_eq!(rx.recv_timeout(Duration::from_secs(5)), Ok(Cmd::Next(pb::Empty {})));
+        };
+        ready();
         set(&Controllers::default(), &send);
-        assert!(find(false).osc_error.is_empty());
+        set(&active, &send);
+        ready();
+        let taken = UdpSocket::bind("0.0.0.0:0").unwrap();
+        set(&Controllers { osc: true, osc_port: taken.local_addr().unwrap().port(), ..Default::default() }, &send);
+        set(&Controllers::default(), &send);
+        assert!(rx.recv_timeout(Duration::from_millis(300)).is_err());
+        assert!(find(false).osc_error.is_empty(), "a retired worker must not report an error for the old port");
 
         let (mut presses, pedal) = (Presses::default(), Controllers { keys: vec![key("note:60", "next")], ..Default::default() });
         set(&pedal, &send);
