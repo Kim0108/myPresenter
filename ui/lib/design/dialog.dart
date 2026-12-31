@@ -358,6 +358,13 @@ void openReview(BuildContext context, String title, Widget Function(VoidCallback
     return window.wrap(BlockSemantics(child: review), hidden: hidden);
   });
   overlay.insert(entry);
+  // Autofocus can leave the keys in the workspace or the review underneath.
+  // Keep any field already focused inside the top window.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!closed && !scope.hasFocus && hidden?.value != true && LiveKeys._around.lastOrNull == window._here) {
+      scope.requestFocus();
+    }
+  });
 }
 
 /// Gives the keyboard to a question that appears inside a page, and back to the control before it when the question

@@ -1852,6 +1852,32 @@ void main() {
     await done(tester);
   });
 
+  testWidgets('Escape closes Slides from images without changing the running service', (tester) async {
+    window(tester, const Size(1366, 768));
+    final s = SEn();
+    final (show, core) = await loadedRundown(tester, fake: FakeCore()..protocolMinor = 60);
+    core.answer = (r) => r.hasSearchLibrary() ? Response(libraryHits: LibraryHits()) : null;
+    show.onTelemetry(rundownTelemetry(slide: 0));
+    await tester.pumpWidget(app(show));
+    await tester.pumpAndSettle();
+    await key(tester, LogicalKeyboardKey.f12);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(s.planLibrary));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(s.libraryDecks));
+    await tester.pumpAndSettle();
+    final button = find.byWidgetPredicate((w) => w is MpButton && w.tooltip == s.imageSlidesTip);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(field(s.imageDeckName), findsOneWidget);
+    await key(tester, LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(field(s.imageDeckName), findsNothing);
+    expect(button, findsOneWidget);
+    expect(core.sent, isEmpty);
+    await done(tester);
+  });
+
   testWidgets('Library offers retry after a failed search and restores the selected preview after editing', (tester) async {
     window(tester, const Size(1366, 768));
     final (show, core) = await loadedRundown(tester, fake: FakeCore()..protocolMinor = 25);
