@@ -20959,6 +20959,920 @@ class SZhTw extends SZh {
   }
 
   @override
+  String get bgLibrary => '背景';
+
+  @override
+  String get bgOpenTip => '背景。開啟所有背景，並顯示動態預覽。在你選擇之前，什麼都不會改變。';
+
+  @override
+  String get bgFind => '尋找背景：十字架、雪、藍色';
+
+  @override
+  String get bgFindShort => '搜尋';
+
+  @override
+  String get bgCategory => '分類';
+
+  @override
+  String get bgAll => '所有背景';
+
+  @override
+  String get bgAllShort => '全部';
+
+  @override
+  String get bgChurch => '由你的教會製作';
+
+  @override
+  String get bgChurchYear => '教會年曆';
+
+  @override
+  String get bgThemes => '主題與圖案';
+
+  @override
+  String get bgNow => '現在';
+
+  @override
+  String get bgTomorrow => '明天';
+
+  @override
+  String bgInDays(int days) {
+    return '$days 天後';
+  }
+
+  @override
+  String get bgClose => '關閉';
+
+  @override
+  String get bgCloseTip => '關閉。關閉這個視窗。什麼都不會改變。';
+
+  @override
+  String get bgMake => '製作背景';
+
+  @override
+  String get bgMakeTip => '製作背景。開啟背景製作工具。螢幕畫面不會改變。';
+
+  @override
+  String get bgEdit => '編輯';
+
+  @override
+  String get bgEditTip => '編輯。在製作工具中開啟這個背景。儲存時，使用它的歌曲也會改變。';
+
+  @override
+  String get bgMakeFrom => '以此製作自己的背景';
+
+  @override
+  String get bgMakeFromTip => '以此製作自己的背景。在製作工具中開啟副本。這個背景不會改變。';
+
+  @override
+  String get bgDelete => '刪除';
+
+  @override
+  String get bgDeleteTip => '刪除。把這個背景從資料庫中移除。Ctrl+Z 可還原它。';
+
+  @override
+  String bgDeleted(String name) {
+    return '已刪除：$name';
+  }
+
+  @override
+  String get bgPickHint => '點一下背景即可使用。把指標停在背景上，可看它動起來。';
+
+  @override
+  String get bgLibraryHint => '要使用這個背景，請在聚會流程中開啟歌曲卡片，並選擇「背景」。';
+
+  @override
+  String get bgVerse => 'Verse';
+
+  @override
+  String get bgChorus => 'Chorus';
+
+  @override
+  String get bgBridge => 'Bridge';
+
+  @override
+  String get bgPartTip => '歌曲段落。顯示背景在這個段落的樣子。只有這個預覽會改變。';
+
+  @override
+  String get bgPlay => '播放';
+
+  @override
+  String get bgPlayTip => '播放。開始這個預覽的動態。螢幕畫面不會改變。';
+
+  @override
+  String get bgPause => '暫停';
+
+  @override
+  String get bgPauseTip => '暫停。停止這個預覽的動態。螢幕畫面不會改變。';
+
+  @override
+  String get bgWordsVerse => '榮耀歸於真神，\n祂成就大事';
+
+  @override
+  String get bgWordsChorus => '讚美主，讚美主，\n全地聽祂聲音';
+
+  @override
+  String get bgWordsBridge => '請來藉主耶穌，\n進入父家中';
+
+  @override
+  String get bgName => '這個背景的名稱';
+
+  @override
+  String get bgUntitled => '新背景';
+
+  @override
+  String get bgStateNew => '尚未儲存';
+
+  @override
+  String get bgStateChanged => '變更尚未儲存';
+
+  @override
+  String get bgSaveLost => '尚未儲存。核心沒有回應。請再次儲存。';
+
+  @override
+  String bgSaveRefused(String why) {
+    return '尚未儲存。$why';
+  }
+
+  @override
+  String get bgStateSaved => '已儲存';
+
+  @override
+  String get bgLeaveTip => '返回背景。關閉製作工具。有未儲存的變更時，會先詢問。';
+
+  @override
+  String get bgLeaveTitle => '不儲存就關閉嗎？';
+
+  @override
+  String get bgLeaveBody => '你對這個背景的變更將遺失。';
+
+  @override
+  String get bgLeaveKeep => '繼續編輯';
+
+  @override
+  String get bgLeaveAct => '捨棄變更';
+
+  @override
+  String get bgUndo => '復原';
+
+  @override
+  String get bgUndoTip => '復原（Ctrl+Z）。取消這個背景的最後一項變更。Ctrl+Y 可還原該變更。';
+
+  @override
+  String get bgRedo => '重做';
+
+  @override
+  String get bgRedoTip => '重做（Ctrl+Y）。還原你用「復原」移除的變更。';
+
+  @override
+  String get bgVary => '變化版本';
+
+  @override
+  String get bgVaryTip => '變化版本。顯示這個背景的其他 18 個版本。在你選擇之前，什麼都不會改變。';
+
+  @override
+  String get bgSave => '儲存';
+
+  @override
+  String get bgSaveTip => '儲存（Ctrl+S）。把這個背景保留在你的資料庫中。使用它的歌曲也會改變。';
+
+  @override
+  String get bgSaveUse => '儲存並使用';
+
+  @override
+  String get bgSaveUseTip => '儲存並使用。把這個背景保留在你的資料庫中，並在這裡使用它。之後製作工具會關閉。';
+
+  @override
+  String bgSaved(String name) {
+    return '「$name」已儲存';
+  }
+
+  @override
+  String get bgNoPreview => '動態預覽只能在控制台電腦上使用。你在這裡的變更與儲存仍可運作。';
+
+  @override
+  String bgPeek(String name) {
+    return '預覽：$name';
+  }
+
+  @override
+  String get bgWords => '範例歌詞';
+
+  @override
+  String get bgWordsTip => '範例歌詞。在這個預覽上顯示或隱藏範例文字。背景不會改變。';
+
+  @override
+  String get bgFull => '全螢幕';
+
+  @override
+  String get bgFullTip => '全螢幕。只顯示預覽。按 Esc 返回設定。';
+
+  @override
+  String get bgFullOff => '關閉全螢幕';
+
+  @override
+  String get bgFullOffTip => '關閉全螢幕（Esc）。返回設定。什麼都不會改變。';
+
+  @override
+  String get bgLayers => '圖層';
+
+  @override
+  String get bgFilters => '濾鏡';
+
+  @override
+  String get bgColours => '顏色';
+
+  @override
+  String get bgOwnColours => '你的顏色';
+
+  @override
+  String get bgColoursTip => '顏色。開啟這個背景的顏色。在你更改設定之前，什麼都不會改變。';
+
+  @override
+  String get bgWhole => '整個背景';
+
+  @override
+  String get bgWholeName => '光線與動態';
+
+  @override
+  String get bgWholeTip => '光線、動態。開啟整個背景的設定。在你更改設定之前，什麼都不會改變。';
+
+  @override
+  String bgNodeTip(String name) {
+    return '$name。開啟這個部分的設定。拖曳它可改變順序。';
+  }
+
+  @override
+  String bgWorkTip(String name) {
+    return '$name。開啟這張圖片的設定。圖層與濾鏡會覆蓋在它上面。';
+  }
+
+  @override
+  String get bgAddLayer => '新增圖層';
+
+  @override
+  String get bgAddLayerTip => '新增圖層。顯示可加入的圖案與物件。在你選擇之前，什麼都不會改變。';
+
+  @override
+  String get bgAddFilter => '新增濾鏡';
+
+  @override
+  String get bgAddFilterTip => '新增濾鏡。顯示適用於整張圖片的濾鏡。在你選擇之前，什麼都不會改變。';
+
+  @override
+  String bgMostTip(int most) {
+    return '新增。這個背景已有上限 $most 個了。請先移除一個。';
+  }
+
+  @override
+  String get bgSwapLayer => '更換這個圖層';
+
+  @override
+  String get bgSwapFilter => '更換這個濾鏡';
+
+  @override
+  String get bgSwap => '更換';
+
+  @override
+  String get bgSwapLayerTip => '更換。顯示這個圖層可用的其他圖案與物件。它的位置與顏色不變。';
+
+  @override
+  String get bgSwapFilterTip => '更換。顯示這個位置可用的其他濾鏡。在你選擇之前，什麼都不會改變。';
+
+  @override
+  String get bgStartFrom => '從此開始';
+
+  @override
+  String get bgObjects => '物件';
+
+  @override
+  String get bgThreePictures => '這個背景已有三個物件或圖片。請移除一個，才能再加入另一個。';
+
+  @override
+  String get bgShelfClose => '關閉';
+
+  @override
+  String get bgShelfCloseTip => '關閉（Esc）。再次顯示已備好的背景。你的作品會保留。';
+
+  @override
+  String get bgApart => '差異程度';
+
+  @override
+  String get bgApartTip => '差異程度。數值低時，接近這個背景；數值高時，差異較大。';
+
+  @override
+  String get bgAgain => '新的一組';
+
+  @override
+  String get bgAgainTip => '新的一組。製作 18 個新版本。你的背景不會改變。';
+
+  @override
+  String bgVariation(int n) {
+    return '版本 $n';
+  }
+
+  @override
+  String bgLayerOf(int n, int total) {
+    return '第 $n 個圖層，共 $total 個';
+  }
+
+  @override
+  String bgFilterOf(int n, int total) {
+    return '第 $n 個濾鏡，共 $total 個';
+  }
+
+  @override
+  String get bgHide => '隱藏';
+
+  @override
+  String get bgHideTip => '隱藏。背景不會顯示這個部分。再次選擇可顯示它。';
+
+  @override
+  String get bgShow => '顯示';
+
+  @override
+  String get bgUnhideTip => '顯示。背景再次顯示這個部分。';
+
+  @override
+  String get bgEarlier => '往左移';
+
+  @override
+  String get bgEarlierTip => '往左移。把這個圖層放到左邊圖層的後面。';
+
+  @override
+  String get bgEarlierFilterTip => '往左移。這個濾鏡之後會在左邊濾鏡之前運作。';
+
+  @override
+  String get bgLater => '往右移';
+
+  @override
+  String get bgLaterTip => '往右移。把這個圖層放到右邊圖層的前面。';
+
+  @override
+  String get bgLaterFilterTip => '往右移。這個濾鏡之後會在右邊濾鏡之後運作。';
+
+  @override
+  String get bgCopy => '複製一份';
+
+  @override
+  String get bgCopyTip => '複製一份。在這個部分旁加入副本。Ctrl+Z 可移除它。';
+
+  @override
+  String get bgShuffle => '隨機設定';
+
+  @override
+  String get bgShuffleTip => '隨機設定。隨機給這個部分其他設定。Ctrl+Z 可還原舊設定。';
+
+  @override
+  String get bgReset => '重設';
+
+  @override
+  String get bgResetTip => '重設。讓這個部分回到最初設定。Ctrl+Z 可還原你的設定。';
+
+  @override
+  String get bgRemove => '移除';
+
+  @override
+  String get bgRemoveTip => '移除。把這個部分從背景中拿掉。Ctrl+Z 可還原它。';
+
+  @override
+  String get bgStyle => '樣式';
+
+  @override
+  String get bgMood => '氛圍';
+
+  @override
+  String bgMoodsAll(int n) {
+    return '全部 $n 種氛圍';
+  }
+
+  @override
+  String get bgMoodsAllTip => '全部氛圍。也顯示其他季節的氛圍。背景不會改變。';
+
+  @override
+  String get bgMoodsFewer => '顯示較少';
+
+  @override
+  String get bgMoodsFewerTip => '顯示較少。只顯示與這個物件相符的氛圍。背景不會改變。';
+
+  @override
+  String get bgLighting => '光線';
+
+  @override
+  String get bgShape => '形狀';
+
+  @override
+  String get bgPlace => '位置';
+
+  @override
+  String get bgMotion => '動態';
+
+  @override
+  String get bgLook => '顯示樣式';
+
+  @override
+  String get bgSettings => '設定';
+
+  @override
+  String get bgPicture => '圖片';
+
+  @override
+  String get bgPicturesHint => '這些是你媒體資料庫中的圖片。';
+
+  @override
+  String get bgPicturesNone => '你的媒體資料庫還沒有圖片。請在「資料庫」中匯入一張，再回到這裡。';
+
+  @override
+  String get bgLightFromTip => '光線方向。光線從左邊、上面或右邊來。';
+
+  @override
+  String get bgLightBehindTip => '背光。數值高時，物件變暗，周圍有光。';
+
+  @override
+  String get bgFollowTip => '跟隨顏色。數值低時，保留物件的顏色；數值高時，改用背景顏色。';
+
+  @override
+  String get bgFromLeft => '左邊';
+
+  @override
+  String get bgFromAbove => '上面';
+
+  @override
+  String get bgFromRight => '右邊';
+
+  @override
+  String get bgSilhouette => '暗色';
+
+  @override
+  String get bgArrange => '新的排列';
+
+  @override
+  String get bgArrangeTip => '新的排列。把這個圖案的各部分放到其他位置。其他設定不變。';
+
+  @override
+  String get bgPlaceCentre => '中央';
+
+  @override
+  String get bgPlaceLeft => '左邊';
+
+  @override
+  String get bgPlaceRight => '右邊';
+
+  @override
+  String get bgPlaceLarge => '大';
+
+  @override
+  String get bgPlaceBelow => '從下方';
+
+  @override
+  String get bgPlaceAbove => '小、高';
+
+  @override
+  String get bgFlip => '左右鏡像';
+
+  @override
+  String get bgFlipTip => '左右鏡像。把物件翻轉過來。再次選擇可還原它。';
+
+  @override
+  String get bgScale => '大小';
+
+  @override
+  String get bgScaleTip => '大小。在預覽上用滑鼠滾輪也可改變它。';
+
+  @override
+  String get bgScalePattern => '圖案大小';
+
+  @override
+  String get bgScalePatternTip => '圖案大小。把整個圖案放大或縮小。在預覽上用滑鼠滾輪也可改變它。';
+
+  @override
+  String get bgTurn => '旋轉';
+
+  @override
+  String get bgAcross => '左右';
+
+  @override
+  String get bgUp => '上下';
+
+  @override
+  String get bgDragTip => '位置。你也可以拖曳預覽。';
+
+  @override
+  String get bgLean => '向後傾斜';
+
+  @override
+  String get bgLeanTip => '向後傾斜。把圖層放倒，像地板一樣。';
+
+  @override
+  String get bgTilt => '側向轉動';
+
+  @override
+  String get bgTiltTip => '側向轉動。把圖層轉動，像打開的門一樣。';
+
+  @override
+  String get bgRepeat => '並排數量';
+
+  @override
+  String get bgRepeatTip => '並排數量。在一列中多次顯示這個圖層。';
+
+  @override
+  String get bgArea => '範圍';
+
+  @override
+  String get bgAreaTip => '範圍。圖層只顯示在畫面的這個部分。';
+
+  @override
+  String get bgAreaAll => '全螢幕';
+
+  @override
+  String get bgAreaTop => '上方';
+
+  @override
+  String get bgAreaBottom => '下方';
+
+  @override
+  String get bgAreaEdge => '邊緣';
+
+  @override
+  String get bgAreaMiddle => '中央';
+
+  @override
+  String get bgSpeed => '速度';
+
+  @override
+  String get bgSpeedTip => '速度。0 會停止這個部分的動態。';
+
+  @override
+  String get bgWarp => '液體效果';
+
+  @override
+  String get bgWarpTip => '液體效果。讓圖案像水一樣彎曲。';
+
+  @override
+  String get bgWarpSize => '波浪大小';
+
+  @override
+  String get bgWarpSizeTip => '波浪大小。設定液體效果的大小。';
+
+  @override
+  String get bgLight => '亮度';
+
+  @override
+  String get bgContrast => '對比';
+
+  @override
+  String get bgOpacity => '不透明度';
+
+  @override
+  String get bgOpacityTip => '不透明度。數值低時，後面的圖層會透出來。';
+
+  @override
+  String get bgBlend => '與後方圖層混合';
+
+  @override
+  String get bgBlendTip => '與後方圖層混合。設定這個圖層如何覆蓋在後方圖層上。Ctrl+Z 可還原舊選擇。';
+
+  @override
+  String get bgBlendCover => '一般';
+
+  @override
+  String get bgBlendAdd => '增加光線';
+
+  @override
+  String get bgBlendScreen => '柔光';
+
+  @override
+  String get bgBlendDarken => '變暗';
+
+  @override
+  String get bgBlendDifference => '顏色差異';
+
+  @override
+  String get bgBlendContrast => '提高對比';
+
+  @override
+  String get bgShownIn => '顯示於';
+
+  @override
+  String get bgShownInTip => '顯示於。圖層只顯示在歌曲的這個段落。Ctrl+Z 可還原舊選擇。';
+
+  @override
+  String get bgWholeSong => '整首歌';
+
+  @override
+  String get bgSecond => '第二種顏色';
+
+  @override
+  String get bgSecondTip => '第二種顏色。設定第二種顏色在主要顏色之間顯示的程度。';
+
+  @override
+  String get bgOwn => '這個圖層使用自己的顏色';
+
+  @override
+  String get bgOwnTip => '這個圖層使用自己的顏色。背景顏色改變時，圖層會保留自己的顏色。';
+
+  @override
+  String get bgToneGround => '底色';
+
+  @override
+  String get bgToneDark => '暗色';
+
+  @override
+  String get bgToneMain => '主色';
+
+  @override
+  String get bgToneLight => '亮色';
+
+  @override
+  String get bgToneSecond => '第二色';
+
+  @override
+  String get bgColoursOf => '背景顏色';
+
+  @override
+  String get bgPalette => '調色盤';
+
+  @override
+  String get bgAdjust => '你自己的顏色';
+
+  @override
+  String get bgHue => '切換顏色';
+
+  @override
+  String get bgHueTip => '切換顏色。同時改變所有顏色。';
+
+  @override
+  String get bgWholeOf => '整個背景';
+
+  @override
+  String get bgSaturation => '顏色強度';
+
+  @override
+  String get bgSaturationTip => '顏色強度。0 會讓背景變成黑白。';
+
+  @override
+  String get bgWarmth => '色溫';
+
+  @override
+  String get bgWarmthTip => '色溫。左邊較藍，右邊較黃。';
+
+  @override
+  String get bgGlow => '光暈';
+
+  @override
+  String get bgGlowTip => '光暈。光線從明亮部分向外散出。';
+
+  @override
+  String get bgGlowSize => '光暈大小';
+
+  @override
+  String get bgEdge => '暗色邊緣';
+
+  @override
+  String get bgGrain => '細微顆粒';
+
+  @override
+  String get bgGrainTip => '細微顆粒。避免 LED 螢幕上的暗色出現色帶。';
+
+  @override
+  String get bgSpeedAll => '速度';
+
+  @override
+  String get bgSpeedAllTip => '速度。讓整個背景變快或變慢。';
+
+  @override
+  String get bgSongParts => '歌曲段落';
+
+  @override
+  String get bgSongPartsHint => '背景可以在 Chorus 與 Bridge 時增強。';
+
+  @override
+  String get bgRiseChorus => 'Chorus 時增強';
+
+  @override
+  String get bgRiseBridge => 'Bridge 時增強';
+
+  @override
+  String get bgRiseTip => '增強。設定光線、光暈與速度在歌曲這個段落增加的程度。';
+
+  @override
+  String get bgChorusColour => 'Chorus 時的顏色';
+
+  @override
+  String get bgChorusColourTip => 'Chorus 時的顏色。背景在 Chorus 時慢慢變成這些顏色。Ctrl+Z 可還原舊選擇。';
+
+  @override
+  String get bgChorusSame => '與 Verse 相同';
+
+  @override
+  String get bgLyrics => '歌詞';
+
+  @override
+  String get bgProtect => '歌詞後方的陰影';
+
+  @override
+  String get bgProtectTip => '歌詞後方的陰影。讓白色文字在明亮圖案上仍容易閱讀。';
+
+  @override
+  String get bgSliderReset => '連按兩下這條線，可再次設定最初數值。';
+
+  @override
+  String get bgMoveItself => '自行移動';
+
+  @override
+  String get bgMoveOnTip => '自行移動。背景運行時，數值在兩個上限之間移動。';
+
+  @override
+  String get bgMoveOffTip => '自行移動。選擇此項可保持單一數值，不移動。';
+
+  @override
+  String get bgMoveSwing => '來回移動';
+
+  @override
+  String get bgMoveSwingTip => '來回移動。數值到達上限後返回。';
+
+  @override
+  String get bgMoveRound => '完整一圈';
+
+  @override
+  String get bgMoveRoundTip => '完整一圈。圖層朝一個方向轉動，不會停止。';
+
+  @override
+  String get bgMoveTo => '到';
+
+  @override
+  String get bgMoveToTip => '到。動態的另一個上限。';
+
+  @override
+  String get bgMoveTurn => '一圈';
+
+  @override
+  String get bgMoveEvery => '一個循環';
+
+  @override
+  String get bgMoveEveryTip => '時長。設定一次完整動態需要的時間。';
+
+  @override
+  String get bgGone => '已刪除的背景';
+
+  @override
+  String get bgStateLiveSaved => '已儲存，並顯示在畫面上。';
+
+  @override
+  String get bgInUse => '目前使用中';
+
+  @override
+  String get bgUsedHere => '使用這個背景';
+
+  @override
+  String get bgLeaveSave => '儲存並關閉';
+
+  @override
+  String get bgLeaveSaveTip => '儲存並關閉。把這個背景保留在你的資料庫中。之後製作工具會關閉。';
+
+  @override
+  String bgRestored(String name) {
+    return '已還原：$name';
+  }
+
+  @override
+  String get bgDeleteLive => '這個背景目前顯示在螢幕上。請先顯示其他背景，再刪除它。';
+
+  @override
+  String get bgGoneNotice => '這個背景已不在資料庫中。歌曲使用自動背景。';
+
+  @override
+  String get bgUseInSong => '用於歌曲';
+
+  @override
+  String get bgUseInSongTip => '用於歌曲。在開啟的聚會流程中選擇一首歌。它之後會使用這個背景。Ctrl+Z 可還原先前的背景。';
+
+  @override
+  String get bgFindSong => '尋找歌曲';
+
+  @override
+  String bgUsedIn(String name) {
+    return '使用於：$name';
+  }
+
+  @override
+  String get bgTurnBlock => '旋轉與重複';
+
+  @override
+  String get bgMaker => '背景製作工具';
+
+  @override
+  String get bgAutoTip => '自動。背景跟隨歌曲文字。選擇其他背景可取代它。';
+
+  @override
+  String get bgFollowCardTip => '與整首歌相同。這張投影片使用這首歌的背景。選擇其他背景可取代它。';
+
+  @override
+  String get bgContentTip => '跟隨內容。使用卡片或投影片的背景。選擇其他背景可取代它。';
+
+  @override
+  String get bgOffTip => '無背景。文字留在空白畫面上。選擇其他背景可讓背景回來。';
+
+  @override
+  String get bgSolidTip => '顏色。用單一顏色填滿畫面，顏色在這個欄位下方設定。選擇其他背景可取代它。';
+
+  @override
+  String get bgNoDefaultTip => '無。沒有背景播送時，畫面保持黑色。選擇背景可填滿它。';
+
+  @override
+  String get bgPickCard => '點一下背景，在這張卡片上使用它。其他歌曲不會改變。';
+
+  @override
+  String get bgStartOther => '從其他背景開始';
+
+  @override
+  String get bgStartOtherTip => '從其他背景開始。開啟下方已備好的背景。在你選擇之前，你的操作會保留。';
+
+  @override
+  String get bgStartShut => '關閉清單';
+
+  @override
+  String get bgStartShutTip => '關閉清單。給預覽更多空間。你的操作會保留。';
+
+  @override
+  String get bgLayerMore => '這個圖層的其他動作。開啟選單，可移動、複製或重設它。';
+
+  @override
+  String get bgFilterMore => '這個濾鏡的其他動作。開啟選單，可移動、複製或重設它。';
+
+  @override
+  String bgSeconds(int n) {
+    return '$n 秒';
+  }
+
+  @override
+  String get bgStateOnAir => '目前顯示在畫面上';
+
+  @override
+  String get bgStateLive => '尚未儲存。儲存會立即改變畫面。';
+
+  @override
+  String get bgLeaveBodyLive => '這個背景目前顯示在畫面上。儲存會立即改變畫面。捨棄會遺失你的變更。';
+
+  @override
+  String bgFor(String name) {
+    return '背景 · $name';
+  }
+
+  @override
+  String get bgFindClear => '清除搜尋';
+
+  @override
+  String get bgFindClearTip => '清除搜尋。再次顯示全部內容。';
+
+  @override
+  String get bgCategoryTip => '分類。只顯示一個群組。背景不會改變。';
+
+  @override
+  String bgDeleteUsedTitle(String name) {
+    return '刪除「$name」嗎？';
+  }
+
+  @override
+  String bgDeleteUsedBody(String names) {
+    return '使用於：$names。刪除後，那裡會顯示自動背景。Ctrl+Z 可讓你的背景回來。';
+  }
+
+  @override
+  String get bgNone => '沒有符合的結果。請試較短的字詞。';
+
+  @override
+  String get bgBack => '返回背景';
+
+  @override
+  String get bgFindName => '尋找背景';
+
+  @override
+  String get bgMoodWhole => '整個背景的氛圍';
+
+  @override
+  String get bgPickLive => '點一下背景，在這張卡片上使用它。這張卡片目前顯示在畫面上：新背景會從下一張投影片開始顯示。';
+
+  @override
+  String bgSongChanged(String name) {
+    return '背景已變更：$name';
+  }
+
+  @override
+  String get bgSymbol => '符號';
+
+  @override
+  String get bgHard => '歌詞不易閱讀';
+
+  @override
+  String get bgClear => '讓歌詞清晰';
+
+  @override
+  String get bgClearTip => '讓歌詞清晰。把歌詞後方的背景調暗到剛好足夠。Ctrl+Z 可撤銷。';
+
+  @override
+  String get bgShadeTip => '歌詞後方的陰影。數值小，圖片顯示較多；數值大，歌詞較容易閱讀。';
+
+  @override
   String get songImport => '匯入歌曲';
 
   @override
