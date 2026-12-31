@@ -1,10 +1,7 @@
 [
   {"package": "css-what", "version": "6.2.2", "until": "2027-03-31", "why": "Only react-native-svg uses it, to read style sheets inside SVG files. Our apps open no SVG file.", "ids": ["GHSA-2xp8-p559-r942", "GHSA-4x64-245j-54h4", "GHSA-9j36-46c5-8qff"]},
   {"package": "domutils", "version": "3.2.2", "until": "2027-03-31", "why": "Only react-native-svg uses it, to read style sheets inside SVG files. Our apps open no SVG file.", "ids": ["GHSA-42h4-gpjh-8xhf", "GHSA-5pwf-qwq7-cwxj", "GHSA-67qx-9g9r-35qr", "GHSA-f3vc-4w2g-4762", "GHSA-pvqx-4ghw-x6gp", "GHSA-qx47-vpjg-465w"]},
-  {"package": "glob", "version": "10.5.0", "until": "2027-03-31", "why": "A tool of Jest. It runs in our tests and is not in an app.", "ids": ["GHSA-3g3m-2fjr-6pw4"]},
-  {"package": "glob", "version": "13.0.7", "until": "2027-03-31", "why": "A tool of Jest. It runs in our tests and is not in an app.", "ids": ["GHSA-qxr8-q827-836c"]},
   {"package": "minimatch", "version": "10.2.6", "until": "2027-03-31", "why": "A tool of Expo, ESLint and Jest. It runs in builds and tests on our own files and is not in an app.", "ids": ["GHSA-c859-jr93-m5j4", "GHSA-g3hv-75wg-m249"]},
-  {"package": "minimatch", "version": "9.0.9", "until": "2027-03-31", "why": "A tool of Expo, ESLint and Jest. It runs in builds and tests on our own files and is not in an app.", "ids": ["GHSA-c859-jr93-m5j4", "GHSA-g3hv-75wg-m249"]},
   {"package": "parse5", "version": "7.3.0", "until": "2027-03-31", "why": "jsdom in the tests of myPlan. It is not in an app.", "ids": ["GHSA-wp8c-jm64-5g84"]},
   {"package": "Pillow", "version": "13.0.0", "until": "2027-03-31", "why": "Reads and writes only pictures that our own programs make: the tests of myPlan and tools/background-art. 13.0.0 is the newest version.", "ids": ["GHSA-rr9w-vmjp-9cg9"]},
   {"package": "derivative", "version": "2.2.0", "until": "2027-03-31", "why": "It has no maintainer any more. Velopack 1.2.161, the newest, uses it while it is compiled.", "ids": ["RUSTSEC-2024-0388"]},
