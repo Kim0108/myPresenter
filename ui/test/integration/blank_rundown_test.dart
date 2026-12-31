@@ -589,8 +589,9 @@ void main() {
     expect(b.show.air.value.revisedSlide, isNull);
     expect(b.show.gridOrder(item, song).first.slide, old.slide);
     await b.press('Save without showing');
+    // The updated Live position can arrive while the revised document is still loading.
     await b.until('live draft saved, old frame held', () => b.show.air.value.revisedSlide == 0 &&
-        b.show.gridOrder(item, song).first.slide.elements.first.text.text.contains('berdoa'));
+        b.show.gridOrder(item, song).firstOrNull?.slide.elements.first.text.text.contains('berdoa') == true);
     final saved = b.show.gridOrder(item, song).first.slide;
     expect(saved.id, old.slide.id);
     expect(b.show.onAirSlide?.slide, old.slide, reason: 'monitor text must still describe the original frame');
