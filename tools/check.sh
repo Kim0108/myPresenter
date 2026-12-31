@@ -73,10 +73,11 @@ ui() {
   cd ui || return 1
   flutter pub get --enforce-lockfile || return 1
   flutter analyze --no-pub || return 1
-  # The one test in a real browser. A release needs this part for its commit: web.sh only builds.
+  # The one test in a real browser. A release needs this part for its commit: web.sh only builds. It uses no assets:
+  # in a new folder it would delete the ones that the other tests are writing.
   local chrome web; chrome=$(command -v google-chrome || command -v chromium) || { echo 'Chrome is missing'; return 1; }
   printf '#!/bin/sh\nexec %s --no-sandbox "$@"\n' "$chrome" >"$logs/chrome" && chmod +x "$logs/chrome"
-  CHROME_EXECUTABLE=$logs/chrome ../tools/own-network.sh flutter test --no-pub --platform chrome --reporter expanded \
+  CHROME_EXECUTABLE=$logs/chrome ../tools/own-network.sh flutter test --no-pub --no-test-assets --platform chrome --reporter expanded \
     test/state_test.dart --name 'Live video progress' >"$logs/ui-chrome.log" 2>&1 & web=$!
   ui_tests || { wait $web; return 1; }
   wait $web || { tail -20 "$logs/ui-chrome.log"; return 1; }
