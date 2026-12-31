@@ -359,3 +359,29 @@ void openReview(BuildContext context, String title, Widget Function(VoidCallback
   });
   overlay.insert(entry);
 }
+
+/// Gives the keyboard to a question that appears inside a page, and back to the control before it when the question
+/// closes. `autofocus` is not enough there: it does nothing while another control on the page has the focus.
+class QuestionFocus extends StatefulWidget {
+  const QuestionFocus({super.key, required this.builder});
+  final Widget Function(FocusNode focus) builder;
+
+  @override
+  State<QuestionFocus> createState() => _QuestionFocusState();
+}
+
+class _QuestionFocusState extends State<QuestionFocus> {
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _focus.requestFocus(); });
+  }
+
+  @override
+  void dispose() { _focus.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_focus);
+}

@@ -202,10 +202,14 @@ void main() {
     expect(question, findsOneWidget);
     expect(save, findsNWidgets(2));
     expect(t.widget<MpButton>(save.first).onPressed, isNull);
+    expect(focusedButton(), 'Keep editing');
 
     offline = true;
-    await tap(t, save.last);
+    await key(t, LogicalKeyboardKey.tab);
+    await key(t, LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
     expect(question, findsNothing);
+    expect(focusedButton(), 'Line by line', reason: 'the control before the question has the keyboard again');
     expect(find.textContaining('has not confirmed the save'), findsOneWidget);
     expect(field().effect, Entrance.ENTRANCE_LINES);
     expect(edits, isEmpty);
@@ -225,6 +229,33 @@ void main() {
     expect(find.byType(LookEditor), findsNothing);
     expect(edits, hasLength(1));
     expect(core.sent, isEmpty);
+    await done(t);
+  });
+
+  testWidgets('The question about preset changes takes the keyboard, and Enter keeps the changes', (t) async {
+    final (_, core, _) = await live(t, rundownTelemetry(slide: 0), fake: FakeCore()..protocolMinor = 48);
+    final previous = core.answer;
+    final looks = editorLooks();
+    looks.looks.firstWhere((l) => l.name == 'Lirik').id = 'mypresenter-preset-Lirik';
+    core.answer = (r) => r.hasGetLooks() ? Response(looks: looks) : previous?.call(r);
+    await openLyrics(t);
+    await tap(t, find.byWidgetPredicate((w) => w is MpActionMenu && w.label == 'Edit layout'));
+    await tap(t, find.text('Edit preset “Songs”'));
+    await tap(t, find.text('Text animation'));
+    await tap(t, find.text('Unlock preset'));
+    await tap(t, find.text('Use the slide transition'));
+    await tap(t, find.text('Word by word').last);
+    final question = find.text('Discard unsaved preset changes?');
+    for (var i = 0; i < 3 && question.evaluate().isEmpty; i++) {
+      await key(t, LogicalKeyboardKey.escape);
+      await t.pumpAndSettle();
+    }
+    expect(question, findsOneWidget);
+    expect(focusedButton(), 'Keep editing');
+    await key(t, LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(question, findsNothing);
+    expect(find.byType(LookEditor), findsOneWidget);
     await done(t);
   });
 

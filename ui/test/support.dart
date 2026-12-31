@@ -236,6 +236,16 @@ Future<void> editBoard(WidgetTester tester, {required bool pictures}) async {
 }
 
 /// The slides of the open card in Live, without the picture of the next slide beside them.
+/// The label of the button that has the keyboard.
+String? focusedButton() {
+  String? label;
+  FocusManager.instance.primaryFocus?.context?.visitAncestorElements((e) {
+    if (e.widget case final MpButton button) label = button.label;
+    return label == null;
+  });
+  return label;
+}
+
 Finder gridSlides([int? index]) => find.byElementPredicate((e) => switch (e.widget) {
   SlideTile(:final slide) => (index == null || slide.index == index) &&
       e.findAncestorWidgetOfExactType<CustomScrollView>() != null && e.findAncestorWidgetOfExactType<SliverMainAxisGroup>() == null &&

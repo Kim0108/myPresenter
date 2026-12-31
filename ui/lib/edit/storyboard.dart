@@ -16,7 +16,7 @@ import 'lyric_languages.dart' show LanguageMenu;
 import '../platform/recovery.dart';
 import '../api/pb/api.pb.dart' hide Align, Image;
 import '../api/pb/api.pb.dart' as media_pb show Image, Element;
-import '../design/dialog.dart' show confirm, openReview;
+import '../design/dialog.dart' show QuestionFocus, confirm, openReview;
 import '../backgrounds/browser.dart' show canMakeBackgrounds, BackgroundBrowser, BackgroundPlace, BackgroundSongs;
 import '../design/icons.dart';
 import '../design/layout.dart' show LayoutClass, minWindow;
@@ -3156,7 +3156,7 @@ class CardDisplayPaneState extends State<CardDisplayPane> {
           if (_discard) Padding(padding: const EdgeInsets.only(top: MpSpace.s2), child: Wrap(
             runSpacing: MpSpace.s1, spacing: MpSpace.s2, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Semantics(liveRegion: true, child: Text(s.layoutDiscard, style: t.bodyStrong)),
-              MpButton(tooltip: s.layoutKeepTip, label: s.layoutKeep, autofocus: true, onPressed: () => setState(() => _discard = false)),
+              QuestionFocus(builder: (focus) => MpButton(tooltip: s.layoutKeepTip, label: s.layoutKeep, focusNode: focus, onPressed: () => setState(() => _discard = false))),
               MpButton(tooltip: s.layoutSaveTip, label: s.layoutSave, icon: MpIcons.check, onPressed: save),
               MpButton(tooltip: s.layoutDiscardTip, label: s.segDiscard, destructive: true, kind: ButtonKind.quiet, onPressed: widget.onClose),
           ])),

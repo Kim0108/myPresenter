@@ -7,6 +7,7 @@ import 'package:intl/intl.dart' show NumberFormat;
 import '../api/client.dart' show CoreError, Link;
 import '../api/saved.dart' show sameSavedValue;
 import '../api/pb/api.pb.dart' hide Align;
+import '../design/dialog.dart' show QuestionFocus;
 import '../design/icons.dart';
 import '../design/layout.dart';
 import '../design/theme.dart';
@@ -799,7 +800,7 @@ class ScreensScreenState extends State<ScreensScreen> {
               child: Wrap(spacing: MpSpace.s2, runSpacing: MpSpace.s1, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 MpIcon(MpIcons.warn, color: t.highContrast ? t.c.text1 : t.c.warn),
                 Semantics(liveRegion: true, child: Text(s.layoutPresetDiscard, style: t.bodyStrong)),
-                MpButton(tooltip: s.keepEditingTip, label: s.layoutKeep, autofocus: true, onPressed: () => setState(() => _confirmLeave = false)),
+                QuestionFocus(builder: (focus) => MpButton(tooltip: s.keepEditingTip, label: s.layoutKeep, focusNode: focus, onPressed: () => setState(() => _confirmLeave = false))),
                 MpButton(tooltip: s.discardLeaveTip, label: s.segDiscard, destructive: true, kind: ButtonKind.standard, onPressed: () {
                   final id = _switchTo;
                   _drafts.discard();
