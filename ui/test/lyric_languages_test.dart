@@ -46,7 +46,9 @@ void main() {
     expect(cues.last.slide.lyricLanguages.continuationOf, 'v1');
   });
 
-  testWidgets('Editing a myPlan continuation keeps the authored slides and their individual layers', (tester) async {
+  for (final restart in [false, true]) {
+  testWidgets(restart ? 'A restarted booth cannot take translations from a previous session'
+      : 'Editing a myPlan continuation keeps the authored slides and their individual layers', (tester) async {
     window(tester, const Size(1366, 768));
     final before = docs['a']!;
     addTearDown(() => docs['a'] = before);
@@ -80,12 +82,28 @@ void main() {
     expect(tester.widget<EditableText>(field).controller.text, 'Light comes');
     await tester.enterText(field, 'Here comes the light');
     await tester.pumpAndSettle();
+    if (restart) {
+      show.librarySession.value = core.session = 'restarted';
+      await tester.pumpAndSettle();
+      final save = find.widgetWithText(MpButton, 'Save changes');
+      if (tester.widget<MpButton>(save).onPressed != null) await tester.tap(save);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(saved, isNull);
+      expect(tester.widget<MpButton>(save).onPressed, isNull);
+      expect(tester.widget<EditableText>(field).controller.text, 'Here comes the light');
+      expect(find.textContaining('The booth session changed.'), findsOneWidget);
+      return;
+    }
     await tester.tap(find.widgetWithText(MpButton, 'Save changes'));
     await tester.pumpAndSettle();
     final expected = song.deepCopy();
     expected.groups.first.slides[1].lyricLanguages.translations.first.text = 'Here comes the light';
     expect(saved?.toProto3Json(), expected.toProto3Json());
   });
+  }
 
   test('language suggestions include uncertain and mixed text', () {
     final shared = jsonDecode(File('../contracts/myplan/languages.json').readAsStringSync()) as Map;

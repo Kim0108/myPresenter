@@ -188,6 +188,7 @@ class LyricLanguagesPane extends StatefulWidget {
     super.key,
     required this.setup,
     required this.initial,
+    required this.session,
     required this.onClose,
     required this.onLayout,
     this.slideId,
@@ -197,6 +198,7 @@ class LyricLanguagesPane extends StatefulWidget {
   });
   final SetupController setup;
   final Doc initial;
+  final String? session;
   final String? slideId;
   final SongCard? card;
   final String? screen;
@@ -310,9 +312,10 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
   }
 
   int get _missing => _columns.expand((c) => c.fields).where((v) => v.text.text.trim().isEmpty).length;
+  bool get _restarted => widget.session != widget.setup.show.librarySession.value;
   bool get _locked {
     final air = widget.setup.show.air.value;
-    return air.slide != null && air.presentationId == _original.id;
+    return _restarted || air.slide != null && air.presentationId == _original.id;
   }
 
   @override
@@ -544,6 +547,7 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
     if (pending == null) return null;
     final revision = _revision + 1;
     final saved = await widget.setup.show.confirmedPresentation(pending.draft, revision, lost: lost);
+    if (!mounted || _restarted) return null;
     if (saved != null) {
       _revision = revision;
       _before = pending.source;
@@ -565,7 +569,7 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
     try {
       if (_pending != null) {
         final saved = await _confirmed();
-        if (!mounted) return;
+        if (!mounted || _restarted) return;
         if (saved == null && show.lib.value.presentations[_original.id]?.revision != _revision) {
           setState(() => _error = S.of(context).editConflict);
           return;
@@ -593,6 +597,7 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
         final s = S.of(context);
         final accepted = await confirm(
           Overlay.of(context),
+          cancelOnChange: show.librarySession,
           title: _original.name,
           body: s.editMeaning(e.meaningChanges.map((m) => s.editChange(m.before, m.after)).join(', ')),
           keep: s.editCancel,
@@ -605,10 +610,15 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
         edit.confirmMeaningChange = true;
         reply = await send();
       }
+      if (!mounted || _restarted) return;
+      if (!reply.hasDone() || reply.done.revision <= _revision) {
+        setState(() => _error = S.of(context).lyricSaveUnconfirmed);
+        return;
+      }
       _pending = null;
-      if (mounted) widget.onClose(draft, reply.done.revision);
+      widget.onClose(draft, reply.done.revision);
     } on CoreError catch (e) {
-      if (!mounted) return;
+      if (!mounted || _restarted) return;
       final s = S.of(context);
       if (e.code == ErrorCode.ERROR_CODE_CORE_UNAVAILABLE) {
         try {
@@ -1106,11 +1116,11 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
     }
     final here = inCard ? at : index;
 
-    final canLayout = at >= 0 && !_saving && _pasting == null && _pending == null && _missing == 0 &&
+    final canLayout = at >= 0 && !_restarted && !_saving && _pasting == null && _pending == null && _missing == 0 &&
         setup.looks.value != null && !show.remoteReadOnly && (card == null || item != null);
     final private = canLayout && card?.itemId != null && current?.locked == false;
     void open(String id, int _, String? preset) {
-      if (!canLayout || !mounted || (preset == null && !private)) return;
+      if (!canLayout || !mounted || _restarted || (preset == null && !private)) return;
       _previewScreen = id;
       widget.onLayout(Doc(_buildDoc(), _revision), id, at, preset);
     }
@@ -1233,12 +1243,11 @@ class LyricLanguagesPaneState extends State<LyricLanguagesPane> {
           ),
       ],
     );
-    return Watch([setup.looks, setup.usage, setup.show.lib, setup.show.air, setup.core.link], (_) {
+    return Watch([setup.looks, setup.usage, setup.show.lib, setup.show.air, setup.core.link, setup.show.librarySession], (_) {
       final item = widget.card?.current.item;
       final order = _placements(item, pages);
       final count = item == null ? pages.length : order.length;
-      final note =
-          _error ??
+      final note = _restarted ? s.pptxSessionChanged : _error ??
           (_locked
               ? s.lyricNoSave
               : setup.show.remoteReadOnly

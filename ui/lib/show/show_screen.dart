@@ -243,7 +243,7 @@ class _ShowScreenState extends State<ShowScreen> {
   ({PasteLocation song, PasteLocation list, String text, String title})? _fromSetlist;
   final _readingKey = GlobalKey<LiturgyPaneState>();
   Presentation? _readingDraft;
-  final _languageDraft = ValueNotifier<({Doc doc, String? slideId, String? screen, int occurrence})?>(null);
+  final _languageDraft = ValueNotifier<({Doc doc, String? session, String? slideId, String? screen, int occurrence})?>(null);
   final _languageKey = GlobalKey<LyricLanguagesPaneState>();
   final _cardLayout = GlobalKey<CardDisplayPaneState>();
   Drafts? _outputDrafts;
@@ -711,12 +711,13 @@ class _ShowScreenState extends State<ShowScreen> {
 
   Future<void> _openLanguages({String? slideId, int? page, String? screen}) async {
     final id = _edit.id.value;
+    final session = c.librarySession.value;
     if (id == null || _hasDraft || c.core.protocolMinor < 41) return;
     FocusManager.instance.primaryFocus?.unfocus();
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
     await _edit.edits.flush();
-    if (!mounted || _hasDraft || _edit.id.value != id || _ev.kind.value != EditKind.lyrics ||
+    if (!mounted || session != c.librarySession.value || _hasDraft || _edit.id.value != id || _ev.kind.value != EditKind.lyrics ||
         _edit.edits.busy.value || _edit.edits.confirming.value != null || _edit.edits.conflict.value != null) {
       return;
     }
@@ -731,7 +732,7 @@ class _ShowScreenState extends State<ShowScreen> {
     final pos = requested != null && requested.slide.id == selected ? requested.index
         : lyricSlideIndex(order, selected, _edit.orderSection.value);
     _languageDraft.value = (
-      doc: saved, slideId: selected, screen: screen ?? _edit.previewScreen.value, occurrence: pos < 0 ? 1 : order[pos].occurrence,
+      doc: saved, session: session, slideId: selected, screen: screen ?? _edit.previewScreen.value, occurrence: pos < 0 ? 1 : order[pos].occurrence,
     );
   }
 
@@ -2230,7 +2231,7 @@ class _ShowScreenState extends State<ShowScreen> {
             final doc = draft.doc;
             final card = _orderCard;
             languages = LyricLanguagesPane(key: _languageKey, initial: doc, setup: widget.setup, slideId: draft.slideId,
-              card: card, screen: draft.screen, occurrence: draft.occurrence,
+              session: draft.session, card: card, screen: draft.screen, occurrence: draft.occurrence,
               onLayout: (preview, screen, page, preset) {
                 if (!_canEdit || _mode.value != Mode.edit || _languageDraft.value != draft || card != _orderCard ||
                     _ev.kind.value != EditKind.lyrics || _ev.cardStyle.value != null) {
@@ -2244,7 +2245,7 @@ class _ShowScreenState extends State<ShowScreen> {
                 if (saved != null) _edit.savedDocument(saved, revision);
                 final current = card?.current;
                 final item = current?.item;
-                if (card != null && card.itemId != null && item != null && card == _orderCard &&
+                if (c.librarySession.value == draft.session && card != null && card.itemId != null && item != null && card == _orderCard &&
                     card.planId == _ev.plan.id && card.itemId == _returnItem) {
                   final result = saved == null ? doc : Doc(saved, revision);
                   final location = _languageKey.currentState?.location(result, item);
