@@ -145,9 +145,8 @@ impl Updates {
                     match result {
                         Ok(ready) => {
                             st.error.clear();
-                            if ready.is_some() {
-                                st.ready = ready;
-                            }
+                            // The check also looks for a usable download on disk.
+                            st.ready = ready;
                         }
                         Err(e) => {
                             eprintln!("update check: {e}");
@@ -563,6 +562,31 @@ mod tests {
         assert_eq!((end, lines.last().map(String::as_str)), (Ok(()), Some("none")));
         let (end, _) = run((0..4).map(|_| Err("no network".into())).collect());
         assert_eq!(end, Err("no network".into()));
+    }
+
+    #[test]
+    fn a_missing_download_no_longer_offers_a_restart_after_a_fresh_check() {
+        let (reply, checks) = std::sync::mpsc::channel();
+        let u = super::Updates::start_with(Default::default(), Some("1.0.0".into()), move |_, _| {
+            Ok(checks.recv().unwrap())
+        });
+        let answer = |result| {
+            reply.send(result).unwrap();
+            let until = std::time::Instant::now() + super::Duration::from_secs(2);
+            while u.to_pb().checking && std::time::Instant::now() < until {
+                std::thread::sleep(super::Duration::from_millis(10));
+            }
+            assert!(!u.to_pb().checking);
+        };
+        answer(Some(velopack::VelopackAsset { Version: "1.0.1".into(), ..Default::default() }));
+        assert_eq!(u.to_pb().ready, "1.0.1");
+        u.check_now().unwrap();
+        answer(None);
+        assert!(u.to_pb().ready.is_empty());
+        let mut frame = api::pb::Telemetry::default();
+        u.telemetry(&mut frame);
+        assert!(frame.update_ready.is_empty());
+        assert!(u.may_apply(&Default::default(), None).is_err());
     }
 
     #[test]
