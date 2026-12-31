@@ -134,11 +134,11 @@ export class DraftQueue {
         ),
       );
   }
-  private async acquire(key: string, sameTab: boolean) {
+  private async acquire(key: string, sameTab: boolean, writing = false) {
     if (this.locks.has(key)) return true;
     const lock = await own(key, sameTab);
     if (!lock) return false;
-    if (!this.abort || this.abort.signal.aborted) {
+    if (!this.abort || (this.abort.signal.aborted && !writing)) {
       lock();
       return false;
     }
@@ -180,13 +180,18 @@ export class DraftQueue {
     this.emit();
     for (const id of this.jobs.keys()) this.schedule(id, 0);
   }
-  stop() {
+  async stop() {
     this.active = false;
-    this.abort?.abort();
+    const controller = this.abort;
+    controller?.abort();
+    for (const timer of this.timers.values()) clearTimeout(timer);
+    // Switching booths cancels the network, but an accepted edit may
+    // still be waiting for its first storage lock or an earlier write.
+    await Promise.all(this.writes.values());
+    if (this.abort !== controller) return;
     this.protection?.();
     this.protection = undefined;
-    for (const timer of this.timers.values()) clearTimeout(timer);
-    for (const [key, release] of this.locks) void (this.writes.get(key) ?? Promise.resolve()).then(release);
+    for (const release of this.locks.values()) release();
     this.locks.clear();
   }
   connect(available: boolean, generation: number) {
@@ -199,10 +204,11 @@ export class DraftQueue {
   private write(job: Job) {
     const { key, record } = job;
     job.saved = false;
+    if (this.abort?.signal.aborted) return Promise.resolve();
     const id = documentKey(record.tab, record.draft.id);
     const next = (this.writes.get(key) ?? Promise.resolve())
       .then(async () => {
-        if (!this.locks.has(key) && !(await this.acquire(key, true))) throw Error("Draft already open");
+        if (!(await this.acquire(key, true, true))) throw Error("Draft already open");
         await put("work", key, record);
         markTab(this.prefix + id, key);
         if (this.jobs.get(id)?.record === record) {

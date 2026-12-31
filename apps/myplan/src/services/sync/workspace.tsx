@@ -32,7 +32,7 @@ export function Drafts({
     });
     return () => {
       mounted = false;
-      queue.stop();
+      void queue.stop();
     };
   }, [queue]);
   useEffect(() => {
