@@ -184,14 +184,9 @@ impl Renderer {
     pub fn present(&self, d: &mut Display, out: &Output, behind: [u8; 3]) -> bool {
         if d.refused { return false; }
         let frame = match d.surface.get_current_texture() {
-            wgpu::CurrentSurfaceTexture::Success(f) => f,
-            wgpu::CurrentSurfaceTexture::Suboptimal(f) => {
-                // wgpu cannot reconfigure with a live SurfaceTexture.
-                drop(f);
-                self.again(d);
-                d.skipped += 1;
-                return false;
-            }
+            // A resize can arrive before the window reports its new dimensions. The old
+            // image is still usable. Reconfiguring at the old size can skip every frame.
+            wgpu::CurrentSurfaceTexture::Success(f) | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
             wgpu::CurrentSurfaceTexture::Outdated => {
                 self.again(d);
                 d.skipped += 1;
