@@ -1,8 +1,8 @@
 #!/bin/bash
 # The files of the GitHub release page: the Windows installer of the site, and a winget package for it.
 #   tools/package/github-installer.sh <myPresenter-<version>-Windows-x64.exe from site/public/download> <new folder>
-# The folder gets the installer and, in winget/, the three files for its address on GitHub. Sending them to
-# microsoft/winget-pkgs is a step of its own.
+# The folder gets the installer and, in winget/, the three files for its address on GitHub. winget.py sends those to
+# microsoft/winget-pkgs after the release page is public.
 set -euo pipefail
 installer=$(readlink -f "${1:?installer}") out=${2:?new folder}
 version=$(basename "$installer" | sed -nE 's/^myPresenter-([0-9]+\.[0-9]+\.[0-9]+)-Windows-x64\.exe$/\1/p')
