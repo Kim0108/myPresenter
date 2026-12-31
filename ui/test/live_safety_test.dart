@@ -3010,6 +3010,57 @@ void main() {
     await done(tester);
   });
 
+  testWidgets('A card move refuses a destination removed while the menu was open', (tester) async {
+    final (show, core, edits) = await live(tester, Telemetry(), fake: FakeCore()..protocolMinor = 75);
+    await key(tester, LogicalKeyboardKey.f12);
+    await tester.pumpAndSettle();
+    final card = find.descendant(of: find.byType(Storyboard), matching: find.text('Lagu Kedua')).first;
+    await tester.tap(card, kind: PointerDeviceKind.mouse, buttons: kSecondaryMouseButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Move to segment'));
+    await tester.pumpAndSettle();
+    final next = show.lib.value.rundown('r1')!.deepCopy()
+      ..revision = Int64(2)
+      ..segments.removeWhere((s) => s.id == 'g4');
+    show.onEvent(Event(rundownChanged: RundownChanged(id: next.id, revision: next.revision, rundown: next)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MpButton, 'Firman'));
+    await tester.pumpAndSettle();
+    expect(edits, isEmpty);
+    expect(find.text('Screens unchanged. Segments changed. Check the order before editing.'), findsOneWidget);
+    expect(core.sent, isEmpty);
+    await done(tester);
+  });
+
+  testWidgets('A new rundown revision closes the batch move menu until the operator chooses again', (tester) async {
+    final (show, core, edits) = await live(tester, Telemetry(), fake: FakeCore()..protocolMinor = 75);
+    await key(tester, LogicalKeyboardKey.f12);
+    await tester.pumpAndSettle();
+    final view = tester.widget<Storyboard>(find.byType(Storyboard)).view;
+    view.choosingCards.value = true;
+    view.selectedCards.value = {'i4', 'i5'};
+    await tester.pumpAndSettle();
+    final choose = find.text('Choose a segment');
+    await tester.tap(choose);
+    await tester.pumpAndSettle();
+    expect(find.byType(MpMenu), findsOneWidget);
+    final next = view.activePlan!.deepCopy()
+      ..revision = Int64(2)
+      ..segments.removeWhere((s) => s.id == 'g4');
+    show.onEvent(Event(rundownChanged: RundownChanged(id: next.id, revision: next.revision, rundown: next)));
+    await tester.pumpAndSettle();
+    expect(find.byType(MpMenu), findsNothing);
+    expect(edits, isEmpty);
+    await tester.tap(choose);
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(MpMenu), matching: find.text('Penutup')));
+    await tester.pumpAndSettle();
+    expect(edits.single.baseRevision, Int64(2));
+    expect(edits.single.replace.segments.singleWhere((s) => s.id == 'g5').items.map((c) => c.id), ['i6', 'i4', 'i5']);
+    expect(core.sent, isEmpty);
+    await done(tester);
+  });
+
   testWidgets('Card appearance keeps the preview and reserves shared changes for Display presets', (tester) async {
     window(tester, const Size(1366, 768));
     final (show, core) = await loadedRundown(tester, fake: FakeCore()..protocolMinor = 31);

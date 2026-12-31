@@ -1459,20 +1459,30 @@ Future<bool> _editDocument(EditView v, S s, String note, {
   }
 }
 
-void _moveToSegment(EditView view, S s, Set<String> ids, Segment target) => editSegments(view, s, s.cardMoved(target.name), (groups) {
-  final to = groups.where((g) => g.id == target.id).firstOrNull;
-  if (to == null) return;
-  final moving = [for (final g in groups) for (final item in g.items) if (ids.contains(item.id)) item];
-  for (final g in groups) {
-    g.items.removeWhere((item) => ids.contains(item.id));
+void _moveToSegment(EditView view, S s, Rundown? expected, Set<String> ids, String destination) {
+  if (view._disposed) return;
+  final current = view.activePlan;
+  final target = current?.segments.where((g) => g.id == destination).firstOrNull;
+  if (expected == null || current?.id != expected.id || current?.revision != expected.revision ||
+      target == null || !view.editableCards.containsAll(ids)) {
+    view.show.say(StatusNote(Note.refused, arg: s.segmentUndoChanged));
+    return;
   }
-  to.items.addAll(moving);
-});
+  editSegments(view, s, s.cardMoved(target.name), (groups) {
+    final to = groups.firstWhere((g) => g.id == destination);
+    final moving = [for (final g in groups) for (final item in g.items) if (ids.contains(item.id)) item];
+    for (final g in groups) {
+      g.items.removeWhere((item) => ids.contains(item.id));
+    }
+    to.items.addAll(moving);
+  });
+}
 
 /// The card menu's Move to segment: the other segments, one press each.
 void _chooseSegment(BuildContext context, EditView view, String cardId, String name) {
   final s = S.of(context);
-  final others = [for (final g in view.activePlan?.segments ?? const <Segment>[]) if (!g.items.any((i) => i.id == cardId)) g];
+  final document = view.activePlan;
+  final others = [for (final g in document?.segments ?? const <Segment>[]) if (!g.items.any((i) => i.id == cardId)) g];
   final title = s.cardMoveNamed(name);
   openReview(context, title, (close) => MpArrive(panel: true, child: SingleChildScrollView(child: Column(
     crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
@@ -1484,7 +1494,7 @@ void _chooseSegment(BuildContext context, EditView view, String cardId, String n
       for (final (i, segment) in others.indexed)
         MpButton(label: segment.name.isEmpty ? s.segmentUntitled : segment.name, tooltip: s.cardMoveToTip(segment.name),
           kind: ButtonKind.ghost, expand: true, large: true, wrapLabel: true, autofocus: i == 0,
-          onPressed: () { close(); _moveToSegment(view, s, {cardId}, segment); }),
+          onPressed: () { close(); _moveToSegment(view, s, document, {cardId}, segment.id); }),
     ],
   ))), width: 360 * MpTheme.of(context).textScale);
 }
@@ -3861,12 +3871,10 @@ class _ItemTab extends StatelessWidget {
                   Text(s.cardMove, style: t.label),
                   const SizedBox(height: MpSpace.s0),
                   MpTooltip(message: s.cardMoveHint, child: ChoiceMenu<String>(
+                    key: ValueKey((document?.id, document?.revision)),
                     label: s.cardMove, placeholder: s.cardMoveChoose, selected: null,
                     values: [for (final g in destinations) (g.id, g.name)],
-                    onSelect: (id) {
-                      final target = destinations.firstWhere((g) => g.id == id);
-                      _moveToSegment(view, s, ids, target);
-                    },
+                    onSelect: (id) => _moveToSegment(view, s, document, ids, id),
                   )),
                 ],
                 if (ids.isNotEmpty) ...[
