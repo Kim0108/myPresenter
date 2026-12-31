@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart' show clock;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart' show PointerDeviceKind, kDoubleTapTimeout, kPrimaryButton;
 import 'package:flutter/rendering.dart' show RenderParagraph, RenderProxyBox;
@@ -114,7 +115,7 @@ class _PressableState extends State<Pressable> {
   // The first click acts at once; a second click within the double-click time runs onDoubleTap
   // (GestureDetector's own double-tap detection would hold every single click back by 300 ms).
   void _tap() {
-    final now = DateTime.now();
+    final now = clock.now(); // in a test this is the test's own time, so a fast computer makes no double click of two clicks
     final second = widget.onDoubleTap != null && _lastTap != null && now.difference(_lastTap!) < kDoubleTapTimeout;
     _lastTap = second ? null : now;
     (second ? widget.onDoubleTap : widget.onPressed)?.call();

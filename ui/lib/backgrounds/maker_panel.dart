@@ -584,7 +584,7 @@ class _SlideState extends State<_Slide> {
         child: LayoutBuilder(builder: (context, box) => GestureDetector(behavior: HitTestBehavior.opaque, excludeFromSemantics: true,
           onTapDown: (e) => _at(e.localPosition.dx, box.maxWidth),
           onTapUp: (e) {
-            final now = DateTime.now(), twice = now.difference(_tapped) < const Duration(milliseconds: 350);
+            final now = clock.now(), twice = now.difference(_tapped) < const Duration(milliseconds: 350);
             _tapped = now;
             if (twice && widget.start != null) widget.onChanged(widget.start!);
             WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) widget.onDone(); });

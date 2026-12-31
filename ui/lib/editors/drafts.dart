@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart' show clock;
 import 'package:flutter/foundation.dart';
 
 import '../api/pb/api.pb.dart';
@@ -145,7 +146,7 @@ class Drafts extends ChangeNotifier {
   /// Keeps the state before a change; changes with the same [merge] key within a second (a run of
   /// nudges, typing in a field) are one step.
   void remember({String? merge, bool apply = false}) {
-    final now = DateTime.now();
+    final now = clock.now();
     if (merge != null && merge == _merge && now.difference(_mergedAt) < const Duration(seconds: 1) && _undo.isNotEmpty) {
       _mergedAt = now;
       return;

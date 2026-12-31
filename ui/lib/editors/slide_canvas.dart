@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart' show clock;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Element;
 
@@ -93,7 +94,7 @@ class SlideCanvasPaneState extends State<SlideCanvasPane> {
   List<Slide> get _slides => [for (final g in e.doc?.groups ?? const <Group>[]) ...g.slides];
 
   void _remember(List<String> slideIds, {String? merge}) {
-    final now = DateTime.now();
+    final now = clock.now();
     if (merge != null && merge == _merge && now.difference(_mergedAt) < const Duration(seconds: 1) && _undo.isNotEmpty) {
       _mergedAt = now;
       return;

@@ -672,6 +672,16 @@ void main() {
       await settle();
       expect(art().number(key), 1, reason: label);
     }
+    // A double click brings back the value it started with. Two clicks apart are no double click, also not on a computer
+    // that runs this test in less time than a double click takes (#43).
+    final shadeEnd = tester.getTopRight(slider('Shade behind the lyrics')) + const Offset(-8, 10);
+    for (final (apart, value) in [(400, 1), (100, .72), (400, 1)]) {
+      await tester.tapAt(shadeEnd);
+      await tester.pump(Duration(milliseconds: apart));
+      await tester.tapAt(shadeEnd);
+      await settle();
+      expect(art().number('calm'), value, reason: 'two clicks $apart ms apart');
+    }
     for (final (label, key) in [('Speed', 'speed'), ('More in chorus', 'chorus'), ('More in bridge', 'bridge')]) {
       await tester.ensureVisible(slider(label));
       await tester.pump();
