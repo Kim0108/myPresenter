@@ -22,6 +22,16 @@ from myplan import COOKIE, MyPlan
 from slide_order import deck_id
 
 
+async def control_reply(control):
+    # A library refresh can open a separate myPlan connection between two
+    # profile updates. It is not a reply to the speaker or the operator.
+    async with asyncio.timeout(2):
+        while True:
+            message = await control.receive_json()
+            if message.get("event") != "open" or message.get("plan") is not True:
+                return message
+
+
 class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.directory = tempfile.TemporaryDirectory()
@@ -140,10 +150,10 @@ class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
         async with self.client.ws_connect(f"/agent/control/{self.booth}",
                                           headers={"Authorization":"Bearer "+self.agent}) as control:
             await control.send_json(profile | {"liveRundown":"other"})
-            self.assertEqual((await control.receive_json(timeout=2))["speakerLinks"], [])
+            self.assertEqual((await control_reply(control))["speakerLinks"], [])
             await timer(200)
             await control.send_json(profile | {"liveRundown":"service"})
-            self.assertEqual((await control.receive_json(timeout=2))["speakerLinks"], [["service","notice",code]])
+            self.assertEqual((await control_reply(control))["speakerLinks"], [["service","notice",code]])
             self.assertEqual(await phone.receive_json(timeout=2), {"standby":True,"locked":True,"stale":True})
             await timer(409)
             for action in ("file","link"):
@@ -152,15 +162,15 @@ class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
             event = dict(event="phone", digest=visit, body="open speaker")
             await control.send_json(event | {"card":["service","different"]})
             await control.send_json(profile | {"liveRundown":"service"})
-            self.assertEqual((await control.receive_json(timeout=2))["event"], "state")
+            self.assertEqual((await control_reply(control))["event"], "state")
             self.assertNotIn(self.booth, self.gateway.remote.rooms)
             await control.send_json(event | {"card":["service","notice"]})
-            self.assertEqual((await control.receive_json(timeout=2))["body"], "join")
+            self.assertEqual((await control_reply(control))["body"], "join")
             position = dict(page=1, pages=6, seq=7, next=True)
             await control.send_json(event | {"body":json.dumps(position)})
             self.assertEqual(await phone.receive_json(timeout=2), position)
             await phone.send_str("next 7")
-            self.assertEqual((await control.receive_json(timeout=2))["body"], "next 7")
+            self.assertEqual((await control_reply(control))["body"], "next 7")
             await control.send_json(event | {"body":"stop"})
             await phone.receive(timeout=2)
             self.assertEqual(phone.close_code,1012)
@@ -1539,7 +1549,7 @@ class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
         async with self.client.ws_connect(f"/agent/control/{self.booth}", headers=headers) as control:
             for rate in ("60", "59.94", "29.97", "30", "unsupported"):
                 await control.send_json(profile | {"frameRate": rate})
-                self.assertEqual((await control.receive_json(timeout=2))["event"], "state")
+                self.assertEqual((await control_reply(control))["event"], "state")
                 self.assertEqual(self.plan.canva.frame_rate(self.booth), rate if rate != "unsupported" else "30")
                 self.assertEqual(self.plan.canva.frame_rate(self.other), "60")
         await self.client.close()
