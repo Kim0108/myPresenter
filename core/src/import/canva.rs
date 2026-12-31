@@ -864,8 +864,7 @@ pub(super) fn capture(url: &Url, id: &str, out: &Path, previous: Option<u64>, ra
         fs::create_dir(&temp).map_err(|_| STORAGE)?;
         let (tx, rx) = std::sync::mpsc::sync_channel::<PathBuf>(MAX_STEPS);
         let worker = std::thread::Builder::new().name("Canva thumbnails".into()).spawn_scoped(scope, move || {
-            #[cfg(not(windows))]
-            crate::prep::lower_priority();
+            crate::system::awaited_thread();
             for path in rx {
                 if let Some(jpeg) = thumbnail(&path) {
                     let _ = fs::write(path.with_extension("thumb.jpg"), jpeg);

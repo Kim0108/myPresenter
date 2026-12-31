@@ -1035,9 +1035,8 @@ fn run() {
     #[cfg(target_os = "macos")]
     if flag("--desktop") && flag("--displays") { core::hold::start(&core::settings::data_dir()); }
     // The supervisor asks this process to quit by closing its standard input.
+    if flag("--supervised") || flag("--desktop") { core::system::prioritize_playback(); }
     if flag("--supervised") {
-        #[cfg(windows)]
-        core::system::prioritize_playback();
         let quit = quit.clone();
         std::thread::spawn(move || {
             let _ = std::io::copy(&mut std::io::stdin(), &mut std::io::sink());
@@ -1921,7 +1920,7 @@ fn run() {
                 let library = docs.clone();
                 let updates = live_api.clone();
                 let worker = std::thread::Builder::new().name("prepare myPlan attachment".into()).spawn(move || {
-                    let result = core::system::background_io(|| {
+                    let result = core::system::beside_live(|| {
                         if !request.image_slides.is_empty() {
                             if request.image_slides.len() > 100 || !request.attachment_id.is_empty() || !request.version.is_empty() {
                                 return Err(error(ErrorCode::Rejected, "Select up to 100 images on the same card."));
@@ -2719,8 +2718,10 @@ fn run() {
         changed |= cache.refresh_checked(&cue.show, t, &mut r);
         // cue completion: in this frame loop, so an automatic advance keeps to the frame clock
         publish(cache.tick_cue(&mut cue, &mut r, t), &mut changed);
+        let on_air = cue.show.anything_on_air(t);
+        core::system::set_on_air(on_air);
         #[cfg(target_os = "macos")]
-        if cue.show.anything_on_air(t) {
+        if on_air {
             presentation.get_or_insert_with(display::Presentation::begin);
         } else {
             presentation = None;

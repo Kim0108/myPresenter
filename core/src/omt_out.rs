@@ -31,6 +31,7 @@ impl OmtOut {
         std::thread::Builder::new()
             .name("omt-out".into())
             .spawn(move || {
+                crate::system::live_thread();
                 if let Err(error) = run(&worker, &name) {
                     eprintln!("OMT {name}: {error}");
                 }

@@ -59,7 +59,8 @@ impl SdiOut {
     pub fn open(route: Route) -> SdiOut {
         let shared = Shared::default();
         let (worker, to) = (Arc::clone(&shared), route.clone());
-        let worker = std::thread::Builder::new().name("sdi-out".into()).spawn(move || run(&worker, &to)).expect("SDI worker");
+        let worker = std::thread::Builder::new().name("sdi-out".into())
+            .spawn(move || { crate::system::live_thread(); run(&worker, &to) }).expect("SDI worker");
         SdiOut { route, shared, stale: true, worker }
     }
 

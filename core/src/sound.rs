@@ -74,6 +74,7 @@ impl Sound {
         std::thread::Builder::new()
             .name("sound opener".into())
             .spawn(move || {
+                crate::system::live_thread();
                 for Want { key, path, looping, video, playback, .. } in queue {
                     let fps =
                         f64::from_bits(opener_rate.load(std::sync::atomic::Ordering::Relaxed));

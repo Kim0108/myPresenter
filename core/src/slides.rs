@@ -100,9 +100,11 @@ impl Default for Media {
         let queue = std::sync::Arc::new(std::sync::Mutex::new(queue));
         for i in 0..DECODERS {
             let (queue, out) = (queue.clone(), out.clone());
+            let level = renderer::same_priority();
             std::thread::Builder::new()
                 .name(format!("image decoder {i}"))
                 .spawn(move || {
+                    level();
                     loop {
                         let Ok(job) = queue.lock().expect("decode queue").recv() else {
                             return;

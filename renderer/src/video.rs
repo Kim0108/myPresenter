@@ -351,9 +351,11 @@ impl VideoSource {
         let failure = failed.clone();
         let (ready_tx, ready_rx) = sync_channel(1);
         let path = path.to_owned();
+        let level = crate::same_priority();
         let thread = std::thread::Builder::new()
             .name("video-decode".into())
             .spawn(move || {
+                level();
                 if let Err(e) = guarded(|| decode_loop(&path, output_fps, hw, clip, true, &ready_tx)) {
                     failure.store(true, Ordering::Release);
                     let _ = ready_tx.try_send(Err(e));

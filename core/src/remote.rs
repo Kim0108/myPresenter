@@ -851,7 +851,7 @@ async fn connect_gateway(
                                     && !on_air.borrow().as_deref().is_some_and(|doc| !doc.is_empty())
                             };
                             if permitted() {
-                                crate::system::background_io(|| transfer.receive(
+                                crate::system::beside_live(|| transfer.receive(
                                     &url, &folder, &initial.access_id, &initial.token, permitted, &state,
                                 ));
                             }
@@ -866,7 +866,7 @@ async fn connect_gateway(
                         files.spawn_blocking(move || {
                             let Ok(_job) = worker.try_lock() else { return Vec::new(); };
                             let initial = profiles.borrow().clone();
-                            crate::system::background_io(|| removed.into_iter().filter_map(|entry| {
+                            crate::system::beside_live(|| removed.into_iter().filter_map(|entry| {
                                 let live = profiles.borrow().clone();
                                 if !live.enabled || live.passcode != initial.passcode { return None; }
                                 entry.apply(&folder).ok()

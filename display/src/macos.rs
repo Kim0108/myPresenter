@@ -48,7 +48,9 @@ impl Presentation {
     pub fn begin() -> Self {
         Self(
             NSProcessInfo::processInfo().beginActivityWithOptions_reason(
-                NSActivityOptions::UserInitiated | NSActivityOptions::IdleDisplaySleepDisabled,
+                NSActivityOptions::UserInitiated
+                    | NSActivityOptions::LatencyCritical
+                    | NSActivityOptions::IdleDisplaySleepDisabled,
                 ns_string!("myPresenter Live"),
             ),
         )
@@ -495,6 +497,12 @@ pub fn run(work: fn()) {
     let app = NSApplication::sharedApplication(main_thread());
     app.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
     app.finishLaunching();
+    // Between services no output window shows, and macOS slows down such an app (App Nap). The booth also draws
+    // previews then, serves other computers and starts Live at once. The Mac itself may still sleep.
+    std::mem::forget(NSProcessInfo::processInfo().beginActivityWithOptions_reason(
+        NSActivityOptions::UserInitiatedAllowingIdleSystemSleep,
+        ns_string!("myPresenter"),
+    ));
     let workspace = NSWorkspace::sharedWorkspace().notificationCenter();
     let center = NSNotificationCenter::defaultCenter();
     let mut observers = Vec::new();

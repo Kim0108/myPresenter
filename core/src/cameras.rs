@@ -197,6 +197,7 @@ fn start(input: &Arc<Input>, state: &mut State, last: u64) -> u64 {
     (state.capture, state.counted) = (Some(id), (0, Some(Instant::now())));
     let (source, input) = (state.source.clone(), input.clone());
     let _ = std::thread::Builder::new().name("camera".into()).spawn(move || {
+        crate::system::live_thread();
         let mut said = String::new(); // once for each reason: a camera may stay off for a whole service
         while input.wanted(id) {
             let result = match source.split_once(':') {

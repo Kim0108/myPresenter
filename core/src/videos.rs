@@ -59,10 +59,12 @@ impl Default for Videos {
         let mut workers = Vec::with_capacity(OPENERS);
         for i in 0..OPENERS {
             let (queue, out, closing) = (queue.clone(), out.clone(), closing.clone());
+            let level = renderer::same_priority();
             workers.push(
                 std::thread::Builder::new()
                     .name(format!("video opener {i}"))
                     .spawn(move || {
+                        level();
                         loop {
                             let Ok(job) = queue.lock().expect("open queue").recv() else {
                                 return;

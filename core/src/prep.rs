@@ -116,7 +116,7 @@ pub fn spawn_lyric_review(api: api::Api) -> std::sync::mpsc::SyncSender<ReviewJo
     use lyricref::{adjudicate, sources, stage};
     let (tx, rx) = review_queue();
     std::thread::Builder::new().name("lyric-review".into()).spawn(move || {
-        lower_priority();
+        crate::system::awaited_thread();
         if let Some(key) = crate::secrets::anthropic_key() { adjudicate::use_key(key); }
         let search = std::env::var("MP_LYRIC_SEARCH").ok()
             .filter(|url| !url.trim().is_empty()).unwrap_or_else(|| "free".into());
@@ -298,8 +298,9 @@ fn run(api: api::Api, queue: Sender<(Command, api::Reply)>, rx: Receiver<Job>, s
     }
 }
 
+// Nobody waits for this work, so it is the one worker of the engine that runs below other programs.
 #[cfg(windows)]
-pub(crate) fn lower_priority() {
+fn lower_priority() {
     use windows_sys::Win32::System::Threading::{
         GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_LOWEST,
     };
@@ -310,13 +311,13 @@ pub(crate) fn lower_priority() {
 }
 
 #[cfg(target_os = "macos")]
-pub(crate) fn lower_priority() {
+fn lower_priority() {
     // Only this worker. Lowering the whole process would affect Live.
     unsafe { libc::setpriority(libc::PRIO_DARWIN_THREAD, 0, libc::PRIO_DARWIN_BG); }
 }
 
 #[cfg(target_os = "linux")]
-pub(crate) fn lower_priority() {
+fn lower_priority() {
     // SAFETY: setpriority on this thread's id only lowers its own priority
     unsafe {
         let tid = libc::syscall(libc::SYS_gettid) as libc::id_t;

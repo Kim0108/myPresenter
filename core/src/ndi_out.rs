@@ -349,7 +349,7 @@ impl Worker {
         let theirs = Arc::clone(&shared);
         let thread = std::thread::Builder::new()
             .name("ndi-out".into())
-            .spawn(move || run(&theirs))
+            .spawn(move || { crate::system::live_thread(); run(&theirs) })
             .expect("NDI thread");
         Self {
             shared,

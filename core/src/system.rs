@@ -4,30 +4,94 @@
 
 use std::path::PathBuf;
 
-/// On a busy Windows booth the renderer and both NDI workers need CPU time
-/// within the same 16.7 ms. Leave the UI, mixer and any explicit priority alone.
-#[cfg(windows)]
+// myPresenter carries a live show, so no part of it that matters runs below other programs. Three levels:
+// Live (`live_thread`: frames, outputs, sound and video) stands above ordinary programs. What an operator waits
+// for (`awaited_thread`: previews, editors, imports) runs like an ordinary program and below Live. Only what nobody
+// waits for (backup, looking up lyrics) is low.
+
+/// Raises this process, called by its frame thread. Windows also may not save power on it: a window that nobody
+/// clicks counts as idle there, and an output window always is one.
 pub fn prioritize_playback() {
-    use windows_sys::Win32::System::Threading::{
-        ABOVE_NORMAL_PRIORITY_CLASS, GetCurrentProcess, GetPriorityClass, NORMAL_PRIORITY_CLASS,
-        SetPriorityClass,
-    };
-    if !std::thread::available_parallelism().is_ok_and(|n| n.get() >= 8) {
-        return;
-    }
-    // SAFETY: the pseudo-handle denotes this engine process for its entire lifetime.
-    unsafe {
-        let process = GetCurrentProcess();
-        if GetPriorityClass(process) == NORMAL_PRIORITY_CLASS
-            && SetPriorityClass(process, ABOVE_NORMAL_PRIORITY_CLASS) == 0
-        {
-            eprintln!("playback priority unchanged: {}", std::io::Error::last_os_error());
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::System::Threading::{
+            ABOVE_NORMAL_PRIORITY_CLASS, BELOW_NORMAL_PRIORITY_CLASS, GetCurrentProcess, GetPriorityClass,
+            IDLE_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS, PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+            PROCESS_POWER_THROTTLING_EXECUTION_SPEED, PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION,
+            PROCESS_POWER_THROTTLING_STATE, ProcessPowerThrottling, SetPriorityClass, SetProcessInformation,
+        };
+        // With few processors the operator window needs its share too: there only the frame thread goes up.
+        let many = std::thread::available_parallelism().is_ok_and(|n| n.get() >= 8);
+        let class = if many { ABOVE_NORMAL_PRIORITY_CLASS } else { NORMAL_PRIORITY_CLASS };
+        // SAFETY: the pseudo-handle denotes this engine process for its entire lifetime.
+        unsafe {
+            let process = GetCurrentProcess();
+            let now = GetPriorityClass(process);
+            // A task scheduler starts programs below normal. A higher class was somebody's choice.
+            if matches!(now, IDLE_PRIORITY_CLASS | BELOW_NORMAL_PRIORITY_CLASS | NORMAL_PRIORITY_CLASS)
+                && now != class
+                && SetPriorityClass(process, class) == 0
+            {
+                eprintln!("playback priority unchanged: {}", std::io::Error::last_os_error());
+            }
+            // One at a time: Windows 10 does not know the second.
+            for control in [PROCESS_POWER_THROTTLING_EXECUTION_SPEED, PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION] {
+                let state = PROCESS_POWER_THROTTLING_STATE {
+                    Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION, ControlMask: control, StateMask: 0,
+                };
+                SetProcessInformation(process, ProcessPowerThrottling, (&raw const state).cast(),
+                    size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32);
+            }
         }
+    }
+    live_thread();
+}
+
+/// The calling thread carries Live. Workers of the renderer take the level of the thread that starts them.
+pub fn live_thread() {
+    #[cfg(windows)]
+    if !raised() {
+        use windows_sys::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_ABOVE_NORMAL};
+        // SAFETY: the pseudo-handle of the calling thread needs no closing
+        unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL) };
+    }
+    // SAFETY: changes only the class of the calling thread
+    #[cfg(target_os = "macos")]
+    unsafe { libc::pthread_set_qos_class_self_np(libc::qos_class_t::QOS_CLASS_USER_INTERACTIVE, 0) };
+}
+
+/// An operator waits for the calling thread. A new thread is an ordinary one, except in a raised process on Windows:
+/// there the lowest level inside it equals that of ordinary programs.
+pub(crate) fn awaited_thread() {
+    #[cfg(windows)]
+    if raised() {
+        use windows_sys::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_LOWEST};
+        // SAFETY: the pseudo-handle of the calling thread needs no closing
+        unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST) };
     }
 }
 
-/// Files going into the library may be large. Give the copy worker background I/O and memory
-/// scheduling on Windows, without changing priorities on live or UI threads.
+#[cfg(windows)]
+fn raised() -> bool {
+    use windows_sys::Win32::System::Threading::{ABOVE_NORMAL_PRIORITY_CLASS, GetCurrentProcess, GetPriorityClass};
+    // SAFETY: asks about this process
+    unsafe { GetPriorityClass(GetCurrentProcess()) == ABOVE_NORMAL_PRIORITY_CLASS }
+}
+
+static ON_AIR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The frame loop says whether an output shows something.
+pub fn set_on_air(on: bool) {
+    ON_AIR.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Files for the library may be large. While something is on air they leave the disk to its videos, and otherwise
+/// they go at full speed.
+pub fn beside_live<T>(work: impl FnOnce() -> T) -> T {
+    if ON_AIR.load(std::sync::atomic::Ordering::Relaxed) { background_io(work) } else { work() }
+}
+
+/// Background I/O and memory scheduling on Windows, for the calling thread only.
 pub fn background_io<T>(work: impl FnOnce() -> T) -> T {
     #[cfg(windows)]
     {
@@ -358,5 +422,62 @@ mod tests {
         assert!(!super::stopped(&mut seen, 1000));
         assert!((1..super::STOPPED_LOOKS).all(|_| !super::stopped(&mut seen, 1000)));
         assert!(super::stopped(&mut seen, 1000));
+    }
+
+    /// A busy computer once made an operator wait seconds for a preview, because its worker had the lowest level.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn no_worker_that_an_operator_waits_for_runs_below_other_programs() {
+        let (draft, ready, drawing) = crate::draft_output::spawn(false);
+        let _editors = crate::editors::spawn(false);
+        let _posters = crate::editors::spawn_media_posters();
+        let _imports = crate::import::MediaWorker::spawn("awaited import");
+        ready.recv().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        let nice_of = |name: &str| {
+            std::fs::read_dir("/proc/self/task").unwrap().flatten().find_map(|task| {
+                let stat = std::fs::read_to_string(task.path().join("stat")).ok()?;
+                let (own, rest) = stat.split_once('(')?.1.rsplit_once(')')?;
+                // the 19th field, and the third follows the name
+                (own == name).then(|| rest.split_whitespace().nth(16).unwrap().parse::<i32>().unwrap())
+            }).unwrap_or_else(|| panic!("no thread {name}"))
+        };
+        // SAFETY: asks for the level of the calling thread
+        let own = unsafe { libc::getpriority(libc::PRIO_PROCESS, 0) };
+        for name in ["draft output", "editors", "media posters", "awaited import"] {
+            assert_eq!(nice_of(name), own, "{name}");
+        }
+        // The graphics driver must not lose a device while the process ends.
+        drop(draft);
+        drawing.join().unwrap();
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn live_stands_above_ordinary_threads_and_hands_its_class_to_its_workers() {
+        unsafe extern "C" { fn qos_class_self() -> u32; }
+        // SAFETY: asks for the class of the calling thread
+        let class = || unsafe { qos_class_self() };
+        std::thread::spawn(move || {
+            let plain = std::thread::spawn(class).join().unwrap();
+            super::live_thread();
+            assert!(class() > plain, "{} {plain}", class());
+            let same = renderer::same_priority();
+            assert_eq!(std::thread::spawn(move || { same(); class() }).join().unwrap(), class());
+        }).join().unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_raised_process_keeps_awaited_work_at_the_level_of_other_programs() {
+        use windows_sys::Win32::System::Threading::*;
+        super::prioritize_playback();
+        // SAFETY: asks about this process and the calling thread
+        let (class, live) = unsafe { (GetPriorityClass(GetCurrentProcess()), GetThreadPriority(GetCurrentThread())) };
+        let awaited = std::thread::spawn(|| { super::awaited_thread(); unsafe { GetThreadPriority(GetCurrentThread()) } }).join().unwrap();
+        match class {
+            ABOVE_NORMAL_PRIORITY_CLASS => assert_eq!((live, awaited), (THREAD_PRIORITY_NORMAL, THREAD_PRIORITY_LOWEST)),
+            _ => assert_eq!((class, live, awaited), (NORMAL_PRIORITY_CLASS, THREAD_PRIORITY_ABOVE_NORMAL, THREAD_PRIORITY_NORMAL)),
+        }
     }
 }

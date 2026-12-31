@@ -2663,7 +2663,7 @@ pub fn spawn(
     let started = std::thread::Builder::new()
         .name("studio".into())
         .spawn(move || {
-            crate::prep::lower_priority();
+            crate::system::awaited_thread();
             let mut studio = Studio::new(config, own, outputs, Some(core));
             studio.probe = probe;
             studio.firewall = firewall;

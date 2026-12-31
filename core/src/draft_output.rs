@@ -86,7 +86,7 @@ pub fn spawn(system_fonts: bool) -> (mpsc::SyncSender<Job>, mpsc::Receiver<()>, 
             // presentation device too. Prepare it during booth startup.
             let mut state = Still::new(system_fonts);
             let _ = started.send(());
-            crate::prep::lower_priority();
+            crate::system::awaited_thread();
             loop {
                 let Job { ask, screens, backgrounds, reply } = match receiver.recv_timeout(Duration::from_secs(45))
                 {

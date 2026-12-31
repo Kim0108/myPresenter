@@ -61,7 +61,7 @@ pub fn spawn(system_fonts: bool) -> std::sync::mpsc::Sender<Job> {
     std::thread::Builder::new()
         .name("editors".into())
         .spawn(move || {
-            crate::prep::lower_priority();
+            crate::system::awaited_thread();
             let mut measure: Option<renderer::Measure> = None;
             for job in rx {
                 // Skip abandoned read-only queries. A save already accepted
@@ -162,8 +162,7 @@ pub fn spawn_media_posters() -> std::sync::mpsc::SyncSender<(pb::MediaPosterRequ
     std::thread::Builder::new()
         .name("media posters".into())
         .spawn(move || {
-            #[cfg(not(windows))]
-            crate::prep::lower_priority();
+            crate::system::awaited_thread();
             // The trim preview asks for one second at a time. Keep its decoder
             // for the next second, and close the file soon after playback stops.
             let mut motion = None;
@@ -176,13 +175,11 @@ pub fn spawn_media_posters() -> std::sync::mpsc::SyncSender<(pb::MediaPosterRequ
                 if reply.is_closed() { continue; }
                 let path = std::path::Path::new(&request.path);
                 let clip = renderer::video::Clip { start_ms: request.start_ms, end_ms: request.end_ms, looping: false };
-                let result = crate::system::background_io(|| {
-                    if crate::videos::is_video(&request.path) {
-                        renderer::video::poster_with(&mut motion, path, request.motion, clip)
-                    } else {
-                        picture_poster(path, request.preserve_alpha)
-                    }
-                })
+                let result = if crate::videos::is_video(&request.path) {
+                    renderer::video::poster_with(&mut motion, path, request.motion, clip)
+                } else {
+                    picture_poster(path, request.preserve_alpha)
+                }
                     .map(|mut poster| {
                         let jpeg = if request.motion { poster.frames[0].clone() } else { poster.frames.remove(0) };
                         let (jpeg, png) = if request.preserve_alpha && !crate::videos::is_video(&request.path) {

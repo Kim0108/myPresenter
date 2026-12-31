@@ -214,7 +214,7 @@ impl Laptop {
         let running = stop.clone();
         std::thread::Builder::new()
             .name("laptop".into())
-            .spawn(move || receive(rtc, sockets, running, id))
+            .spawn(move || { crate::system::live_thread(); receive(rtc, sockets, running, id) })
             .map_err(|_| "off")?;
         *session = Some((stop, from.to_owned()));
         Ok(answer.to_sdp_string())
@@ -380,6 +380,7 @@ pub(crate) fn listen<T: Send + 'static>(sockets: &[Arc<UdpSocket>], stop: &Arc<A
     for socket in sockets {
         let (socket, to, stop) = (socket.clone(), to.clone(), stop.clone());
         let _ = std::thread::Builder::new().name("laptop socket".into()).spawn(move || {
+            crate::system::live_thread();
             let Ok(destination) = socket.local_addr() else { return };
             let _ = socket.set_read_timeout(Some(Duration::from_millis(250)));
             let mut buf = vec![0u8; 2048];
@@ -414,9 +415,15 @@ fn receive(mut rtc: Rtc, sockets: Vec<UdpSocket>, stop: Arc<AtomicBool>, id: u64
     let backlog = Arc::new(AtomicUsize::new(0));
     let (pictures, picture_queue) = channel::<Picture>();
     let waiting = backlog.clone();
-    let _ = std::thread::Builder::new().name("laptop picture".into()).spawn(move || decode_pictures(picture_queue, waiting, id));
+    let _ = std::thread::Builder::new().name("laptop picture".into()).spawn(move || {
+        crate::system::live_thread();
+        decode_pictures(picture_queue, waiting, id)
+    });
     let (sounds, sound_queue) = channel::<Arc<[u8]>>();
-    let _ = std::thread::Builder::new().name("laptop sound".into()).spawn(move || decode_sound(sound_queue, id));
+    let _ = std::thread::Builder::new().name("laptop sound".into()).spawn(move || {
+        crate::system::live_thread();
+        decode_sound(sound_queue, id)
+    });
     let (mut video, mut sound): (Option<Mid>, Option<Mid>) = (None, None);
     let (mut waiting_key, mut asked): (bool, Option<Instant>) = (true, None);
     // The page's "air" channel and what it last heard.

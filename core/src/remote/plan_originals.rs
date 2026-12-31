@@ -253,7 +253,7 @@ pub(super) fn start(access: &Arc<Access>, imports: PathBuf) {
             loop {
                 std::thread::sleep(Duration::from_secs(delay));
                 let Some(access) = owner.upgrade() else { break };
-                let result = crate::system::background_io(|| {
+                let result = crate::system::beside_live(|| {
                     sync(&access, &agent, &imports, &mut cache, &mut previous)
                 });
                 delay = if result.is_ok() {

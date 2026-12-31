@@ -137,7 +137,7 @@ impl Access {
             {
                 continue;
             }
-            let result = crate::system::background_io(|| job.upload(imports, url, &token));
+            let result = crate::system::beside_live(|| job.upload(imports, url, &token));
             match result {
                 Ok(()) => {
                     let _lock = self.edits.writer.lock().expect("myPlan edit queue");

@@ -40,6 +40,27 @@ use text::Text;
 use video::{HwVideo, VideoSource};
 use wgpu::util::DeviceExt;
 
+/// Gives a worker the class of the thread that starts it: macOS does not pass it on, and a decoder for Live must
+/// not wait behind other programs. Call the result on the worker. Elsewhere it does nothing.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn same_priority() -> impl FnOnce() + Send + 'static {
+    #[cfg(target_os = "macos")]
+    {
+        unsafe extern "C" {
+            fn qos_class_self() -> u32;
+            fn pthread_set_qos_class_self_np(class: u32, relative: i32) -> i32;
+        }
+        // SAFETY: the first call asks for the class of this thread, the second sets that of its caller
+        let class = unsafe { qos_class_self() };
+        move || {
+            // 0 is a thread without a class
+            if class != 0 { unsafe { pthread_set_qos_class_self_np(class, 0) }; }
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    || ()
+}
+
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
 /// Bound the number of small layers and geometry entries as well as texture bytes.
 const LAYER_CACHE: usize = 48;
