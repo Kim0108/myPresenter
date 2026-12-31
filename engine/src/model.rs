@@ -303,30 +303,37 @@ impl Look {
 }
 
 impl Library {
+    /// Visit saved cards, including the playlists that predate rundowns.
+    pub fn visit_items_mut(&mut self, mut visit: impl FnMut(&mut PlaylistItem)) {
+        fn walk(node: &mut PlaylistNode, visit: &mut impl FnMut(&mut PlaylistItem)) {
+            for item in &mut node.items { visit(item); }
+            for child in &mut node.children { walk(child, visit); }
+        }
+        for node in self.playlists.iter_mut().chain(&mut self.media_playlists).chain(&mut self.audio_playlists) {
+            walk(node, &mut visit);
+        }
+        let template = self.templates.iter_mut().flat_map(|t| &mut t.segments).flat_map(|s| &mut s.items);
+        let cards = self.rundowns.iter_mut().flat_map(|r| &mut r.segments).flat_map(|s| s.before.iter_mut().chain(&mut s.after));
+        for item in template.chain(cards) { visit(&mut item.kind); }
+    }
+
     /// The backgrounds of versions before the maker are gone: whatever names one gets the ready
     /// background that took its place. Files of the church keep their path.
     pub fn renew_backgrounds(&mut self) {
-        fn item(item: &mut PlaylistItem) {
-            if let PlaylistItem::Presentation { background_path, display_override, .. } = item {
-                background_path.iter_mut().for_each(renew);
-                display_override.iter_mut().for_each(|d| d.look.renew_backgrounds());
+        self.visit_items_mut(|item| {
+            if let PlaylistItem::Presentation { background_path: Some(path), .. } = item { renew(path); }
+            if let PlaylistItem::Presentation { display_override: Some(display), .. }
+                | PlaylistItem::Media { display_override: Some(display), .. } = item {
+                display.look.renew_backgrounds();
             }
-        }
-        fn node(n: &mut PlaylistNode) {
-            n.items.iter_mut().for_each(item);
-            n.children.iter_mut().for_each(node);
-        }
+        });
         self.looks.iter_mut().for_each(Look::renew_backgrounds);
-        self.playlists.iter_mut().for_each(node);
         for action in self.presentations.iter_mut().flat_map(|p| &mut p.groups).flat_map(|g| &mut g.slides).flat_map(|s| &mut s.actions) {
             if let Action::Media { path, foreground: false, .. } = action { renew(path); }
         }
-        let templates = self.templates.iter_mut().flat_map(|t| &mut t.segments).map(|s| (&mut s.media, &mut s.items, None));
-        let rundowns = self.rundowns.iter_mut().flat_map(|r| &mut r.segments).map(|s| (&mut s.media, &mut s.before, Some(&mut s.after)));
-        for (media, items, after) in templates.chain(rundowns) {
-            media.iter_mut().for_each(|m| renew(&mut m.background_path));
-            items.iter_mut().chain(after.into_iter().flatten()).for_each(|i| item(&mut i.kind));
-        }
+        let templates = self.templates.iter_mut().flat_map(|t| &mut t.segments).filter_map(|s| s.media.as_mut());
+        let rundowns = self.rundowns.iter_mut().flat_map(|r| &mut r.segments).filter_map(|s| s.media.as_mut());
+        for media in templates.chain(rundowns) { renew(&mut media.background_path); }
     }
 
     /// The audience screen the room sees, for stage elements that show an output this computer does

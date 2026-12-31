@@ -47,28 +47,51 @@ pub fn prepare(lib: &mut Library, local: &[Screen]) {
     }
     outputs(&mut lib.screens);
     for look in &mut lib.looks {
-        combine(look);
+        combine(look, None);
     }
-    let template = lib.templates.iter_mut().flat_map(|t| &mut t.segments).flat_map(|s| &mut s.items);
-    let cards =
-        lib.rundowns.iter_mut().flat_map(|r| &mut r.segments).flat_map(|s| s.before.iter_mut().chain(&mut s.after));
-    for item in template.chain(cards) {
-        if let PlaylistItem::Presentation { display_override: Some(display), .. } = &mut item.kind {
-            combine(&mut display.look);
+    lib.visit_items_mut(|item| {
+        if let PlaylistItem::Presentation { display_override: Some(display), .. }
+            | PlaylistItem::Media { display_override: Some(display), .. } = item {
+            combine(&mut display.look, display.own_backgrounds.as_mut());
         }
-    }
+    });
 }
 
-fn combine(look: &mut Look) {
-    let split = look.screens.iter().any(|s| s.screen_id == BACKGROUND && s.background && !s.foreground);
+fn combine(look: &mut Look, own: Option<&mut Vec<String>>) {
+    let active = |id: &str| !matches!(id, BACKGROUND | MULTIVIEW);
+    let full = own.is_none();
+    let mut own_split = false;
+    if let Some(ids) = own {
+        own_split = ids.iter().any(|i| i == BACKGROUND) && !ids.iter().any(|i| i == ROOM);
+        ids.retain(|id| active(id));
+        if own_split { ids.push(ROOM.into()); }
+    }
+    let old = look.screens.iter().position(|s| s.screen_id == BACKGROUND).map(|i| look.screens.remove(i));
+    look.screens.retain(|r| active(&r.screen_id));
+    look.slide_motions.retain(|m| active(&m.screen_id));
+    let scenes: Vec<_> = look.directions.extract_if(.., |d| !active(&d.screen_id))
+        .filter(|d| d.screen_id == BACKGROUND && !d.scene.is_empty()).collect();
     // A saved three-output preset has no split row. In particular, turning
     // off its background in the editor must survive a restart.
-    look.screens.retain(|s| !matches!(s.screen_id.as_str(), BACKGROUND | MULTIVIEW));
-    if !split {
-        return;
+    let Some(old) = old.filter(|s| own_split || full && s.background && !s.foreground) else { return };
+    if own_split && !look.screens.iter().any(|s| s.screen_id == ROOM) {
+        look.screens.push(ScreenLook { screen_id: ROOM.into(), foreground: true, ..Default::default() });
     }
-    if let Some(row) = look.screens.iter_mut().find(|s| s.screen_id == ROOM && s.foreground && !s.background) {
-        row.background = true;
+    if let Some(row) = look.screens.iter_mut().find(|s| s.screen_id == ROOM && (own_split || s.foreground && !s.background)) {
+        row.background = old.background;
+        if let Some(from) = old.design.filter(|d| d.background_path.is_some() || d.background_color.is_some()) {
+            let design = row.design.get_or_insert_with(Default::default);
+            design.background_path = from.background_path;
+            design.background_color = from.background_color;
+        }
+        for mut scene in scenes {
+            if let Some(here) = look.directions.iter_mut().find(|d| d.screen_id == ROOM && d.slide_id == scene.slide_id && d.occurrence == scene.occurrence) {
+                if here.scene.is_empty() { here.scene = scene.scene; }
+            } else {
+                scene.screen_id = ROOM.into();
+                look.directions.push(scene);
+            }
+        }
         if let Some(slide) = &mut row.template
             && slide.id.ends_with("-one-style")
             && let [Element::Text(text)] = slide.elements.as_mut_slice()
@@ -154,6 +177,52 @@ mod tests {
         room.background = false;
         prepare(&mut lib, &saved);
         assert!(!lib.looks[0].screens.iter().find(|r| r.screen_id == ROOM).unwrap().background);
+    }
+
+    #[test]
+    fn media_cards_and_nested_playlists_keep_the_background_on_the_room_screen() {
+        let mut lib = imported();
+        let mut look = lib.looks.iter().find(|l| l.name == "Lirik").unwrap().clone();
+        look.directions.push(SongDirection { screen_id: BACKGROUND.into(), scene: "art:cross".into(), ..Default::default() });
+        let background = look.screens.iter_mut().find(|s| s.screen_id == BACKGROUND).unwrap();
+        background.design = Some(ScreenDesign { background_path: Some("custom.png".into()), ..Default::default() });
+        let media = PlaylistItem::Media {
+            name: "Opening".into(), path: "opening.mp4".into(), standalone: true, playback: None,
+            display_preset_id: None, display_override: Some(Box::new(CardDisplay { look, ..Default::default() })),
+        };
+        lib.playlists = vec![PlaylistNode {
+            children: vec![PlaylistNode { items: vec![media.clone()], ..Default::default() }], ..Default::default()
+        }];
+        lib.rundowns = vec![Rundown { segments: vec![RundownSegment {
+            before: vec![Item { id: "intro".into(), kind: media, operator_note: String::new(), plan: Default::default() }],
+            ..Default::default()
+        }], ..Default::default() }];
+        lib.renew_backgrounds();
+        prepare(&mut lib, &[]);
+        for item in [&lib.playlists[0].children[0].items[0], &lib.rundowns[0].segments[0].before[0].kind] {
+            let PlaylistItem::Media { display_override: Some(display), .. } = item else { panic!() };
+            let room = display.look.screens.iter().find(|s| s.screen_id == ROOM && s.background).unwrap();
+            assert_eq!(room.design.as_ref().unwrap().background_path.as_deref(), Some("custom.png"));
+            assert!(!display.look.screens.iter().any(|s| s.screen_id == BACKGROUND));
+            assert!(display.look.directions.iter().any(|d| d.screen_id == ROOM && d.scene.starts_with(background::PATH)));
+        }
+    }
+
+    #[test]
+    fn an_explicit_room_choice_takes_precedence_over_a_retired_output() {
+        let mut look = Look { screens: vec![ScreenLook {
+            screen_id: BACKGROUND.into(), foreground: true, background: true, ..Default::default()
+        }], ..Default::default() };
+        let mut own = vec![BACKGROUND.to_owned()];
+        combine(&mut look, Some(&mut own));
+        assert_eq!(own, [ROOM]);
+        assert!(look.screens[0].background);
+        look.screens[0].background = false;
+        own.push(BACKGROUND.into());
+        look.screens.push(ScreenLook { screen_id: BACKGROUND.into(), background: true, ..Default::default() });
+        combine(&mut look, Some(&mut own));
+        assert_eq!(own, [ROOM]);
+        assert!(!look.screens[0].background);
     }
 
     #[test]

@@ -52,6 +52,7 @@ pub fn parse(rtf: &[u8]) -> Rtf {
     let mut stack = vec![State { dest: Dest::Text, uc: 1, font: 0, bold: false, italic: false, half_points: 24, color: 0 }];
     let mut first_run: Option<State> = None;
     let mut pending_skip = 0usize; // fallback characters still to drop after a \u
+    let mut high = None; // UTF-16 high surrogate and its position in the output
     let mut i = 0;
     let emit = |c: char, st: &State, out: &mut Rtf, first: &mut Option<State>| {
         if !c.is_whitespace() && first.is_none() {
@@ -63,6 +64,7 @@ pub fn parse(rtf: &[u8]) -> Rtf {
         let st = *stack.last().unwrap_or(&stack[0]);
         match rtf[i] {
             b'{' => {
+                pending_skip = 0;
                 stack.push(st);
                 if rtf.get(i + 1..i + 3) == Some(b"\\*") {
                     stack.last_mut().expect("group").dest = Dest::Skip; // optional destination we do not know
@@ -70,6 +72,7 @@ pub fn parse(rtf: &[u8]) -> Rtf {
                 i += 1;
             }
             b'}' => {
+                pending_skip = 0;
                 if st.dest == Dest::FontTable && !font_name.trim().is_empty() {
                     fonts.push((font_def, font_name.trim().trim_end_matches(';').to_owned()));
                     font_name.clear();
@@ -103,6 +106,13 @@ pub fn parse(rtf: &[u8]) -> Rtf {
                         j += 1; // the delimiter space belongs to the control word
                     }
                     i = j;
+                    if word == "bin" {
+                        i += param.unwrap_or(0).max(0) as usize;
+                    }
+                    if pending_skip > 0 {
+                        pending_skip -= 1;
+                        continue;
+                    }
                     let top = stack.last_mut().expect("group");
                     match word {
                         "fonttbl" => top.dest = Dest::FontTable,
@@ -133,9 +143,15 @@ pub fn parse(rtf: &[u8]) -> Rtf {
                         "u" => {
                             let code = param.unwrap_or(0);
                             let code = if code < 0 { code + 65536 } else { code } as u32;
-                            if let Some(c) = char::from_u32(code) {
-                                let s = *top;
-                                emit(c, &s, &mut out, &mut first_run);
+                            let previous = high.take().filter(|&(_, at)| at == out.text.len());
+                            if (0xd800..=0xdbff).contains(&code) {
+                                high = Some((code as u16, out.text.len()));
+                            } else if let (Some((first, _)), 0xdc00..=0xdfff) = (previous, code) {
+                                for c in char::decode_utf16([first, code as u16]).flatten() {
+                                    emit(c, top, &mut out, &mut first_run);
+                                }
+                            } else if let Some(c) = char::from_u32(code) {
+                                emit(c, top, &mut out, &mut first_run);
                             }
                             pending_skip = top.uc;
                         }
@@ -152,12 +168,15 @@ pub fn parse(rtf: &[u8]) -> Rtf {
                     }
                 } else {
                     let text = st.dest == Dest::Text;
+                    if pending_skip > 0 {
+                        pending_skip -= 1;
+                        i += if next == b'\'' { 4 } else { 2 };
+                        continue;
+                    }
                     match next {
                         b'\'' => {
                             if let Some(hex) = rtf.get(i + 2..i + 4).and_then(|h| std::str::from_utf8(h).ok()).and_then(|h| u8::from_str_radix(h, 16).ok()) {
-                                if pending_skip > 0 {
-                                    pending_skip -= 1;
-                                } else if text || st.dest == Dest::FontTable {
+                                if text || st.dest == Dest::FontTable {
                                     let font = if text { st.font } else { font_def };
                                     for c in letters(pages.get(&font).unwrap_or(&page), &mut lead, hex).chars() {
                                         if text { emit(c, &st, &mut out, &mut first_run) } else { font_name.push(c) }
@@ -268,6 +287,12 @@ fn code_page(number: i32) -> Option<&'static Encoding> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn unicode_pairs_and_fallbacks_keep_the_following_text() {
+        assert_eq!(super::plain_text(br"{\rtf1\uc1 A\u-10176?\u-9216?B}"), "A\u{20000}B");
+        assert_eq!(super::plain_text(br"{\rtf1\uc1 {\u233}x\u232\~y\u231\\z}"), "éxèyçz");
+        assert_eq!(super::plain_text(br"{\rtf1\uc1 \u233\emdash x\u234\bin3 abc!}"), "éxê!");
+    }
     // Lyrics are the product: wrong words or a lost bold/size show on every imported slide.
     #[test]
     fn words_and_first_run_formatting() {

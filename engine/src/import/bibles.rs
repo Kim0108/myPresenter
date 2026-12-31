@@ -62,7 +62,9 @@ impl Text {
 
     /// The verses `first` to `last` share the text of the first one.
     fn join(&mut self, book: u8, chapter: usize, (first, last): (usize, usize)) {
-        if last > first && last - first < 60 { self.together.push((book, chapter, first, last)); }
+        if chapter > 0 && first > 0 && last <= 200 && last > first && last - first < 60 && !self.closed.contains(&(book, chapter)) {
+            self.together.push((book, chapter, first, last));
+        }
     }
 
     fn end_of_file(&mut self) {
@@ -366,11 +368,13 @@ fn number(n: Node, name: &str) -> usize { n.attribute(name).and_then(|v| v.trim(
 fn zefania(root: Node, out: &mut Text) {
     let is = |n: &Node, t: &str| n.tag_name().name().eq_ignore_ascii_case(t);
     for book in root.children().filter(|n| is(n, "BIBLEBOOK")) {
+        let Ok(at) = u8::try_from(number(book, "bnumber")) else { continue };
         for chapter in book.children().filter(|n| is(n, "CHAPTER")) {
+            let c = number(chapter, "cnumber");
             for verse in chapter.children().filter(|n| is(n, "VERS")) {
                 let mut words = String::new();
                 plain(verse, &mut words);
-                let (at, c, both) = (number(book, "bnumber") as u8, number(chapter, "cnumber"), numbers(verse.attribute("vnumber").unwrap_or_default()));
+                let both = numbers(verse.attribute("vnumber").unwrap_or_default());
                 out.add(at, book.attribute("bname"), c, both.0, &words);
                 out.join(at, c, both);
             }
@@ -382,7 +386,7 @@ fn opensong(root: Node, out: &mut Text) {
     let is = |t: &'static str| move |n: &Node| n.tag_name().name() == t;
     for (i, book) in root.children().filter(is("b")).enumerate() {
         let name = book.attribute("n").unwrap_or_default();
-        let at = find_book(name).unwrap_or(i as u8 + 1);
+        let Some(at) = find_book(name).ok().or_else(|| u8::try_from(i + 1).ok()) else { continue };
         for chapter in book.children().filter(is("c")) {
             for verse in chapter.children().filter(is("v")) {
                 let mut words = String::new();
@@ -584,6 +588,36 @@ mod tests {
     }
 
     #[test]
+    fn plain_references_accept_unicode_spaces_and_two_column_tables() {
+        let lines = file("spaced.txt", "GEN\u{a0}1:1 First line\n1 John\u{3000}4:8 Second line\n").unwrap();
+        assert_eq!(verse(&lines, 1, 1, 1), "First line");
+        assert_eq!(verse(&lines, 62, 4, 8), "Second line");
+        let single = file("single.txt", "GEN 1:1 Single line").unwrap();
+        assert_eq!(verse(&single, 1, 1, 1), "Single line");
+        let short = file("short.csv", "GEN 1:1,One\nGEN 1:2,Two").unwrap();
+        assert_eq!(verse(&short, 1, 1, 2), "Two");
+        for separator in [',', ';', '|', '\t'] {
+            let csv = format!("reference{separator}text\nGEN 1:1{separator}First line\nJHN 1:1{separator}\"Second, line\"");
+            let table = file("pairs.csv", &csv).unwrap();
+            assert_eq!(verse(&table, 43, 1, 1), "Second, line");
+        }
+    }
+
+    #[test]
+    fn invalid_numbers_do_not_change_the_neighbouring_verses() {
+        let xml = r#"<XMLBIBLE><BIBLEBOOK bnumber="257"><CHAPTER cnumber="1"><VERS vnumber="1">Other</VERS></CHAPTER></BIBLEBOOK>
+            <BIBLEBOOK bnumber="1"><CHAPTER cnumber="0"><VERS vnumber="1-2">Heading</VERS></CHAPTER>
+            <CHAPTER cnumber="1"><VERS vnumber="0-1">Title</VERS><VERS vnumber="1-2">First</VERS></CHAPTER></BIBLEBOOK></XMLBIBLE>"#;
+        let bible = file("numbers.xml", xml).unwrap();
+        assert_eq!(verse(&bible, 1, 1, 1), "First");
+        assert_eq!(verse(&bible, 1, 1, 2), "(1:1)");
+        let first = "\\id GEN\n\\c 1\n\\v 1 First";
+        let other = "\\id GEN\n\\c 1\n\\v 1-2 Second";
+        let copy = zipped("copies.zip", &[("a.usfm", first), ("b.usfm", other)]).unwrap();
+        assert_eq!(copy.books[0].chapters[0], ["First"]);
+    }
+
+    #[test]
     fn tables_with_and_without_names_of_columns() {
         let a = file("a.csv", "id,book,chapter,verse,text\n1,Kejadian,1,1,\"Pada mulanya, Allah \"\"menciptakan\"\"\"\n2,Kejadian,1,2,Bumi belum berbentuk\n").unwrap();
         assert_eq!((a.language.as_str(), verse(&a, 1, 1, 1)), ("id", "Pada mulanya, Allah \"menciptakan\""));
@@ -609,6 +643,11 @@ mod tests {
             CREATE TABLE book(id INTEGER, book_reference_id INTEGER, name TEXT); INSERT INTO book VALUES(1, 43, 'Yohanes'), (2, 70, 'Tobit');
             CREATE TABLE verse(id INTEGER, book_id INTEGER, chapter INTEGER, verse INTEGER, text TEXT); INSERT INTO verse VALUES(1, 1, 3, 16, 'Karena begitu besar'), (2, 2, 1, 1, 'Tobit');").unwrap();
         assert_eq!((o.name.as_str(), o.copyright.as_str(), o.books.len(), verse(&o, 43, 3, 16)), ("Alkitab Kami", "© LAI", 1, "Karena begitu besar"));
+        // A local row ID must never stand in for an unsupported book number.
+        assert!(made("extra.sqlite", "CREATE TABLE book(id INTEGER, book_reference_id INTEGER, name TEXT);
+            INSERT INTO book VALUES(1, 70, 'Extra');
+            CREATE TABLE verse(book_id INTEGER, chapter INTEGER, verse INTEGER, text TEXT);
+            INSERT INTO verse VALUES(1, 1, 1, 'Other');").is_err());
         let m = made("m.SQLite3", "CREATE TABLE info(name, value); INSERT INTO info VALUES('description', 'Contoh'), ('language', 'id');
             CREATE TABLE books(book_number NUMERIC, short_name TEXT, long_name TEXT); INSERT INTO books VALUES(500, 'Yoh', 'Yohanes'), (170, 'Tob', 'Tobit');
             CREATE TABLE verses(book_number NUMERIC, chapter NUMERIC, verse NUMERIC, text TEXT);

@@ -215,9 +215,12 @@ async def replace_slides(plan, booth, client, data, automatic=False):
 
     def guard():
         row = plan.db.execute("SELECT * FROM plan_speakers WHERE code=?", (code,)).fetchone()
-        if (not row or speakers.locked(row) or speakers.source(code)[0] != target
-                or plan.db.execute("SELECT 1 FROM plan_pending WHERE booth=? AND document=?",
-                                   (booth, data["doc"])).fetchone()):
+        if not row or speakers.source(code)[0] != target:
+            stale()
+        if speakers.revision_blocked(row):
+            # Live or a PIC edit can start while the booth prepares the slides.
+            if automatic:
+                raise web.HTTPServiceUnavailable()
             stale()
         return row
 

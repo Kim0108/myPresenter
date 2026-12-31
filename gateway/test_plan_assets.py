@@ -724,6 +724,12 @@ class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
         speakers.service(self.booth,visit | {"segment":"prayer","item":"prayer","done":["song","another"]})
         self.assertTrue(speakers.waiting(code)["segments"][0]["done"])
         self.assertNotIn("done",speakers.service_status(self.booth))
+        # Going back to an earlier segment must not announce a second turn.
+        speakers.service(self.booth,visit | {"done":["notice"]})
+        completed = speakers.waiting(code)
+        self.assertFalse(completed["getReady"])
+        self.assertNotIn("before",completed)
+        self.assertNotIn("after",completed)
         speakers.service(self.booth,visit | {"skipped":["notice"]})
         self.assertNotIn("before",speakers.waiting(code))
         stamp, sample = speakers.services[self.booth]
@@ -869,6 +875,8 @@ class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual((card["code"],card["locked"],card["finished"]), (code,live,not live))
             return results[0].headers["ETag"]
         active = await change(upcoming, True)
+        finished = await change(active, False)
+        active = await change(finished, True)
         finished = await change(active, False)
         speakers.HOME_WAIT = .04
         self.assertEqual((await watch(finished, {})).status, 304)
@@ -2375,7 +2383,22 @@ class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(next(f for f in proposal["files"] if f["kind"]=="video")["after"],8)
             self.assertFalse(proposal["assigned"])
             row = self.gateway.db.execute("SELECT * FROM plan_revisions JOIN plan_speakers USING(code)").fetchone()
+            # A queued PIC edit or a run starting during preparation only defers the revision.
+            db = self.gateway.db
+            with db:
+                db.execute("""INSERT INTO plan_pending(booth,document,kind,account,base,edit,updated)
+                    VALUES(?, 'service', 'editRundown', 'team', '', '{}', 0)""", (self.booth,))
             await speakers.sync(row)
+            self.assertIsNotNone(db.execute("SELECT 1 FROM plan_revisions WHERE code=?", (code,)).fetchone())
+            with db:
+                db.execute("DELETE FROM plan_pending WHERE booth=?", (self.booth,))
+            speakers.set_live(self.booth, "service")
+            await speakers.sync(row)
+            self.assertIsNotNone(db.execute("SELECT 1 FROM plan_revisions WHERE code=?", (code,)).fetchone())
+            self.assertEqual(document["revision"], "8")
+            speakers.set_live(self.booth, "")
+            await speakers.sync(row)
+            self.assertIsNone(db.execute("SELECT 1 FROM plan_revisions WHERE code=?", (code,)).fetchone())
             sequence = document["segments"][0]["items"]
             self.assertEqual(sequence[0]["presentation"]["slideRange"]["lastSlideId"],second+"-s8")
             self.assertEqual(sequence[1]["id"],clip)

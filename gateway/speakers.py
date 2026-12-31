@@ -126,8 +126,9 @@ class Speakers:
                 (SELECT code FROM plan_speakers WHERE booth=? AND document=?)""", (booth, document))
             # Losing contact reopens the inbox, but does not prove the event ended.
             if finished:
-                self.db.execute("""UPDATE speaker_codes SET finished=1 WHERE code IN
-                    (SELECT code FROM plan_speakers WHERE booth=? AND document=?)""",(booth,previous))
+                self.db.executemany("""UPDATE speaker_codes SET finished=? WHERE code IN
+                    (SELECT code FROM plan_speakers WHERE booth=? AND document=?)""",
+                    [(1,booth,previous), (0,booth,document)])
                 self.db.execute("""UPDATE presentation_devices SET finished=(document=?)
                     WHERE document!='' AND document IN (?,?) AND code IN
                     (SELECT code FROM canva_remotes WHERE booth=?)""", (previous,previous,document,booth))
@@ -268,7 +269,7 @@ class Speakers:
             result["getReady"] = row["item"] not in done and row["item"] in order[at+1:at+3]
             future = [s for s in segments[n+1:] if not s["skipped"]]
             for distance, segment in enumerate(future):
-                if segment["mine"]:
+                if segment["mine"] and row["item"] not in done:
                     result["before"] = distance
                     result["after"] = (future[distance-1]["name"] if distance else name)
                     break
@@ -940,6 +941,11 @@ class Speakers:
                         self.db.execute("UPDATE plan_snapshots SET payload=? WHERE booth=?", (json.dumps(snapshot),booth))
         self.gateway.plans_changed(booth)
 
+    def revision_blocked(self, row):
+        return self.locked(row) or self.db.execute(
+            "SELECT 1 FROM plan_pending WHERE booth=? AND document=? AND kind='editRundown'",
+            (row["booth"], row["document"])).fetchone() is not None
+
     async def sync(self, row):
         from plan_materials import replace_slides
         code, booth = row["code"], row["booth"]
@@ -963,7 +969,7 @@ class Speakers:
         for row in self.db.execute("""SELECT s.*,r.previous,r.target FROM plan_revisions r
             JOIN plan_speakers s ON r.code=s.code""").fetchall():
             booth = row["booth"]
-            if (booth not in online or booth in self.updates or self.locked(row)
+            if (booth not in online or booth in self.updates or self.revision_blocked(row)
                     or self.db.execute("SELECT 1 FROM plan_anchor_updates WHERE code=?", (row["code"],)).fetchone()
                     or "planMaterials" not in self.gateway.plan_features.get(booth, ())
                     or any(f["after_page"] is None and (f["confirmed"] or 0) <= 0 for f in self.files(row["code"]))):
