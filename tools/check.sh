@@ -5,7 +5,9 @@
 #   tools/check.sh android               both phone apps on Android, when the change needs it
 #   tools/check.sh qa                    common tasks on the Web build with a real core, when a change touches a flow
 #   tools/check.sh --fetch [parts]       only the downloads, so that the parts can run without a network after it
-# Logs: target/check/*.log. For a commit without open changes it also keeps the results: tools/status.sh shows them on GitHub. Timing tests of the core run after the builds, alone, in their own network.
+# Logs: target/check/*.log. For a commit without open changes it also keeps the results: tools/status.sh shows them on GitHub.
+# What measures time runs last, alone: the tests of the core, then myplan, booth, companion and qa. What these need
+# is built and tested before, beside the first parts.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 root=$PWD logs=$PWD/target/check
@@ -29,6 +31,11 @@ fi
 if ! command -v flutter >/dev/null && { want ui || want booth || want qa; }; then echo 'flutter is not on PATH' >&2; exit 1; fi
 export CARGO_TARGET_DIR=$root/target CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 PYTHONDONTWRITEBYTECODE=1 WGPU_BACKEND=vulkan
 [[ -f /opt/google/chrome/vk_swiftshader_icd.json ]] && export VK_DRIVER_FILES=/opt/google/chrome/vk_swiftshader_icd.json
+export RUSTC_WRAPPER=nice # the compiler gives way to the tests that run beside it
+on_card() { # a command that draws on the graphics card of the server, when it has one
+  local icd=/usr/share/vulkan/icd.d/nvidia_icd.json
+  if [[ -c /dev/nvidia0 && -f $icd ]]; then VK_DRIVER_FILES=$icd "$@"; else "$@"; fi
+}
 
 # Python packages of the gateway and the parity test, installed again when either list changes
 venv=$logs/venv
@@ -84,18 +91,19 @@ ui_tests() {
 }
 cargo_test() { # crate, then arguments for cargo test; no NDI or OMT sender leaves this network namespace
   local crate=$1; shift
-  tools/own-network.sh cargo test --locked --offline --no-fail-fast --manifest-path "$crate/Cargo.toml" "$@"
+  tools/own-network.sh cargo test --locked --offline -j 16 --no-fail-fast --manifest-path "$crate/Cargo.toml" "$@"
 }
 rust() {
-  local c pids=() bad=0
-  for c in background engine api audio display renderer core; do
-    nice cargo test --locked -j 16 --no-run --manifest-path $c/Cargo.toml || return 1
-  done
-  nice cargo run --release --locked -j 16 --manifest-path tools/scene/Cargo.toml -- "$logs/scene" || return 1 # the engine for the browser
-  for c in background engine api audio display renderer; do cargo_test $c >"$logs/rust-$c.log" 2>&1 & pids+=("$c:$!"); done
-  for c in "${pids[@]}"; do wait "${c#*:}" || { bad=1; echo "${c%:*} failed"; grep -E 'FAILED|panicked' -A4 "$logs/rust-${c%:*}.log"; }; done
+  local c bad=0
+  local -A pids=()
+  for c in background engine api audio display renderer core; do cargo fetch --locked --manifest-path $c/Cargo.toml || return 1; done
+  cargo run --release --locked -j 16 --manifest-path tools/scene/Cargo.toml -- "$logs/scene" >"$logs/rust-scene.log" 2>&1 & pids[scene]=$! # the engine for the browser
+  # Cargo builds one crate at a time. The tests of each run beside the next build.
+  for c in background engine api audio display renderer; do cargo_test $c >"$logs/rust-$c.log" 2>&1 & pids[$c]=$!; done
+  { cargo_test core --no-run && on_card cargo_test core --lib -- web_scene::; } >"$logs/rust-draws.log" 2>&1 & pids[draws]=$! # minutes without a card
+  for c in "${!pids[@]}"; do wait "${pids[$c]}" || { bad=1; echo "$c failed"; grep -E '^error|FAILED|panicked' -A4 "$logs/rust-$c.log"; }; done
   wait_for_others
-  cargo_test core || bad=1
+  cargo_test core -- --skip web_scene:: || bad=1
   cargo_test core --lib -- --ignored import:: --skip canva || bad=1
   return $bad
 }
@@ -103,9 +111,9 @@ rust() {
 mac() { tools/check-mac.sh; }
 
 # the same booth, gateway and clients as before, without building or testing a phone app
-myplan() {
-  cd apps/myplan && pnpm install --frozen-lockfile && pnpm lint && pnpm test:release && pnpm test && pnpm test:parity
-}
+myplan_packages() { cd apps/myplan && flock "$logs/myplan.lock" pnpm install --frozen-lockfile; }
+myplan_app() { myplan_packages && pnpm lint && pnpm test:release && pnpm test; }
+myplan() { ready myplan_app && cd apps/myplan && pnpm test:parity; }
 
 # the speaker's remote: types, protocol tests, the portal and both phones' bundles
 remote() {
@@ -114,17 +122,13 @@ remote() {
 
 # The app against a real core: the list that also ends the Mac release, so it cannot fail there first.
 booth() {
-  # Measure the live frame clock on the server GPU when available.
-  if [[ -c /dev/nvidia0 && -f /usr/share/vulkan/icd.d/nvidia_icd.json ]]; then
-    export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/nvidia_icd.json
-  fi
   cargo build --locked --offline -j 16 --manifest-path core/Cargo.toml --bin mypresenter || return 1
   (cd ui && flutter pub get --enforce-lockfile) || return 1
   tools/bibles/free.sh "$logs/bibles" || return 1
   ln -sfn "$root/data/spelling" "$logs/spelling" || return 1   # the core looks for it beside the Bibles
   MYPRESENTER_CORE=$CARGO_TARGET_DIR/debug/mypresenter MYPRESENTER_LIBRARY=$root/core/tests/data/church-autolook.json \
     MYPRESENTER_BIBLES=$logs/bibles MYPRESENTER_TEST_PROFILE=$logs/booth-profile \
-    tools/own-network.sh tools/booth-tests.sh -j 4
+    on_card tools/own-network.sh tools/booth-tests.sh -j 4 # the live frame clock too
 }
 
 # The module for Bitfocus Companion against a real core, and its package. Bitfocus lists only modules with MIT source and
@@ -142,15 +146,24 @@ companion() {
 android() { bash tools/check-android.sh; }
 
 # the steps and times of common tasks (tools/qa/tasks.mjs), on the Web build the server ships
-qa() {
+qa_programs() {
   [[ -x tools/qa/run ]] || { echo 'tools/qa/run is not in the public copy: it needs our own song library. Use tools/demo/run.'; return 1; }
-  (cd apps/myplan && pnpm install --frozen-lockfile) || return 1 # the browser driver
-  local web
-  cargo run --release --locked -j 16 --manifest-path tools/scene/Cargo.toml || return 1
-  (cd ui && flutter pub get --enforce-lockfile && flutter build web --release --no-pub --wasm --no-web-resources-cdn --base-href /) & web=$!
-  cargo build --locked --offline --release -j 16 --manifest-path core/Cargo.toml --bin mypresenter || { wait $web; return 1; }
-  wait $web || return 1
-  tools/qa/run
+  local web=
+  (myplan_packages) || return 1 # the browser driver
+  if [[ -z ${WEB:-} ]]; then # a release names the folder of its own Web app
+    cargo run --release --locked -j 16 --manifest-path tools/scene/Cargo.toml || return 1
+    (cd ui && flutter pub get --enforce-lockfile && flutter build web --release --no-pub --wasm --no-web-resources-cdn --base-href /) & web=$!
+  fi
+  cargo build --locked --release -j 16 --manifest-path core/Cargo.toml --bin mypresenter || { [[ -z $web ]] || wait $web; return 1; }
+  [[ -z $web ]] || wait $web
+}
+qa() {
+  ready qa_programs || return 1
+  if [[ -n ${WEB:-} ]]; then
+    for _ in {1..600}; do [[ -e $WEB/build-info.json ]] && break; sleep 1; done
+    grep -qF "\"commit\":\"$(git rev-parse HEAD)\"" "$WEB/build-info.json" || { echo "$WEB is not the Web app of this commit"; return 1; }
+  fi
+  CORE_API=${QA_API:-127.0.0.1:4790} tools/qa/run
 }
 
 declare -A pid
@@ -161,17 +174,27 @@ unchanged || commit=
 keep() { if [[ -n $commit ]] && unchanged; then echo "$1 $2 $(<"$logs/$1.seconds")" >>"$logs/results-$commit"; fi; }
 run() { echo "$1 ..."; ( began=$SECONDS; "$1"; code=$?; echo $((SECONDS - began)) >"$logs/$1.seconds"; exit $code ) >"$logs/$1.log" 2>&1 & pid[$1]=$!; }
 wait_for_others() { while [[ ! -e $logs/quiet ]]; do sleep 1; done; }
+# Work of a later part that may run beside the first ones, and the question whether it went well
+early=()
+ahead() { rm -f "$logs/$1.exit"; ( "$1"; echo $? >"$logs/$1.exit" ) >"$logs/$1.log" 2>&1 & early+=($!); }
+ready() { [[ $(cat "$logs/$1.exit") == 0 ]] || { tail -20 "$logs/$1.log"; return 1; }; }
 failed=()
 finish() { wait "${pid[$1]}" && { echo "$1 ok"; keep "$1" success; } || { failed+=("$1"); keep "$1" failure; echo "$1 FAILED, $logs/$1.log:"; grep -E '\[E\]$|FAILED|panicked|^error|failed$|^(FAIL|ERROR):' "$logs/$1.log" | head -20; tail -5 "$logs/$1.log"; }; }
 rm -f "$logs/quiet"
 for p in release gateway ui rust mac remote; do want $p && run $p; done
+want myplan && ahead myplan_app
+want qa && ahead qa_programs
 for p in release gateway ui mac remote; do want $p && finish $p; done
+((${#early[@]})) && wait "${early[@]}"
+# A release compiles its Windows programs on this server at the same time (tools/package/rust-windows.sh).
+windows=${WINDOWS_TOOLS:-/var/lib/mypresenter-build/windows}/lock
+[[ -e $windows ]] && flock -w 1800 "$windows" true
 touch "$logs/quiet"
 want rust && finish rust
 if want myplan; then run myplan; finish myplan; fi # it builds and starts the same core
 if want booth; then run booth; finish booth; fi # so does this one
 if want companion; then run companion; finish companion; fi # and this one
 if want android; then run android; finish android; fi
-if want qa; then run qa; finish qa; fi # after myplan: both start a core
+if want qa; then run qa; finish qa; fi
 if ((${#failed[@]})); then echo "NOT ready to push: ${failed[*]}"; exit 1; fi
 echo 'ready to push'
