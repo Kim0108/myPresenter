@@ -3083,9 +3083,9 @@ class CardDisplayPaneState extends State<CardDisplayPane> {
   void dispose() { _workspaceFocus.dispose(); _drafts.dispose(); super.dispose(); }
 
   Future<void> _apply() async {
-    if (_saving || _discard) return;
+    if (_saving) return;
     final stage = widget.style.stage;
-    setState(() { _saving = true; _failure = null; });
+    setState(() { _saving = true; _discard = false; _failure = null; });
     try {
       // Match card_display_back in the booth. Localized editor titles are not
       // preset names and must never invalidate the saved card after reconnect.
@@ -3157,6 +3157,7 @@ class CardDisplayPaneState extends State<CardDisplayPane> {
             runSpacing: MpSpace.s1, spacing: MpSpace.s2, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Semantics(liveRegion: true, child: Text(s.layoutDiscard, style: t.bodyStrong)),
               MpButton(tooltip: s.layoutKeepTip, label: s.layoutKeep, autofocus: true, onPressed: () => setState(() => _discard = false)),
+              MpButton(tooltip: s.layoutSaveTip, label: s.layoutSave, icon: MpIcons.check, onPressed: save),
               MpButton(tooltip: s.layoutDiscardTip, label: s.segDiscard, destructive: true, kind: ButtonKind.quiet, onPressed: widget.onClose),
           ])),
           if (_failure case final e?)
