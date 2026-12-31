@@ -63,6 +63,8 @@ typedef _Piece = ({List<SlideRef> refs, Item? clip});
 
 class _VideoPlacementState extends State<_VideoPlacement> {
   ShowController get show => widget.view.show;
+  late final String? _session;
+  bool get _restarted => _session != show.librarySession.value;
   late final _posters = LibraryPosters(show.core);
   final _search = TextEditingController();
   final _focus = FocusNode();
@@ -168,6 +170,7 @@ class _VideoPlacementState extends State<_VideoPlacement> {
   @override
   void initState() {
     super.initState();
+    _session = show.librarySession.value;
     _read(widget.plan, widget.card.id);
     if (widget.card.hasMedia()) {
       final index = _pieces.indexWhere((p) => p.clip?.id == widget.card.id);
@@ -215,13 +218,13 @@ class _VideoPlacementState extends State<_VideoPlacement> {
   Future<void> _import({LinkSource? from}) async {
     final s = S.of(context);
     final remote = from == null ? null : await pickRemoteMedia(context, show.core, 'video', from: from);
-    if (!mounted || from != null && remote == null) return;
+    if (!mounted || _restarted || from != null && remote == null) return;
     setState(() { _importing = true; _error = ''; });
     try {
       final path = remote ?? await pickVideo(s.deckVideoImport);
-      if (!mounted || path == null) return;
+      if (!mounted || _restarted || path == null) return;
       final copied = remote != null ? path : await show.importMedia(path);
-      if (!mounted) return;
+      if (!mounted || _restarted) return;
       _search.clear();
       await _load(pick: copied);
     } catch (_) {
@@ -234,7 +237,7 @@ class _VideoPlacementState extends State<_VideoPlacement> {
   String _blocked(S s) {
     final current = widget.view.activePlan;
     final source = widget.doc.presentation.id;
-    if (!widget.view.canChange || current?.id != _plan.id || current?.revision != _plan.revision ||
+    if (_restarted || !widget.view.canChange || current?.id != _plan.id || current?.revision != _plan.revision ||
         show.lib.value.presentations[source]?.revision != widget.doc.revision) {
       return s.slideOrderStale;
     }
@@ -268,7 +271,7 @@ class _VideoPlacementState extends State<_VideoPlacement> {
     final next = view.activePlan;
     setState(() {
       _saving = false;
-      if (!saved || next == null || next.id != _plan.id || next.revision != revision + 1) {
+      if (_restarted || !saved || next == null || next.id != _plan.id || next.revision != revision + 1) {
         _error = show.note.value?.arg ?? s.editSaveUnconfirmed;
         return;
       }
@@ -493,7 +496,7 @@ class _VideoPlacementState extends State<_VideoPlacement> {
   Widget build(BuildContext context) {
     final t = MpTheme.of(context);
     final s = S.of(context);
-    return Watch([show.lib, show.air, show.core.link, widget.view.plan.playlistId], (context) {
+    return Watch([show.lib, show.air, show.core.link, show.librarySession, widget.view.plan.playlistId], (context) {
       final blocked = _saving ? '' : _blocked(s);
       final enabled = blocked.isEmpty && !_saving && !_importing;
       final query = _search.text.trim().toLowerCase();
@@ -507,7 +510,7 @@ class _VideoPlacementState extends State<_VideoPlacement> {
       }, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(child: Text(s.deckVideo, style: t.subtitle)),
-          if (_saving || _undoable) Semantics(liveRegion: true, child: Text(_saving ? s.editSaving : s.editSaved, style: t.caption)),
+          if (_saving || _undoable && !_restarted) Semantics(liveRegion: true, child: Text(_saving ? s.editSaving : s.editSaved, style: t.caption)),
           const SizedBox(width: MpSpace.s2),
           MpButton(icon: MpIcons.undo, tooltip: s.undoTip, kind: ButtonKind.quiet, onPressed: undo),
           const SizedBox(width: MpSpace.s1),

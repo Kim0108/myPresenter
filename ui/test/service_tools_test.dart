@@ -240,6 +240,9 @@ void main() {
         expect(edits, hasLength(savedCount));
         expect(find.text('Slide unavailable. Select another slide in the reference.'), findsOneWidget);
       }
+      show.librarySession.value = core.session = 'restarted';
+      await t.pumpAndSettle();
+      expect(find.textContaining('The presentation changed.'), findsOneWidget);
       await key(t, LogicalKeyboardKey.escape);
       await t.pumpAndSettle();
       expect(core.sent, isEmpty);
@@ -764,7 +767,7 @@ void main() {
     await done(t);
   });
 
-  for (final format in ['Canva', 'PDF', 'PowerPoint', 'PowerPoint builds', 'images']) {
+  for (final format in ['Canva', 'PDF', 'PowerPoint', 'PowerPoint builds', 'images', 'PDF after restart']) {
     testWidgets('Arrange slides by dragging and keyboard controls for $format', (t) async {
       window(t, booth);
       final canva = format == 'Canva';
@@ -825,6 +828,19 @@ void main() {
       await tap(t, find.text('Arrange slides'));
       final handles = find.byType(ReorderableDragStartListener);
       expect(handles, findsNWidgets(3));
+      if (format == 'PDF after restart') {
+        show.librarySession.value = core.session = 'restarted';
+        await t.pumpAndSettle();
+        final down = find.byWidgetPredicate((w) => w is MpButton && tipNamed(w.tooltip, 'Move down · Original position 2'));
+        if (t.widget<MpButton>(down).onPressed != null) await tap(t, down);
+        expect(edit, isNull);
+        expect(find.textContaining('The presentation changed.'), findsOneWidget);
+        expect(t.widget<MpButton>(down).onPressed, isNull);
+        expect(t.widget<ReorderableDragStartListener>(handles.first).enabled, isFalse);
+        await key(t, LogicalKeyboardKey.escape);
+        await done(t);
+        return;
+      }
       final start = t.getCenter(handles.at(1)), end = t.getCenter(handles.last);
       final mouse = await t.startGesture(start, kind: PointerDeviceKind.mouse);
       for (var i = 1; i <= 6; i++) {

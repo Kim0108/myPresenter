@@ -51,6 +51,7 @@ class _DeckOrderState extends State<_DeckOrder> {
   @override
   void initState() {
     super.initState();
+    widget.show.librarySession.addListener(_restarted);
     final doc = widget.doc;
     if (doc != null) {
       final slides = doc.presentation.groups.single.slides;
@@ -68,8 +69,14 @@ class _DeckOrderState extends State<_DeckOrder> {
     }
   }
 
+  void _restarted() => setState(() {
+    _stale = true;
+    _saved = false;
+  });
+
   @override
   void dispose() {
+    widget.show.librarySession.removeListener(_restarted);
     _posters.dispose();
     _name.dispose();
     _focus.dispose();
@@ -97,12 +104,21 @@ class _DeckOrderState extends State<_DeckOrder> {
   }
 
   Future<void> _pick() async {
-    if (_busy) return;
+    if (_busy || _stale) return;
     final s = S.of(context);
     if (kIsWeb) {
-      final assets = (await widget.show.core.request(Request(listMedia: ListMedia()))).mediaShelf.assets
-          .where((a) => RegExp(r'\.(png|jpe?g)$',caseSensitive: false).hasMatch(a.path)).toList();
-      if (!mounted) return;
+      final List<MediaAsset> assets;
+      setState(() { _busy = true; _error = ''; _progress = 0; });
+      try {
+        assets = (await widget.show.core.request(Request(listMedia: ListMedia()))).mediaShelf.assets
+            .where((a) => RegExp(r'\.(png|jpe?g)$',caseSensitive: false).hasMatch(a.path) && !a.missing).toList();
+      } on CoreError {
+        _error = s.librarySearchFailed;
+        return;
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+      if (!mounted || _stale) return;
       final selected = <String>{};
       openReview(context, s.imagePick, (close) => StatefulBuilder(builder: (context, update) {
         final t = MpTheme.of(context);
@@ -139,13 +155,15 @@ class _DeckOrderState extends State<_DeckOrder> {
   }
 
   Future<void> _append(List<String> paths, {bool managed = false}) async {
+    if (!mounted || _stale || _busy || paths.isEmpty) return;
     final s = S.of(context);
     setState(() { _busy = true; _error = ''; _progress = 0; });
     final rows = <_Page>[];
     try {
       for (final original in paths) {
-        if (!mounted) return;
+        if (!mounted || _stale) return;
         final path = kIsWeb || managed ? original : await widget.show.importMedia(original);
+        if (!mounted || _stale) return;
         final image = (await widget.show.core.request(Request(mediaPoster: MediaPosterRequest(path: path)))).mediaPoster;
         if (image.width == 0 || image.height == 0 || image.jpeg.isEmpty) throw const FormatException();
         _cache[path] = image;
@@ -153,7 +171,7 @@ class _DeckOrderState extends State<_DeckOrder> {
         rows.add((path: path, caption: name, steps: [_pages.length + rows.length]));
         if (mounted) setState(() => _progress = rows.length);
       }
-      if (!mounted) return;
+      if (!mounted || _stale) return;
       _pages.addAll(rows);
       if (_name.text.trim().isEmpty) _name.text = rows.first.caption.replaceFirst(RegExp(r'\.[^.]+$'), '');
     } catch (_) {
@@ -208,7 +226,7 @@ class _DeckOrderState extends State<_DeckOrder> {
   }
 
   Future<void> _save({(int, int)? move, bool undo = false}) async {
-    if (_busy || _pages.isEmpty) return;
+    if (_busy || _stale || _pages.isEmpty) return;
     final s = S.of(context);
     final c = widget.show;
     final doc = widget.doc;
@@ -220,7 +238,7 @@ class _DeckOrderState extends State<_DeckOrder> {
         ops: [PresentationOp(replace: draft)],
       )));
       if (!mounted) return;
-      if (!result.hasDone() || (_revision != null && result.done.revision <= _revision!)) {
+      if (_stale || !result.hasDone() || (_revision != null && result.done.revision <= _revision!)) {
         throw const FormatException();
       }
       if (move == null) {
@@ -247,8 +265,8 @@ class _DeckOrderState extends State<_DeckOrder> {
           _pages.insert(move.$1, _pages.removeAt(move.$2));
           _selected = move.$1;
         }
-        _stale = e is CoreError && e.code == ErrorCode.ERROR_CODE_STALE_REVISION;
-        _error = _stale ? s.slideOrderStale : s.orderFailed;
+        _stale = _stale || e is CoreError && e.code == ErrorCode.ERROR_CODE_STALE_REVISION;
+        _error = s.orderFailed;
         _busy = false;
       });
     }
@@ -273,7 +291,7 @@ class _DeckOrderState extends State<_DeckOrder> {
       if (_creating) ...[
         if (sources) const SizedBox(height: MpSpace.s1),
         MpTextField(controller: _name, focusNode: _focus, name: s.imageDeckName, hint: s.imageDeckName,
-            readOnly: _busy, onChanged: (_) => setState(() {})),
+            readOnly: _busy || _stale, onChanged: (_) => setState(() {})),
         const SizedBox(height: MpSpace.s1),
       ] else Text(widget.doc!.presentation.name, style: t.bodyStrong, maxLines: 2, overflow: TextOverflow.ellipsis),
       Text(_creating ? s.imageSlidesHint : s.slideOrderHint, style: t.caption),
@@ -283,10 +301,10 @@ class _DeckOrderState extends State<_DeckOrder> {
         LayoutBuilder(builder: (context, box) {
           final width = box.maxWidth < 340 * t.textScale ? box.maxWidth : (box.maxWidth - MpSpace.s1) / 2;
           return Wrap(spacing: MpSpace.s1, runSpacing: MpSpace.s1, children: [
-            SizedBox(width: width, child: MpButton(tooltip: s.imagePickTip, icon: MpIcons.plus, label: _busy ? '$_progress' : s.imagePick,
-              large: true, wrapLabel: true, expand: true, onPressed: _busy ? null : _pick)),
+            SizedBox(width: width, child: MpButton(tooltip: s.imagePickTip, icon: MpIcons.plus, label: _busy && _progress > 0 ? '$_progress' : s.imagePick,
+              large: true, wrapLabel: true, expand: true, onPressed: _busy || _stale ? null : _pick)),
             SizedBox(width: width, child: MpButton(label: 'Google Drive', leading: const DeckFormatMark('Google Drive'),
-              tooltip: s.imageDriveTip, large: true, wrapLabel: true, expand: true, onPressed: _busy ? null : _driveImage)),
+              tooltip: s.imageDriveTip, large: true, wrapLabel: true, expand: true, onPressed: _busy || _stale ? null : _driveImage)),
           ]);
         }),
         const SizedBox(height: MpSpace.s1),
@@ -327,20 +345,20 @@ class _DeckOrderState extends State<_DeckOrder> {
               MpButton(icon: MpIcons.arrowDown, tooltip: _creating ? s.slideLaterNewTip(text) : s.slideLaterSavedTip(text), kind: ButtonKind.quiet,
                 onPressed: _busy || _stale || i == _pages.length-1 ? null : () => _move(i, i+1)),
               if (_creating) MpButton(icon: MpIcons.x, tooltip: s.imageRemoveTip(text), destructive: true, kind: ButtonKind.quiet,
-                onPressed: _busy ? null : () => setState(() => _pages.removeAt(i))),
+                onPressed: _busy || _stale ? null : () => setState(() => _pages.removeAt(i))),
             ]));
         },
       ))))),
-      if (_error.isNotEmpty) Semantics(liveRegion: true, child: Text(_error, style: t.body.copyWith(color: t.c.warn))),
+      if (_stale || _error.isNotEmpty) Semantics(liveRegion: true, child: Text(_stale ? s.slideOrderStale : _error, style: t.body.copyWith(color: t.c.warn))),
       const SizedBox(height: MpSpace.s1),
       Wrap(alignment: WrapAlignment.end, spacing: MpSpace.s1, runSpacing: MpSpace.s1,
           crossAxisAlignment: WrapCrossAlignment.center, children: [
         if (_creating) ...[
-          if (!sources) MpButton(tooltip: s.imagePickTip, icon: MpIcons.plus, label: _busy ? '$_progress' : s.imagePick,
-            kind: ButtonKind.quiet, onPressed: _busy ? null : _pick),
+          if (!sources) MpButton(tooltip: s.imagePickTip, icon: MpIcons.plus, label: _busy && _progress > 0 ? '$_progress' : s.imagePick,
+            kind: ButtonKind.quiet, onPressed: _busy || _stale ? null : _pick),
           MpButton(tooltip: s.imageDeckCancelTip, label: s.editCancel, large: sources, kind: ButtonKind.quiet, onPressed: _busy ? null : widget.close),
           MpButton(tooltip: s.imageDeckSaveTip, label: s.imageDeckSave, large: sources, wrapLabel: true, kind: ButtonKind.primary,
-            busy: _busy, onPressed: _busy || !ready ? null : () => _save()),
+            busy: _busy, onPressed: _busy || _stale || !ready ? null : () => _save()),
         ] else ...[
           if (_error.isEmpty && (_busy || _saved)) Semantics(liveRegion: true,
             child: Text(_busy ? s.editSaving : s.editSaved, style: t.caption)),
