@@ -1174,7 +1174,7 @@
   "songImportElsewhere": "從其他位置",
   "songImportFilesTip": "選擇檔案。開啟這台電腦的檔案視窗，再加入檔案中的歌曲。控制台會先儲存備份，畫面不會改變。",
   "songImportFolderTip": "選擇資料夾。開啟這台電腦的資料夾視窗，再加入該資料夾中的所有歌曲。控制台會先儲存備份，畫面不會改變。",
-  "songImporting": "{n, plural, other{已加入 {n} 首歌曲…}}",
+  "songImporting": "{n, plural, =0{正在讀取歌曲…} other{已加入 {n} 首歌曲…}}",
   "songImportCanClose": "你可以關閉這個視窗。匯入會繼續，畫面不會改變。",
   "songImportDone": "{n, plural, other{已加入 {n} 首歌曲到資料庫}}",
   "songImportNothing": "找不到歌曲",
@@ -1206,7 +1206,7 @@
   "bibleComing": "正在下載 {name}…",
   "bibleReady": "{name} 已可使用",
   "bibleOwnFile": "使用自己的檔案",
-  "bibleAddHint": "選擇教會使用的聖經檔案。",
+  "bibleAddHint": "選擇教會有權使用的聖經檔案。",
   "bibleFile": "選擇檔案",
   "bibleFileTip": "選擇檔案。開啟這台電腦的檔案視窗，再顯示檔案內容。儲存之前，什麼都不會改變。",
   "bibleFolderTip": "選擇資料夾。開啟這台電腦的資料夾視窗，再顯示資料夾包含哪些書卷。儲存之前，什麼都不會改變。",
@@ -1249,9 +1249,5 @@
   "bibleOtherTip": "選擇其他檔案。返回第一步，重新選擇檔案。什麼都不會儲存。",
   "bibleNotRemoved": "譯本仍在。請再試一次。",
   "songImportDoneUnread": "{n, plural, other{已加入 {n} 首歌曲}}，{files, plural, other{{files} 個檔案無法讀取}}。再次開啟「匯入歌曲」可查看是哪些檔案。",
-  "songImportNoneNew": "{name}：它的歌曲都已在資料庫中。",
-  "editSourceGone": "資料庫中已沒有這份簡報。請複製你要保留的文字。",
-  "segDiscard": "放棄變更",
-  "segDiscardTip": "放棄變更。關閉編輯器並放棄你的變更。此動作無法復原。",
-  "canvaImportWait": "請等候從 {source} 匯入完成。"
+  "songImportNoneNew": "{name}：它的歌曲都已在資料庫中。"
 }

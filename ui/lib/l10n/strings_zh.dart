@@ -1273,10 +1273,10 @@ class SZh extends S {
   String get webBoothOnline => 'Booth online';
 
   @override
-  String get webLastData => 'Disconnected from the booth. All controls are off until the connection is back.';
+  String get webLastData => 'Last known data. Live controls are paused.';
 
   @override
-  String get webBoothLost => 'Disconnected. Reconnecting…';
+  String get webBoothLost => 'Disconnected';
 
   @override
   String webLastContact(String time) {
@@ -11990,12 +11990,12 @@ class SZh extends S {
 
   @override
   String standbyTipLogo(String key) {
-    return 'Logo ($key). The audience sees the logo, Stage stays on, and outputs with alpha become transparent. Press $key again to show the same slide.';
+    return 'Logo ($key). Shows the logo on all screens except Stage, which keeps the lyrics and timers. Press $key again to show the same slide.';
   }
 
   @override
   String standbyTipBlack(String key) {
-    return 'Black screen ($key). The audience sees a black screen, Stage stays on, and outputs with alpha become transparent. Press $key again to show the same slide.';
+    return 'Black screen ($key). All screens except Stage turn black, and Stage keeps the lyrics and timers. Press $key again to show the same slide.';
   }
 
   @override
@@ -16400,20 +16400,6 @@ class SZh extends S {
 
   @override
   String get panelShowInspectorTip => 'Show the card details. They are at the right of the rundown again.';
-
-  @override
-  String get webSlow => 'Waiting for the booth…';
-
-  @override
-  String get webOnline => 'Online';
-
-  @override
-  String get editSourceGone => 'This presentation is no longer in the Library. Copy any text you want to keep.';
-
-  @override
-  String canvaImportWait(String source) {
-    return 'Wait for the import from $source to finish.';
-  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -19066,9 +19052,6 @@ class SZhTw extends SZh {
   String get libraryMediaStill => '靜態背景';
 
   @override
-  String get segDiscard => '放棄變更';
-
-  @override
   String get editSaveUnconfirmed => '控制台尚未確認儲存。請先檢查聚會流程，再決定是否重試。';
 
   @override
@@ -20497,9 +20480,6 @@ class SZhTw extends SZh {
   String get lyricSuggestionsCloseTip => '關閉檢查。關閉建議。未接受的建議不會被使用。';
 
   @override
-  String get segDiscardTip => '放棄變更。關閉編輯器並放棄你的變更。此動作無法復原。';
-
-  @override
   String get editStageTip => '編輯講台版面。在編輯器中開啟這個預設顯示組合的講台版面。你未儲存的變更會保留。';
 
   @override
@@ -20654,7 +20634,7 @@ class SZhTw extends SZh {
 
   @override
   String songImporting(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '已加入 $n 首歌曲…');
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '已加入 $n 首歌曲…', zero: '正在讀取歌曲…');
     return '$_temp0';
   }
 
@@ -20772,7 +20752,7 @@ class SZhTw extends SZh {
   String get bibleOwnFile => '使用自己的檔案';
 
   @override
-  String get bibleAddHint => '選擇教會使用的聖經檔案。';
+  String get bibleAddHint => '選擇教會有權使用的聖經檔案。';
 
   @override
   String get bibleFile => '選擇檔案';
@@ -20931,13 +20911,5 @@ class SZhTw extends SZh {
   @override
   String songImportNoneNew(String name) {
     return '$name：它的歌曲都已在資料庫中。';
-  }
-
-  @override
-  String get editSourceGone => '資料庫中已沒有這份簡報。請複製你要保留的文字。';
-
-  @override
-  String canvaImportWait(String source) {
-    return '請等候從 $source 匯入完成。';
   }
 }
