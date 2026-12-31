@@ -307,6 +307,7 @@ enum Probe {
     File,
     // The slide renderer decodes the pictures and tells us which ones failed.
     Slide,
+    Audio,
     Full,
 }
 
@@ -405,7 +406,7 @@ impl Findings {
                 return Some(CheckKind::MediaMissing);
             }
             if probe == Probe::File { return None; }
-            if engine::model::is_soundtrack(path) {
+            if probe == Probe::Audio || engine::model::is_soundtrack(path) {
                 return audio::Source::open(file, 30., false).is_err().then_some(CheckKind::MediaDecode);
             }
             if crate::videos::is_video(path) {
@@ -536,9 +537,17 @@ impl Findings {
                         if !slide.enabled {
                             continue;
                         }
-                        for path in paths(slide) {
+                        // A PowerPoint sound can be in a video container.
+                        // Google saves sounds as .mka. Use the role the
+                        // player uses instead of guessing from the suffix.
+                        let audio = if include_deck { Probe::Audio } else { Probe::File };
+                        let layers = deck_images(slide);
+                        let files = paths(slide).map(|path| (path, slide_probe))
+                            .chain(slide.pptx_audio.iter().filter(|p| !p.is_empty()).map(|p| (p.as_str(), audio)))
+                            .chain(layers.iter().filter_map(|p| p.to_str()).map(|p| (p, probe)));
+                        for (path, check) in files {
                             if cancelled() { return; }
-                            let Some(kind) = self.media_problem(path, None, slide_probe) else { continue };
+                            let Some(kind) = self.media_problem(path, None, check) else { continue };
                             self.add(
                                 format!("media {item} {path}"),
                                 pb::CheckFinding {
@@ -1050,6 +1059,38 @@ fn display_files<'a>(preset: &'a engine::model::CardDisplay, screens: &'a [pb::S
         }
     }
     files
+}
+
+/// Additional images the player uses for builds, moving objects, embedded
+/// video and transparent output. The settled thumbnail can still be intact.
+fn deck_images(slide: &Slide) -> Vec<std::path::PathBuf> {
+    use crate::import::{artwork, phase_path, pptx_page};
+    let mut images = Vec::new();
+    let Some(ModelElement::Image { path, .. }) = slide.elements.first() else { return images };
+    if path.is_empty() || pptx_page(slide).is_none() { return images; }
+    let base = Path::new(path);
+    if slide.pptx_track.len() >= 2 {
+        images.push(base.with_extension("body.png"));
+        images.push(base.with_extension("object.png"));
+        if slide.pptx_alpha { images.push(base.with_extension("key.body.png")); }
+    }
+    let video = slide.elements.iter().any(|e| matches!(e, ModelElement::Video { .. }));
+    let layers = |images: &mut Vec<_>, file: &Path| {
+        if video { images.push(artwork(file, false, true)); }
+        if slide.pptx_alpha {
+            images.push(artwork(file, true, false));
+            if video { images.push(artwork(file, true, true)); }
+        }
+    };
+    layers(&mut images, base);
+    if (2..=13).contains(&slide.pptx_phases.len()) {
+        for i in 0..slide.pptx_phases.len() - 1 {
+            let file = phase_path(base, i);
+            layers(&mut images, &file);
+            images.push(file);
+        }
+    }
+    images
 }
 
 /// Files a slide draws or plays: pictures, videos and media actions.
@@ -1671,6 +1712,61 @@ mod tests {
             "white on white measures near Lc 0: {}",
             lc.value
         );
+    }
+
+    #[test]
+    fn the_file_check_includes_sounds_and_the_layers_played_beside_the_saved_picture() {
+        let dir = std::env::temp_dir().join(format!("mp-check-layers-{}", api::new_id()));
+        std::fs::create_dir(&dir).unwrap();
+        let file = |name: &str| dir.join(name).to_string_lossy().into_owned();
+        let page = dir.join("001.png");
+        png(&page, |_| [12, 12, 12, 255]);
+        let sound = file("1-1.mka");
+        let cue = Slide {
+            id: "deck-test-s1".into(), label: "1".into(), enabled: true, pptx_alpha: true,
+            pptx_audio: vec![sound.clone()],
+            elements: vec![ModelElement::Image {
+                name: "PowerPoint".into(), path: file("001.png"), group: String::new(), rect: [0.; 4], opacity: 1.,
+            }],
+            pptx_phases: [0, 200].map(|delay_ms| engine::model::PptxPhase {
+                delay_ms, bounds: None,
+                transition: engine::model::Transition { name: "Fade".into(), duration: 0.25, direction: None },
+            }).into(),
+            ..Default::default()
+        };
+        let hidden = Slide { id: "deck-test-s2".into(), enabled: false, pptx_audio: vec![file("hidden.wav")], ..cue.clone() };
+        let lib = Library {
+            presentations: vec![Presentation {
+                id: "deck-test".into(), library: "PPT".into(),
+                groups: vec![Group { slides: vec![cue, hidden], ..Default::default() }],
+                ..Default::default()
+            }],
+            playlists: vec![PlaylistNode {
+                id: "r".into(),
+                items: vec![PlaylistItem::Presentation {
+                    name: "Talk".into(), presentation_id: Some("deck-test".into()), path: String::new(),
+                    arrangement: None, group_order: vec![], background_path: None, display_preset_id: None,
+                    display_override: None, timing: None, slide_range: None,
+                }],
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let docs = api::Library::from_model(&lib);
+        let check = |full| inspect(&docs, "r", full, &|| false, |_, f| Ok((0, f))).unwrap().0.findings;
+        let missing = check(false);
+        assert!(missing.iter().all(|f| f.slide_id == "deck-test-s1" && f.kind == CheckKind::MediaMissing as i32));
+        assert!(missing.iter().any(|f| f.text == sound), "missing narration");
+        for name in ["001.key.png", "001.phase0.png", "001.phase0.key.png"] {
+            assert!(missing.iter().any(|f| f.text == file(name)), "missing {name}");
+            std::fs::copy(&page, dir.join(name)).unwrap();
+        }
+        std::fs::write(&sound, b"broken audio").unwrap();
+        assert!(check(false).is_empty());
+        let full = check(true);
+        assert_eq!(full.len(), 1);
+        assert_eq!((&full[0].text, full[0].kind), (&sound, CheckKind::MediaDecode as i32));
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     // An imported deck's pictures carry no text to measure: the check reports what the import found,

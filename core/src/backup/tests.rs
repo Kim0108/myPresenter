@@ -298,12 +298,17 @@ fn a_windows_transfer_keeps_cues_and_only_remaps_media_that_arrived() {
     let pc = Pc::source();
     let original = r"D:\Ibadah\current.jpg";
     let missing = r"D:\Arsip\current.jpg";
+    let recording = r"D:\Ibadah\imports\canva-talk\media\1-1.mka";
+    let sound = "imports/canva-talk/media/1-1.mka";
+    fs::create_dir_all(pc.0.join(sound).parent().unwrap()).unwrap();
+    fs::write(pc.0.join(sound), b"recording").unwrap();
     let settings_path = pc.0.join("settings.json");
     let mut settings = Settings::load_or_create(&settings_path).unwrap();
     settings.standby_picture = original.into();
     settings.save(&settings_path).unwrap();
     let mut db = SqliteStore::open(&pc.0.join("library.db")).unwrap();
     let mut library = db.load().unwrap();
+    library.presentations[0].groups[0].slides[0].pptx_audio.push(recording.into());
     library.timers.push(Timer {
         id: "clock".into(),
         name: "Firman".into(),
@@ -344,6 +349,8 @@ fn a_windows_transfer_keeps_cues_and_only_remaps_media_that_arrived() {
     for file in mapped["files"].as_array_mut().unwrap() {
         if file["target"] == "imports/media/current.jpg" {
             file["source"] = json!(original);
+        } else if file["target"] == sound {
+            file["source"] = json!(recording);
         }
     }
     let manifest: bundle::Manifest = serde_json::from_value(mapped).unwrap();
@@ -368,6 +375,9 @@ fn a_windows_transfer_keeps_cues_and_only_remaps_media_that_arrived() {
         .unwrap();
     assert_eq!(restored.timers[0].id, "clock");
     assert_eq!(restored.timers[0].countdown_seconds, Some(600.));
+    let audio = &restored.presentations[0].groups[0].slides[0].pptx_audio[0];
+    assert_eq!(Path::new(audio), to.0.join(sound));
+    assert_eq!(fs::read(audio).unwrap(), b"recording");
     let cards = &restored
         .rundowns
         .iter()

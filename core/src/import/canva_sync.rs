@@ -115,6 +115,11 @@ pub(super) fn probe(url: &Url) -> Result<Option<u64>, &'static str> {
     Ok(version(&html, url))
 }
 
+// A PowerPoint file in Google Drive keeps the number 1 even when its contents change.
+fn unnumbered(url: &Url, version: u64) -> bool {
+    version == 1 && canva::Site::of(url) == Some(canva::Site::Google)
+}
+
 // Both local and server copies must match the same public revision.
 // Keep a confirmed value for this import only. A failed probe can retry.
 pub(super) struct PublicLink {
@@ -131,7 +136,7 @@ impl PublicLink {
         if self.version.is_none() {
             self.version = probe(&self.url).ok().flatten();
         }
-        self.version
+        self.version.filter(|&v| !unnumbered(&self.url, v))
     }
 }
 
@@ -156,6 +161,18 @@ fn unchanged(p: &Presentation, revision: u64) -> pb::DeckImported {
     deck_result(p, revision, vec![])
 }
 
+fn ready(step: &Slide, base: &Path, number: usize) -> bool {
+    let image = base.join(format!("{number:03}.jpg"));
+    let clip = image.with_extension("mov");
+    let media = base.join("media");
+    let regular = |file: &Path| file.symlink_metadata().is_ok_and(|m| m.is_file() && m.len() > 0);
+    matches!(step.elements.first(), Some(Element::Image { path, .. }) if Path::new(path) == image)
+        && regular(&image) && image::image_dimensions(&image).ok() == Some((WIDTH, 1080))
+        && step.elements[1..].iter().all(|e| matches!(e, Element::Video { path, .. }
+            if (Path::new(path) == clip || Path::new(path).parent() == Some(&media)) && regular(Path::new(path))))
+        && step.pptx_audio.iter().all(|path| Path::new(path).parent() == Some(&media) && regular(Path::new(path)))
+}
+
 // Only reuse a pristine, complete import of this exact public link. A
 // speaker may re-import to restore the original order or fix a missing file.
 pub(super) fn already_saved(docs: &api::Library, dir: &Path, link: &mut PublicLink, rate: FrameRate) -> Option<pb::DeckImported> {
@@ -170,16 +187,7 @@ pub(super) fn already_saved(docs: &api::Library, dir: &Path, link: &mut PublicLi
         if saved.url != link.url.as_str() || saved.version.is_none() || saved.needs_upgrade(doc, rate) { continue; }
         let version = link.version()?;
         let steps = &doc.groups[0].slides;
-        if Some(version) == saved.version && !steps.is_empty() && steps.iter().enumerate().all(|(i, step)| {
-            let image = base.join(format!("{:03}.jpg", i + 1));
-            let clip = image.with_extension("mov");
-            let regular = |file: &Path| file.symlink_metadata().is_ok_and(|m| m.is_file() && m.len() > 0);
-            matches!(step.elements.first(), Some(Element::Image { path, .. }) if Path::new(path) == image)
-                && regular(&image) && image::image_dimensions(&image).ok() == Some((WIDTH, 1080))
-                && step.elements[1..].iter().all(|e| matches!(e, Element::Video { path, .. }
-                    if (Path::new(path) == clip || Path::new(path).parent() == Some(&base.join("media"))) && regular(Path::new(path))))
-                && step.pptx_audio.iter().all(|path| regular(Path::new(path)))
-        }) {
+        if Some(version) == saved.version && !steps.is_empty() && steps.iter().enumerate().all(|(i, step)| ready(step, base, i + 1)) {
             return Some(unchanged(doc, entry.revision));
         }
     }
@@ -216,9 +224,11 @@ fn refresh(
     // Allow a manual retry to repair a legacy capture warning even when
     // the speaker has not changed the Canva design. Never loop on auto-sync.
     let upgrade = old.needs_upgrade(before, rate);
-    // A PowerPoint file in Google Drive keeps the number 1 when it changes. Read it again on request.
-    let unnumbered = hint == Some(1) && canva::Site::of(&url) == Some(canva::Site::Google);
-    let repair = upgrade || manual && (unnumbered || before.deck.as_ref().is_some_and(|d| !d.review_pages.is_empty()));
+    let repair = upgrade || manual && (
+        hint.or(old.version).is_some_and(|v| unnumbered(&url, v))
+        || before.deck.as_ref().is_some_and(|d| !d.review_pages.is_empty())
+        || before.groups[0].slides.iter().any(|step| !canva::recording_step(step).is_some_and(|n| ready(step, current, n)))
+    );
     if let (Some(latest), Some(previous)) = (hint, old.version) {
         if latest < previous {
             return Err(canva::VIEWER.into());
@@ -275,35 +285,49 @@ fn keeps_motion(before: &Presentation, after: &Presentation) -> bool {
         a.id == b.id && a.label == b.label && a.elements.len() <= b.elements.len())
 }
 
+// Google can replace a recording with another of the same size. A clip can
+// be several gigabytes, so compare it in blocks and only once per capture.
+fn same_file(a: &Path, b: &Path) -> bool {
+    use std::io::Read;
+    let (Ok(left), Ok(right)) = (a.symlink_metadata(), b.symlink_metadata()) else { return false };
+    if !left.is_file() || !right.is_file() || left.len() != right.len() || left.len() == 0 { return false; }
+    let (Ok(mut old), Ok(mut new)) = (std::fs::File::open(a), std::fs::File::open(b)) else { return false };
+    let (mut x, mut y) = ([0; 32 * 1024], [0; 32 * 1024]);
+    let mut remaining = left.len();
+    while remaining > 0 {
+        let n = remaining.min(x.len() as u64) as usize;
+        if old.read_exact(&mut x[..n]).is_err() || new.read_exact(&mut y[..n]).is_err() || x[..n] != y[..n] {
+            return false;
+        }
+        remaining -= n as u64;
+    }
+    true
+}
+
 fn identical(before: &Presentation, after: &Presentation, current: &Path, out: &Path) -> bool {
     let a = &before.groups[0].slides;
     let b = &after.groups[0].slides;
-    // The videos and sounds of Google Slides: name and size, and where each one stands on its slide.
-    let media = |folder: &Path| {
-        let mut files: Vec<_> = std::fs::read_dir(folder.join("media")).into_iter().flatten().flatten()
-            .map(|f| (f.file_name(), f.metadata().map(|m| m.len()).unwrap_or_default())).collect();
-        files.sort();
-        files
+    // Compare the generated paths relative to their own capture. A sound
+    // can span many steps or move to a different step without changing size.
+    let mut files = std::collections::HashSet::new();
+    let mut rebase = |path: &mut String| {
+        let Ok(file) = Path::new(path).strip_prefix(out) else { return false };
+        let old = current.join(file);
+        files.insert(file.to_owned());
+        *path = old.to_string_lossy().into_owned();
+        true
     };
-    let places = |slides: &[Slide]| slides.iter().map(|s| (s.pptx_audio.len(), s.elements.iter().filter_map(|e| match e {
-        Element::Video { rect, .. } => Some(*rect),
-        _ => None,
-    }).collect::<Vec<_>>())).collect::<Vec<_>>();
-    before.deck == after.deck && media(current) == media(out) && places(a) == places(b)
-        && a.len() == b.len()
-        && a.iter().zip(b).enumerate().all(|(i, (old, new))| {
-            if old.label != new.label || old.elements.len() != new.elements.len() {
-                return false;
-            }
-            let name = format!("{:03}", i + 1);
-            ["jpg", "mov"].iter().all(|ext| {
-                let file = format!("{name}.{ext}");
-                let a = current.join(&file);
-                let b = out.join(&file);
-                (*ext == "mov" && !a.exists() && !b.exists()) ||
-                    std::fs::read(a).is_ok_and(|bytes| std::fs::read(b).is_ok_and(|new| bytes == new))
-            })
+    before.deck == after.deck && a.len() == b.len()
+        && a.iter().zip(b).all(|(old, new)| {
+            if old.label != new.label || old.pptx_audio_play != new.pptx_audio_play { return false; }
+            let mut elements = new.elements.clone();
+            let mut audio = new.pptx_audio.clone();
+            elements.iter_mut().all(|e| match e {
+                Element::Image { path, .. } | Element::Video { path, .. } => rebase(path),
+                _ => false,
+            }) && elements == old.elements && audio.iter_mut().all(&mut rebase) && audio == old.pptx_audio
         })
+        && files.iter().all(|file| same_file(&current.join(file), &out.join(file)))
 }
 
 // A fresh public capture has no Canva page UUID. Keep the IDs that rundown
@@ -535,10 +559,12 @@ impl CanvaSync {
                 pb::ErrorCode::Rejected,
                 "Canva: busy",
             )));
-        } else if let Some(job) = self.running.as_mut().filter(|job| &job.id == id) {
+        } else if let Some(job) = self.running.as_mut().filter(|job| &job.id == id && !job.callers.is_empty()) {
             job.progress.watch(updates);
             job.callers.push(reply);
         } else {
+            // An automatic probe cannot repair missing media. A manual
+            // request during that probe still needs a full check.
             updates.report(Phase::CanvaQueued, "", 0, 0);
             self.requests.push_back((request.source_id, reply, updates));
         }
@@ -738,6 +764,84 @@ mod tests {
         assert_eq!(second.version(), None);
         assert_eq!(second.version(), Some(65));
         server.join().unwrap();
+    }
+
+    #[test]
+    fn a_drive_file_can_change_while_google_still_reports_revision_one() {
+        let url = Url::parse("https://docs.google.com/presentation/d/abcdef/preview").unwrap();
+        let mut link = PublicLink { url, version: Some(1) };
+        assert_eq!(link.version(), None);
+        link.version = Some(2);
+        assert_eq!(link.version(), Some(2));
+        link.url = Url::parse("https://www.canva.com/design/ab12/xyz/view").unwrap();
+        link.version = Some(1);
+        assert_eq!(link.version(), Some(1));
+    }
+
+    #[test]
+    fn an_automatic_probe_cannot_complete_a_manual_repair() {
+        let id = "canva-0123456789abcdef";
+        let doc = canva::public_deck(id, "Talk".into(),
+            vec![canva::public_slide(id, 1, "1".into(), Path::new("001.jpg"), false)], vec![], false).doc;
+        let docs = api::Library::from_model(&engine::model::Library { presentations: vec![doc], ..Default::default() });
+        let mut sync = CanvaSync::default();
+        let (_worker, result) = api::reply_channel();
+        sync.running = Some(Check {
+            id: id.into(), revision: 1, result, callers: vec![], progress: canva::Progress::default(),
+        });
+        let request = pb::ImportDeck {
+            refresh_canva: true, library: "PPT".into(), source_id: id.into(), ..Default::default()
+        };
+        let (reply, _result) = api::reply_channel();
+        sync.request(&docs, request, reply, DeckUpdates::default());
+        assert_eq!(sync.requests.len(), 1);
+        assert!(sync.running.as_ref().unwrap().callers.is_empty());
+    }
+
+    #[test]
+    fn a_link_refresh_checks_media_content_and_playback_on_each_step() {
+        let dir = std::env::temp_dir().join(format!("mp-refresh-{}", api::new_id()));
+        let capture = |folder: &Path| {
+            let media = folder.join("media");
+            std::fs::create_dir_all(&media).unwrap();
+            let page = folder.join("001.jpg");
+            image::GrayImage::new(WIDTH, 1080).save(&page).unwrap();
+            let id = "canva-0123456789abcdef";
+            let mut slide = canva::public_slide(id, 1, "1".into(), &page, false);
+            for (name, place) in [("voice.mp3", None), ("clip.mp4", Some([0., 0., 20., 20.]))] {
+                let path = media.join(name);
+                std::fs::write(&path, vec![1; 70_000]).unwrap();
+                canva::add_media(&mut slide, canva::Play { place, volume: 80, looping: false }, path.to_string_lossy().into_owned());
+            }
+            canva::public_deck(id, "Talk".into(), vec![slide], vec![], true).doc
+        };
+        let current = dir.join("before");
+        let out = dir.join("after");
+        let before = capture(&current);
+        let mut after = capture(&out);
+        let same = |next: &Presentation| identical(&before, next, &current, &out);
+        assert!(same(&after));
+        let step = &before.groups[0].slides[0];
+        assert!(ready(step, &current, 1));
+        after.groups[0].slides[0].pptx_audio_play[0].volume_percent = 0;
+        assert!(!same(&after), "the speaker muted the sound");
+        after.groups[0].slides[0].pptx_audio_play[0].volume_percent = 80;
+        let video = |doc: &mut Presentation, repeat| {
+            let Element::Video { looping, .. } = &mut doc.groups[0].slides[0].elements[1] else { panic!() };
+            *looping = repeat;
+        };
+        video(&mut after, true);
+        assert!(!same(&after), "the video now repeats");
+        video(&mut after, false);
+        assert!(same(&after));
+        let mut changed = vec![1; 70_000];
+        changed[69_999] = 2;
+        std::fs::write(out.join("media/voice.mp3"), changed).unwrap();
+        assert!(!same(&after), "a new recording can have the same size");
+        std::fs::remove_file(current.join("media/clip.mp4")).unwrap();
+        assert!(!ready(step, &current, 1), "the version alone cannot restore a deleted video");
+        assert!(!same(&after));
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

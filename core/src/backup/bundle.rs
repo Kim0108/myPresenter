@@ -259,7 +259,9 @@ fn paths(v: &mut Value, key: &str, visit: &mut impl FnMut(&mut String)) {
         Value::String(s)
             if matches!(key, "path" | "background_path" | "music_tracks" | "pptx_audio" | "file")
                 && background::current(s).is_none()
-                && media(s) =>
+                // Google Slides saves its audio in Matroska, even though
+                // this is not a format the segment music picker offers.
+                && (media(s) || key == "pptx_audio" && s.ends_with(".mka")) =>
         {
             visit(s)
         }
