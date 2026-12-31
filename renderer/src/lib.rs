@@ -40,10 +40,24 @@ use text::Text;
 use video::{HwVideo, VideoSource};
 use wgpu::util::DeviceExt;
 
-/// Gives a worker the class of the thread that starts it: macOS does not pass it on, and a decoder for Live must
-/// not wait behind other programs. Call the result on the worker. Elsewhere it does nothing.
+/// Give a decoder the priority of the thread that starts it. Windows and macOS both start
+/// new threads at their default level, even when Live started the worker. Call the result on the worker.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn same_priority() -> impl FnOnce() + Send + 'static {
+    #[cfg(windows)]
+    {
+        use windows::Win32::System::Threading::{
+            GetCurrentThread, GetThreadPriority, SetThreadPriority, THREAD_PRIORITY, THREAD_PRIORITY_NORMAL,
+        };
+        // SAFETY: each pseudo-handle denotes its own calling thread, including on the worker.
+        let level = THREAD_PRIORITY(unsafe { GetThreadPriority(GetCurrentThread()) });
+        move || {
+            // GetThreadPriority returns MAXLONG on failure. Leave the new thread at its default then.
+            if level != THREAD_PRIORITY_NORMAL && level.0 != i32::MAX {
+                let _ = unsafe { SetThreadPriority(GetCurrentThread(), level) };
+            }
+        }
+    }
     #[cfg(target_os = "macos")]
     {
         unsafe extern "C" {
@@ -57,8 +71,30 @@ pub fn same_priority() -> impl FnOnce() + Send + 'static {
             if class != 0 { unsafe { pthread_set_qos_class_self_np(class, 0) }; }
         }
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(windows, target_os = "macos")))]
     || ()
+}
+
+#[cfg(all(test, windows))]
+#[test]
+fn video_and_slide_workers_keep_the_priority_of_live_or_preview() {
+    use windows::Win32::System::Threading::{
+        GetCurrentThread, GetThreadPriority, SetThreadPriority, THREAD_PRIORITY_ABOVE_NORMAL, THREAD_PRIORITY_LOWEST,
+    };
+    // Change only a disposable thread so no other test inherits this level.
+    std::thread::spawn(|| {
+        for level in [THREAD_PRIORITY_ABOVE_NORMAL, THREAD_PRIORITY_LOWEST] {
+            // SAFETY: the pseudo-handle belongs to the calling thread.
+            unsafe { SetThreadPriority(GetCurrentThread(), level) }.unwrap();
+            let inherit = same_priority();
+            let actual = std::thread::spawn(move || {
+                inherit();
+                // SAFETY: asks for this worker's own priority.
+                unsafe { GetThreadPriority(GetCurrentThread()) }
+            }).join().unwrap();
+            assert_eq!(actual, level.0);
+        }
+    }).join().unwrap();
 }
 
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
