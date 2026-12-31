@@ -3,9 +3,11 @@
 import 'dart:async';
 
 import 'package:fixnum/fixnum.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryMouseButton;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Action, Element;
 import 'package:flutter_test/flutter_test.dart' hide group;
+import 'package:mypresenter_ui/api/client.dart' show CoreError;
 import 'package:mypresenter_ui/api/pb/api.pb.dart' hide Align;
 import 'package:mypresenter_ui/design/widgets.dart' show MpTextField, Pressable;
 import 'package:mypresenter_ui/show/slide_tile.dart';
@@ -57,7 +59,8 @@ Future<(ShowController, FakeCore, List<Request>)> _open(WidgetTester t) async {
     if (!r.hasLookupScripture()) return null;
     final short = r.lookupScripture.reference.startsWith('yoh');
     return Response(scripture: Scripture(label: short ? 'Yohanes 3:16' : 'Lukas 2:8-14', bible: 'TB', verses: [
-      Verse(book: short ? 'Yohanes' : 'Lukas', chapter: 1, verse: 1, text: short ? 'Contoh ayat yang dicari.' : 'Contoh ayat dari file.')]));
+      Verse(book: short ? 'Yohanes' : 'Lukas', chapter: short ? 3 : 2, verse: short ? 16 : 8,
+        text: short ? 'Contoh ayat yang dicari.' : 'Contoh ayat dari file.')]));
   };
   final show = ShowController(core)..onSnapshot(_sermon())..onTelemetry(_onPage(1));
   await t.pumpWidget(app(show));
@@ -196,6 +199,53 @@ void main() {
       await t.pumpAndSettle();
       expect(show.rowOf('new-reading'), isNotNull);
       expect(core.sent.map((cmd) => cmd.goItemId), moved ? isEmpty : ['new-reading']);
+      await _close(t);
+    });
+  }
+
+  for (final mode in ['matching', 'edited words', 'edited citation on Enter', 'prepare a word match']) {
+    testWidgets('A sermon lookup checks the saved reading before reuse ($mode)', (t) async {
+      final previous = docs['r']!;
+      addTearDown(() => docs['r'] = previous);
+      const reference = 'Yohanes 3:16';
+      docs['r'] = Presentation(id: 'r', name: '$reference (TB)', library: 'Ayat', bibleReference: '$reference TB',
+        groups: [group('g', reference, [Slide(id: 'v', enabled: true, elements: [
+          Element(text: TextBox(name: 'Scripture verse', text: mode == 'edited words' ? 'Teks lain.' : 'Contoh ayat yang dicari.')),
+          Element(text: TextBox(name: 'Scripture reference', text: mode.endsWith('Enter') ? 'Yohanes 3:17' : reference)),
+        ])])]);
+      final (show, core, asked) = await _open(t);
+      final answer = core.answer;
+      core.answer = (r) {
+        if (r.hasSearchScripture()) {
+          return Response(scriptureHits: ScriptureHits(hits: [
+            ScriptureHit(label: reference, reference: reference, text: 'Contoh ayat yang dicari.'),
+          ]));
+        }
+        if (r.hasMakeScripture()) {
+          asked.add(r);
+          throw CoreError(ErrorCode.ERROR_CODE_CORE_UNAVAILABLE, 'offline');
+        }
+        return answer?.call(r);
+      };
+      final panel = find.byType(VersePanel);
+      final prepare = mode == 'prepare a word match';
+      await t.enterText(find.descendant(of: panel, matching: find.byType(MpTextField)), prepare ? 'dicari' : 'yoh 3 16');
+      await t.pump(const Duration(milliseconds: 150));
+      await t.pumpAndSettle();
+      final result = find.descendant(of: panel, matching: find.text(reference));
+      if (prepare) {
+        await t.tap(result, kind: PointerDeviceKind.mouse, buttons: kSecondaryMouseButton);
+        await t.pumpAndSettle();
+        await t.tap(find.text('Prepare this verse'));
+      } else if (mode.endsWith('Enter')) {
+        await t.sendKeyEvent(LogicalKeyboardKey.enter);
+      } else {
+        await t.tap(result);
+      }
+      await t.pumpAndSettle();
+      expect(core.sent.map((cmd) => cmd.goItemId), mode == 'matching' ? ['verse'] : isEmpty);
+      if (prepare) expect(show.cue.value?.item, show.rowOf('verse'));
+      expect(asked.where((r) => r.hasMakeScripture()), hasLength(mode.startsWith('edited') ? 1 : 0));
       await _close(t);
     });
   }

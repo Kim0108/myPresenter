@@ -432,30 +432,7 @@ class _SearchPaletteState extends State<SearchPalette> {
     if (index == null || !candidates.contains(index)) return null;
     final card = plan.items[index].presentation;
     final doc = await c.loadDoc(card.presentationId);
-    if (doc == null || !doc.presentation.bibleReference.endsWith(' ${passage.bible}')) return null;
-    // The library can contain the whole reading while this card plays only
-    // the closing page. Compare the actual sequence, including local breaks.
-    final order = doc.orderForItem(card);
-    if (order.any((s) => !s.enabled)) return null;
-    // Rejoin only generated page breaks. Changes to a word, punctuation or a
-    // word boundary must keep this reading separate from the Bible result.
-    String words(String text) => text.replaceAll('\u2060', '').replaceAll(RegExp(r'\s+'), ' ').trim();
-    var at = 0;
-    for (final verse in passage.verses) {
-      final pages = VersePages.at(order, at);
-      if (pages == null || words(pages.text) != words(verse.text)) return null;
-      final suffix = ' (${passage.bible})';
-      final citation = pages.reference.endsWith(suffix)
-          ? pages.reference.substring(0, pages.reference.length - suffix.length) : pages.reference;
-      // Single-chapter books omit the chapter. A lookup of a whole
-      // chapter can also have a short label but normal citations.
-      if (citation != '${verse.book} ${verse.chapter}:${verse.verse}' &&
-          !(verse.chapter == 1 && !passage.label.contains(':') && citation == '${verse.book} ${verse.verse}')) {
-        return null;
-      }
-      at += pages.sources.length;
-    }
-    if (at != order.length) return null;
+    if (doc == null || !doc.matchesPassage(card, passage)) return null;
     return (plan: plan.id, item: index, card: card, doc: doc);
   }
 

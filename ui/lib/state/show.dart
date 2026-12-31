@@ -723,6 +723,38 @@ class Doc {
     item.groupOrder,
     item.hasSlideRange() ? item.slideRange : null,
   );
+
+  /// The same title can cover edited words or a card that plays only the last page.
+  /// A word search returns a single citation. A passage lookup includes every verse.
+  bool matchesVerse(PresentationItem item, String bible, String citation, String text) =>
+      _matchesReading(item, bible, [(text, citation, null)]);
+
+  bool matchesPassage(PresentationItem item, Scripture passage) => _matchesReading(item, passage.bible, [
+    for (final verse in passage.verses) (
+      verse.text, '${verse.book} ${verse.chapter}:${verse.verse}',
+      // Single-chapter books omit the chapter. A whole chapter can have a short label too.
+      verse.chapter == 1 && !passage.label.contains(':') ? '${verse.book} ${verse.verse}' : null,
+    ),
+  ]);
+
+  bool _matchesReading(PresentationItem item, String bible, List<(String, String, String?)> verses) {
+    if (verses.isEmpty || bible.isEmpty || !presentation.bibleReference.endsWith(' $bible')) return false;
+    final pages = orderForItem(item);
+    if (pages.any((s) => !s.enabled)) return false;
+    // Rejoin generated page breaks, preserving punctuation and word boundaries.
+    String words(String text) => text.replaceAll('\u2060', '').replaceAll(RegExp(r'\s+'), ' ').trim();
+    final suffix = ' ($bible)';
+    var at = 0;
+    for (final (text, reference, short) in verses) {
+      final verse = VersePages.at(pages, at);
+      if (verse == null || words(verse.text) != words(text)) return false;
+      final citation = verse.reference.endsWith(suffix)
+          ? verse.reference.substring(0, verse.reference.length - suffix.length) : verse.reference;
+      if (citation != reference && citation != short) return false;
+      at += verse.sources.length;
+    }
+    return at == pages.length;
+  }
 }
 
 /// Where item [i] of a playlist is after [ops] (null: it was removed), as the core keeps its live item.
@@ -2938,13 +2970,9 @@ class ShowController {
     return target;
   }
 
-  /// A verse from beside a presentation: on air at once, or next. A reading that already stands in the
-  /// segment is used again. After it the booth goes back to the slide that was on air.
+  /// A verse from beside a presentation: on air at once, or next. Only reuse the reading selected
+  /// or verified in the panel. After it the booth goes back to the slide that was on air.
   Future<void> takeVerse(String reference, String label, {int? row, required bool live}) async {
-    final here = viewed.value ?? liveItem;
-    final name = '$label (${bible.value})';
-    row ??= here == null ? null : readingsNear(here).where((i) =>
-        lib.value.presentations[playlist!.items[i].presentation.presentationId]?.name == name).firstOrNull;
     // A reading that has been on air is passed over afterwards. A direct take brings it back, and so must this.
     final visit = ServiceTiming.from(this), card = row == null ? null : _flatShown?.ids.elementAtOrNull(row);
     if (row != null && !live && isSkipped(row)) {

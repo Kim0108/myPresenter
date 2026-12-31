@@ -32,7 +32,7 @@ class VersePanel extends StatefulWidget {
   State<VersePanel> createState() => _VersePanelState();
 }
 
-typedef _Verse = ({String label, String reference, String text, int? row});
+typedef _Verse = ({String label, String reference, String text, int? row, Scripture? passage});
 
 class _VersePanelState extends State<VersePanel> {
   ShowController get c => widget.show;
@@ -104,8 +104,8 @@ class _VersePanelState extends State<VersePanel> {
     setState(() {
       _problem = problem;
       _hits = [
-        if (passage != null) (label: passage.label, reference: passage.label, text: _words(passage), row: null),
-        for (final v in verses) (label: v.label, reference: v.reference, text: v.text, row: null),
+        if (passage != null) (label: passage.label, reference: q, text: _words(passage), row: null, passage: passage),
+        for (final v in verses) (label: v.label, reference: v.reference, text: v.text, row: null, passage: null),
       ];
     });
     if (prepare && _hits.isNotEmpty) await _take(_hits.first, live: false);
@@ -127,7 +127,7 @@ class _VersePanelState extends State<VersePanel> {
       final found = await Future.wait(names.map((name) async {
         try {
           final p = await c.lookupScripture(name);
-          return p.verses.isEmpty ? null : (label: p.label, reference: p.label, text: _words(p), row: null);
+          return p.verses.isEmpty ? null : (label: p.label, reference: name, text: _words(p), row: null, passage: p);
         } on CoreError {
           return null; // not in this Bible, or not a passage
         }
@@ -138,13 +138,33 @@ class _VersePanelState extends State<VersePanel> {
     }());
   }
 
+  List<int> get _readings {
+    final deck = c.rowOf(widget.card);
+    return deck == null ? const [] : c.readingsNear(deck);
+  }
+
+  int? _saved(_Verse v, List<int> readings) {
+    final bible = c.bible.value;
+    for (final row in readings) {
+      final item = c.playlist!.items[row].presentation;
+      if (c.lib.value.presentations[item.presentationId]?.name != '${v.label} ($bible)') continue;
+      final doc = c.doc(item.presentationId);
+      if (doc == null) continue;
+      final matches = v.passage == null
+          ? doc.matchesVerse(item, bible, v.label, v.text)
+          : doc.matchesPassage(item, v.passage!);
+      if (matches) return row;
+    }
+    return null;
+  }
+
   Future<void> _take(_Verse v, {required bool live}) async {
     if (!mounted || _busy || !c.liveControlsAvailable) return;
     final request = _asked;
     setState(() { _busy = true; _taking = v.label; _problem = null; });
     final s = S.of(context);
     try {
-      await c.takeVerse(v.reference, v.label, row: v.row, live: live);
+      await c.takeVerse(v.reference, v.label, row: v.row ?? _saved(v, _readings), live: live);
       if (!mounted || request != _asked) return;
       _text.clear();
       widget.field.unfocus();
@@ -164,18 +184,16 @@ class _VersePanelState extends State<VersePanel> {
     final t = MpTheme.of(context), s = S.of(context);
     return Watch([c.lib, c.docsVersion, c.playlistId, c.air, c.cue, c.pending, c.done, c.bible, c.bibles, c.core.link], (context) {
       _readFile();
-      final deck = c.rowOf(widget.card);
-      final readings = deck == null ? const <int>[] : c.readingsNear(deck);
+      final readings = _readings;
       _Verse ofRow(int row) {
         final item = c.playlist!.items[row].presentation;
         final name = c.lib.value.presentations[item.presentationId]?.name ?? item.name;
         final words = c.gridOrder(row, item.presentationId).map((r) => r.text.replaceAll('\u2060', '')).where((v) => v.isNotEmpty).join(' ');
-        return (label: name, reference: name, text: words, row: row);
+        return (label: name, reference: name, text: words, row: row, passage: null);
       }
-      String full(_Verse v) => '${v.label} (${c.bible.value})';
       final rows = [for (final r in readings) ofRow(r)];
-      _Verse known(_Verse v) => (label: v.label, reference: v.reference, text: v.text,
-          row: rows.where((r) => r.label == full(v)).firstOrNull?.row);
+      _Verse known(_Verse v) => (label: v.label, reference: v.reference, text: v.text, passage: v.passage,
+          row: _saved(v, readings));
       final named = [for (final v in _named ?? const <_Verse>[]) known(v)];
       final rest = [for (final r in rows) if (!named.any((v) => v.row == r.row)) r];
       final next = c.nextShown?.item;
@@ -184,11 +202,23 @@ class _VersePanelState extends State<VersePanel> {
         final live = v.row != null && v.row == c.liveItem, ahead = !live && v.row != null && v.row == next;
         final shown = !live && !ahead && v.row != null && c.done.value.contains(v.row);
         final pages = live ? c.gridOrder(v.row, c.air.value.presentationId).length : 0;
-        final prepare = ObjectAction(s.versePrepare, MpIcons.forward, () => _take(v, live: false), tip: s.versePrepareTip);
+        final plan = c.playlist, request = _asked, card = widget.card;
+        final id = v.row == null ? null : c.presentationOf(v.row);
+        final doc = id == null ? null : c.cachedDoc(id);
+        void take(bool live) {
+          // An open menu can outlast the displayed search, card or reading.
+          if (!mounted || request != _asked || widget.card != card) return;
+          if (plan != c.playlist || id != null && doc != c.cachedDoc(id)) {
+            setState(() => _problem = s.planChanged);
+            return;
+          }
+          unawaited(_take(v, live: live));
+        }
+        final prepare = ObjectAction(s.versePrepare, MpIcons.forward, () => take(false), tip: s.versePrepareTip);
         return ObjectMenu(actions: [if (c.liveControlsAvailable && !live) prepare], child: MpTooltip(
           message: live ? '' : s.verseRowTip,
           child: Pressable(
-            onPressed: !c.liveControlsAvailable || _busy ? null : () => _take(v, live: true),
+            onPressed: !c.liveControlsAvailable || _busy ? null : () => take(true),
             semanticLabel: [v.label, if (live) s.live, if (ahead) s.next, v.text].join(', '),
             builder: (_, st) => FocusRing(show: st.focused, child: Container(
               height: t.height(76),
