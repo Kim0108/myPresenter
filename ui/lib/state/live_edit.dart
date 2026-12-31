@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/foundation.dart';
@@ -456,16 +457,28 @@ class LiveEdits {
   }
 }
 
+/// The booth counts UTF-8 bytes. Return the field's UTF-16 index of the nearest
+/// occurrence, allowing for typing since the booth checked this line.
+int? correctionIndex(String text, String word, int at) {
+  if (word.isEmpty) return null;
+  int? best;
+  var bytes = 0;
+  for (var i = text.indexOf(word); i >= 0; i = text.indexOf(word, i + 1)) {
+    final next = bytes + utf8.encode(text.substring(best ?? 0, i)).length;
+    if (best != null && (next - at).abs() >= (bytes - at).abs()) break;
+    best = i;
+    bytes = next;
+    if (bytes >= at) break;
+  }
+  return best;
+}
+
 /// [text] with [corrections] applied where their `before` still stands, the occurrence nearest to
 /// where the core put `after` (typing may have gone on meanwhile).
 String applyCorrections(String text, Iterable<Correction> corrections) {
   var out = text;
   for (final c in corrections) {
-    if (c.before.isEmpty) continue;
-    int? best;
-    for (var i = out.indexOf(c.before); i >= 0; i = out.indexOf(c.before, i + 1)) {
-      if (best == null || (i - c.at).abs() < (best - c.at).abs()) best = i;
-    }
+    final best = correctionIndex(out, c.before, c.at);
     if (best != null) out = out.replaceRange(best, best + c.before.length, c.after);
   }
   return out;

@@ -719,11 +719,8 @@ class EditController {
   /// Where [c]'s words are in the field: [before] for a suggestion, [after] for a correction made.
   (int, int)? _where(Correction c, String words) {
     final part = _partOf(c.slideId);
-    if (part == null || words.isEmpty) return null;
-    int? best;
-    for (var i = part.text.indexOf(words); i >= 0; i = part.text.indexOf(words, i + 1)) {
-      if (best == null || (i - c.at).abs() < (best - c.at).abs()) best = i;
-    }
+    if (part == null) return null;
+    final best = correctionIndex(part.text, words, c.at);
     return best == null ? null : (part.start + best, part.start + best + words.length);
   }
 

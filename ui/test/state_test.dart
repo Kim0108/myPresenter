@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mypresenter_ui/design/tokens.g.dart';
 import 'package:mypresenter_ui/api/client.dart';
 import 'package:mypresenter_ui/api/pb/api.pb.dart';
+import 'package:mypresenter_ui/edit/edit_controller.dart';
 import 'package:mypresenter_ui/state/live_edit.dart';
 import 'package:mypresenter_ui/state/show.dart';
 import 'package:mypresenter_ui/state/slides.dart';
@@ -192,5 +193,22 @@ void main() {
       expect(core.edits.last.ops.single.setSlideText.text, 'Indah rencana-Mu Tuh');
     });
     expect(applyCorrections('kasihMu dan kasihMu', [Correction(at: 12, before: 'kasihMu', after: 'kasih-Mu')]), 'kasihMu dan kasih-Mu');
+  });
+
+  testWidgets('A UTF-8 correction points to the same repeat in the field and the pending edit', (tester) async {
+    const text = '🌅 晨光 echo echo';
+    final song = songB();
+    song.groups.first.slides.first.elements.first.text.text = text;
+    final core = FakeCore()..answer = (r) => r.hasGetPresentation() && r.getPresentation.id == song.id
+        ? Response(presentation: PresentationDoc(presentation: song, revision: Int64.ONE)) : null;
+    final edit = EditController(ShowController(core)..onSnapshot(snapshot()));
+    addTearDown(edit.dispose);
+    await edit.open(song.id);
+    final first = Correction(slideId: 'b1', at: 12, before: 'echo', after: 'voice');
+    edit.showLyricSuggestions([first]);
+    expect(edit.field.selection.baseOffset, edit.field.text.indexOf('echo'));
+    expect(edit.atCursor?.$1, first);
+    expect(applyCorrections(text, [first]), '🌅 晨光 voice echo');
+    expect(applyCorrections(text, [first.deepCopy()..at = 17]), '🌅 晨光 echo voice');
   });
 }

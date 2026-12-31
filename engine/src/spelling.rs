@@ -332,15 +332,16 @@ impl House {
         }
         let song = self.box_lang(text, cx.song);
         if kind != Kind::Scripture && song == Lang::Indonesian {
-            let lower = text.to_lowercase();
+            // Match ASCII phrases without shifting any byte boundary in the original text.
+            // Unicode case changes can grow one letter and shrink another by the same amount.
+            let lower = text.to_ascii_lowercase();
             for ph in &self.phrases {
                 if ph.rule == "lyric_spelling" && kind != Kind::Lyric {
                     continue;
                 }
                 let rule = format!("phrase.{}", ph.rule);
-                let from = ph.from.to_lowercase();
-                // byte offsets agree between text and its lowercase form for these ASCII phrases
-                if from.is_ascii() && lower.len() == text.len() {
+                let from = ph.from.to_ascii_lowercase();
+                if from.is_ascii() {
                     for (at, _) in lower.match_indices(&from) {
                         let end = at + from.len();
                         let bounded = !text[..at].ends_with(char::is_alphabetic) && !text[end..].starts_with(char::is_alphabetic);
@@ -1937,6 +1938,17 @@ mod tests {
 
     fn held(text: &str, kind: Kind) -> Vec<(String, String, String)> {
         house().correct(text, kind, &Context::default()).held.into_iter().map(|c| (c.rule, c.before, c.after)).collect()
+    }
+
+    #[test]
+    fn phrase_positions_survive_letters_that_change_width_in_lowercase() {
+        let cx = Context { song: Some(Lang::Indonesian), ..Default::default() };
+        for text in ["K maha tinggi İİ", "İ Maha Tinggi"] {
+            let changes = house().findings(text, Kind::Lyric, &cx);
+            let phrase = changes.iter().find(|c| c.rule == "phrase.compound").unwrap();
+            assert_eq!(phrase.at, text.find("aha").unwrap() - 1);
+            assert!(text[phrase.at..].starts_with(&phrase.before));
+        }
     }
 
     // Cases are lines from the church's library (short excerpts).
