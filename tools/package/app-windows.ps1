@@ -1,7 +1,5 @@
-# Build the Windows operator app. Run from the repository root. vm-package.ps1 runs it beside the Rust compiler,
-# at idle priority: Rust takes longer, so it goes first.
+# Build the Windows operator app. Run from the repository root. vm-package.ps1 runs it.
 $ErrorActionPreference = 'Stop'
-(Get-Process -Id $PID).PriorityClass = 'Idle'
 Set-Location ui
 flutter pub get --enforce-lockfile
 if ($LASTEXITCODE) { throw 'Could not restore the Flutter lockfile' }

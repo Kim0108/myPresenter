@@ -1,49 +1,13 @@
-# The same launcher, shortcuts, trust policy and update format for Setup and
-# the install test's second version. Windows PowerShell 5.1, x64 Windows SDK.
-function Build-PresenterExecutables {
+# The server compiles the Rust programs (rust-windows.sh) and sends them with, for a test build, the key of its updates.
+function Receive-PresenterPrograms([string]$Folder) {
   $ErrorActionPreference = 'Stop'
-  $sdk = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows Kits\Installed Roots').KitsRoot10
-  $rc = Get-ChildItem "$sdk\bin\10.*\x64\rc.exe" -File |
-    Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
-  if (!$rc) { throw 'Windows SDK resource compiler not found' }
-  $include = "$sdk\Include\$($rc.Directory.Parent.Name)"
-  $build = [int]$env:GITHUB_RUN_NUMBER
-  $version = [version]($env:VERSION -replace '-.*$', '')
-  if ($build -gt 65535 -or $env:VERSION -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw 'Invalid Windows version' }
+  $tar = Receive-PresenterFile $Folder 'programs.tar' 'the Rust programs'
+  Set-PresenterEnv PROGRAMS "$Folder\programs"
+  New-Item -ItemType Directory -Path $env:PROGRAMS | Out-Null
+  tar.exe -xf $tar -C $env:PROGRAMS
+  if ($LASTEXITCODE) { throw 'Could not extract the Rust programs' }
   foreach ($image in 'mypresenter-start', 'mypresenter') {
-    $kind = if ($image -eq 'mypresenter-start') { 'MP_SUPERVISOR' } else { 'MP_CORE' }
-    # Embed the UI's actual multi-size ICO in the shortcut target, including
-    # in Task Manager and Explorer. Link a fresh resource per product build.
-    $base = "$env:RUNNER_TEMP\$image-$env:VERSION-$build"
-    @(
-      "#define $kind"
-      ('#define FLUTTER_VERSION "' + $env:VERSION + '"')
-      "#define FLUTTER_VERSION_MAJOR $($version.Major)"
-      "#define FLUTTER_VERSION_MINOR $($version.Minor)"
-      "#define FLUTTER_VERSION_PATCH $($version.Build)"
-      "#define FLUTTER_VERSION_BUILD $build"
-      '#include "Runner.rc"'
-    ) | Set-Content -Encoding Ascii "$base.rc"
-    Push-Location ui\windows\runner
-    try {
-      & $rc.FullName /nologo /I . /I "$include\um" /I "$include\shared" /fo "$base.res" "$base.rc"
-      if ($LASTEXITCODE) { throw "Resource compiler failed for $image" }
-    } finally { Pop-Location }
-    if ($image -eq 'mypresenter') {
-      $driver = "$env:RUNNER_TEMP\pgo.exe"
-      rustc --edition 2024 tools/package/pgo.rs -o $driver
-      if ($LASTEXITCODE) { throw 'Cannot build PGO driver' }
-      $previous = $env:Path
-      try {
-        $env:Path = "$env:FFMPEG_DIR\bin;$previous"
-        & $driver -C "link-arg=$base.res"
-        if ($LASTEXITCODE) { throw 'Playback PGO failed' }
-      } finally { $env:Path = $previous }
-    } else {
-      cargo rustc --locked --release --manifest-path core/Cargo.toml --bin $image -- -C "link-arg=$base.res"
-    }
-    if ($LASTEXITCODE) { throw "cargo rustc failed for $image" }
-    $file = Get-Item "$env:CARGO_TARGET_DIR\release\$image.exe"
+    $file = Get-Item "$env:PROGRAMS\$image.exe"
     if ($file.VersionInfo.OriginalFilename -ne "$image.exe" -or $file.VersionInfo.ProductVersion -ne $env:VERSION) {
       throw "Wrong embedded Windows resources for $image"
     }
@@ -52,9 +16,7 @@ function Build-PresenterExecutables {
 
 function Initialize-PresenterSigning {
   $ErrorActionPreference = 'Stop'
-  cargo build --locked --release --manifest-path core/Cargo.toml --bin mypresenter-seal
-  if ($LASTEXITCODE) { throw 'Cannot build the package signer' }
-  $seal = "$env:CARGO_TARGET_DIR\release\mypresenter-seal.exe"
+  $seal = "$env:PROGRAMS\mypresenter-seal.exe"
   if ($env:RELEASE -eq 'true') {
     if ($env:CHANNEL -eq 'stable' -and ($env:VERSION.Contains('-') -or
         $env:MYPRESENTER_UPDATE_FEED -cne 'https://mypresenter.app/download/')) {
@@ -85,9 +47,7 @@ function Initialize-PresenterSigning {
     # One key for the two test versions. Never publish or reuse it.
     $env:WINDOWS_SIGN_THUMBPRINT = ''
     $env:MYPRESENTER_UPDATE_FEED = ''
-    $env:WINDOWS_UPDATE_KEY = "$env:RUNNER_TEMP\test-update-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT.key"
-    & $seal create $env:WINDOWS_UPDATE_KEY
-    if ($LASTEXITCODE) { throw 'Cannot create temporary signing key' }
+    $env:WINDOWS_UPDATE_KEY = "$env:PROGRAMS\test-update.key"
   }
   if ($env:STABLE_STAGE -eq 'true') {
     if ($env:RELEASE -ne 'true') { throw 'Only the stable release can use external signing' }
@@ -151,7 +111,7 @@ function New-PresenterPackage([string]$Version, [string]$Directory) {
     } finally { Remove-Item -LiteralPath $inspect -Recurse -Force }
   }
   if ($env:STABLE_STAGE -eq 'true') { return }
-  & "$env:CARGO_TARGET_DIR\release\mypresenter-seal.exe" sign $env:WINDOWS_UPDATE_KEY $package
+  & "$env:PROGRAMS\mypresenter-seal.exe" sign $env:WINDOWS_UPDATE_KEY $package
   if ($LASTEXITCODE -or (Get-Item "$package.sig").Length -ne 64) { throw 'Update signing failed' }
 }
 
@@ -209,7 +169,7 @@ function Assert-OperatorAway {
 # The operator app and Rust share no files, so they compile side by side in one job.
 function Start-PresenterApp {
   $ErrorActionPreference = 'Stop'
-  Assert-OperatorAway # at once, not after minutes of compiling Rust
+  Assert-OperatorAway
   $log = "$env:RUNNER_TEMP\app-build.log"
   $process = Start-Process powershell.exe -NoNewWindow -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err" `
     -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tools\package\app-windows.ps1'
@@ -224,20 +184,27 @@ function Complete-PresenterApp($Process) {
   if ($Process.ExitCode -ne 0) { throw "The operator app build exited with $($Process.ExitCode)" }
 }
 
-# The production server builds the Web app (web.sh) and sends web.zip. web.sha256 comes last: the sum, or 'failed'.
-function Receive-PresenterWeb([string]$Folder) {
+# The production server builds a part of the package beside this run and sends it. <file>.sha256 comes last: the sum, or 'failed'.
+function Receive-PresenterFile([string]$Folder, [string]$Name, [string]$What) {
   $ErrorActionPreference = 'Stop'
   $until = (Get-Date).AddMinutes(20)
-  while (!(Test-Path -LiteralPath "$Folder\web.sha256")) {
-    if ((Get-Date) -gt $until) { throw 'The server did not send the Web app' }
+  while (!(Test-Path -LiteralPath "$Folder\$Name.sha256")) {
+    if ((Get-Date) -gt $until) { throw "The server did not send $What" }
     Start-Sleep -Seconds 2
   }
-  $sum = (Get-Content -LiteralPath "$Folder\web.sha256" -Raw).Trim()
-  if ($sum -notmatch '^[0-9a-f]{64}$') { throw 'The Web build on the server failed' }
-  if ((Get-FileHash -LiteralPath "$Folder\web.zip" -Algorithm SHA256).Hash -ne $sum) { throw 'web.zip changed on the way here' }
+  $sum = (Get-Content -LiteralPath "$Folder\$Name.sha256" -Raw).Trim()
+  if ($sum -notmatch '^[0-9a-f]{64}$') { throw "The server could not build $What" }
+  if ((Get-FileHash -LiteralPath "$Folder\$Name" -Algorithm SHA256).Hash -ne $sum) { throw "$Name changed on the way here" }
+  "$Folder\$Name"
+}
+
+# web.sh
+function Receive-PresenterWeb([string]$Folder) {
+  $ErrorActionPreference = 'Stop'
+  $zip = Receive-PresenterFile $Folder 'web.zip' 'the Web app'
   New-Item -ItemType Directory -Path $env:BOOTH_PAIR | Out-Null
-  Copy-Item -LiteralPath "$Folder\web.zip" -Destination $env:BOOTH_PAIR
-  Set-PresenterEnv BOOTH_WEB_SHA256 $sum
+  Copy-Item -LiteralPath $zip -Destination $env:BOOTH_PAIR
+  Set-PresenterEnv BOOTH_WEB_SHA256 (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
 function Get-PresenterWebBuild {
@@ -452,7 +419,7 @@ function New-PresenterAppFolder {
   New-Item -ItemType Directory -Force "$app\licenses" | Out-Null
   Copy-Item LICENSE, LICENSE-EXCEPTION.md, NOTICE "$app\licenses"
   Copy-Item -Recurse ui\build\windows\x64\runner\Release\* $app # mypresenter_ui.exe, flutter_windows.dll, plugins, data\
-  'mypresenter.exe', 'mypresenter-start.exe' | ForEach-Object { Copy-Item "$env:CARGO_TARGET_DIR\release\$_" $app }
+  'mypresenter.exe', 'mypresenter-start.exe' | ForEach-Object { Copy-Item "$env:PROGRAMS\$_" $app }
   Copy-Item "$env:FFMPEG_DIR\bin\*.dll" $app # the DLLs only; ffmpeg.exe, ffplay.exe and ffprobe.exe stay out
   # The core looks for the Bibles and the spelling data beside the program.
   Copy-Item -Recurse data\bibles "$app\bibles"

@@ -41,7 +41,16 @@ fn train(dir: &Path, exe: &Path, profdata: &Path) -> io::Result<()> {
     // The program saves settings on startup, so it must use its own private copy.
     fs::copy("tools/package/pgo-settings.json", dir.join("settings.json"))?;
     let fixture = env::current_dir()?.join("core/tests/data/church-autolook.json");
-    let mut child = Command::new(exe)
+    // A program for Windows that was compiled on Linux starts through a script that runs it there.
+    let mut command = match env::var_os("PGO_RUNNER") {
+        Some(runner) => {
+            let mut command = Command::new(runner);
+            command.arg(exe);
+            command
+        }
+        None => Command::new(exe),
+    };
+    let mut child = command
         .current_dir(dir)
         .env("LLVM_PROFILE_FILE", raw.join("%m.profraw"))
         .args([
@@ -107,9 +116,14 @@ fn main() -> io::Result<()> {
     }
     let target =
         env::current_dir()?.join(env::var_os("CARGO_TARGET_DIR").expect("CARGO_TARGET_DIR"));
-    let exe = target
-        .join("release")
-        .join(format!("mypresenter{}", env::consts::EXE_SUFFIX));
+    let exe = match env::var("CARGO_BUILD_TARGET") {
+        Ok(triple) if triple.contains("windows") => {
+            target.join(triple).join("release/mypresenter.exe")
+        }
+        _ => target
+            .join("release")
+            .join(format!("mypresenter{}", env::consts::EXE_SUFFIX)),
+    };
     let dir = target.join(format!(
         "pgo-{}-{}",
         process::id(),

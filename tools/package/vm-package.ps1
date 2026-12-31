@@ -1,9 +1,8 @@
 # Builds, packs and tests the Windows installer on the Windows VM on the Proxmox host, without GitHub.
 # tools/package/vm-build.sh on the production server copies one commit here and runs this script:
 #   -Mode test     a test build with a throwaway key; nothing is released
-#   -Mode stage    a stable release for the signing host (staged.py): the operator app beside Rust, the Web app
-#                  from the server (web.sh), the lower-version
-#                  bootstrap and windows.tar, as package.yml with stage_only did on the booth PC
+#   -Mode stage    a stable release for the signing host (staged.py): the operator app, the Rust programs and the Web
+#                  app from the server (rust-windows.sh, web.sh), the lower-version bootstrap and windows.tar
 #   -Mode install  the installer test of a sealed stable release (install-stable.ps1): the public version
 #                  -InstallOver is installed first, updated with the signed package and removed at the end
 # The steps call the same functions in windows.ps1 and pc-test.ps1 that package.yml called. The VM also runs the
@@ -86,11 +85,11 @@ cargo test --locked --release --manifest-path audio/Cargo.toml --lib
 if ($LASTEXITCODE) { throw 'Windows audio tests failed' }
 $env:Path = $path
 
-Step 'Rust and the operator app start'
+Step 'the operator app starts'
 $ui = Start-PresenterApp
+Receive-PresenterPrograms $Work
+Step 'the Rust programs are here'
 Initialize-PresenterSigning
-Build-PresenterExecutables
-Step 'Rust is ready'
 Complete-PresenterApp $ui
 Step 'the operator app is ready'
 if ($env:WEB_HERE -eq 'true') { Receive-PresenterWeb $Work; Step 'the Web app is here' }

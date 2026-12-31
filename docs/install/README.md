@@ -229,7 +229,7 @@ blocks after a transfer, replacement or expiry. Cleanup runs every
 | Windows login, firewall and single instance | `core/src/system.rs` |
 | Settings, device changes and restart confirmation | `core/src/settings.rs`, `core/src/bin/mypresenter.rs`, `api/proto/mypresenter/api/v1/api.proto` |
 | Update badge, restart and close confirmation | `ui/lib/show/chrome.dart`, `ui/lib/app.dart`, `ui/lib/design/dialog.dart` |
-| Build and installation checks | `tools/package/vm-build.sh`, `tools/package/vm-package.ps1`, `tools/package/windows.ps1`, `tools/package/install-stable.ps1`, `tools/package/macos/` |
+| Build and installation checks | `tools/package/vm-build.sh`, `tools/package/rust-windows.sh`, `tools/package/vm-package.ps1`, `tools/package/windows.ps1`, `tools/package/install-stable.ps1`, `tools/package/macos/` |
 | Public release and rollback | `tools/package/publish.sh`, `tools/package/staged.py`, `tools/package/publish_stable.py` |
 
 The engine quits cleanly when its standard input closes (`--supervised`); that is how the supervisor stops it. `MYPRESENTER_NO_WINDOW=1` makes the supervisor run the engine alone (a computer driven over the network, or the install test on a PC someone is using); the variable survives an update's restart, which an argument would not.
@@ -263,9 +263,10 @@ a Developer ID Installer certificate and Apple notarization are required on Mac.
 The Mac job warns 90 days before a certificate expires. Renew both in advance.
 
 Windows builds, signatures and installer tests need no GitHub and no booth PC.
-The Windows VM on the Proxmox host builds and tests (`tools/package/vm-build.sh`,
-which runs `tools/package/vm-package.ps1` there as the user `mpbuild`). This
-server signs. Each VM run gets a number from 1000 up. Its log and `result.json`
+This server compiles the Rust programs for Windows (`tools/package/rust-windows.sh`).
+The Windows VM on the Proxmox host builds the operator app, packs and tests
+(`tools/package/vm-build.sh`, which runs `tools/package/vm-package.ps1` there as
+the user `mpbuild`). This server signs. Each VM run gets a number from 1000 up. Its log and `result.json`
 stay in `/var/lib/mypresenter-build/runs/<run>/`, readable by root only, and are
 the evidence `staged.py` and `publish.sh` check.
 
@@ -273,11 +274,12 @@ the evidence `staged.py` and `publish.sh` check.
 
 1. Use a clean checkout of a commit that follows the current `main`. Set
    `VERSION` to a stable version higher than the one on the public download page.
-   Start these three at the same time: `tools/check.sh` with
-   `tools/check.sh qa` after it, `tools/package/vm-build.sh --stage "$VERSION"`
+   Start these three at the same time: `tools/check.sh` with all its parts and
+   `qa`, `tools/package/vm-build.sh --stage "$VERSION"`
    and the Mac build (step 2). None of them waits for another.
-   The server builds the Web app (`tools/package/web.sh`). At the same time the VM
-   builds Rust and the operator app. When every check has passed, push the commit
+   The server builds the Web app (`tools/package/web.sh`) and the Rust programs
+   (`tools/package/rust-windows.sh`). At the same time the VM builds the operator
+   app, and it plays the scene that the core is optimized with. When every check has passed, push the commit
    to `main`. If one check fails, delete the packages.
    `staged.py` seals only the current `main` commit. The VM packs the release without a
    signature, plus a lower-version bootstrap, and installs neither. The run
