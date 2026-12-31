@@ -8,8 +8,8 @@ use std::time::{Duration, Instant};
 struct Keep {
     keeper: Arc<display::hold::Keeper>,
     queue: mpsc::Sender<Picture>,
-    /// Copies that the GPU or the sending thread still has.
-    busy: Arc<AtomicUsize>,
+    /// Copies still waiting for the GPU callback.
+    busy: AtomicUsize,
     /// One output a frame: three copies at once make a frame twice as long.
     copied: AtomicBool,
 }
@@ -18,7 +18,8 @@ struct Picture {
     output: isize,
     screen: u32,
     behind: [u8; 3],
-    kept: Arc<renderer::Kept>,
+    kept: renderer::Kept,
+    retry: Arc<AtomicBool>,
 }
 
 static KEEP: OnceLock<Keep> = OnceLock::new();
@@ -45,21 +46,23 @@ pub fn end() {
 fn run(keeper: display::hold::Keeper, covered: bool) {
     let keeper = Arc::new(keeper);
     let (queue, pictures) = mpsc::channel::<Picture>();
-    let busy = Arc::new(AtomicUsize::new(0));
-    let (to, left) = (keeper.clone(), busy.clone());
+    let to = keeper.clone();
     let sender = std::thread::Builder::new().name("last pictures".into()).spawn(move || {
-        for Picture { output, screen, behind, kept } in pictures {
-            kept.read(|rows| {
-                let line = renderer::padded_row(kept.width) as usize;
+        crate::system::live_thread();
+        for Picture { output, screen, behind, kept, retry } in pictures {
+            let (width, height) = (kept.width, kept.height);
+            if kept.read(|rows| {
+                let line = renderer::padded_row(width) as usize;
                 match behind {
-                    [0, 0, 0] => to.keep(output, screen, kept.width, kept.height, rows, line),
-                    colour => to.keep(output, screen, kept.width, kept.height, &over(rows, colour), line),
+                    [0, 0, 0] => to.keep(output, screen, width, height, rows, line),
+                    colour => to.keep(output, screen, width, height, &over(rows, colour), line),
                 }
-            });
-            left.fetch_sub(1, Ordering::Release);
+            }).is_none() {
+                retry.store(true, Ordering::Release);
+            }
         }
     });
-    if sender.is_ok() && KEEP.set(Keep { keeper, queue, busy, copied: AtomicBool::new(false) }).is_ok() {
+    if sender.is_ok() && KEEP.set(Keep { keeper, queue, busy: AtomicUsize::new(0), copied: AtomicBool::new(false) }).is_ok() {
         display::COVERED.store(covered, Ordering::Relaxed);
     }
 }
@@ -86,6 +89,7 @@ pub struct Held {
     output: isize,
     screen: u32,
     due: Due,
+    retry: Arc<AtomicBool>,
     /// Opened under the last picture; comes to the front with its first finished picture.
     under: Option<Instant>,
 }
@@ -99,7 +103,7 @@ impl Held {
         let (output, screen) = (window.id(), window.screen());
         keep.keeper.opened(output, screen);
         let under = display::COVERED.load(Ordering::Relaxed).then(Instant::now);
-        Some(Held { output, screen, due: Due::default(), under })
+        Some(Held { output, screen, due: Due::default(), retry: Arc::default(), under })
     }
 
     /// After the output was presented, or left as it is.
@@ -118,11 +122,15 @@ impl Held {
             self.screen = screen;
             self.due.again();
         }
+        if self.retry.swap(false, Ordering::AcqRel) { self.due.again(); }
         if !self.due.tick(now, f) { return; }
         if k.copied.swap(true, Ordering::Relaxed) { return self.due.again(); }
         k.busy.fetch_add(1, Ordering::AcqRel);
-        let (output, behind, queue) = (self.output, f.behind, k.queue.clone());
-        if !r.keep(out, move |kept| { let _ = queue.send(Picture { output, screen, behind, kept }); }) {
+        let (output, behind, retry) = (self.output, f.behind, self.retry.clone());
+        if !r.keep(out, move |kept| {
+            let _ = k.queue.send(Picture { output, screen, behind, kept, retry });
+            k.busy.fetch_sub(1, Ordering::Release);
+        }) {
             k.busy.fetch_sub(1, Ordering::AcqRel);
             self.due.again();
         }
@@ -239,6 +247,13 @@ mod tests {
         let rows: Vec<u8> = kept.read(|rows| rows.chunks(line).flat_map(|row| row[..400].to_vec()).collect()).unwrap();
         assert_eq!(rows, expected);
         assert!(r.keep(&out, move |kept| drop(to.send(kept))), "the buffer is free again");
+        r.wait();
+        // The route can close between queuing a copy and receiving it.
+        drop(copies.recv_timeout(Duration::from_secs(1)).unwrap());
+        assert!(r.keep(&out, drop), "an unread picture cannot block its replacement");
+        r.wait();
+        assert!(r.keep(&out, |kept| { kept.read(|_| ()); }));
+        r.wait();
     }
 
     #[test]

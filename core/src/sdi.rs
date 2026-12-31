@@ -9,6 +9,7 @@ mod decklink;
 pub use decklink::{Card, Format, Problem, cards};
 use decklink::Playing;
 use renderer::Kept;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
@@ -40,7 +41,7 @@ pub struct Link {
 
 #[derive(Default)]
 struct State {
-    kept: Option<Arc<Kept>>,
+    kept: Option<Kept>,
     link: Link,
     stop: bool,
 }
@@ -51,28 +52,31 @@ pub struct SdiOut {
     pub route: Route,
     shared: Shared,
     /// The card has not got the last picture yet.
-    stale: bool,
+    stale: Arc<AtomicBool>,
     worker: std::thread::JoinHandle<()>,
 }
 
 impl SdiOut {
     pub fn open(route: Route) -> SdiOut {
         let shared = Shared::default();
+        let stale = Arc::new(AtomicBool::new(true));
+        let retry = stale.clone();
         let (worker, to) = (Arc::clone(&shared), route.clone());
         let worker = std::thread::Builder::new().name("sdi-out".into())
-            .spawn(move || { crate::system::live_thread(); run(&worker, &to) }).expect("SDI worker");
-        SdiOut { route, shared, stale: true, worker }
+            .spawn(move || { crate::system::live_thread(); run(&worker, &to, &retry) }).expect("SDI worker");
+        SdiOut { route, shared, stale, worker }
     }
 
     /// Once a frame, before the frame's wait for the GPU: that wait also brings this copy.
     pub fn frame(&mut self, r: &renderer::Renderer, out: &renderer::Output, changed: bool) {
-        self.stale |= changed;
-        if !self.stale { return; }
+        if !self.stale.swap(false, Ordering::AcqRel) && !changed { return; }
         let shared = Arc::clone(&self.shared);
-        self.stale = !r.keep(out, move |kept| {
+        if !r.keep(out, move |kept| {
             shared.0.lock().expect("SDI state").kept = Some(kept);
             shared.1.notify_one();
-        });
+        }) {
+            self.stale.store(true, Ordering::Release);
+        }
     }
 
     pub fn link(&self) -> Link { self.shared.0.lock().expect("SDI state").link.clone() }
@@ -94,7 +98,7 @@ impl Drop for SdiOut {
     fn drop(&mut self) { self.stop(); } // the frame clock goes on, the thread lets go of the card by itself
 }
 
-fn run(shared: &Shared, route: &Route) {
+fn run(shared: &Shared, route: &Route, retry: &AtomicBool) {
     let mut playing: Option<Playing> = None;
     let mut again = Instant::now();
     let mut picture = vec![0; route.format.width as usize * route.format.height as usize * 4];
@@ -115,20 +119,23 @@ fn run(shared: &Shared, route: &Route) {
             let line = renderer::padded_row(kept.width) as usize;
             let row = kept.width as usize * 4;
             // the copy of an output that has just got another size
-            if row * kept.height as usize == picture.len() {
+            if (kept.width, kept.height) == (route.format.width, route.format.height) {
                 // A picture that is half transparent everywhere takes one core 37 ms. The card waits 33 ms.
                 let cores = std::thread::available_parallelism().map_or(1, |n| n.get().min(8));
                 let band = (kept.height as usize).div_ceil(cores);
-                kept.read(|rows| std::thread::scope(|threads| {
+                let copied = kept.read(|rows| std::thread::scope(|threads| {
                     for (to, from) in picture.chunks_mut(row * band).zip(rows.chunks(line * band)) {
-                        threads.spawn(move || for (to, from) in to.chunks_exact_mut(row).zip(from.chunks(line)) {
-                            convert(to, from, route);
+                        threads.spawn(move || {
+                            crate::system::live_thread();
+                            for (to, from) in to.chunks_exact_mut(row).zip(from.chunks(line)) {
+                                convert(to, from, route);
+                            }
                         });
                     }
                 }));
-                version += 1;
+                if copied.is_some() { version += 1; } else { retry.store(true, Ordering::Release); }
             } else {
-                kept.read(|_| ());
+                retry.store(true, Ordering::Release);
             }
         }
         if let (Ok(()), Some(card)) = (&result, &mut playing) {

@@ -565,7 +565,7 @@ pub struct Output {
     // fixed for the life of an Output, even when the source screen changes.
     preview_quad: std::sync::OnceLock<(wgpu::TextureView, wgpu::Buffer)>,
     readback: std::sync::OnceLock<wgpu::Buffer>,
-    kept: std::sync::OnceLock<std::sync::Arc<Kept>>,
+    kept: std::sync::OnceLock<std::sync::Arc<KeepBuffer>>,
     ndi: Option<NdiConversion>,
     backdrop: Option<BackdropTargets>,
     // The last timer/overlay layer is never needed for a slide transition.
@@ -597,21 +597,33 @@ impl Output {
     }
 }
 
-/// A copy of an output that another thread reads, so the frame clock never waits for it.
-pub struct Kept {
+struct KeepBuffer {
     buffer: wgpu::Buffer,
     busy: std::sync::atomic::AtomicBool,
+}
+
+/// One pending delivery of a picture. Closing the route can discard it unread.
+pub struct Kept {
+    slot: std::sync::Arc<KeepBuffer>,
+    mapped: bool,
     pub width: u32,
     pub height: u32,
 }
 
 impl Kept {
     /// The rows (RGBA, [`padded_row`] bytes each). Afterwards the next copy can use the buffer.
-    pub fn read<T>(&self, use_rows: impl FnOnce(&[u8]) -> T) -> Option<T> {
-        let used = self.buffer.slice(..).get_mapped_range().ok().map(|rows| use_rows(&rows));
-        self.buffer.unmap();
-        self.busy.store(false, std::sync::atomic::Ordering::Release);
-        used
+    pub fn read<T>(self, use_rows: impl FnOnce(&[u8]) -> T) -> Option<T> {
+        if !self.mapped { return None; }
+        let rows = self.slot.buffer.slice(..).get_mapped_range().ok()?;
+        Some(use_rows(&rows))
+    }
+}
+
+impl Drop for Kept {
+    fn drop(&mut self) {
+        // map_async claims the range even if its callback reports an error.
+        self.slot.buffer.unmap();
+        self.slot.busy.store(false, std::sync::atomic::Ordering::Release);
     }
 }
 
@@ -3442,9 +3454,9 @@ impl Renderer {
 
     /// Copies an output as it is now and hands the copy to `done`, from [`Renderer::poll`] or a later
     /// submission. False while the copy before it is still in use.
-    pub fn keep(&self, out: &Output, done: impl FnOnce(std::sync::Arc<Kept>) + Send + 'static) -> bool {
+    pub fn keep(&self, out: &Output, done: impl FnOnce(Kept) + Send + 'static) -> bool {
         use std::sync::atomic::Ordering;
-        let kept = out.kept.get_or_init(|| std::sync::Arc::new(Kept {
+        let kept = out.kept.get_or_init(|| std::sync::Arc::new(KeepBuffer {
             buffer: self.device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("last picture"),
                 size: u64::from(padded_row(out.width)) * u64::from(out.height),
@@ -3452,16 +3464,14 @@ impl Renderer {
                 mapped_at_creation: false,
             }),
             busy: Default::default(),
-            width: out.width,
-            height: out.height,
         }));
         if kept.busy.swap(true, Ordering::Acquire) { return false; }
         let mut encoder = self.device.create_command_encoder(&Default::default());
         copy_to_readback(&mut encoder, out, &kept.buffer);
         self.queue.submit([encoder.finish()]);
-        let ready = kept.clone();
+        let (slot, width, height) = (kept.clone(), out.width, out.height);
         kept.buffer.slice(..).map_async(wgpu::MapMode::Read, move |mapped| {
-            if mapped.is_ok() { done(ready); } else { ready.busy.store(false, Ordering::Release); }
+            done(Kept { slot, width, height, mapped: mapped.is_ok() });
         });
         true
     }

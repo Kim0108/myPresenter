@@ -133,6 +133,16 @@ fn a_card_shows_the_screen_as_picture_or_as_key_and_fill() {
     assert!(cards().is_empty());
     unsafe { std::env::remove_var("SIM_CARDS"); }
     wait("the last picture is back", limit, || shown(1).pixel == [255; 4] && !sdi.link().signal.is_empty());
+
+    // Change the route with a GPU copy still on its way to the previous sender.
+    sdi.frame(&r, &out, true);
+    sdi.close();
+    r.wait();
+    let mut sdi = SdiOut::open(Route::of(&screen("81:0", false, None, fps)).unwrap());
+    picture(&mut r, &mut out, [1., 0., 0., 1.]);
+    sdi.frame(&r, &out, true);
+    r.wait();
+    wait("the new route receives the red picture", limit, || shown(1).pixel == [0, 0, 255, 255]);
     sdi.close();
     assert_eq!(shown(1).mode, [0; 4], "the card is free when the program ends");
     let _ = std::fs::remove_file(driver);
