@@ -7,6 +7,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:web_socket/testing.dart' show fakes;
 import 'package:web_socket/web_socket.dart' as socket;
 import 'package:mypresenter_ui/api/client.dart';
 import 'package:mypresenter_ui/api/pb/api.pb.dart';
@@ -344,6 +345,41 @@ void main() {
     await client.close();
     await server.http.close(force: true);
   });
+
+  for (final press in [false, true]) {
+    test(press ? 'a press during a move neither loses the address nor replays the press'
+        : 'a move waits for decoding of answers already received', () async {
+      final (first, booth) = fakes();
+      final next = Server();
+      final address = await next.start();
+      final client = CoreClient(address.replace(port: 0),
+          connector: (url) async => url.port == 0 ? first : socket.WebSocket.connect(url));
+      addTearDown(() async {
+        await client.close();
+        await next.http.close(force: true);
+      });
+      await client.start();
+      booth.sendBytes(ServerMessage(welcome: Welcome(session: 's1', resumed: true)).writeToBuffer());
+      await until(() => client.link.value == Link.ok);
+      if (!press) {
+        final read = Request(getPresentation: GetPresentation(id: 'talk'));
+        final answer = client.request(read);
+        booth.sendBytes(ServerMessage(response: Response(id: read.id, presentation: PresentationDoc(
+          presentation: Presentation(id: 'talk', name: 'a' * bigFrame),
+        ))).writeToBuffer());
+        unawaited(booth.close(CoreClient.moved, '0.0.0.0:${address.port}'));
+        expect((await answer).presentation.presentation.id, 'talk');
+      } else {
+        // A write can see that the socket closed before the stream delivers the reason.
+        final closed = booth.close(CoreClient.moved, '0.0.0.0:${address.port}');
+        await expectLater(client.live(LiveCommand(next: Empty())), throwsA(isA<CoreError>()));
+        await closed;
+      }
+      await until(() => next.hellos.isNotEmpty && client.link.value == Link.ok);
+      expect(client.uri, address);
+      expect(next.requests, isEmpty);
+    });
+  }
 
   test('the core moved: the client follows to the new address without reporting it lost', () async {
     final a = Server(), b = Server();

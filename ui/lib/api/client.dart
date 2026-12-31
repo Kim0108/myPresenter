@@ -201,17 +201,27 @@ class CoreClient implements Core, HelpSource {
       fastest = null;
       _joined..reset()..start();
       _heard..reset()..start();
+      var moving = false;
       ws.events.listen((event) {
         if (!identical(ws, _ws)) return;
         switch (event) {
           case BinaryDataReceived(:final data):
             _heard.reset();
             _frame(ws, data);
-          case CloseReceived(:final code, :final reason): _ended(code, reason);
+          case CloseReceived(:final code, :final reason):
+            if (code == moved && !kIsWeb) {
+              // A move comes after the answers, including large ones still decoding.
+              moving = true;
+              _inbox = _inbox.then((_) {
+                if (identical(ws, _ws)) _ended(code, reason);
+              });
+            } else {
+              _ended(code, reason);
+            }
           case TextDataReceived(): break;
         }
       }, onDone: () {
-        if (identical(ws, _ws)) _dropped();
+        if (!moving && identical(ws, _ws)) _dropped();
       }, onError: (Object _) {
         if (identical(ws, _ws)) _dropped();
       }, cancelOnError: true);
@@ -270,7 +280,8 @@ class CoreClient implements Core, HelpSource {
     try {
       ws.sendBytes(ClientMessage(request: Request(id: id)).writeToBuffer());
     } on WebSocketConnectionClosed {
-      _dropped();
+      // The stream delivers the close reason, which can include a new address.
+      _unanswered.remove(id);
     }
   }
 
@@ -524,7 +535,10 @@ class CoreClient implements Core, HelpSource {
     try {
       ws.sendBytes(ClientMessage(request: r).writeToBuffer());
     } on WebSocketConnectionClosed {
-      _dropped();
+      // Fail only this unsent command. The queued close still tells us where to reconnect.
+      _pending.remove(id);
+      p.cancelTimers();
+      p.done.completeError(CoreError(ErrorCode.ERROR_CODE_CORE_UNAVAILABLE, 'connection closed'));
     }
     return p.done.future;
   }
