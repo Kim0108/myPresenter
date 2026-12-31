@@ -146,8 +146,10 @@ void main() {
         ..hiddenOutputs.add('bc')
         ..updateReady = 'old');
       show.say(StatusNote(Note.editor, undo: true, onUndo: () async { undone = true; }));
+      show.libraryUndo.add(() async => undone = true);
       show.onSnapshot(snapshot());
       expect(show.note.value?.undo, isTrue);
+      expect(show.libraryUndo, hasLength(1));
       expect(show.audio.value.track, 'old.wav');
       expect(show.clip.value, isTrue);
       expect(show.hiddenOutputs.value, {'bc'});
@@ -158,6 +160,7 @@ void main() {
       show.onSnapshot(snapshot());
       await show.undo();
       expect(undone, isFalse);
+      expect(show.libraryUndo, isEmpty);
       expect(show.audio.value, const AudioView());
       expect(show.meter.value, (-120.0, -120.0));
       expect(show.clip.value, isFalse);

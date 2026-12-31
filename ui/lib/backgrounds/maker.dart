@@ -155,6 +155,7 @@ class _BackgroundMakerState extends State<BackgroundMaker> {
     widget.setup.looks.addListener(_listed);
     _last = _saved = jsonEncode(r);
     if (widget.draft case {'recipe': final String recipe, 'name': final String name}) {
+      if (widget.draft?['fresh'] case final String fresh when id.isEmpty && fresh.isNotEmpty) _fresh = fresh;
       _savedName = own?.name;
       _past.add((recipe: _last, id: id, name: own?.name ?? name, on: on, at: at));
       r = jsonDecode(recipe) as Json;
@@ -173,8 +174,8 @@ class _BackgroundMakerState extends State<BackgroundMaker> {
   }
 
   /// Kept like the drafts of the other editors, so that work survives a closed app or a reloaded page.
-  void _remember() => widget.setup.show.recovery?.set('background', dirty && _past.isNotEmpty
-      ? {'path': '$recipePath${id.isEmpty ? _from : id}', 'name': _name.text, 'recipe': _last} : null);
+  void _remember() => widget.setup.show.recovery?.set('background', dirty
+      ? {'path': '$recipePath${id.isEmpty ? _from : id}', if (id.isEmpty) 'fresh': _fresh, 'name': _name.text, 'recipe': _last} : null);
 
   @override
   void didChangeDependencies() {
@@ -190,7 +191,8 @@ class _BackgroundMakerState extends State<BackgroundMaker> {
   void _listed() { if (mounted) setState(() {}); }
   void _renamed() { if (_savedName != null) { _remember(); setState(() {}); } }
 
-  bool get dirty => jsonEncode(r) != _saved || id.isNotEmpty && _name.text.trim() != _savedName;
+  // A rename has no recipe undo step, but is still an edit.
+  bool get dirty => jsonEncode(r) != _saved || _name.text.trim() != (id.isEmpty ? _suggested : _savedName);
 
   @override
   void dispose() {
@@ -354,18 +356,16 @@ class _BackgroundMakerState extends State<BackgroundMaker> {
   bool _leaving = false;
   final _stay = ValueNotifier(0);
   Future<void> _close() async {
+    if (_busy) return;
     if (_leaving) { _stay.value++; return; } // Escape again takes the question back
-    if (dirty && _past.isNotEmpty) {
+    if (dirty) {
       var save = false;
       _leaving = true;
       final drop = await confirm(Overlay.of(context), title: s.bgLeaveTitle, body: _onAir ? s.bgLeaveBodyLive : s.bgLeaveBody, keep: s.bgLeaveKeep, act: s.bgLeaveAct,
         destructive: true, cancelOnChange: _stay, other: s.bgLeaveSave, otherTip: s.bgLeaveSaveTip, onOther: () => save = true);
       _leaving = false;
       if (!mounted || !drop && !save) return;
-      if (save) {
-        await _save(false);
-        if (!mounted || dirty) return; // the message says why it was not saved
-      }
+      if (save && !await _save(false)) return;
     }
     widget.setup.show.recovery?.set('background', null);
     widget.onClose();
@@ -373,34 +373,46 @@ class _BackgroundMakerState extends State<BackgroundMaker> {
 
   /// Why the last try did not save.
   String? _failed;
-  Future<void> _save(bool use) async {
-    if (_busy) return;
+  Future<bool> _save(bool use) async {
+    if (_busy) return false;
     commit();
-    final name = _unique(_name.text.trim().isEmpty ? s.bgUntitled : _name.text.trim()), recipe = jsonEncode(r);
+    final session = widget.setup.show.librarySession.value;
+    final target = id.isEmpty ? _fresh : id, typed = _name.text;
+    final name = _unique(typed.trim().isEmpty ? s.bgUntitled : typed.trim()), recipe = jsonEncode(r);
     final before = id.isEmpty ? null : (name: _savedName!, recipe: _saved);
     setState(() { _busy = true; _failed = null; });
     try {
-      final done = await widget.setup.core.request(Request(editBackground: EditBackground(id: id.isEmpty ? _fresh : id, name: name, recipe: recipe)));
-      if (!mounted) return;
+      final done = await widget.setup.core.request(Request(editBackground: EditBackground(id: target, name: name, recipe: recipe)));
+      if (!mounted) return false;
+      if (session != widget.setup.show.librarySession.value || !done.hasDone() || done.done.id.isEmpty) {
+        setState(() => _failed = s.bgSaveLost);
+        return false;
+      }
+      if (before != null && (before.name != name || before.recipe != recipe)) {
+        undoBackground(s, widget.setup, done.done.id, before.name, before.recipe);
+      }
+      // The maker stays editable during a save. A later choice must never inherit
+      // the saved picture's ID or be applied by an earlier Save and use.
+      if ((id.isEmpty ? _fresh : id) != target) return false;
       setState(() {
         id = done.done.id;
         _saved = recipe;
         _savedName = name;
         _kept = true;
-        if (_name.text != name) _name.text = name;
+        if (_name.text == typed && typed != name) _name.text = name;
       });
       _remember();
-      if (before != null && (before.name != name || before.recipe != recipe)) {
-        undoBackground(s, widget.setup, id, before.name, before.recipe);
-      }
+      if (dirty) return false;
       // The maker says it beside the name. The note is for the page below once it closes.
       if (use) widget.setup.show.say(StatusNote(Note.editor, arg: s.bgSaved(name)));
       widget.onSaved('$recipePath$id', use);
       if (use) widget.onClose();
+      return true;
     } on CoreError catch (e) {
       // It stays beside the name until the next try. A note at the bottom goes away, and then "Not saved yet"
       // looks as if nobody clicked.
       if (mounted) setState(() => _failed = e.code == ErrorCode.ERROR_CODE_CORE_UNAVAILABLE ? s.bgSaveLost : s.bgSaveRefused(e.message));
+      return false;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -477,7 +489,7 @@ class _BackgroundMakerState extends State<BackgroundMaker> {
       // Live and Edit stay where they are on every page.
       if (LiveKeys.tabs case final tabs?) tabs(context),
       Expanded(child: WindowDragArea(child: Padding(padding: EdgeInsets.only(left: macDesktop ? 0 : MpSpace.s2, right: MpSpace.s3), child: Row(children: [
-      MpButton(label: s.bgBack, icon: MpIcons.arrowLeft, kind: ButtonKind.quiet, tooltip: s.bgLeaveTip, onPressed: () => unawaited(_close())),
+      MpButton(label: s.bgBack, icon: MpIcons.arrowLeft, kind: ButtonKind.quiet, tooltip: s.bgLeaveTip, onPressed: _busy ? null : () => unawaited(_close())),
       const SizedBox(width: MpSpace.s3),
       ConstrainedBox(constraints: const BoxConstraints(maxWidth: 280), child: MpTextField(controller: _name, focusNode: _nameField, name: s.bgName,
         onEditingComplete: () => _keys.requestFocus())),

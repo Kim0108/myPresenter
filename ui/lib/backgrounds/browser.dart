@@ -80,13 +80,16 @@ class BackgroundField extends StatelessWidget {
 /// Ctrl+Z in the library brings a background back as it was: after a delete, and after a change was saved.
 Future<void> Function() undoBackground(S s, SetupController setup, String id, String name, String recipe) {
   final show = setup.show;
+  final session = show.librarySession.value;
   late final Future<void> Function() back;
   back = () async {
-    show.libraryUndo.remove(back);
+    if (!show.libraryUndo.remove(back) || show.librarySession.value != session) return;
     try {
       await setup.core.request(Request(editBackground: EditBackground(id: id, name: name, recipe: recipe)));
+      if (show.librarySession.value != session) return;
       show.say(StatusNote(Note.editor, arg: s.bgRestored(name)));
     } on CoreError catch (e) {
+      if (show.librarySession.value != session) return;
       show.say(StatusNote(Note.refused, arg: e.message));
     }
   };
@@ -97,16 +100,24 @@ Future<void> Function() undoBackground(S s, SetupController setup, String id, St
 /// Takes the background out of the library. Undo puts it back with the same name and place, also after the message is gone.
 /// False: it is on a screen now and stays. [songs] of the open rundown use it, so it asks first.
 Future<bool> deleteBackground(S s, SetupController setup, BackgroundChoice b, {OverlayState? overlay, List<String> songs = const []}) async {
-  if (songs.isNotEmpty && overlay != null && !await confirm(overlay, title: s.bgDeleteUsedTitle(b.name), body: s.bgDeleteUsedBody(songs.toSet().join(', ')),
-      keep: s.editCancel, act: s.bgDelete, destructive: true)) { return true; }
   final id = backgroundId(b.path), show = setup.show;
+  final session = show.librarySession.value;
+  if (songs.isNotEmpty && overlay != null && !await confirm(overlay, title: s.bgDeleteUsedTitle(b.name), body: s.bgDeleteUsedBody(songs.toSet().join(', ')),
+      keep: s.editCancel, act: s.bgDelete, destructive: true, cancelOnChange: show.librarySession)) { return true; }
+  if (session != show.librarySession.value) return true;
+  if (setup.looks.value != null && churchBackground(b.path, churchBackgrounds(setup)) != b) {
+    show.say(StatusNote(Note.refused, arg: s.deleteDocumentChanged));
+    return true;
+  }
   try {
     await setup.core.request(Request(editBackground: EditBackground(id: id, delete: true)));
   } on CoreError catch (e) {
+    if (session != show.librarySession.value) return true;
     if (e.message == 'DELETE_ON_AIR') return false;
     show.say(StatusNote(Note.refused, arg: e.message));
     return true;
   }
+  if (session != show.librarySession.value) return true;
   final back = undoBackground(s, setup, id, b.name, b.recipe);
   show.say(StatusNote(Note.editor, arg: s.bgDeleted(b.name), undo: true, onUndo: back));
   return true;

@@ -1530,6 +1530,7 @@ class ShowController {
       // Undo belongs to the process that confirmed the action. Screen IDs
       // and document revisions can be reused by a different booth session.
       _dismissNote();
+      libraryUndo.clear();
       outputs.value = const [];
       hiddenOutputs.value = const {};
       standby.value = false;

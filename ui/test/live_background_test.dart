@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -443,6 +444,63 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('A rename alone survives closing and typing ahead of a background save', (tester) async {
+    window(tester, const Size(1920, 1032));
+    final catalog = await BackgroundCatalog.load();
+    final original = BackgroundChoice(path: 'latar:12', name: 'Morning',
+      recipe: jsonEncode(catalog.ready['cincinnyata-gelap-elegan']!['recipe']));
+    final recovery = EditRecovery((_) {});
+    final core = FakeCore()..protocolMinor = 90;
+    final setup = SetupController(ShowController(core, recovery: recovery)..onSnapshot(snapshot()));
+    final pending = Completer<Response>();
+    final sent = <EditBackground>[];
+    core.later = (r) {
+      if (!r.hasEditBackground()) return null;
+      sent.add(r.editBackground);
+      return sent.length == 1 ? pending.future : Future.value(Response(done: Done(id: '12')));
+    };
+    core.answer = (r) => r.hasGetLooks() ? Response(looks: LookList(backgrounds: [original]))
+        : r.hasRenderBackground() ? Response(backgroundPicture: BackgroundPicture(pending: true)) : null;
+    await setup.loadLooks();
+    var closed = false;
+    final used = <String>[];
+    await tester.pumpWidget(WidgetsApp(color: MpColor.bgBase, locale: const Locale('en'), supportedLocales: S.supportedLocales,
+      localizationsDelegates: const [S.delegate, GlobalWidgetsLocalizations.delegate],
+      builder: (_, _) => MpTheme(textScale: 1, reducedMotion: false, highContrast: false, child: Overlay(initialEntries: [OverlayEntry(builder: (_) =>
+        BackgroundMaker(setup: setup, catalog: catalog, path: original.path, canUse: true,
+          onSaved: (path, use) { if (use) used.add(path); }, onClose: () => closed = true))]))));
+    Future<void> settle() async { for (var i = 0; i < 10; i++) { await tester.pump(const Duration(milliseconds: 100)); } }
+    Future<void> press(String label) async {
+      await tester.tap(find.byWidgetPredicate((w) => w is MpButton && w.label == label));
+      await settle();
+    }
+    await settle();
+    final name = find.byType(EditableText).first;
+    await tester.enterText(name, 'Evening');
+    await settle();
+    expect(recovery.read('background')?['name'], 'Evening');
+    await press('Save and use');
+    await tester.enterText(name, 'Evening service');
+    pending.complete(Response(done: Done(id: '12')));
+    await settle();
+    expect(tester.widget<EditableText>(name).controller.text, 'Evening service');
+    expect(sent.single.name, 'Evening');
+    expect(recovery.read('background')?['name'], 'Evening service');
+    expect(used, isEmpty);
+    expect(closed, isFalse);
+    await press('Back to backgrounds');
+    await press('Keep editing');
+    expect(closed, isFalse);
+    await press('Save and use');
+    expect(sent.last.name, 'Evening service');
+    expect(used, [original.path]);
+    expect(closed, isTrue);
+    expect(recovery.read('background'), isNull);
+    await close(tester);
+    setup.dispose();
+    recovery.dispose();
+  });
+
   testWidgets('A save without an answer stays in sight, and the second try makes no copy', (tester) async {
     window(tester, const Size(1920, 1032));
     final c = await BackgroundCatalog.load();
@@ -704,6 +762,18 @@ void main() {
       expect(await done, isTrue);
       expect(asked.length, count + sent);
     }
+    final before = asked.length;
+    final question = deleteBackground(s, setup, own, overlay: overlay.currentState, songs: ['Morning']);
+    await tester.pump();
+    show.librarySession.value = 'next';
+    await tester.pump();
+    expect(await question, isTrue);
+    expect(asked, hasLength(before));
+    await show.libraryUndo.last();
+    expect(asked, hasLength(before), reason: 'an earlier receipt cannot restore a file on this booth');
+    setup.looks.value = LookList(backgrounds: [own.deepCopy()..name = 'Changed elsewhere']);
+    await deleteBackground(s, setup, own);
+    expect(asked, hasLength(before), reason: 'the operator reviewed a different version');
     plan.dispose();
     await close(tester);
   });
