@@ -1523,13 +1523,9 @@ impl Renderer {
     pub fn render_gpu_ms(&self) -> Option<f64> {
         let t = self.timing.as_ref()?;
         let slice = t.read.slice(..);
-        slice.map_async(wgpu::MapMode::Read, |r| r.expect("map timing"));
+        slice.map_async(wgpu::MapMode::Read, drop);
         self.wait();
-        let ticks: [u64; 2] = {
-            let data = slice.get_mapped_range().expect("mapped timing");
-            bytemuck::pod_read_unaligned(&data[..16])
-        };
-        t.read.unmap();
+        let ticks: [u64; 2] = read_mapped(slice, |data| bytemuck::pod_read_unaligned(&data[..16]))?;
         Some(
             ticks[1].saturating_sub(ticks[0]) as f64 * self.queue.get_timestamp_period() as f64
                 / 1e6,
@@ -3250,6 +3246,7 @@ impl Renderer {
     /// by a full-resolution alpha plane (FourCC UYVA). Converted on the GPU, so only 2-3 bytes per
     /// pixel cross the bus. `premultiplied` multiplies colour by alpha in gamma space, ProPresenter's
     /// "premultiplied" NDI mode; otherwise colour is straight. Width must be a multiple of 4.
+    /// An empty frame means the GPU could not return this picture.
     pub fn read_ndi(&mut self, out: &mut Output, premultiplied: bool, alpha: bool) -> Vec<u8> {
         self.read_ndi_batch(&mut [(out, premultiplied, alpha)], &[], |_, _| {})
             .pop()
@@ -3289,6 +3286,7 @@ impl Renderer {
     /// read_ndi for several outputs with one submit and one wait, so the GPU round trips of the
     /// screens overlap instead of adding up. The RGBA frames of `previews` come back in the same
     /// wait: `preview(i, rows)` gets each one's mapped rows, `padded_row(width)` bytes apart.
+    /// An empty frame or empty preview rows indicate a failed copy for that output.
     pub fn read_ndi_batch(
         &mut self,
         outs: &mut [(&mut Output, bool, bool)],
@@ -3302,6 +3300,7 @@ impl Renderer {
 
     /// Reuse the storage of completed frames. The sender may still be using
     /// a previous frame, so ownership of each buffer stays with the caller.
+    /// A failed copy gives an empty frame or empty preview rows. Retry only that output.
     pub fn read_ndi_into(
         &mut self,
         outs: &mut [(&mut Output, bool, bool)],
@@ -3338,10 +3337,12 @@ impl Renderer {
             copy_to_readback(&mut encoder, p, p.readback(&self.device));
         }
         self.queue.submit([encoder.finish()]);
+        // After the wait, get_mapped_range reports the result for each copy.
+        // A driver can refuse one mapping while the others are still usable.
         for p in previews {
             p.readback(&self.device)
                 .slice(..)
-                .map_async(wgpu::MapMode::Read, |r| r.expect("map preview readback"));
+                .map_async(wgpu::MapMode::Read, drop);
         }
         for (out, _, alpha) in outs.iter() {
             out.ndi
@@ -3349,33 +3350,25 @@ impl Renderer {
                 .expect("ndi conversion")
                 .staging
                 .slice(..ndi_mapped(out, *alpha))
-                .map_async(wgpu::MapMode::Read, |r| r.expect("map ndi staging"));
+                .map_async(wgpu::MapMode::Read, drop);
         }
         self.wait();
         for (i, p) in previews.iter().enumerate() {
-            preview(
-                i,
-                &p.readback(&self.device)
-                    .slice(..)
-                    .get_mapped_range()
-                    .expect("mapped preview"),
-            );
-            p.readback(&self.device).unmap();
+            let slice = p.readback(&self.device).slice(..);
+            if read_mapped(slice, |rows| preview(i, rows)).is_none() {
+                preview(i, &[]);
+            }
         }
         for ((out, _, alpha), frame) in outs.iter().zip(frames) {
             let (uyvy_len, alpha_len) = ndi_sizes(out);
             let staging = &out.ndi.as_ref().expect("ndi conversion").staging;
-            let mapped = staging
-                .slice(..ndi_mapped(out, *alpha))
-                .get_mapped_range()
-                .expect("mapped ndi staging");
-            let len = (uyvy_len + if *alpha { alpha_len } else { 0 }) as usize;
-            let opaque = *alpha && mapped[len..len + 4] == [0; 4];
-            let size = if opaque && self.ndi_opaque_uyvy { uyvy_len as usize } else { len };
             frame.clear();
-            frame.extend_from_slice(&mapped[..size]);
-            drop(mapped);
-            staging.unmap();
+            read_mapped(staging.slice(..ndi_mapped(out, *alpha)), |mapped| {
+                let len = (uyvy_len + if *alpha { alpha_len } else { 0 }) as usize;
+                let opaque = *alpha && mapped[len..len + 4] == [0; 4];
+                let size = if opaque && self.ndi_opaque_uyvy { uyvy_len as usize } else { len };
+                frame.extend_from_slice(&mapped[..size]);
+            });
         }
     }
 
@@ -3494,23 +3487,28 @@ impl Renderer {
             .expect("GPU poll");
     }
 
-    /// Copies the last frame of `out` back as RGBA8 in the requested alpha mode, row by row.
+    /// For checks that require a picture. The booth uses [`Self::try_read_rgba`].
     pub fn read_rgba(&self, out: &Output, mode: AlphaMode) -> Vec<u8> {
+        self.try_read_rgba(out, mode).expect("GPU readback")
+    }
+
+    /// Copies the last frame of `out` back as RGBA8 in the requested alpha mode, row by row.
+    pub fn try_read_rgba(&self, out: &Output, mode: AlphaMode) -> Result<Vec<u8>, &'static str> {
         let (w, h) = (out.width, out.height);
+        let buffer = out.readback(&self.device);
         let mut encoder = self.device.create_command_encoder(&Default::default());
-        copy_to_readback(&mut encoder, out, out.readback(&self.device));
+        copy_to_readback(&mut encoder, out, buffer);
         self.queue.submit([encoder.finish()]);
-        let slice = out.readback(&self.device).slice(..);
-        slice.map_async(wgpu::MapMode::Read, |r| r.expect("map readback"));
+        let slice = buffer.slice(..);
+        slice.map_async(wgpu::MapMode::Read, drop);
         self.wait();
-        let mut px = Vec::with_capacity((w * h * 4) as usize);
-        {
-            let data = slice.get_mapped_range().expect("mapped readback");
+        let mut px = read_mapped(slice, |data| {
+            let mut px = Vec::with_capacity((w * h * 4) as usize);
             for row in data.chunks(padded_row(w) as usize) {
                 px.extend_from_slice(&row[..(w * 4) as usize]);
             }
-        }
-        out.readback(&self.device).unmap();
+            px
+        }).ok_or("The output frame is unavailable.")?;
         for p in px.chunks_mut(4) {
             match mode {
                 AlphaMode::Premultiplied => {}
@@ -3526,7 +3524,7 @@ impl Renderer {
                 }
             }
         }
-        px
+        Ok(px)
     }
 }
 
@@ -3756,6 +3754,41 @@ fn ndi_sizes(out: &Output) -> (u64, u64) {
 fn ndi_mapped(out: &Output, alpha: bool) -> u64 {
     let (uyvy_len, alpha_len) = ndi_sizes(out);
     uyvy_len + if alpha { alpha_len + 4 } else { 0 }
+}
+
+/// After the GPU wait, release even a failed mapping so this buffer can be used again.
+fn read_mapped<T>(slice: wgpu::BufferSlice<'_>, read: impl FnOnce(&[u8]) -> T) -> Option<T> {
+    let result = slice.get_mapped_range().ok().map(|data| read(&data));
+    slice.buffer().unmap();
+    result
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[test]
+fn a_lost_mapping_skips_only_its_frame_and_the_next_copy_still_works() {
+    let font = include_bytes!("../../assets/fonts/NotoSans-Black.ttf");
+    let mut r = Renderer::for_slide_check(font.to_vec(), false);
+    let (mut a, mut b) = (r.output(64, 32), r.output(64, 32));
+    let (left, right) = (r.offscreen_output(64, 32), r.offscreen_output(64, 32));
+    r.ndi_prepare(&mut a, true, true);
+    let first = a.ndi.as_ref().unwrap().staging.clone();
+    let mut frames = [vec![1], vec![2]];
+    for interrupt in [true, false] {
+        let mut sizes = [None; 2];
+        r.read_ndi_into(&mut [(&mut a, true, true), (&mut b, false, false)],
+            &mut frames, &[&left, &right], |i, rows| {
+                sizes[i] = Some(rows.len());
+                if i == 0 && interrupt {
+                    // Take the other monitor and the first sender's mappings
+                    // away just before the renderer would read their bytes.
+                    right.readback.get().unwrap().unmap();
+                    first.unmap();
+                }
+            });
+        assert_eq!(sizes, [Some(8192), Some(if interrupt { 0 } else { 8192 })]);
+        assert_eq!(frames[0].is_empty(), interrupt);
+        assert_eq!(frames[1].len(), 4096);
+    }
 }
 
 /// Queues a copy of `out`'s last frame into its readback buffer.

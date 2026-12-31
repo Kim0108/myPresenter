@@ -244,7 +244,7 @@ pub fn preview_page(
                 column: &[],
             },
         );
-        let data = r.read_rgba(&target, renderer::AlphaMode::Straight);
+        let data = r.try_read_rgba(&target, renderer::AlphaMode::Straight)?;
         let mut png = vec![];
         PngEncoder::new_with_quality(&mut png, CompressionType::Fast, FilterType::Sub)
             .write_image(&data, pw, ph, image::ExtendedColorType::Rgba8)

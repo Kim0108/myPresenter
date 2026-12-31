@@ -73,9 +73,9 @@ impl Booth {
         let mut ready = Vec::new();
         self.drawn.clear();
         for (id, c) in &mut self.canvases {
-            let drew = self.player.show(id, &mut c.display);
+            if !self.player.show(id, &mut c.display) { continue; }
             if !c.told && self.player.complete(id) { c.told = true; ready.push(id.clone()); }
-            if drew && c.told { self.drawn.push(id.clone()); }
+            if c.told { self.drawn.push(id.clone()); }
         }
         Ok(ready)
     }

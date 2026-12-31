@@ -525,7 +525,7 @@ impl Still {
             r.render(&mut linked, &source.scene());
             r.draw_previews(out, &[preview.view(Some(&linked))]);
         }
-        let bytes = r.read_rgba(
+        let bytes = r.try_read_rgba(
             out,
             if screen.alpha {
                 AlphaMode::Straight
@@ -534,7 +534,7 @@ impl Still {
             },
         );
         r.discard_layers();
-        let image = image::RgbaImage::from_raw(w, h, bytes)
+        let image = image::RgbaImage::from_raw(w, h, bytes.map_err(invalid)?)
             .ok_or_else(|| invalid("The output frame is unavailable."))?;
         let target = request.width
             .clamp(160, 1920)

@@ -208,8 +208,9 @@ fn words(lyric: Option<(&Slide, u32)>, sample: &str, width: u32) -> Option<Slide
 fn frame(r: &mut Renderer, out: &mut Output, (w, h): (u32, u32), background: Fill, words: Option<&Slide>) -> Result<Vec<u8>, pb::Error> {
     r.render(out, &Scene { background: Some(background), slide_media: &[], props: None, message: None, backdrop: None, column: &[],
         slide: SlideState { current: words, previous: None, progress: 1., transition: Transition::Cut } });
-    let px = r.read_rgba(out, AlphaMode::Opaque);
+    let px = r.try_read_rgba(out, AlphaMode::Opaque);
     r.discard_layers();
+    let px = px.map_err(bad)?;
     if let Some(jpeg) = crate::remote::turbojpeg::rgba(&px, w, h, w as usize * 4, 85, 2 << 20) { return Ok(jpeg); }
     let mut jpeg = Vec::new();
     jpeg_encoder::Encoder::new(&mut jpeg, 85).encode(&px, w as u16, h as u16, jpeg_encoder::ColorType::Rgba)

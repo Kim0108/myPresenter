@@ -31,7 +31,11 @@ function frame(run) {
   begun.push(performance.now());
   try {
     const copy = performance.now() - copied > 500;
-    if (copy) for (const id of changed) booth.again(id);
+    if (copy) {
+      for (const id of changed) booth.again(id);
+      // Only canvases successfully drawn on this frame can be copied.
+      changed.clear();
+    }
     for (const id of booth.draw(now())) postMessage({ shown: id });
     for (const id of booth.drawn()) if (canvases.get(id)?.copy) changed.add(id);
     if (copy && changed.size) copyOf([...changed]);

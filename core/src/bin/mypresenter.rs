@@ -2834,7 +2834,12 @@ fn run() {
             let source = |id: &str| targets.iter().find(|s| s.screen.id == id).and_then(|s| Some((s.frame.as_ref()?, (s.screen.width, s.screen.height), s.opacity)));
             let opacity = if ahead { 1.0 } else { targets[p.screen].opacity };
             let moment = next.as_ref().or(targets[p.screen].frame.as_ref()).and_then(|f| scenes.state(f, size, t, opacity, &source, &|id| cache.known(id), &mut r));
-            p.stale |= stream.drawn_there && moment.is_none();
+            if !stream.drawn_there && moment.is_some() {
+                // Live and Next must both send a fresh picture when the browser stops drawing.
+                p.shm.scene_started();
+                p.stale = true;
+                p.drawn = None;
+            }
             stream.show(moment);
         }
         // Previews due this frame: screens scaled down from what they just rendered, a Next drawn
@@ -2842,7 +2847,7 @@ fn run() {
         let mut batch = core::preview::Readbacks::default();
         let mut monitor_draws = Vec::new();
         let mut preview_outs = Vec::new();
-        let mut shms = Vec::new();
+        let mut monitors = Vec::new();
         for p in &mut previews.list {
             // a new Next lays out its slide: not in the frame that already puts a new one on air
             if p.next.is_empty() && targets[p.screen].dirty {
@@ -2896,15 +2901,12 @@ fn run() {
                 r.render(&mut p.out, &f.scene());
             }
             let (index, draw) = batch.assign(p.screen, p.out.width, p.out.height, !p.next.is_empty());
-            if draw {
-                if p.next.is_empty() {
-                    monitor_draws.push(r.compose_downscale(&p.out, &targets[p.screen].out));
-                }
-                preview_outs.push(&p.out);
+            if draw && p.next.is_empty() {
+                monitor_draws.push(r.compose_downscale(&p.out, &targets[p.screen].out));
             }
-            shms.push((index, &mut p.shm));
-            (p.stale, p.written) = (false, t);
-            preview_frames += 1;
+            let (picture, write) = p.readback(t);
+            if draw { preview_outs.push(picture); }
+            monitors.push((index, write));
         }
         r.submit_outputs(monitor_draws);
         let sample_due = n >= next_output_sample;
@@ -3058,12 +3060,13 @@ fn run() {
         let rb = Instant::now();
         let readback = !ndi_outs.is_empty() || !preview_outs.is_empty();
         r.read_ndi_into(&mut ndi_outs, &mut frames, &preview_outs, |i, rows| {
-            for (index, shm) in &mut shms {
-                if *index == i {
-                    shm.write(rows);
+            for (index, write) in &mut monitors {
+                if *index == i && write(rows) {
+                    preview_frames += 1;
                 }
             }
         });
+        drop(monitors); // Release the previews before a screen change can remap them.
         let copy_ms = rb.elapsed().as_secs_f64() * 1e3;
         readback_ms.push(copy_ms);
         let out = clock.lateness(n).as_secs_f64() * 1e3;
@@ -3100,7 +3103,8 @@ fn run() {
             let changed = t.dirty || t.last_ndi.is_none();
             if changed {
                 // or nothing sent yet (the screen drawn before the clock started)
-                t.last_ndi = frames.next().map(std::sync::Arc::new);
+                // Leave a failed copy due next frame. Its sound still goes out now.
+                t.last_ndi = frames.next().filter(|f| !f.is_empty()).map(std::sync::Arc::new);
             }
             // the picture after a test image is a new one to the receiver
             let shift = t.cadence.next(changed || t.testing, steady, receivers, rate.fps().round() as u64);
@@ -3439,7 +3443,10 @@ fn run() {
                     } else {
                         AlphaMode::Opaque
                     };
-                    let px = r.read_rgba(&target.out, mode);
+                    let Ok(px) = r.try_read_rgba(&target.out, mode) else {
+                        eprintln!("Snapshot unavailable for {}", target.screen.name);
+                        continue;
+                    };
                     let name = format!("{:05.2}s {}.png", t, target.screen.name);
                     image::save_buffer(
                         dir.join(name),

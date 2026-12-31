@@ -501,7 +501,7 @@ impl Renderer {
             pass.draw(0..4, 0..1);
         }
         self.queue.submit([e.finish()]);
-        Some(self.read_rgba(&out, AlphaMode::Opaque))
+        self.try_read_rgba(&out, AlphaMode::Opaque).ok()
     }
 
     /// Contrast of white words on this background, where `part` of the area under them may be brighter (WCAG).

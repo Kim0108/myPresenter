@@ -175,8 +175,10 @@ impl Player {
     /// Draws the screen when something on it changed, and shows it.
     pub fn show(&mut self, name: &str, display: &mut Display) -> bool {
         if self.draw(name).is_none() { return false; }
-        self.r.present(display, &self.screens[name].out, [0, 0, 0]);
-        true
+        let shown = self.r.present(display, &self.screens[name].out, [0, 0, 0]);
+        // A still may get no more messages. Retry it after a lost or resized surface.
+        if !shown { self.again(name); }
+        shown
     }
 
     /// Whether every background and picture of the screen is here.

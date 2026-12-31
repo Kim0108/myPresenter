@@ -407,7 +407,7 @@ pub(super) fn save_track(
                 column: &[],
             },
         );
-        let px = r.read_rgba(target, renderer::AlphaMode::Straight);
+        let px = r.try_read_rgba(target, renderer::AlphaMode::Straight)?;
         let out = file.with_extension(extension);
         if sprite {
             let [x, y, w, h] = page
@@ -496,7 +496,7 @@ pub(super) fn save_outputs(
                 column: &[],
             },
         );
-        Ok(r.read_rgba(target, renderer::AlphaMode::Straight))
+        r.try_read_rgba(target, renderer::AlphaMode::Straight).map_err(String::from)
     };
     let mut alpha = if page.slide.pptx_alpha {
         let key = layer(page.foreground, 1)?;

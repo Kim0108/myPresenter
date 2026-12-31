@@ -855,7 +855,7 @@ fn render(
                     column: &[],
                 },
             );
-            let px = r.read_rgba(&target, renderer::AlphaMode::Opaque);
+            let px = r.try_read_rgba(&target, renderer::AlphaMode::Opaque)?;
             if let Some(timing) = frame.timing(s).filter(|p| motion::directional(p)) {
                 timing.bounds = motion::changed_area(&prior, &px, WIDTH);
             }

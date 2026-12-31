@@ -32,6 +32,8 @@ struct WebFrameData {
 #[derive(Default)]
 pub(crate) struct WebFrame {
     latest: Mutex<WebFrameData>,
+    /// The browser has drawn a scene over every JPEG up to this sequence.
+    covered: AtomicU64,
 }
 
 impl WebFrame {
@@ -55,7 +57,7 @@ impl WebFrame {
 
     pub(crate) fn copy_after(&self, version: u64, bytes: &mut Vec<u8>) -> Option<u64> {
         let frame = self.latest.lock().ok()?;
-        if frame.sequence <= version || frame.pixels.is_empty() {
+        if frame.sequence <= version.max(self.covered.load(Ordering::Acquire)) || frame.pixels.is_empty() {
             return None;
         }
         bytes.clear();
@@ -69,10 +71,11 @@ impl WebFrame {
         }
         // The render thread always publishes the latest small picture without waiting for a reader.
         if let Ok(mut frame) = slot.latest.try_lock() {
-            if frame.sequence < sequence && frame.pixels.capacity() >= bytes.len() {
+            let covered = slot.covered.load(Ordering::Relaxed);
+            if frame.sequence.max(covered) < sequence && frame.pixels.capacity() >= bytes.len() {
                 // The opening frame of a dissolve can still be the previous slide.
                 // Do not queue an identical JPEG or make the decoder display it twice.
-                if frame.pixels == bytes {
+                if frame.sequence > covered && frame.pixels == bytes {
                     return false;
                 }
                 frame.sequence = sequence;
@@ -309,6 +312,13 @@ impl Shm {
         unsafe { &*(self.ptr.add(32) as *const AtomicU64) }
     }
 
+    /// A new subscription must not see the previous JPEG, even while a reader holds the slot.
+    pub fn scene_started(&self) {
+        if let Some(web) = &self.web {
+            web.covered.store(self.written, Ordering::Release);
+        }
+    }
+
     /// Writes one frame (`stride * height` bytes) into the next slot, then publishes it.
     pub fn write(&mut self, rows: &[u8]) {
         let slot = (self.written % SLOTS as u64) as usize;
@@ -462,7 +472,24 @@ impl Preview {
 }
 
 impl Preview {
-    /// Whether a frame is due at clock time `t`, at a master `rate`: then it counts as written.
+    /// A queued copy is not yet a picture on the operator's monitor. A failed
+    /// read must retry even a still frame, for both Live and Next.
+    pub fn readback(&mut self, t: f64) -> (&renderer::Output, impl FnMut(&[u8]) -> bool + '_) {
+        let Self { out, shm, stale, drawn, written, .. } = self;
+        (out, move |rows: &[u8]| {
+            if rows.len() != shm.frame_bytes {
+                *stale = true;
+                *drawn = None;
+                return false;
+            }
+            shm.write(rows);
+            *stale = false;
+            *written = t;
+            true
+        })
+    }
+
+    /// Reserve a turn at clock time `t` and master `rate`. Only a successful copy advances `written`.
     pub fn due(&mut self, t: f64, rate: f64) -> bool {
         let ready = self.next.is_empty() || self.show.is_some(); // a Next needs its look ahead
         // Web bridges subscribe per client and screen. Native textures keep their requested cadence.
@@ -661,6 +688,27 @@ mod tests {
     }
 
     #[test]
+    fn a_failed_monitor_copy_never_publishes_a_slot_or_suppresses_the_retry() {
+        let font = include_bytes!("../../assets/fonts/NotoSans-Black.ttf");
+        let r = renderer::Renderer::for_slide_check(font.to_vec(), false);
+        let screen = Screen { id: "a".into(), width: 64, height: 32, ..Screen::default() };
+        let request = pb::PreviewRequest { screen_id: screen.id.clone(), width: 64, height: 32, ..Default::default() };
+        let mut monitors = Previews::default();
+        monitors.set(1, &[request], &[&screen], &r).unwrap();
+        let p = &mut monitors.list[0];
+        let frame = vec![1; p.shm.frame_bytes];
+        assert!(p.readback(1.).1(&frame));
+        p.drawn = crate::show::Frame::blank().drawn(&r);
+        assert!(p.drawn.is_some());
+        assert!(!p.readback(2.).1(&[]));
+        assert!(p.stale && p.drawn.is_none());
+        assert_eq!((p.shm.written, p.written), (1, 1.));
+        assert!(p.readback(3.).1(&frame));
+        assert!(!p.stale);
+        assert_eq!((p.shm.written, p.written), (2, 3.));
+    }
+
+    #[test]
     fn only_web_returns_to_low_rate_after_a_cue() {
         let gap = 1.0 / f64::from(WEB_CUE_FPS);
         assert_eq!(preview_gap(gap, true, 0.0), gap);
@@ -687,6 +735,25 @@ mod tests {
                 assert_eq!(bytes, [colour; 16]);
             }
         }
+    }
+
+    #[test]
+    fn a_return_to_booth_pictures_delivers_the_same_still_once_after_a_web_scene() {
+        let mut shm = Shm::create(224, 2, 2, 8).unwrap();
+        let ready = Arc::new(tokio::sync::Notify::new());
+        let source = WebFrame::subscribe(&shm.name, 16, &ready).unwrap();
+        let mut pixels = Vec::new();
+        shm.write(&[7; 16]);
+        let first = source.copy_after(0, &mut pixels).unwrap();
+        // The browser draws another slide on top of this one, then needs the still again.
+        shm.scene_started();
+        shm.repeat();
+        assert!(source.copy_after(0, &mut pixels).is_none());
+        shm.write(&[7; 16]);
+        let again = source.copy_after(first, &mut pixels).expect("return to the booth");
+        assert_eq!(pixels, [7; 16]);
+        shm.write(&[7; 16]);
+        assert_eq!(source.copy_after(again, &mut pixels), None);
     }
 
     #[test]
