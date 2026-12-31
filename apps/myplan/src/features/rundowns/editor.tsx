@@ -25,7 +25,7 @@ import { focusAction } from "@/platform/focus";
 import { useDocumentKeys } from "@/platform/keyboard";
 import type { PlanDoc } from "@/services/api/routes";
 import { useHold } from "@/stores/ui";
-import { color } from "@/theme/tokens";
+import { color, motion } from "@/theme/tokens";
 import { Materials } from "../attachments/materials";
 import { SaveAs } from "../attachments/save-as";
 import { ReportConcern } from "../auth/concerns";
@@ -342,7 +342,11 @@ function Header({
                 {t(tab === "templates" ? "Template" : "Rundown")}
               </Text>
             )}
-            <Reveal delay={travel.origin?.editor ? 92 : 0} distance={2}>
+            <Reveal
+              delay={title && travel.origin?.editor ? motion.title : 0}
+              duration={motion.transition}
+              distance={2}
+            >
               <SaveStatus mode="inline" brief={editorWidth < 440 * scale} />
             </Reveal>
           </View>
