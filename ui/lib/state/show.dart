@@ -1929,7 +1929,8 @@ class ShowController {
         _dismissNote();
       }
       if (before.slide != null) _lastSlide = before.slide;
-      if (t.segment.runEnded) _lastSlide = null;
+      // End Live removes the segment. Only an ordinary clear leaves a page to restore.
+      if (t.segment.runEnded || now.slide == null && now.preview?.restore == false) _lastSlide = null;
       if (now.item != before.item || now.presentationId != before.presentationId) {
         _readingChanged(before, now);
       }

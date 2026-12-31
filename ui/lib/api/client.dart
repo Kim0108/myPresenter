@@ -112,7 +112,8 @@ class CoreClient implements Core, HelpSource {
   final _unanswered = <Int64, Stopwatch>{};
   Int64 _lastBeat = Int64.ZERO;
   DateTime? _asked;
-  var _offline = false;
+  Int64? _proveFrom;
+  bool get _offline => _proveFrom != null;
 
   /// The active operator language can change without reopening the socket.
   String? saveFailedText;
@@ -258,9 +259,9 @@ class CoreClient implements Core, HelpSource {
     // A computer that slept still shows the slide of then. The answer to this beat proves the line.
     final now = DateTime.now(), slept = now.difference(_asked ?? now) > quiet + const Duration(seconds: 1);
     _asked = now;
-    if (slept) _proveSoon(ws);
-    if (silent > quiet || slept) {
+    if (slept || silent > quiet && !_offline) {
       _goOffline();
+      if (slept) _proveSoon(ws);
     } else if (silent > const Duration(milliseconds: 1500) + _way && link.value == Link.ok) {
       _setLink(Link.slow);
     }
@@ -276,8 +277,7 @@ class CoreClient implements Core, HelpSource {
   /// The controls stop at once, and the connection stays: news on it brings them back sooner than a new one.
   /// The booth refuses a Live command that is still on its way (core/src/remote.rs), so nothing moves later.
   void _goOffline() {
-    if (_offline) return;
-    _offline = true;
+    _proveFrom = Int64(_nextId);
     _setLink(Link.lost);
     _pending.removeWhere((_, p) {
       if (!p.live) return false;
@@ -305,16 +305,21 @@ class CoreClient implements Core, HelpSource {
   }
 
   /// Another network has another address, and a line that slept may be gone: the old one stays silent there.
-  void _proveSoon(WebSocket ws) => Timer(const Duration(seconds: 1) + _way * 2, () {
-    if (_offline && identical(ws, _ws)) _dropped();
-  });
+  void _proveSoon(WebSocket ws) {
+    final first = _proveFrom;
+    Timer(const Duration(seconds: 1) + _way * 2, () {
+      if (_proveFrom == first && identical(ws, _ws)) _dropped();
+    });
+  }
 
   void _boothAnswered(Int64 id) {
-    _lastBeat = id;
     _unanswered.removeWhere((sent, _) => sent <= id);
+    // A reply already on its way before the interruption cannot reopen Live.
+    if (_proveFrom case final first? when id < first) return;
+    _lastBeat = id;
     if ((_unanswered.values.firstOrNull?.elapsed ?? Duration.zero) > quiet) return;
     if (_offline || link.value == Link.slow && !_pending.values.any((p) => p.slow)) {
-      _offline = false;
+      _proveFrom = null;
       _setLink(Link.ok);
     }
   }
@@ -569,7 +574,7 @@ class CoreClient implements Core, HelpSource {
     _unanswered.clear();
     _lastBeat = Int64.ZERO;
     _asked = null;
-    _offline = false;
+    _proveFrom = null;
     _inbox = Future.value();
     _positionReady = false;
     _synced = false;

@@ -396,20 +396,29 @@ impl Cue {
     /// earlier service stays off. An error says why nothing went on air.
     pub fn take_again(&mut self, since: i64, now: f64) -> Result<(), String> {
         let (rundown, item, point) = self.docs.last_on_air().ok_or("nothing was on air")?;
-        let (rundown, item, point) = (rundown.to_owned(), item.to_owned(), point.clone());
         if point.confirmed_ms < since { return Err("nothing was on air in that run".into()); }
+        if self.docs.rundown(rundown).is_none_or(|r| r.doc.archived || r.doc.progress.skipped.iter().any(|i| i == item))
+            || self.docs.segment_for_item(rundown, item).is_none_or(|(s, _)| s.id != point.segment_id)
+        {
+            return Err("the service or card has changed".into());
+        }
         if self.docs.presentation(&point.presentation_id).is_none_or(|p| p.revision != point.revision) {
             return Err("the slide has changed".into());
         }
         let mut next = self.clone();
-        next.apply(Command::SelectPlaylist { id: rundown }, now)?;
-        for screen in &point.hidden { next.show.set_output_visible(screen, false, now); }
+        next.apply(Command::SelectPlaylist { id: rundown.to_owned() }, now)?;
+        // These outputs were already hidden. A fresh fade would reveal the slide for one frame.
+        for screen in &point.hidden { next.show.set_output_visible(screen, false, f64::NEG_INFINITY); }
         next.apply(Command::GoSlideIn {
-            presentation_id: point.presentation_id, index: point.index as usize, item_id: item,
+            presentation_id: point.presentation_id.clone(), index: point.index as usize, item_id: item.to_owned(),
         }, now)?;
-        if next.show.current().is_none_or(|s| s.id != point.slide_id) { return Err("the slide order has changed".into()); }
+        if next.show.on_air().is_none_or(|s| !s.enabled || s.id != point.slide_id)
+            || next.show.current_occurrence() != point.occurrence
+        {
+            return Err("the slide order has changed".into());
+        }
         if next.show.look_name().is_some_and(|name| name != point.preset) {
-            next.apply(Command::SetLook { name: point.preset }, now).ok();
+            next.apply(Command::SetLook { name: point.preset.clone() }, now).ok();
             next.show.recover_animation();
         }
         next.resume = None; // on air in this run: the next save confirms it anew
@@ -576,7 +585,7 @@ impl Cue {
 
     /// Previous within this card, in the same order that the next take will use.
     pub(crate) fn previous_page(&self) -> Option<usize> {
-        if self.needs_deck_page() { return None; }
+        if self.show.start_pending || self.needs_deck_page() { return None; }
         let show = &self.show;
         show.saved_pages.as_ref()
             .map_or_else(|| show.enabled_from(show.index as isize - 1, -1), |saved| saved.previous)
@@ -854,18 +863,18 @@ impl Cue {
     /// for the picture that was actually composed. Previews never call this.
     pub fn save_progress(&mut self, docs: &mut api::Library, last_service: &mut Option<String>, confirmed_ms: i64) -> Vec<String> {
         self.checkpoint(confirmed_ms);
+        if last_service.is_some() && self.live_rundown().is_none() { self.resume = None; }
         let mut updates = Vec::new();
         let selected = self.progress();
         for (id, progress) in self.pending_progress.drain().chain(selected) {
             if docs.set_progress(&id, &progress) { updates.push(id); }
         }
-        if let Some(id) = self.live_rundown()
-            && last_service.as_deref() != Some(id)
-        {
-            for retired in docs.clear_other_checkpoints(Some(id)) {
+        let live = self.live_rundown();
+        if last_service.as_deref() != live {
+            for retired in docs.clear_other_checkpoints(live) {
                 if !updates.contains(&retired) { updates.push(retired); }
             }
-            *last_service = Some(id.to_owned());
+            *last_service = live.map(str::to_owned);
         }
         updates
     }
@@ -1721,6 +1730,9 @@ impl Cue {
     }
 
     fn apply_one(&mut self, command: Command, now: f64) -> Result<Vec<Event>, String> {
+        if self.show.start_pending && matches!(command, Command::GoNumber(_) | Command::GoSection(_) | Command::Previous) {
+            return Err(STALE_TARGET.into());
+        }
         if matches!(&command, Command::Next | Command::Previous) && self.needs_deck_page() {
             return Err(STALE_TARGET.into());
         }
@@ -2004,6 +2016,8 @@ impl Cue {
                 self.deck_copy_id.clear();
                 self.playlist = Some(id.clone());
                 self.item = None;
+                // Browsing another rundown after End Live must not make the retired slide playable again.
+                let ended = self.show.start_pending && self.show.segment.is_none() && self.show.cleared;
                 if let Some(r) = rundown {
                     // where the rundown was left (a restart mid-service goes on from there)
                     let p = self.pending_progress.remove(&id).unwrap_or_else(|| r.doc.progress.clone());
@@ -2012,12 +2026,12 @@ impl Cue {
                     self.done = p.done;
                     self.skipped = p.skipped;
                     self.run = p.run.max(1);
-                    self.show.start_pending = self.run > 1 && self.item_id.is_none() && self.done.is_empty();
+                    self.show.start_pending = ended || self.run > 1 && self.item_id.is_none() && self.done.is_empty();
                     self.rundown_edited();
                     return Ok(vec![Event::RundownSelected { id }]);
                 }
                 self.item_id = None;
-                self.show.start_pending = false;
+                self.show.start_pending = ended;
                 self.skipped.clear();
                 Ok(vec![Event::PlaylistSelected { id }])
             }

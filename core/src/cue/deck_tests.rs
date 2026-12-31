@@ -805,7 +805,9 @@ fn confirmed_resume_and_host_titles_follow_the_held_card_and_manual_boundary() {
 #[test]
 fn a_crash_puts_only_the_last_slide_of_that_run_back_on_air() {
     let mut lib = service();
+    lib.screens.push(engine::model::Screen { id: "cast".into(), output: "ndi:Broadcast".into(), ..Default::default() });
     let mut cue = first(&lib);
+    cue.apply(Command::SetOutputVisible { screen_id: "cast".into(), visible: false }, 1.5).unwrap();
     cue.apply(Command::Next, 2.).unwrap();
     cue.checkpoint(500);
     lib.rundowns[0].progress = cue.progress().unwrap().1;
@@ -814,6 +816,7 @@ fn a_crash_puts_only_the_last_slide_of_that_run_back_on_air() {
     assert!(again.take_again(501, 0.).is_err(), "a page from an earlier run stays off");
     assert!(again.show.on_air().is_none());
     again.take_again(400, 0.).unwrap();
+    assert_eq!(again.show.output_opacity("cast", 0.), 0., "the first frame must already be hidden");
     assert_eq!(again.show.on_air().unwrap().id, "deck-3");
     assert_eq!(again.item_id, cue.item_id);
     again.checkpoint(900);
@@ -822,10 +825,39 @@ fn a_crash_puts_only_the_last_slide_of_that_run_back_on_air() {
     let mut changed = lib.clone();
     changed.presentations[0].groups[0].slides.iter_mut().for_each(|s| s.elements.clear());
     assert!(restart(&changed).take_again(400, 0.).is_err(), "the slide changed");
+    let mut changed = lib.clone();
+    changed.rundowns[0].segments[1].id = "another-sermon".into();
+    assert!(restart(&changed).take_again(400, 0.).is_err(), "the card moved to another segment");
+    let mut changed = lib.clone();
+    changed.rundowns[0].archived = true;
+    assert!(restart(&changed).take_again(400, 0.).is_err(), "the service was archived");
+    let mut changed = lib.clone();
+    changed.rundowns[0].progress.skipped.push("first".into());
+    assert!(restart(&changed).take_again(400, 0.).is_err(), "the card was skipped");
+    let mut changed = lib.clone();
+    changed.rundowns[0].progress.resume.as_mut().unwrap().occurrence += 1;
+    assert!(restart(&changed).take_again(400, 0.).is_err(), "another repetition");
     cue.apply(Command::Clear(Layer::All), 3.).unwrap();
     cue.checkpoint(600);
     lib.rundowns[0].progress = cue.progress().unwrap().1;
     assert!(restart(&lib).take_again(400, 0.).is_err(), "the screens were cleared");
+}
+
+#[test]
+fn a_standalone_take_retires_the_last_rundown_picture_even_while_browsing() {
+    let mut lib = service();
+    lib.rundowns.push(Rundown { id: "evening".into(), ..lib.rundowns[0].clone() });
+    let mut cue = first(&lib);
+    let mut docs = cue.docs.clone();
+    let mut last = None;
+    cue.save_progress(&mut docs, &mut last, 1000);
+    cue.set_docs(docs.clone());
+    cue.apply(Command::SelectPlaylist { id: "evening".into() }, 2.).unwrap();
+    cue.apply(Command::GoSlide { presentation_id: "song".into(), index: 1, item: None }, 3.).unwrap();
+    assert_eq!(cue.live_rundown(), None);
+    cue.save_progress(&mut docs, &mut last, 3000);
+    assert!(docs.last_on_air().is_none());
+    assert_eq!(docs.rundown("sunday").unwrap().doc.progress.item.as_deref(), Some("first"));
 }
 
 #[test]
@@ -936,7 +968,8 @@ fn a_held_insert_keeps_the_original_title_duration_and_range_protection() {
 
 #[test]
 fn end_live_guards_the_visit_and_keeps_progress_even_after_clear() {
-    let lib = service();
+    let mut lib = service();
+    lib.rundowns.push(Rundown { id: "evening".into(), ..lib.rundowns[0].clone() });
     let mut cue = first(&lib);
     let end = |cue: &Cue| {
         let live = cue.show.segment.as_ref().unwrap();
@@ -966,9 +999,15 @@ fn end_live_guards_the_visit_and_keeps_progress_even_after_clear() {
     assert!(cue.show.on_air().is_none() && cue.show.audio.is_none() && cue.deck.is_none());
     assert!(cue.apply(finish, 6.).is_err());
     assert!(cue.apply(Command::Undo, 7.).is_err());
+    assert!(cue.apply(Command::GoNumber(1), 7.).is_err(), "a controller must not revive the retired deck");
     assert_eq!(cue.progress().unwrap().1, kept);
     cue.refresh_stage_next(7.);
     assert!(!cue.preview.as_ref().unwrap().restore);
+    let mut browsing = cue.clone();
+    browsing.apply(Command::SelectPlaylist { id: "evening".into() }, 7.).unwrap();
+    assert!(browsing.apply(Command::Previous, 7.).is_err());
+    browsing.apply(Command::Next, 8.).unwrap();
+    assert_eq!(browsing.show.on_air().unwrap().id, "song-0");
     cue.apply(Command::GoItemId { id: "first".into() }, 8.).unwrap();
     assert_eq!(cue.live_rundown(), Some("sunday"));
     assert_eq!(cue.show.segment.as_ref().unwrap().run_started, 8.);

@@ -111,10 +111,14 @@ void main() {
     await t.pump();
     expect(core.sent.single.segmentControl.action, SegmentControl_Action.END_LIVE);
     expect(core.sent.single.segmentControl.runChange.fromPosition, Int64(13));
-    show.onTelemetry(rundownTelemetry());
+    show.onTelemetry(rundownTelemetry()..cuePreview = CuePreview(position: Int64(14), restore: false));
     await t.pump();
     expect(find.text('End Live'), findsNothing);
     expect(show.liveSeconds.value, isNull);
+    expect(show.previous, isNull, reason: 'Previous cannot bring back the retired slide');
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await t.pump();
+    expect(core.sent, hasLength(1));
     await done(t);
   });
 

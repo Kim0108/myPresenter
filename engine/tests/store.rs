@@ -218,15 +218,18 @@ fn quick_backups_are_independent_and_rotation_only_removes_our_snapshots() {
 #[test]
 fn a_damaged_store_gives_way_to_the_newest_readable_backup() {
     use engine::store::backup;
-    for damage in ["header", "pages", "document"] {
+    for damage in ["header", "pages", "document", "truncated"] {
         let path = fresh(&format!("damaged-{damage}"));
         let dir = path.with_file_name("backups");
-        let mut store = SqliteStore::open(&path).unwrap();
+        let (mut store, _, recovered) = backup::open_or_recover(&path, &dir, 500).unwrap();
+        assert_eq!(recovered, None, "a missing file starts a new library");
         store.import(&sample()).unwrap();
         let good = backup::rotate(&store, &dir, 5, 1_000).unwrap();
         std::fs::write(dir.join("library-19700101-003320Z.db"), b"a damaged newer backup").unwrap();
         drop(store);
-        if damage == "document" {
+        if damage == "truncated" {
+            std::fs::write(&path, []).unwrap();
+        } else if damage == "document" {
             let db = rusqlite::Connection::open(&path).unwrap();
             db.execute("UPDATE presentation SET doc = substr(doc, 1, 20)", []).unwrap();
         } else {
@@ -245,7 +248,8 @@ fn a_damaged_store_gives_way_to_the_newest_readable_backup() {
         let aside = path.with_extension(format!("damaged-{}.db", backup::stamp(5_000)));
         let kept = std::fs::read(aside).unwrap();
         // SQLite counts each open in the header of a file it can still read
-        assert_eq!((kept.len(), &kept[100..]), (broken.len(), &broken[100..]), "{damage}");
+        assert_eq!(kept.len(), broken.len(), "{damage}");
+        assert_eq!(kept.get(100..), broken.get(100..), "{damage}");
         assert!(good.exists());
         assert_eq!(backup::open_or_recover(&path, &dir, 5_001).unwrap().2, None, "healthy again");
     }

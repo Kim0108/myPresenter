@@ -448,6 +448,35 @@ void main() {
     await server.http.close(force: true);
   });
 
+  test('an answer sent before the network went away cannot bring Live back', () async {
+    final server = Server()
+      ..protocolMinor = 96
+      ..answer = false;
+    final seen = Completer<void>();
+    final c = CoreClient(await server.start(), beat: const Duration(minutes: 1), onEvent: (_) => seen.complete());
+    addTearDown(() async {
+      await c.close();
+      await server.http.close(force: true);
+    });
+    await c.start();
+    await until(() => server.requests.isNotEmpty);
+    c.network(online: false);
+    c.network(online: true);
+    await until(() => server.requests.length == 2);
+    c.network(online: false);
+    server.sockets.single
+      ..add(ServerMessage(response: Response(id: server.requests.last.id, done: Done())).writeToBuffer())
+      ..add(ServerMessage(event: Event(seq: Int64(6))).writeToBuffer());
+    await seen.future;
+    expect(c.link.value, Link.lost);
+    await expectLater(c.live(LiveCommand(next: Empty())), throwsA(isA<CoreError>()));
+    server.answer = true;
+    c.network(online: true);
+    await until(() => c.link.value == Link.ok);
+    await c.live(LiveCommand(next: Empty()));
+    expect(server.requests.where((r) => r.hasLive()), hasLength(1));
+  });
+
   test('a media request timeout leaves the Live connection open', () async {
     final server = Server()..answer = false;
     final c = CoreClient(await server.start());

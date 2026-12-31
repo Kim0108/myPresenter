@@ -1293,7 +1293,7 @@ fn run() {
     // Standby survives a restart of the core, as the screens showed it. The next slide ends it.
     let standby_path = settings_path.with_extension("standby");
     if standby_path.exists() {
-        cue.show.set_standby(true, 0.0);
+        cue.show.restore_standby();
     }
     let mut standby_mark = cue.show.standby_on();
     if !settings.stage.fallback_screen.is_empty() {
@@ -1591,7 +1591,7 @@ fn run() {
     let mut snapshot_at = vec![advance + 0.12, advance + 1.5];
     let mut outputs = ndi_outputs(&mut targets, &ndi_out);
     let mut next_output_sample = 0;
-    let mut last_service: Option<String> = None;
+    let mut last_service = cue.live_rundown().map(str::to_owned);
     let mut assistant = core::help::Assistant::default();
     let mut apply_update = None; // the operator chose "Restart to update"
     // SetupInfo now (a macro: what it reads changes while running)

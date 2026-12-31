@@ -14,10 +14,15 @@ pub fn open_or_recover(path: &Path, backups: &Path, unix_seconds: u64) -> Result
         let lib = store.load()?;
         Ok((store, lib))
     };
-    let error = match open() {
-        Ok((store, lib)) => return Ok((store, lib, None)),
-        Err(e) if damaged(&*e) => e,
-        Err(e) => return Err(e),
+    // SQLite would initialize a truncated file as a new, empty library before we could recover it.
+    let error = if path.metadata().is_ok_and(|m| m.is_file() && m.len() == 0) {
+        "The library file is empty.".into()
+    } else {
+        match open() {
+            Ok((store, lib)) => return Ok((store, lib, None)),
+            Err(e) if damaged(&*e) => e,
+            Err(e) => return Err(e),
+        }
     };
     let Some((backup, _, taken)) = list(backups).into_iter().find(|(p, ..)| read(p).is_ok()) else {
         return Err(error);

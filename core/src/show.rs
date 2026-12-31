@@ -1033,22 +1033,32 @@ impl Show {
     pub fn set_output_visible(&mut self, id: &str, on: bool, now: f64) -> bool {
         if !Self::output_enabled(&self.lib, id) { return false; }
         if self.output_fades.get(id).map_or(true, |(_, visible, _)| *visible) != on {
-            self.output_fades.insert(id.to_owned(), (self.output_opacity(id, now), on, now));
+            self.output_fades.insert(id.to_owned(), (self.visibility(id, now), on, now));
         }
         true
     }
 
     pub fn output_opacity(&self, id: &str, now: f64) -> f32 {
         let dip = if self.lib.screens.iter().any(|s| s.id == id && !s.stage) { self.standby_dip(now) } else { 1.0 };
-        let Some(&(from, on, start)) = self.output_fades.get(id) else { return dip; };
+        self.visibility(id, now) * dip
+    }
+
+    fn visibility(&self, id: &str, now: f64) -> f32 {
+        let Some(&(from, on, start)) = self.output_fades.get(id) else { return 1.0; };
         let t = ((now - start) / 0.22).clamp(0.0, 1.0) as f32;
         let ease = t * t * (3.0 - 2.0 * t);
         let to = if on { 1.0 } else { 0.0 };
-        (from + (to - from) * ease) * dip
+        from + (to - from) * ease
     }
 
     pub fn standby_on(&self) -> bool {
         self.standby.0
+    }
+
+    /// At startup the first frame must already cover the recovered slide.
+    pub fn restore_standby(&mut self) {
+        self.standby = (true, f64::NEG_INFINITY);
+        self.standby_leaves = false;
     }
 
     /// A slide is on air under standby, and no new one is about to end it.
@@ -6903,6 +6913,10 @@ mod tests {
         };
         let lib = Library { screens: vec![screen("led"), Screen { stage: true, ..screen("stage") }], ..Default::default() };
         let mut show = Show::new(&lib, Arc::new(Presentation::default()), 1);
+        show.restore_standby();
+        assert!(show.standby_shown(0.));
+        assert_eq!(show.output_opacity("led", 0.), 1.);
+        assert!(show.set_standby(false, 0.));
         assert!(show.set_standby(true, 1.));
         assert!(!show.set_standby(true, 1.05));
         // The slides fade to black, then the standby picture fades in. Stage stays.
@@ -6919,6 +6933,11 @@ mod tests {
         assert!((show.output_opacity("led", 3.33) - level).abs() < 1e-5);
         assert!(show.standby_shown(3.4) && !show.standby_shown(3.55));
         assert_eq!(show.output_opacity("led", 4.), 1.);
+        show.set_standby(true, 5.);
+        let level = show.output_opacity("led", 5.11);
+        show.set_output_visible("led", false, 5.11);
+        assert_eq!(show.output_opacity("led", 5.11), level);
+        assert_eq!(show.output_opacity("led", 5.5), 0.);
     }
 
     #[test]
