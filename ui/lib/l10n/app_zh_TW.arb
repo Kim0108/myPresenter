@@ -1038,6 +1038,7 @@
   "libraryNoBackgrounds": "還沒有背景檔案",
   "libraryMediaMotion": "動態背景",
   "libraryMediaStill": "靜態背景",
+  "segDiscard": "捨棄變更",
   "editSaveUnconfirmed": "控制台尚未確認儲存。請先檢查聚會流程，再決定是否重試。",
   "editSaveFailed": "未儲存。請檢查控制台電腦的磁碟機，然後再試一次。",
   "layoutOpen": "編輯這張卡片的版面",
@@ -1627,6 +1628,7 @@
   "lyricReviewPrevTip": "上一個建議。顯示上一個建議。歌詞不會改變。",
   "lyricReviewNextTip": "下一個建議。顯示下一個建議。歌詞不會改變。",
   "lyricSuggestionsCloseTip": "關閉檢查。關閉建議。未接受的建議不會被使用。",
+  "segDiscardTip": "捨棄變更。關閉編輯器並捨棄你的編輯。無法復原。",
   "editStageTip": "編輯講台版面。在編輯器中開啟這個預設顯示組合的講台版面。你未儲存的變更會保留。",
   "lyricPositionTip": "{name}。把文字移到投影片上的這個位置。按 Ctrl+Z 可移回。",
   "layoutRefreshTip": "重試預覽。重新載入預覽。畫面不會改變。",
@@ -2072,5 +2074,6 @@
   "songImportNoneNew": "{name}：它的歌曲都已在資料庫中。",
   "setControllers": "MIDI 與 OSC",
   "setMore": "更多連線",
-  "setCameras": "攝影機"
+  "setCameras": "攝影機",
+  "editSourceGone": "資料庫中已沒有這份簡報。請複製你要保留的文字。"
 }
