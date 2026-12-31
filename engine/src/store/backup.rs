@@ -30,15 +30,28 @@ pub fn open_or_recover(path: &Path, backups: &Path, unix_seconds: u64) -> Result
     let fresh = path.with_extension("db.recovered");
     std::fs::copy(&backup, &fresh)?;
     std::fs::File::options().write(true).open(&fresh)?.sync_all()?;
-    let side = |p: &Path, end: &str| PathBuf::from(format!("{}{end}", p.display()));
-    let aside = path.with_extension(format!("damaged-{}.db", stamp(unix_seconds)));
-    for end in ["-wal", "-shm"] {
-        let _ = std::fs::rename(side(path, end), side(&aside, end)); // never replayed into the backup
+    let side = |p: &Path, end: &str| {
+        let mut name = p.as_os_str().to_owned();
+        name.push(end);
+        PathBuf::from(name)
+    };
+    // Never overwrite a previous recovery, even when the clock repeats a second.
+    let base = format!("damaged-{}", stamp(unix_seconds));
+    let mut aside = path.with_extension(format!("{base}.db"));
+    let mut n = 0;
+    while aside.try_exists()? || side(&aside, "-wal").try_exists()? || side(&aside, "-shm").try_exists()? {
+        n += 1;
+        aside = path.with_extension(format!("{base}_{n}.db"));
     }
     // A second name keeps the damaged store, then one rename replaces it: `path` is never missing,
     // or a crash here would start an empty library.
     if std::fs::hard_link(path, &aside).is_err() {
         std::fs::copy(path, &aside)?;
+    }
+    for end in ["-wal", "-shm"] {
+        // Never let the old log replay into the backup if it could not be set aside.
+        if let Err(e) = std::fs::rename(side(path, end), side(&aside, end))
+            && e.kind() != std::io::ErrorKind::NotFound { return Err(e.into()); }
     }
     std::fs::rename(&fresh, path)?;
     let (store, lib) = open()?;

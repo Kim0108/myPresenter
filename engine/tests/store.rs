@@ -242,10 +242,21 @@ fn a_damaged_store_gives_way_to_the_newest_readable_backup() {
         assert!(backup::open_or_recover(&path, &path.with_file_name("none"), 5_000).is_err(), "{damage}");
         let broken = std::fs::read(&path).unwrap();
 
+        let previous = path.with_extension(format!("damaged-{}.db", backup::stamp(5_000)));
+        if damage == "truncated" {
+            // Another recovery can have the same timestamp when the computer clock goes back.
+            std::fs::write(&previous, b"earlier damaged library").unwrap();
+            std::fs::write(path.with_extension("db-wal"), b"uncheckpointed data").unwrap();
+        }
         let (store, lib, taken) = backup::open_or_recover(&path, &dir, 5_000).unwrap();
         assert_eq!((json(&lib), taken), (json(&sample()), Some(1_000)), "{damage}");
         drop(store);
-        let aside = path.with_extension(format!("damaged-{}.db", backup::stamp(5_000)));
+        let aside = if damage == "truncated" {
+            assert_eq!(std::fs::read(previous).unwrap(), b"earlier damaged library");
+            let aside = path.with_extension(format!("damaged-{}_1.db", backup::stamp(5_000)));
+            assert_eq!(std::fs::read(aside.with_extension("db-wal")).unwrap(), b"uncheckpointed data");
+            aside
+        } else { previous };
         let kept = std::fs::read(aside).unwrap();
         // SQLite counts each open in the header of a file it can still read
         assert_eq!(kept.len(), broken.len(), "{damage}");
