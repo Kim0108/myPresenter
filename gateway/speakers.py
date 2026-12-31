@@ -174,9 +174,10 @@ class Speakers:
             return
         sample = {k: data.get(k) for k in ("document", "revision", "run", "segment", "item", "second",
                                            "elapsed", "estimate", "skipped", "stage", "running", "videoRemaining")}
-        done = data.get("done")
-        if isinstance(done,list) and all(isinstance(i,str) for i in done):
-            sample["done"] = done
+        # Older booths omit this field. An explicit null means that the
+        # history no longer fits, so an invitation may have gone by already.
+        done = data.get("done", [])
+        sample["done"] = done if isinstance(done, list) and all(isinstance(i, str) for i in done) else None
         # The booth already reports elapsed time per card. Keep the first observation
         # across card changes so late joiners share the segment clock.
         now = time.monotonic()
@@ -258,7 +259,8 @@ class Speakers:
             if not active or active[0] in skipped:
                 break
             segments = self.segments(groups, row["item"], skipped)
-            done = set(status.get("done", []))
+            done = set(status["done"] or [])
+            upcoming = status["done"] is not None and row["item"] not in done
             for segment, (_, _, items) in zip(segments[:n], groups):
                 segment["done"] = all(i in done or i in skipped for i, *_ in items)
             result = {"segments":segments, "current":n}
@@ -266,10 +268,10 @@ class Speakers:
             # A segment can last half an hour. Its length is not an early cue.
             order = [i for _, _, group in groups[n:] for i, *_ in group if i not in skipped]
             at = order.index(active[0])
-            result["getReady"] = row["item"] not in done and row["item"] in order[at+1:at+3]
+            result["getReady"] = upcoming and row["item"] in order[at+1:at+3]
             future = [s for s in segments[n+1:] if not s["skipped"]]
             for distance, segment in enumerate(future):
-                if segment["mine"] and row["item"] not in done:
+                if upcoming and segment["mine"]:
                     result["before"] = distance
                     result["after"] = (future[distance-1]["name"] if distance else name)
                     break
