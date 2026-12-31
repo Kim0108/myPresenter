@@ -26,6 +26,8 @@ mod reveal;
 pub use reveal::{TextGroup, TextOrder};
 mod slug;
 mod text;
+#[cfg(target_os = "linux")]
+mod woff2;
 pub mod wire;
 pub mod player;
 #[cfg(not(target_arch = "wasm32"))]

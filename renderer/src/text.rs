@@ -48,6 +48,12 @@ pub struct Placed {
     pub reveal: u32,
 }
 
+/// Whether a character of `layout` has no glyph in any font and would show as a box.
+#[cfg(any(target_os = "linux", test))]
+fn missing(layout: &Layout<()>) -> bool {
+    layout.lines().any(|line| line.runs().any(|run| run.clusters().any(|c| c.glyphs().any(|g| g.id == 0))))
+}
+
 /// The folder of myPresenter's own fonts (ui/assets/fonts/curated, with fonts.json): Flutter's assets
 /// beside the core on Windows, in App.framework on a Mac, the source tree when built here.
 pub fn curated_dir() -> Option<PathBuf> {
@@ -72,6 +78,16 @@ fn curated() -> &'static [Blob<u8>] {
         files.sort();
         files.iter().filter_map(|p| std::fs::read(p).ok()).map(|d| Blob::new(Arc::new(d))).collect()
     })
+}
+
+/// The Chinese font of the operator window, for a Linux computer that has none. Windows and macOS always have one.
+#[cfg(target_os = "linux")]
+fn chinese() -> Option<Blob<u8>> {
+    static FONT: OnceLock<Option<Blob<u8>>> = OnceLock::new();
+    FONT.get_or_init(|| {
+        let file = std::fs::read(curated_dir()?.with_file_name("NotoSansSC-Han.woff2")).ok()?;
+        Some(Blob::new(Arc::new(crate::woff2::open(&file)?)))
+    }).clone()
 }
 
 impl Text {
@@ -116,14 +132,32 @@ impl Text {
             .family_name(family_id)
             .expect("font has no family name")
             .to_owned();
-        Self {
+        #[allow(unused_mut)]
+        let mut text = Self {
             font_cx,
             layout_cx: LayoutContext::new(),
             scale_cx: ScaleContext::new(),
             fallback,
             slug: slug::Store::default(),
             slug_cache: HashMap::new(),
+        };
+        #[cfg(target_os = "linux")]
+        text.add_chinese();
+        text
+    }
+
+    /// Chinese would show as boxes when no font of this computer has it (#3).
+    #[cfg(target_os = "linux")]
+    fn add_chinese(&mut self) {
+        let any = FontSpec { family: "", bold: false, italic: false, align: Alignment::Start };
+        if !missing(&self.layout("神", 16., None, &any)) {
+            return;
         }
+        let Some(font) = chinese() else { return };
+        let han = parley::fontique::Script::from_bytes(*b"Hani");
+        let fonts = &mut self.font_cx.collection;
+        let ours: Vec<_> = fonts.register_fonts(font, None).into_iter().map(|f| f.0).collect();
+        fonts.set_fallbacks(han, ours.into_iter());
     }
 
     /// Makes a font file usable by family name, for this renderer only (a deck's embedded fonts:
@@ -448,6 +482,18 @@ pub(super) fn join_hyphens(text: &str) -> Cow<'_, str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // Without a font of the computer, as on a new Linux: both scripts of the Union Version, with their punctuation.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn chinese_shows_without_a_system_font() {
+        let mut t = Text::new(include_bytes!("../../assets/fonts/NotoSans-Black.ttf").to_vec(), false);
+        let any = FontSpec { family: "Montserrat", bold: true, italic: false, align: Alignment::Center };
+        for text in ["「神爱世人，甚至将他的独生子赐给他们，叫一切信他的，不至灭亡，反得永生。」", "「　神愛世人，甚至將他的獨生子賜給他們，叫一切信他的，不至滅亡，反得永生。」 John 3:16"] {
+            assert!(!missing(&t.layout(text, 60., Some(900.), &any)), "{text}");
+        }
+        assert!(missing(&t.layout("ᚠ", 60., None, &any)), "a character that no font has is still found");
+    }
 
     // The width that used to give "BESAR SETIA KASIH-" / "MU" must now keep KASIH-MU whole.
     #[test]

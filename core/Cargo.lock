@@ -3434,6 +3434,7 @@ version = "0.1.0"
 dependencies = [
  "ash",
  "background",
+ "brotli-decompressor",
  "bytemuck",
  "cpu-time",
  "ffmpeg-next",
