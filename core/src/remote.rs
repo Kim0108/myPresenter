@@ -260,9 +260,15 @@ impl Access {
         }
         // Control frames are capped at 4 KiB. Never predict from a partial list.
         if sample.to_string().len() > 3900 { sample["skipped"] = serde_json::Value::Null; }
-        if !progress.done.is_empty() && progress.done.iter().map(String::len).sum::<usize>() < 3900 {
-            sample["done"] = serde_json::json!(progress.done);
-            if sample.to_string().len() > 3900 { sample.as_object_mut().unwrap().remove("done"); }
+        if !progress.done.is_empty() && sample["skipped"].is_array() {
+            // Omitted means no previous turns. Null keeps the clock usable
+            // without inviting a speaker who may already have finished.
+            if progress.done.iter().map(String::len).sum::<usize>() < 3900 {
+                sample["done"] = serde_json::json!(progress.done);
+            }
+            if sample.get("done").is_none() || sample.to_string().len() > 3900 {
+                sample["done"] = serde_json::Value::Null;
+            }
         }
         self.service.send_replace(Some((now, preview.position, sample)));
     }
@@ -1757,6 +1763,17 @@ mod tests {
         t.time += 0.1;
         access.service_clock(&t);
         assert!(!updates.has_changed().unwrap());
+        // A long service can exceed the control frame budget before any
+        // card is skipped. Absence used to mean that nobody had a turn.
+        for size in [645, 700] {
+            t.cue_preview.as_mut().unwrap().position += 1;
+            t.progress.as_mut().unwrap().done = vec!["played".repeat(size)];
+            access.service_clock(&t);
+            let value = updates.borrow_and_update().as_ref().unwrap().2.clone();
+            assert!(value.to_string().len() <= 4096);
+            assert!(value["skipped"].is_array());
+            assert_eq!(value.get("done"), Some(&serde_json::Value::Null));
+        }
         t.cue_preview.as_mut().unwrap().position += 1;
         t.media_failed = true;
         t.progress.as_mut().unwrap().done = vec!["played".repeat(700)];

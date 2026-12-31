@@ -637,6 +637,12 @@ class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(ready(3, skipped=["4"]))
         self.assertFalse(ready(4, skipped=["notice"]))
         self.assertFalse(ready(4, done=["notice"]))
+        # An explicit null means the booth could not fit the list of
+        # completed cards. Keep the running clock but do not guess a turn.
+        self.assertFalse(ready(4, done=None))
+        self.assertNotIn("before", s.waiting(code))
+        self.assertEqual(s.waiting(code)["progress"]["number"], 4)
+        self.assertTrue(ready(4, done=[]))
         self.assertFalse(ready("notice", segment="talk"))
         self.assertIsNone(ready(4, revision="8"))
 
