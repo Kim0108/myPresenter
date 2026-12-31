@@ -13,14 +13,14 @@ bibles=$(unzip -Z1 "$(dirname "$installer")/myPresenter.App-$version-stable-full
 mkdir "$out"; out=$(readlink -f "$out"); cp "$installer" "$out/"
 
 # winget
-name=myPresenter-$version-Windows-x64.exe id=GKBJ.myPresenter
+name=myPresenter-$version-Windows-x64.exe id=myPresenter.myPresenter
 sum=$(sha256sum "$out/$name" | cut -d' ' -f1)
 repo=https://github.com/blackshrub/myPresenter
 mkdir "$out/winget"
 manifest() { # type, file; the fields come on standard input
-  { echo "# yaml-language-server: \$schema=https://aka.ms/winget-manifest.$1.1.10.0.schema.json"
+  { echo "# yaml-language-server: \$schema=https://aka.ms/winget-manifest.$1.1.28.0.schema.json"
     echo "PackageIdentifier: $id"; echo "PackageVersion: $version"; cat
-    echo "ManifestType: $1"; echo 'ManifestVersion: 1.10.0'; } >"$out/winget/$2"
+    echo "ManifestType: $1"; echo 'ManifestVersion: 1.28.0'; } >"$out/winget/$2"
 }
 manifest version "$id.yaml" <<<'DefaultLocale: en-US'
 manifest installer "$id.installer.yaml" <<END

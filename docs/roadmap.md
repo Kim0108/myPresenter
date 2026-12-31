@@ -12,7 +12,7 @@ The aim: a church can move to myPresenter in an afternoon, with the equipment th
 - [x] Bibles: add a translation from a file in the app (OSIS, USFM, Zefania XML, and the JSON of our own tool).
 - [x] The README and the site say only what the app does today, and mark what comes with the next version.
 - [x] The Windows installer on the GitHub release page, made by `tools/package/github-installer.sh`. The Mac package stays on our site.
-- [ ] A winget package. Its files are in `tools/package/winget/`, and nobody has sent them to Microsoft yet: the owner decides that.
+- [ ] A winget package, `myPresenter.myPresenter`. Its files are in `tools/package/winget/`. Version 0.4.42 goes to Microsoft for review; tick this when `winget install` finds it.
 - [ ] A signed installer for Windows. Waits for the owner: it costs money and needs an identity check.
 
 ## 2. Equipment of small churches
