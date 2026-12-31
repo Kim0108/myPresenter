@@ -36,7 +36,7 @@ function frame(run) {
       // Only canvases successfully drawn on this frame can be copied.
       changed.clear();
     }
-    for (const id of booth.draw(now())) postMessage({ shown: id });
+    for (const id of booth.draw(now())) postMessage({ shown: id, preview: canvases.get(id).preview });
     for (const id of booth.drawn()) if (canvases.get(id)?.copy) changed.add(id);
     if (copy && changed.size) copyOf([...changed]);
     if (frames++ % 10 === 0) booth.wants().forEach(get);
@@ -66,18 +66,22 @@ async function copyOf(ids) {
   copied = performance.now();
   changed.clear();
   try {
-    const pictures = await Promise.all(ids.map((id) => {
-      const { width, height } = canvases.get(id).surface, scale = Math.min(1, 480 / width);
-      return createImageBitmap(canvases.get(id).surface, { resizeWidth: Math.round(width * scale), resizeHeight: Math.round(height * scale) });
+    const sources = ids.map((id) => canvases.get(id));
+    const pictures = await Promise.allSettled(sources.map(({ surface }) => {
+      const { width, height } = surface, scale = Math.min(1, 480 / width);
+      return createImageBitmap(surface, { resizeWidth: Math.round(width * scale), resizeHeight: Math.round(height * scale) });
     }));
     paper ??= new OffscreenCanvas(480, 480).getContext('2d', { willReadFrequently: true });
-    for (const [i, picture] of pictures.entries()) {
+    for (const [i, result] of pictures.entries()) {
+      if (result.status !== 'fulfilled') continue;
+      const picture = result.value;
+      if (sources[i] !== canvases.get(ids[i])) { picture.close(); continue; }
       const { width, height } = picture;
       if (height > paper.canvas.height) paper.canvas.height = height;
       paper.drawImage(picture, 0, 0);
       picture.close();
       const copy = paper.getImageData(0, 0, width, height).data;
-      postMessage({ copyOf: ids[i], copy, width, height }, [copy.buffer]);
+      postMessage({ copyOf: ids[i], preview: sources[i].preview, copy, width, height }, [copy.buffer]);
     }
   } catch { /* the page keeps the copy before it */ }
 }
@@ -101,7 +105,10 @@ function scene({ data, stream, more }) {
   parts.delete(stream);
   const whole = list.length === 1 ? list[0] : new Uint8Array(list.reduce((n, p) => n + p.length, 0));
   if (list.length > 1) list.reduce((at, p) => (whole.set(p, at), at + p.length), 0);
-  booth.receive(whole, now());
+  for (const id of booth.receive(whole, now())) {
+    changed.delete(id);
+    postMessage({ pictures: id, preview: canvases.get(id).preview });
+  }
 }
 
 onmessage = ({ data: m }) => {
@@ -111,8 +118,11 @@ onmessage = ({ data: m }) => {
       case 'scene': return scene(m);
       case 'begin': return parts.clear();
       case 'keep': return booth.keep(m.previews);
-      case 'place': booth.place(m.id, m.preview, m.canvas); canvases.set(m.id, { surface: m.canvas, copy: m.copy }); return canvases.size === 1 && start();
-      case 'follow': return booth.follow(m.id, m.preview);
+      case 'place': booth.place(m.id, m.preview, m.canvas); canvases.set(m.id, { surface: m.canvas, copy: m.copy, preview: m.preview }); return canvases.size === 1 && start();
+      case 'follow':
+        changed.delete(m.id);
+        if (canvases.has(m.id)) canvases.set(m.id, { ...canvases.get(m.id), preview: m.preview });
+        return booth.follow(m.id, m.preview);
       case 'resize': return booth.resize(m.id, m.width, m.height);
       case 'remove': booth.remove(m.id); canvases.delete(m.id); changed.delete(m.id); return;
       case 'behind': behind = m.on; return start();

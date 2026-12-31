@@ -63,13 +63,13 @@ class MonitorWindow {
     final canvas = doc.createElement('canvas') as web.HTMLCanvasElement
       ..setAttribute('aria-label', title)
       ..style.cssText = 'display:block;visibility:hidden;object-fit:contain;flex:1;min-height:0;width:100%;height:100%';
-    canvas.onDoubleClick.listen((_) => toggle());
     // The canvas that the browser draws itself lies on the picture of the booth.
     final stack = doc.createElement('div') as web.HTMLElement
       ..style.cssText = 'position:relative;flex:1;min-height:0;display:flex'
       ..appendChild(canvas);
+    stack.onDoubleClick.listen((_) => toggle());
     body.appendChild(stack);
-    _surface = PreviewCanvas(canvas);
+    _surface = PreviewCanvas.readable(canvas);
     return true;
   }
 
@@ -84,22 +84,26 @@ class MonitorWindow {
     }
     if (_scene case final scene?) {
       scene.preview = preview;
-      if (_shown) lastFrame = DateTime.now();
+      scene.canvas.style.setProperty('aspect-ratio', '$aspect');
       return;
     }
     final canvas = stack.ownerDocument!.createElement('canvas') as web.HTMLCanvasElement
       ..setAttribute('aria-hidden', 'true')
       ..style.cssText = 'position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;aspect-ratio:$aspect;width:100%;pointer-events:none';
     stack.appendChild(canvas);
-    _shown = false;
-    _scene = SceneCanvas(canvas, preview)..onShown = () {
-      _shown = true;
-      lastFrame = DateTime.now();
-    };
+    _scene = SceneCanvas(canvas, preview, onCopy: _copy)
+      ..onShown = () { lastFrame = DateTime.now(); }
+      ..onPictures = () {
+        if (!_decoding && _queued != null) _paint();
+      };
   }
 
-  /// Whether the browser's own canvas covers the pictures.
-  bool _shown = false;
+  void _copy(Uint8ClampedList pixels, int width, int height) {
+    if (_hidden || _window?.closed != false) return;
+    _surface!.copy(pixels, width, height);
+    _surface!.canvas.style.visibility = 'visible';
+    lastFrame = DateTime.now();
+  }
 
   Future<bool> update(int? texture, String title, bool hidden) async {
     final child = _window;
@@ -130,16 +134,19 @@ class MonitorWindow {
 
   Future<void> _paint() async {
     _decoding = true;
-    while (_queued != null && _surface != null) {
+    while (_queued != null && _surface != null && !(_scene?.drawing ?? false)) {
       final surface = _surface!;
       final generation = _generation;
-      bool current() => _surface == surface && generation == _generation && _window?.closed == false;
+      bool current() => _surface == surface && generation == _generation && _window?.closed == false && !(_scene?.drawing ?? false);
       final jpeg = _queued!;
       _queued = null;
       if (await surface.draw(jpeg, current) && current()) {
         surface.canvas.style.visibility = 'visible';
-        _scene?.visible = _shown = false;
+        _scene?.visible = false;
         lastFrame = DateTime.now();
+      } else if (_surface == surface && generation == _generation && (_scene?.drawing ?? false)) {
+        // The next switch to pictures can arrive before the next JPEG.
+        _queued ??= jpeg;
       }
     }
     _decoding = false;

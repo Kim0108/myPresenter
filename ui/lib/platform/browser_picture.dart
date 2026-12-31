@@ -28,6 +28,7 @@ class _BrowserPictureState extends State<BrowserPicture> {
   SceneCanvas? _scene;
   ui.Image? _frame;
   bool _decoding = false;
+  Uint8List? _painted;
 
   @override
   void initState() {
@@ -66,13 +67,16 @@ class _BrowserPictureState extends State<BrowserPicture> {
   // A monitor has at most one decode in progress. A late decoder skips obsolete frames.
   Future<void> _show() async {
     final surface = _surface;
-    if (surface == null || _decoding || widget.jpeg.value.isEmpty) return;
+    if (surface == null || _decoding || widget.jpeg.value.isEmpty || (_scene?.drawing ?? false)) return;
     _decoding = true;
     final bytes = widget.jpeg.value;
+    bool current() => mounted && _surface == surface && !(_scene?.drawing ?? false);
     try {
-      final painted = await surface.draw(bytes, () => mounted && _surface == surface);
-      if (painted && mounted && widget._monitor) {
-        _under(await surface.snapshot());
+      if (await surface.draw(bytes, current) && current() && widget._monitor) {
+        final snapshot = await surface.snapshot();
+        if (!current()) return snapshot.dispose();
+        _painted = bytes;
+        _under(snapshot);
         // The booth sends pictures again, such as for a video.
         _scene?.visible = false;
       }
@@ -88,10 +92,11 @@ class _BrowserPictureState extends State<BrowserPicture> {
     setState(() => _frame = next);
   }
 
-  void _copied(Uint8ClampedList pixels, int width, int height) => unawaited(imageOf(pixels, width, height).then((copy) {
-    // A picture of the booth came meanwhile.
-    if (_scene?.visible ?? false) { _under(copy); } else { copy.dispose(); }
-  }));
+  Future<void> _copied(Uint8ClampedList pixels, int width, int height) async {
+    final scene = _scene;
+    final copy = await imageOf(pixels, width, height);
+    if (scene == _scene && (scene?.drawing ?? false)) { _under(copy); } else { copy.dispose(); }
+  }
 
   void _drawn(Object element, String preview) {
     if (!mounted) return;
@@ -103,7 +108,9 @@ class _BrowserPictureState extends State<BrowserPicture> {
       ..display = 'block'
       ..pointerEvents = 'none';
     _scene?.dispose();
-    _scene = SceneCanvas(canvas, preview, onCopy: _copied);
+    _scene = SceneCanvas(canvas, preview, onCopy: _copied)..onPictures = () {
+      if (mounted && !identical(_painted, widget.jpeg.value)) unawaited(_show());
+    };
   }
 
   @override

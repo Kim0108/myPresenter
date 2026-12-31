@@ -22,13 +22,20 @@ impl Booth {
     /// The scene format this engine reads: the booth has to send the same.
     pub fn format() -> u32 { renderer::wire::SCENE_FORMAT }
 
-    /// A message of the booth.
-    pub fn receive(&mut self, bytes: &[u8], now: f64) -> Result<(), String> {
+    /// A message of the booth. Return the canvases switching back to pictures.
+    pub fn receive(&mut self, bytes: &[u8], now: f64) -> Result<Vec<String>, String> {
+        let mut pictures = Vec::new();
         for told in self.player.receive(bytes, now)? {
-            // Pictures of the booth cover the canvas now.
-            if let Told::Pictures(name) = told { for c in self.canvases.values_mut().filter(|c| c.preview == name) { c.told = false; } }
+            if let Told::Pictures(name) = told {
+                for (id, canvas) in &mut self.canvases {
+                    if canvas.preview == name {
+                        canvas.told = false;
+                        pictures.push(id.clone());
+                    }
+                }
+            }
         }
-        Ok(())
+        Ok(pictures)
     }
 
     /// The previews that the booth still sends.

@@ -27,7 +27,7 @@ class PreviewCanvas {
   // Inline monitors share the Flutter scene. Read the small, rate-limited
   // Web preview in software instead of transferring a new texture to the
   // Skwasm worker for every JPEG. Other previews still use bitmap transfer.
-  PreviewCanvas.readable() : canvas = web.HTMLCanvasElement() {
+  PreviewCanvas.readable([web.HTMLCanvasElement? element]) : canvas = element ?? web.HTMLCanvasElement() {
     _paint = canvas.getContext('2d', web.CanvasRenderingContext2DSettings(
       willReadFrequently: true,
     )) as web.CanvasRenderingContext2D?;
@@ -35,6 +35,12 @@ class PreviewCanvas {
 
   Future<ui.Image> snapshot() =>
       imageOf(_paint!.getImageData(0, 0, canvas.width, canvas.height).data.toDart, canvas.width, canvas.height);
+
+  /// Keep the last complete browser frame underneath a detached WebGPU monitor.
+  void copy(Uint8ClampedList pixels, int width, int height) {
+    _size(width, height);
+    _paint!.putImageData(web.ImageData(pixels.toJS, width, height.toJS), 0, 0);
+  }
 
   final web.HTMLCanvasElement canvas;
   web.ImageBitmapRenderingContext? _bitmap;
