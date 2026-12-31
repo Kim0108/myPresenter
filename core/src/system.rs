@@ -78,6 +78,12 @@ fn raised() -> bool {
     unsafe { GetPriorityClass(GetCurrentProcess()) == ABOVE_NORMAL_PRIORITY_CLASS }
 }
 
+/// Run an operator request on its worker. Windows background mode would lower CPU priority too.
+pub fn awaited_work<T>(work: impl FnOnce() -> T) -> T {
+    awaited_thread();
+    work()
+}
+
 static ON_AIR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// The frame loop says whether an output shows something.
@@ -431,6 +437,7 @@ mod tests {
         let (draft, ready, drawing) = crate::draft_output::spawn(false);
         let _editors = crate::editors::spawn(false);
         let _posters = crate::editors::spawn_media_posters();
+        let _fonts = crate::editors::spawn_font_samples(false);
         let _imports = crate::import::MediaWorker::spawn("awaited import");
         ready.recv().unwrap();
         std::thread::sleep(std::time::Duration::from_millis(200));
@@ -444,7 +451,7 @@ mod tests {
         };
         // SAFETY: asks for the level of the calling thread
         let own = unsafe { libc::getpriority(libc::PRIO_PROCESS, 0) };
-        for name in ["draft output", "editors", "media posters", "awaited import"] {
+        for name in ["draft output", "editors", "media posters", "font samples", "awaited import"] {
             assert_eq!(nice_of(name), own, "{name}");
         }
         // The graphics driver must not lose a device while the process ends.
@@ -474,7 +481,7 @@ mod tests {
         super::prioritize_playback();
         // SAFETY: asks about this process and the calling thread
         let (class, live) = unsafe { (GetPriorityClass(GetCurrentProcess()), GetThreadPriority(GetCurrentThread())) };
-        let awaited = std::thread::spawn(|| { super::awaited_thread(); unsafe { GetThreadPriority(GetCurrentThread()) } }).join().unwrap();
+        let awaited = std::thread::spawn(|| super::awaited_work(|| unsafe { GetThreadPriority(GetCurrentThread()) })).join().unwrap();
         match class {
             ABOVE_NORMAL_PRIORITY_CLASS => assert_eq!((live, awaited), (THREAD_PRIORITY_NORMAL, THREAD_PRIORITY_LOWEST)),
             _ => assert_eq!((class, live, awaited), (NORMAL_PRIORITY_CLASS, THREAD_PRIORITY_ABOVE_NORMAL, THREAD_PRIORITY_NORMAL)),

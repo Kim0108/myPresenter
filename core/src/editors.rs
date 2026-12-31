@@ -893,6 +893,7 @@ pub fn spawn_font_samples(system_fonts: bool) -> std::sync::mpsc::SyncSender<(pb
     std::thread::Builder::new()
         .name("font samples".into())
         .spawn(move || {
+            crate::system::awaited_thread();
             let mut measure: Option<renderer::Measure> = None;
             for (request, reply) in rx {
                 if reply.is_closed() { continue; }

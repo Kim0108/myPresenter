@@ -82,7 +82,6 @@ impl MediaWorker {
         let (tx, rx) = std::sync::mpsc::sync_channel::<(api::Reply, MediaTask)>(Self::WAITING);
         let (done, stopped) = std::sync::mpsc::channel();
         if let Err(e) = std::thread::Builder::new().name(name.into()).spawn(move || {
-            crate::system::awaited_thread();
             IMPORT_WORKER.set(true);
             loop {
                 // Release the private graphics device after an idle editing session.
@@ -101,7 +100,7 @@ impl MediaWorker {
                 };
                 let (reply, task) = job;
                 if reply.is_closed() { continue; }
-                let _ = reply.send(crate::system::beside_live(task));
+                let _ = reply.send(crate::system::awaited_work(task));
             }
             // The disconnected receive above releases IMPORT_DEVICE on this thread.
             let _ = done.send(());

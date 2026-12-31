@@ -1920,7 +1920,7 @@ fn run() {
                 let library = docs.clone();
                 let updates = live_api.clone();
                 let worker = std::thread::Builder::new().name("prepare myPlan attachment".into()).spawn(move || {
-                    let result = core::system::beside_live(|| {
+                    let result = core::system::awaited_work(|| {
                         if !request.image_slides.is_empty() {
                             if request.image_slides.len() > 100 || !request.attachment_id.is_empty() || !request.version.is_empty() {
                                 return Err(error(ErrorCode::Rejected, "Select up to 100 images on the same card."));
