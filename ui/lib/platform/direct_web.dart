@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
-import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
@@ -9,6 +8,7 @@ import 'package:web/web.dart' as web;
 import 'package:web_socket/web_socket.dart';
 
 import '../api/direct.dart';
+import '../api/id.dart';
 
 /// Below this round trip nobody feels the relay, and Chrome need not ask about the local network.
 const _far = Duration(milliseconds: 60);
@@ -18,7 +18,7 @@ const _full = 512 * 1024;
 
 /// Names this page to the gateway, so that its next connection takes the place of the one it lost. The turn keeps
 /// a late attempt from doing that to a newer one.
-final _page = List.generate(4, (_) => Random.secure().nextInt(1 << 32).toRadixString(16).padLeft(8, '0')).join();
+final _page = newId().replaceAll('-', '');
 var _turn = 0;
 
 web.WebSocket? _attempt;

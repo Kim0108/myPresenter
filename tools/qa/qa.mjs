@@ -137,6 +137,8 @@ async function screens() {
       const context = await browser.newContext({ viewport });
       await context.addInitScript(init);
       if (drawn) await context.addInitScript(() => localStorage.setItem('scene', 'software'));
+      // The booth pictures must also reach browsers that run the JavaScript build with CanvasKit.
+      else await context.addInitScript(() => { Reflect.deleteProperty(globalThis, 'createImageBitmap'); });
       const page = await context.newPage(), said = [];
       page.on('console', (m) => said.push(m.text()));
       page.on('pageerror', (e) => said.push(e.message));
@@ -160,7 +162,10 @@ async function screens() {
     const [x, y] = await Promise.all(files.map(async (f) => {
       const c = new OffscreenCanvas(64, 36).getContext('2d');
       c.imageSmoothingQuality = 'high';
-      c.drawImage(await createImageBitmap(await (await fetch(`data:image/png;base64,${f}`)).blob()), 0, 0, 64, 36);
+      const image = new Image();
+      image.src = `data:image/png;base64,${f}`;
+      await image.decode();
+      c.drawImage(image, 0, 0, 64, 36);
       return c.getImageData(0, 0, 64, 36).data;
     }));
     return [x.reduce((sum, v, i) => sum + Math.abs(v - y[i]), 0) / (64 * 36 * 3), Math.max(...x.filter((_, i) => i % 4 < 3))];

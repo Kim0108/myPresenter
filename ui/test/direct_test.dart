@@ -34,8 +34,12 @@ class Relay implements WebSocket {
 class Path implements ShortPath {
   final sent = <(int, String)>[];
   var closed = false;
+  var failed = false;
   @override
-  void send(Uint8List m) => sent.add((ByteData.sublistView(m).getUint32(0), String.fromCharCodes(m.skip(4))));
+  void send(Uint8List m) {
+    if (failed) throw StateError('Channel closed while sending');
+    sent.add((ByteData.sublistView(m).getUint32(0), String.fromCharCodes(m.skip(4))));
+  }
   @override
   void close() => closed = true;
 }
@@ -95,6 +99,21 @@ void main() {
     expect(paths.single.sent, [(0, 'one'), (2, 'two')]);
     await socket.close();
     expect((relay.closed, paths.single.closed), (true, true));
+  });
+
+  testWidgets('a lost direct copy cannot fail an accepted press', (tester) async {
+    await open(tester);
+    paths.single.failed = true;
+    socket.sendBytes(bytes('one'));
+    expect(paths.single.closed, isTrue);
+    socket.sendBytes(bytes('two'));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump();
+    socket.sendBytes(bytes('three'));
+    expect(paths, hasLength(2));
+    expect(paths.last.sent, [(2, 'three')]);
+    expect(relay.sent, ['one', 'two', 'three']);
+    await socket.close();
   });
 
   testWidgets('a path that ends leaves the relay, and opens again later', (tester) async {

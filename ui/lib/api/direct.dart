@@ -127,9 +127,7 @@ class NearbySocket implements WebSocket {
         try {
           path = await _open(onMessage: _copied, onEnd: () {
             over = true;
-            if (path == null || !identical(path, _path)) return;
-            _path = null;
-            if (!_ended) _timer = Timer(again, _begin);
+            _lost(path);
           });
         } catch (_) {
           // The relay goes on.
@@ -143,6 +141,12 @@ class NearbySocket implements WebSocket {
         // A network that had a path a moment ago gets it back after a fault.
         if (_worked && !_ended) _timer = Timer(again * 12, _begin);
     }
+  }
+
+  void _lost(ShortPath? path) {
+    if (path == null || !identical(path, _path)) return;
+    _path = null;
+    if (!_ended) _timer = Timer(again, _begin);
   }
 
   void _stop() {
@@ -165,7 +169,13 @@ class NearbySocket implements WebSocket {
     if (_path case final path? when b.length <= _maxCopy) {
       final message = Uint8List(4 + b.length)..setAll(4, b);
       ByteData.sublistView(message).setUint32(0, number);
-      path.send(message);
+      try {
+        path.send(message);
+      } catch (_) {
+        // The relay already has this press. Only the optional copy failed.
+        _lost(path);
+        path.close();
+      }
     }
   }
 
