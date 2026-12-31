@@ -55,6 +55,10 @@ class LiveLocked(web.HTTPClientError):
     status_code = 423
 
 
+class AlreadyReceived(Exception):
+    """The booth has the queued content, even if its receipt never arrived."""
+
+
 class MyPlan:
     canva = None
     library = None
@@ -1001,6 +1005,20 @@ class MyPlan:
                 FROM booths b WHERE b.enabled AND b.id IN ({slots})
             ) ORDER BY p.updated,p.rowid LIMIT 40""", tuple(online)).fetchall()
 
+    @staticmethod
+    def same_plan(queued, saved):
+        # Proto3 omits default strings and empty lists. Empty card kinds and
+        # optional numbers (including midnight and a zero duration) still count.
+        def content(value):
+            if isinstance(value, list):
+                return [content(v) for v in value]
+            if isinstance(value, dict):
+                return {k: content(v) for k, v in value.items()
+                        if v is not None and v != [] and (v != "" or k in CARD_KINDS)}
+            return value
+
+        return MyPlan.fingerprint(content(queued)) == MyPlan.fingerprint(content(saved))
+
     def authorized_replay(self, row, snapshot):
         # The plan exchange can wait behind another request after dequeue.
         # Check the current grant, pairing, queue entry and Live state here.
@@ -1012,7 +1030,15 @@ class MyPlan:
                                                     row["account"], row["edit"], self.church)).fetchone():
             raise web.HTTPConflict(text="PIC access was revoked or this draft changed.")
         self.check_live(row["booth"], row["kind"], row["document"])
-        return self.replay(row, snapshot)
+        existing = self.document(snapshot, row["kind"], row["document"])
+        if existing and not existing.get("archived") and row["base"] == self.fingerprint({}):
+            edit = json.loads(row["edit"])
+            if self.same_plan(edit.get("preview") or edit.get("replace", {}), existing):
+                raise AlreadyReceived
+        request = self.replay(row, snapshot)
+        if existing and self.same_plan(request[row["kind"]].get("replace", {}), existing):
+            raise AlreadyReceived
+        return request
 
     async def sync_worker(self):
         clean_at = 0
@@ -1052,6 +1078,12 @@ class MyPlan:
                     return sent
                 try:
                     reply, _ = await self.gateway.plan_exchange(booth, ("myPlan", "", ""), replay)
+                except AlreadyReceived:
+                    # A matching copy confirms delivery, not who wrote it. Only
+                    # a receipt for our own edit can grant deletion rights.
+                    self.finish_pending(p, "")
+                    self.library.request(booth)
+                    continue
                 except web.HTTPConflict as error:
                     self.finish_pending(p, error.text)
                     continue

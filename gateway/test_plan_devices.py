@@ -505,6 +505,37 @@ class Devices(PlanDeviceCase):
         self.db.execute("DELETE FROM pairings")
         self.assertEqual((await self.client.post(url, headers=headers, json=body)).status, 404)
 
+    async def test_a_lost_booth_receipt_does_not_repeat_a_queued_edit_or_block_a_new_rundown(self):
+        url = BASE + "/plans"
+        await self.client.get(url, headers=self.headers)
+        self.gateway.controls.clear()
+        change = self.edit()
+        fresh = {"id": "new", "name": "Afternoon", "segments": [{"id": "opening", "name": "Opening"}]}
+        for body in (change, {**change, "edit": {"id": "new", "baseRevision": "0", "replace": fresh}}):
+            saved = await self.client.post(url, headers=self.headers, json=body)
+            self.assertEqual(saved.status, 202, await saved.text())
+        # The booth stored both transfers, then the line dropped before the receipts.
+        # Its next snapshot omits empty repeated fields and default strings.
+        self.doc = self.doc | {"revision": "2", "name": "Evening", "progress": {"run": 3}}
+        snapshot = {"planProtocol": 73, "planCategories": True, "rundowns": [self.doc, fresh | {"revision": "1"}]}
+
+        async def rejoined(booth, client, action, **kwargs):
+            if not action:
+                return snapshot, "e"
+            action(snapshot)
+            self.writes += 1
+            return {"done": {"revision": "3"}}, "e"
+
+        self.gateway.plan_call = rejoined
+        self.gateway.controls[BOOTH] = self
+        self.plan.file_sync.wake.set()
+        async with asyncio.timeout(5):
+            while self.plan.ready_transfers({BOOTH}):
+                await asyncio.sleep(.02)
+        self.assertEqual(self.writes, 0)
+        self.assertEqual(self.db.execute("SELECT issue FROM plan_pending").fetchall(), [])
+        self.assertEqual(self.plan.removable(BOOTH, snapshot), [])
+
     async def test_queued_copy_cannot_run_while_live_or_after_revocation(self):
         url = BASE+"/plans"
         await self.client.get(url, headers=self.headers)
@@ -1109,6 +1140,19 @@ class Devices(PlanDeviceCase):
 
 
 class CardMerge(unittest.TestCase):
+    def test_receipt_matching_keeps_midnight_zero_duration_card_kind_and_order(self):
+        a, b = {"id": "a", "placeholder": ""}, {"id": "b", "laptop": ""}
+
+        def doc(*items):
+            return {"segments": [{"id": "s", "items": list(items)}]}
+
+        saved = doc(a, b)
+        self.assertTrue(MyPlan.same_plan(doc(a | {"operatorNote": ""}, b) | {"startMinute": None}, saved))
+        self.assertFalse(MyPlan.same_plan(saved | {"startMinute": 0}, saved))
+        self.assertFalse(MyPlan.same_plan(doc(a | {"durationSeconds": 0}, b), saved))
+        self.assertFalse(MyPlan.same_plan(doc({"id": "a", "cue": ""}, b), saved))
+        self.assertFalse(MyPlan.same_plan(doc(b, a), saved))
+
     def test_category_conflict_preserves_dependent_content_and_separate_note(self):
         def doc(**extra):
             return {"segments": [{"id": "s", "name": "Worship", "items": [
