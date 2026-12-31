@@ -163,18 +163,20 @@ void main() {
     expect(core.requests.last, on('audience'), reason: 'a file can have changed');
 
     await tester.pumpWidget(view(on('ndi', 'Changed')));
-    expect(find.text('Pending'), findsOneWidget, reason: 'an edit never shows the picture from before it');
+    expect(find.byType(RawImage), findsOneWidget, reason: 'an edit on another output does not empty this one');
+    expect(core.shown?.outsideSafePx, 3, reason: 'the warning belongs to the picture');
     await answer(outside: 4);
+    expect(core.requests.last, on('ndi', 'Changed'));
 
     await tester.pumpWidget(view(on('ndi')));
     await answer(outside: 5);
     await tester.pumpWidget(view(on('audience')));
     await tester.pump(const Duration(milliseconds: 70));
-    await tester.pumpWidget(view(on('ndi')));
-    expect(core.shown?.outsideSafePx, 5, reason: 'the newest of two pictures of one request');
+    await tester.pumpWidget(view(on('ndi', 'Again')));
+    expect(core.shown?.outsideSafePx, 5, reason: 'the newest picture of this output');
     core.pending.last.complete(Response(outputPicture: OutputPicture(png: bytes, outsideSafePx: 6)));
     await tester.pump();
-    await tester.pumpWidget(view(on('ndi')));
+    await tester.pumpWidget(view(on('ndi', 'Again')));
     expect(core.shown?.outsideSafePx, 5, reason: 'the warning stays while the booth draws the picture again');
 
     core.link.value = Link.lost;

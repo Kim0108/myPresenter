@@ -84,7 +84,7 @@ class _DraftPictureState extends State<DraftPicture> {
         !previous.mounted || previous._info == null || !identical(previous.widget.core, widget.core)) {
       return null;
     }
-    final last = previous.widget.request;
+    final last = previous._drawn;
     if (last == null || last.screenId != next.screenId || _appearance(last) != _appearance(next)) return null;
     return previous._image?.clone();
   }
@@ -98,8 +98,9 @@ class _DraftPictureState extends State<DraftPicture> {
   /// What the booth said about [_image], also while a newer picture is on its way.
   OutputPicture? _shown;
 
-  // Going back to an output or a slide shows its last picture at once, while the booth draws it again.
-  // Only the exact same request can use it. The oldest picture goes first.
+  // Going back to an output or a slide shows its last picture at once, while the booth draws it again. A change
+  // on another output or in the shared design does not empty it, just as an edit in place keeps the picture until
+  // the new one is ready. One picture for each output and slide, and the oldest goes first.
   static const _keptPictures = 4;
   final _kept = <({RenderOutput request, ui.Image image, OutputPicture info})>[];
 
@@ -108,21 +109,26 @@ class _DraftPictureState extends State<DraftPicture> {
     _image = _drawn = _shown = null;
     if (image == null) return;
     if (request == null || info == null) return image.dispose();
-    // An edit that was undone draws the same request again. Keep only its newest picture.
-    final older = _kept.indexWhere((k) => k.request == request);
+    final older = _kept.indexWhere((k) => _same(k.request, request));
     if (older >= 0) _kept.removeAt(older).image.dispose();
     _kept.add((request: request, image: image, info: info));
     if (_kept.length > _keptPictures) _kept.removeAt(0).image.dispose();
   }
 
   void _return() {
-    final at = _kept.indexWhere((k) => k.request == widget.request);
+    final request = widget.request;
+    final at = request == null ? -1 : _kept.indexWhere((k) => _same(k.request, request));
     if (at < 0) return;
     final kept = _kept.removeAt(at);
     _image = kept.image;
     _drawn = kept.request;
     _info = _shown = kept.info;
   }
+
+  /// The same output, slide and frame, also when its design changed.
+  bool _same(RenderOutput a, RenderOutput b) => a.screenId == b.screenId && a.playback == b.playback &&
+      (a.slide == b.slide && a.next == b.next ||
+          widget.editingSlide && a.slide.id.isNotEmpty && a.slide.id == b.slide.id && a.next.id == b.next.id);
 
   void _forget() {
     for (final kept in _kept) {
@@ -164,9 +170,7 @@ class _DraftPictureState extends State<DraftPicture> {
     }
     if (oldWidget.request != widget.request || oldWidget.core != widget.core) {
       final a = oldWidget.request, b = widget.request;
-      final same = a != null && b != null && a.screenId == b.screenId && a.playback == b.playback &&
-          oldWidget.core == widget.core && (a.slide == b.slide && a.next == b.next ||
-              widget.editingSlide && a.slide.id.isNotEmpty && a.slide.id == b.slide.id && a.next.id == b.next.id);
+      final same = a != null && b != null && oldWidget.core == widget.core && _same(a, b);
       if (same && oldWidget.dragging && widget.dragging &&
           (_busy || _wait?.isActive == true || _pending.contains(this))) {
         return;
@@ -175,12 +179,13 @@ class _DraftPictureState extends State<DraftPicture> {
     }
   }
 
-  void _schedule({bool keep = false, bool initial = false, bool immediate = false}) {
+  void _schedule({bool keep = false, bool initial = false, bool immediate = false, bool waited = false}) {
     _generation++;
     _wait?.cancel();
     _pending.remove(this);
-    // A picture of exactly this request keeps its warning while the booth draws it again.
-    _info = keep && _drawn == widget.request ? _shown : null;
+    // A picture of exactly this request keeps its warning while the booth draws it again. After a wait for another
+    // picture, the change that asked for this one has already decided what stands here.
+    if (!waited) _info = keep && _drawn == widget.request ? _shown : null;
     _failed = widget.request != null && _offline;
     if (!keep) {
       _leave();
@@ -238,7 +243,7 @@ class _DraftPictureState extends State<DraftPicture> {
       image?.dispose();
       _busy = false;
       if (mounted && (n != _generation || req != widget.request)) {
-        _schedule(keep: true, immediate: !widget.dragging);
+        _schedule(keep: true, immediate: !widget.dragging, waited: n != _generation);
       }
     }
   }
