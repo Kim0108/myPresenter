@@ -284,12 +284,24 @@ pub fn active<'a>(lib: &'a Library, chosen: &str, date: &str) -> Option<&'a m::R
         })
 }
 
-fn service(lib: &Library, plan: &m::Rundown, files: &mut BTreeSet<PathBuf>) -> Result<()> {
+fn service(
+    lib: &Library,
+    plan: &m::Rundown,
+    auto: &crate::settings::Auto,
+    files: &mut BTreeSet<PathBuf>,
+) -> Result<()> {
+    use crate::show::{AutoRules, Kind, kind};
+
     let template = lib
         .templates
         .iter()
         .find(|t| Some(&t.id) == plan.template_id.as_ref());
     let mut docs = BTreeSet::new();
+    let mut automatic = BTreeSet::new();
+    let uses_auto = |preset: &Option<String>, display: Option<&m::CardDisplay>| {
+        auto.on && preset.is_none() && display.is_none_or(|d| d.own_backgrounds.is_some())
+    };
+    let mut kinds = BTreeSet::new();
     let mut presets = BTreeSet::new();
     for segment in &plan.segments {
         let base = template.and_then(|t| t.segments.iter().find(|s| s.id == segment.id));
@@ -311,20 +323,43 @@ fn service(lib: &Library, plan: &m::Rundown, files: &mut BTreeSet<PathBuf>) -> R
                 m::PlaylistItem::Presentation {
                     presentation_id,
                     display_preset_id,
+                    display_override,
                     ..
                 } => {
                     docs.extend(presentation_id);
                     presets.extend(display_preset_id);
+                    if uses_auto(display_preset_id, display_override.as_deref()) {
+                        automatic.extend(presentation_id);
+                    }
                 }
                 m::PlaylistItem::Media {
-                    display_preset_id, ..
-                } => presets.extend(display_preset_id),
+                    display_preset_id,
+                    display_override,
+                    standalone,
+                    ..
+                } => {
+                    presets.extend(display_preset_id);
+                    if *standalone && uses_auto(display_preset_id, display_override.as_deref()) {
+                        kinds.insert(Kind::FullPicture);
+                    }
+                }
+                m::PlaylistItem::Laptop { .. } => {
+                    kinds.insert(Kind::FullPicture);
+                }
                 _ => {}
             }
         }
     }
     for doc in lib.presentations.iter().filter(|p| docs.contains(&p.id)) {
         collect(doc, files)?;
+        if automatic.contains(&doc.id) && !doc.library.eq_ignore_ascii_case("Liturgi") {
+            kinds.extend(
+                doc.groups
+                    .iter()
+                    .flat_map(|g| &g.slides)
+                    .filter_map(|s| kind(doc, s)),
+            );
+        }
         for action in doc
             .groups
             .iter()
@@ -342,6 +377,14 @@ fn service(lib: &Library, plan: &m::Rundown, files: &mut BTreeSet<PathBuf>) -> R
                 }
                 _ => {}
             }
+        }
+    }
+    // A card without a named preset can still use images from the booth's automatic choice.
+    if auto.on && !kinds.is_empty() {
+        let names: Vec<_> = lib.looks.iter().map(|l| l.name.clone()).collect();
+        let rules = AutoRules::learn(lib).with(auto, &names, &[]);
+        for index in kinds.into_iter().filter_map(|k| rules.look(k)) {
+            presets.insert(&lib.looks[index].id);
         }
     }
     for preset in &lib.looks {
@@ -504,7 +547,7 @@ impl Package {
             manifest.label = r.name.clone();
             manifest.active = r.id.clone();
             if mode == "event" {
-                service(&library, r, &mut files)?;
+                service(&library, r, &settings.auto, &mut files)?;
                 attachments(&plan_files, &r.id, &mut files)?;
                 if let Some(template) = &r.template_id {
                     attachments(&plan_files, template, &mut files)?;
@@ -529,6 +572,9 @@ impl Package {
             }
         }
         let full = matches!(mode, "move" | "local" | "lan");
+        if (full || mode == "event") && m::is_picture(&settings.standby_picture) {
+            files.insert(PathBuf::from(&settings.standby_picture));
+        }
         if full {
             collect(&library, &mut files)?;
             walk(&imports, &mut files)?;
@@ -738,6 +784,9 @@ impl Manifest {
             }
         });
         (data.library, data.history) = serde_json::from_value(value)?;
+        if let Some(picture) = names.get(&data.settings.standby_picture) {
+            data.settings.standby_picture = picture.clone();
+        }
         let path = dir.join("library.db");
         for ext in ["db", "db-wal", "db-shm"] {
             let p = path.with_extension(ext);

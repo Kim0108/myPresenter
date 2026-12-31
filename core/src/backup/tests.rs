@@ -235,10 +235,73 @@ fn text_and_service_are_independent_and_only_the_selected_service_takes_media() 
 }
 
 #[test]
+fn a_service_copy_takes_the_standby_logo_and_the_automatic_card_background() {
+    let pc = Pc::source();
+    let media = pc.0.join("imports/media");
+    fs::write(media.join("logo.png"), b"standby").unwrap();
+    let path = pc.0.join("settings.json");
+    let mut settings = Settings::load_or_create(&path).unwrap();
+    settings.standby_picture = media.join("logo.png").display().to_string();
+    settings
+        .auto
+        .looks
+        .insert(crate::show::Kind::FullPicture, "Photos".into());
+    settings.save(&path).unwrap();
+    let mut db = SqliteStore::open(&pc.0.join("library.db")).unwrap();
+    let mut library = db.load().unwrap();
+    library.looks.push(Look {
+        id: "preset".into(),
+        name: "Photos".into(),
+        screens: vec![ScreenLook {
+            screen_id: "room".into(),
+            background: true,
+            design: Some(ScreenDesign {
+                background_path: Some(media.join("unused.jpg").display().to_string()),
+                ..Default::default()
+            }),
+            ..Default::default()
+        }],
+        ..Default::default()
+    });
+    let plan = library.rundowns.iter_mut().find(|r| !r.archived).unwrap();
+    plan.segments[0].after.push(Item {
+        id: "poster".into(),
+        kind: PlaylistItem::Media {
+            name: "Poster".into(),
+            path: media.join("current.jpg").display().to_string(),
+            standalone: true,
+            playback: None,
+            display_preset_id: None,
+            display_override: None,
+        },
+        operator_note: String::new(),
+        plan: PlanItemDetails::default(),
+    });
+    db.import(&library).unwrap();
+    Publisher::new(pc.0.join("sync")).publish(&db, true);
+    let pack = pc.pack("event");
+    assert!(pack.index.contains_key(&bundle::hash(b"unused")));
+    assert!(pack.index.contains_key(&bundle::hash(b"standby")));
+    assert!(!pack.index.contains_key(&bundle::hash(b"archive")));
+    assert_eq!(pc.pack("data").manifest.files.len(), 1);
+    settings.auto.on = false;
+    settings.save(&path).unwrap();
+    assert!(
+        !pc.pack("event")
+            .index
+            .contains_key(&bundle::hash(b"unused"))
+    );
+}
+
+#[test]
 fn a_windows_transfer_keeps_cues_and_only_remaps_media_that_arrived() {
     let pc = Pc::source();
     let original = r"D:\Ibadah\current.jpg";
     let missing = r"D:\Arsip\current.jpg";
+    let settings_path = pc.0.join("settings.json");
+    let mut settings = Settings::load_or_create(&settings_path).unwrap();
+    settings.standby_picture = original.into();
+    settings.save(&settings_path).unwrap();
     let mut db = SqliteStore::open(&pc.0.join("library.db")).unwrap();
     let mut library = db.load().unwrap();
     library.timers.push(Timer {
@@ -294,6 +357,11 @@ fn a_windows_transfer_keeps_cues_and_only_remaps_media_that_arrived() {
     assert!(install(&to.0).unwrap());
     assert!(!install(&to.0).unwrap());
     to.check(true);
+    let settings = Settings::load_or_create(&to.0.join("settings.json")).unwrap();
+    assert_eq!(
+        Path::new(&settings.standby_picture),
+        to.0.join("imports/media/current.jpg")
+    );
     let restored = SqliteStore::open(&to.0.join("library.db"))
         .unwrap()
         .load()
