@@ -23,6 +23,22 @@ test("A short ID survives reload and only a new pairing restores a disconnected 
   expect((await change()).writes).toBe(0);
 });
 
+test("A confirmed disconnection survives a failed booth list refresh and reload", async ({
+  page,
+  origin,
+  change,
+}) => {
+  const connected = page.waitForResponse((response) => response.url().endsWith("/events") && response.ok());
+  await signin(page, origin);
+  await connected;
+  await expect(page.getByRole("button", { name: /^Choose booth,/ }).first()).toBeVisible();
+  await page.route("**/plan/api/booths", (route) => route.abort("internetdisconnected"));
+  await change({ disconnect: true });
+  await expect(page.getByTestId("access-id")).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId("access-id")).toBeVisible();
+});
+
 test("A long booth name stays usable at large text", async ({ page, origin, change }) => {
   await signin(page, origin);
   const booth = page.getByRole("button", { name: /^Choose booth,/ }).first();

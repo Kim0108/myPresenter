@@ -29,6 +29,13 @@ export function usePresence() {
   );
 }
 
+export function setBooths(account: string, next: Booth[]) {
+  const queryKey = ["booths", account];
+  void queries.cancelQueries({ queryKey });
+  queries.setQueryData(queryKey, next);
+  void put("cache", `${account}:booths`, next).catch(() => {});
+}
+
 export const snapshotKey = (account: string, id: string) => ["snapshot", account, id] as const;
 export function refresh(account: string, id: string) {
   return queries.invalidateQueries({ queryKey: snapshotKey(account, id) });
@@ -142,7 +149,16 @@ export function useSnapshot(booth: Booth) {
             if (stream.signal.aborted || generation !== useUI.getState().generation) return;
             if (event === "expired" || event === "disconnected") {
               if (event === "expired") void revalidate();
-              else void queries.invalidateQueries({ queryKey: ["booths", account] });
+              else {
+                // The booth already confirmed the removal. A failed list request
+                // must not bring it back from the previous offline copy.
+                const booths = queries.getQueryData<Booth[]>(["booths", account]);
+                if (booths)
+                  setBooths(
+                    account,
+                    booths.filter((b) => b.id !== id),
+                  );
+              }
               loseClock();
               stream.abort();
               return;

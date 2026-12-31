@@ -24,12 +24,12 @@ import { getPref, setPref } from "@/platform/preferences";
 import { Tabs } from "@/platform/tabs";
 import { call, isUnauthorized, temporary } from "@/services/api/client";
 import type { Booth, Snapshot } from "@/services/api/routes";
-import { usePresence, useSnapshot } from "@/services/sync/connection";
+import { setBooths, usePresence, useSnapshot } from "@/services/sync/connection";
 import { Drafts } from "@/services/sync/workspace";
 import { useUI } from "@/stores/ui";
 import { color } from "@/theme/tokens";
 import { FilesProvider } from "../attachments/provider";
-import { queries, revalidate, useSession } from "../auth/session";
+import { revalidate, useSession } from "../auth/session";
 import { Pair } from "./pair";
 
 interface BoothState {
@@ -219,7 +219,7 @@ export function Workspace() {
     queryFn: async ({ signal }) => {
       try {
         const booths = await call("booths", { signal, account });
-        await put("cache", key, booths).catch(() => {});
+        if (!signal.aborted) await put("cache", key, booths).catch(() => {});
         return booths;
       } catch (error) {
         if (isUnauthorized(error)) void revalidate();
@@ -235,13 +235,9 @@ export function Workspace() {
   const current =
     booths.find((b) => b.enabled && b.id === id) ??
     (booths.length === 1 && booths[0].enabled ? booths[0] : undefined);
-  function update(next: Booth[]) {
-    queries.setQueryData(["booths", account], next);
-    void put("cache", key, next).catch(() => {});
-  }
   function pick(next: Booth[], name: string) {
     leave(() => {
-      update(next);
+      setBooths(account, next);
       if (current && current.id !== name) router.replace("/rundowns");
       setPref(key, name);
       setId(name);
@@ -253,7 +249,7 @@ export function Workspace() {
     if (!renaming) return;
     setBusy(true);
     try {
-      update(await call("rename", { path: { id: renaming.id }, body: { alias } }));
+      setBooths(account, await call("rename", { path: { id: renaming.id }, body: { alias } }));
       show("booth");
     } catch (e) {
       setError(problem(e));
