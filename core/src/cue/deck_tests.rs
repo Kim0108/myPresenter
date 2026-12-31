@@ -996,6 +996,12 @@ fn end_live_guards_the_visit_and_keeps_progress_even_after_clear() {
     cue.show.set_background(Some("morning.jpg".into()));
     cue.apply(Command::Clear(Layer::Background), 4.5).unwrap();
     assert!(cue.show.background_hidden());
+    let mut covered = cue.clone();
+    covered.apply(Command::Standby(true), 4.6).unwrap();
+    assert!(covered.show.standby_on());
+    covered.apply(end(&covered), 5.1).unwrap();
+    assert!(!covered.show.standby_on(), "standby must not persist after End Live");
+    assert!(covered.show.previous_slide().is_none(), "leaving standby cannot reveal the retired slide");
     let finish = end(&cue);
     cue.apply(finish.clone(), 5.).unwrap();
     assert_eq!(cue.live_rundown(), None);

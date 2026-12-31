@@ -1984,6 +1984,10 @@ impl Show {
     /// Unlike a temporary clear, End Live retires both the picture and its saved backgrounds.
     pub(crate) fn end_live(&mut self, now: f64) {
         self.clear(Layer::All, now);
+        if self.set_standby(false, now) || self.standby_shown(now) {
+            // As the logo fades, never uncover the slide that was behind it.
+            self.settle();
+        }
         self.hidden_background = None;
         self.cleared_background = None;
         self.segment = None;

@@ -97,7 +97,7 @@ class _MpAppState extends State<MpApp> with WidgetsBindingObserver {
       await widget.beforeExitDialog?.call();
       if (!mounted || overlay == null || !overlay.mounted) return AppExitResponse.cancel;
       final s = S.of(overlay.context);
-      final screens = widget.show.lib.value.screens.map((x) => x.name).join(', ');
+      final screens = widget.show.lib.value.contentScreens.map((x) => x.name).join(', ');
       final live = widget.show.air.value.sessionLive;
       final close = await confirm(
         overlay,
@@ -105,7 +105,7 @@ class _MpAppState extends State<MpApp> with WidgetsBindingObserver {
         body: live ? s.closeLiveBody : s.closeBody(screens),
         keep: s.keepRunning,
         act: live ? s.closeLiveNow : s.closeAndStop, destructive: true,
-        cancelOnChange: live ? widget.show.air : null,
+        cancelOnChange: Listenable.merge([widget.show.air, widget.show.librarySession]),
       );
       if (!close) return AppExitResponse.cancel;
     }

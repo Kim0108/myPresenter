@@ -83,6 +83,32 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
   });
 
+  testWidgets('Starting Live dismisses the earlier quit question before it can stop the booth', (tester) async {
+    window(tester, const Size(1920, 1032));
+    final (show, _) = await loaded(tester);
+    show.onTelemetry(telemetry(slide: 2, item: 1));
+    var stops = 0;
+    await tester.pumpWidget(MpApp(show: show, animationsOff: () => true, supervised: true,
+      stopCore: () async { stops++; return true; },
+    ));
+    await tester.pumpAndSettle();
+    final quit = tester.binding.handleRequestAppExit();
+    await tester.pumpAndSettle();
+    expect(find.text('Close and stop outputs'), findsOneWidget);
+    show.onTelemetry(telemetry(slide: 2, item: 1)..segment = SegmentState(runStarted: 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Close and stop outputs'), findsNothing);
+    expect(await quit, AppExitResponse.cancel);
+    expect(stops, 0);
+    final retry = tester.binding.handleRequestAppExit();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('End Live and close'));
+    expect(await retry, AppExitResponse.exit);
+    expect(stops, 1);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
+  });
+
   testWidgets('Clear all keeps quit and restart guarded until End Live', (tester) async {
     window(tester, const Size(1366, 768));
     final core = _Recording()..protocolMinor = 70;
