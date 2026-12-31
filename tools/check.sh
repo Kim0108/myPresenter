@@ -5,6 +5,7 @@
 #   tools/check.sh android               both phone apps on Android, when the change needs it
 #   tools/check.sh qa                    common tasks on the Web build with a real core, when a change touches a flow
 #   tools/check.sh --fetch [parts]       only the downloads, so that the parts can run without a network after it
+#   tools/check.sh --missing [parts]     without the parts that passed before for this same commit, as a release does
 # Logs: target/check/*.log. For a commit without open changes it also keeps the results: tools/status.sh shows them on GitHub.
 # What measures time runs last, alone: the tests of the core, then myplan, booth, companion and qa. What these need
 # is built and tested before, beside the first parts.
@@ -12,7 +13,8 @@ set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 root=$PWD logs=$PWD/target/check
 mkdir -p "$logs"
-fetch=; [[ ${1:-} == --fetch ]] && { fetch=1; shift; }
+fetch= missing=
+case ${1:-} in --fetch) fetch=1; shift ;; --missing) missing=1; shift ;; esac
 parts=${*:-release gateway ui rust mac myplan remote booth companion}
 for p in $parts; do [[ " release gateway ui rust mac myplan remote booth companion android qa " == *" $p "* ]] || { echo "unknown part: $p" >&2; exit 2; }; done
 want() { [[ " $parts " == *" $1 "* ]]; }
@@ -25,6 +27,22 @@ if want release; then node tools/vulnerabilities.mjs || exit 1; fi
 
 # FFmpeg and Flutter: CONTRIBUTING.md says what to install. Our own server names its copies in this file.
 [[ -f tools/own-server.sh ]] && . tools/own-server.sh
+# The result of a part counts for the commit only when the files are exactly those of the commit. Our own server keeps
+# the results in a folder that outlives a worktree (CHECK_RESULTS).
+commit=$(git rev-parse HEAD) results=${CHECK_RESULTS:-$logs}
+unchanged() { [[ -z $(git status --porcelain --untracked-files=no) && $(git rev-parse HEAD) == "$commit" ]]; }
+unchanged || commit=
+mkdir -p "$results" && before= || exit 1
+if [[ -n $missing ]]; then
+  [[ -n $commit ]] || { echo '--missing needs a commit without open changes' >&2; exit 2; }
+  # `release` runs each time: it takes seconds, and what the world knows about our libraries changes without a commit.
+  for p in $parts; do
+    [[ $p != release && $(tac "$results/results-$commit" 2>/dev/null | awk -v p="$p" '$1 == p {print $2; exit}') == success ]] && before+=" $p"
+  done
+  parts=$(echo $(for p in $parts; do [[ " $before " == *" $p "* ]] || echo "$p"; done))
+  echo "passed before for ${commit:0:8}:${before:- nothing}"
+  [[ -n $parts ]] || { echo 'ready to push'; exit 0; }
+fi
 if [[ -n ${FFMPEG_DIR:-} ]]; then
   export PKG_CONFIG_PATH=$FFMPEG_DIR/lib/pkgconfig LD_LIBRARY_PATH=$FFMPEG_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
 fi
@@ -168,11 +186,7 @@ qa() {
 }
 
 declare -A pid
-# The result of a part counts for the commit only when the files are exactly those of the commit.
-commit=$(git rev-parse HEAD)
-unchanged() { [[ -z $(git status --porcelain --untracked-files=no) && $(git rev-parse HEAD) == "$commit" ]]; }
-unchanged || commit=
-keep() { if [[ -n $commit ]] && unchanged; then echo "$1 $2 $(<"$logs/$1.seconds")" >>"$logs/results-$commit"; fi; }
+keep() { if [[ -n $commit ]] && unchanged; then echo "$1 $2 $(<"$logs/$1.seconds")" >>"$results/results-$commit"; fi; }
 run() { echo "$1 ..."; ( began=$SECONDS; "$1"; code=$?; echo $((SECONDS - began)) >"$logs/$1.seconds"; exit $code ) >"$logs/$1.log" 2>&1 & pid[$1]=$!; }
 wait_for_others() { while [[ ! -e $logs/quiet ]]; do sleep 1; done; }
 # Work of a later part that may run beside the first ones, and the question whether it went well

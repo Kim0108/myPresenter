@@ -6,7 +6,8 @@
 # A line of a results file: part, success or failure, seconds. The last line of a part counts.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-commit=$(git rev-parse "${1:-HEAD}") results=${2:-target/check/results-$(git rev-parse "${1:-HEAD}")}
+[[ -f tools/own-server.sh ]] && . tools/own-server.sh
+commit=$(git rev-parse "${1:-HEAD}") results=${2:-${CHECK_RESULTS:-target/check}/results-$(git rev-parse "${1:-HEAD}")}
 repo=${STATUS_REPO:-blackshrub/myPresenter}
 [[ -s $results ]] || { echo "no results for $commit: run tools/check.sh on the committed files first" >&2; exit 1; }
 tac "$results" | awk '!seen[$1]++' | tac | while read -r part state seconds; do
