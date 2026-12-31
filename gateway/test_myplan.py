@@ -44,6 +44,10 @@ class PreparationEdits(unittest.TestCase):
         draft["segments"][1]["items"] = block
         with self.assertRaises(web.HTTPConflict):
             MyPlan.prepare_edit("editRundown", offer | {"replace": draft}, self.snapshot)
+        draft = copy.deepcopy(self.original)
+        del draft["segments"][0]
+        with self.assertRaises(web.HTTPConflict):
+            MyPlan.prepare_edit("editRundown", offer | {"replace": draft}, self.snapshot)
         for invalid in (offer | {"create": {}}, offer | {"copyFrom": {}},
                         offer | {"replace": self.original | {"id": "other"}}):
             with self.assertRaises(web.HTTPBadRequest):

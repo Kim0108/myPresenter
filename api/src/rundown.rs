@@ -616,7 +616,7 @@ impl Library {
                     date: r.date.clone(),
                     start_minute: clock_minute(r.start_minute)?,
                     target_end_minute: clock_minute(r.target_end_minute)?,
-                    segments: segments_back(&r.segments, template)?,
+                    segments: segments_back(&r.segments, template, at.map_or(&[], |i| &self.rundowns[i].doc.segments))?,
                     template_id,
                     // Preserve historical imports. Archiving and restoring are not editor actions.
                     archived: at.is_some_and(|i| self.rundowns[i].doc.archived),
@@ -651,7 +651,8 @@ impl Library {
 
 /// A rundown's segments as sent back: its own items before and after the template's, which must
 /// come back as they are, in one block (they change only in the template).
-fn segments_back(segments: &[pb::Segment], template: Option<&m::Template>) -> Result<Vec<m::RundownSegment>, pb::Error> {
+fn segments_back(segments: &[pb::Segment], template: Option<&m::Template>, previous: &[m::RundownSegment]) -> Result<Vec<m::RundownSegment>, pb::Error> {
+    let locked = |name: &str| error(ErrorCode::Rejected, format!("the template's items in {name} change only in the template"));
     let template_ids: HashSet<&str> = template.into_iter().flat_map(|t| &t.segments).flat_map(|s| &s.items).map(|i| i.id.as_str()).collect();
     let mut seen: HashSet<String> = template_ids.iter().map(|s| s.to_string()).collect();
     let mut out = Vec::new();
@@ -663,12 +664,22 @@ fn segments_back(segments: &[pb::Segment], template: Option<&m::Template>) -> Re
         let block = &s.items[start..start + n];
         let same = n == ts.len() && block.iter().zip(ts).all(|(a, b)| a.id == b.id && item_back(a, b.id.clone()).is_ok_and(|a| a == *b));
         if !same {
-            return Err(error(ErrorCode::Rejected, format!("the template's items in {} change only in the template", s.name)));
+            return Err(locked(&s.name));
         }
         let mut own = |items: &[pb::Item]| items.iter().map(|i| item_back(i, fresh(&i.id, &mut seen))).collect::<Result<Vec<_>, _>>();
         // without template items in the segment, every own item goes after (nothing to be before)
         let (before, after) = if n == 0 { (Vec::new(), own(&s.items)?) } else { (own(&s.items[..start])?, own(&s.items[start + n..])?) };
         out.push(m::RundownSegment { id: fresh(&s.id, &mut seen), name: s.name.trim().to_owned(), receives: receives_back(s.receives), media: s.media.as_ref().map(segment_media_back).transpose()?, before, after });
+    }
+    // An omitted segment never reached the block check above. Only protect blocks
+    // already in this rundown: an empty segment may have been removed earlier.
+    if let Some(t) = template {
+        let kept: HashSet<_> = out.iter().map(|s| &s.id).collect();
+        for s in previous {
+            if !kept.contains(&s.id) && m::template_segment(Some(t), &s.id).is_some_and(|ts| !ts.items.is_empty()) {
+                return Err(locked(&s.name));
+            }
+        }
     }
     Ok(out)
 }
@@ -999,6 +1010,7 @@ mod tests {
         assert_eq!(refused(&mut lib, &|r| { r.segments[0].items.remove(2); }), rejected);
         assert_eq!(refused(&mut lib, &|r| r.segments[0].items.swap(2, 3)), rejected);
         assert_eq!(refused(&mut lib, &|r| { let mut i = r.segments[0].items.remove(1); i.level = 0; r.segments[0].items.push(i) }), rejected);
+        assert_eq!(refused(&mut lib, &|r| r.segments.clear()), rejected);
         assert_eq!(get(&lib).revision, 2, "nothing changed");
 
         // the template goes: its items stay in the rundown, now the rundown's own, in the same order
