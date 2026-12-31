@@ -68,6 +68,7 @@ Future<CoreRun> runCore({
   Map<String, Object?>? settings,
   bool write = true,
   bool supervised = false,
+  int? takeAgainSince,
   Map<String, String> environment = const {},
   String? store,
 }) async {
@@ -94,6 +95,7 @@ Future<CoreRun> runCore({
       else ...['--store', '${dir.path}/library.db', '--backup-dir', '${dir.path}/backups', if (store.isNotEmpty) ...['--import', store]],
       '--seconds', '0',
       if (supervised) '--supervised',
+      if (takeAgainSince != null) ...['--take-again', '$takeAgainSince'],
       '--api', '127.0.0.1:0',
       '--bibles', env['MYPRESENTER_BIBLES'] ?? '${Directory.current.parent.path}/data/bibles',
       '--imports', '${dir.path}/imports', // imported decks' pictures stay in the test's folder

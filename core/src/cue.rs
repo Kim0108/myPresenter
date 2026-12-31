@@ -431,6 +431,9 @@ impl Cue {
     pub fn looks_in_use(&self) -> std::collections::BTreeSet<String> {
         let mut used: std::collections::BTreeSet<String> = self.show.automatic_looks().map(|l| l.id.clone()).collect();
         for item in self.items().unwrap_or_default() {
+            if let PlaylistItem::Media { standalone: true, display_preset_id, .. } = &item.kind {
+                used.extend(display_preset_id.clone());
+            }
             let PlaylistItem::Presentation { presentation_id, display_preset_id, .. } = &item.kind else { continue; };
             used.extend(display_preset_id.clone());
             let Some(p) = presentation_id.as_deref().and_then(|id| self.docs.presentation(id)) else { continue; };
@@ -814,6 +817,7 @@ impl Cue {
     fn resume_point(&self, item: Option<&str>, previous: Option<&engine::model::ResumePoint>,
         confirmed_ms: i64) -> Option<engine::model::ResumePoint> {
         let show = &self.show;
+        if show.waiting_for_picture() { return None; }
         let segment = show.segment.as_ref()?;
         let slide = show.on_air().filter(|s| !s.id.is_empty() && !segment.run_ended
             && item == Some(segment.item.as_str())

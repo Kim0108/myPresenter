@@ -1189,6 +1189,33 @@ fn a_restart_checks_the_actual_output_before_the_next_preview() {
 }
 
 #[test]
+fn a_slide_waiting_for_its_picture_is_not_a_confirmed_frame() {
+    let mut cue = first(&service());
+    let mut docs = cue.docs.clone();
+    let mut last = None;
+    cue.save_progress(&mut docs, &mut last, 1000);
+    cue.set_docs(docs.clone());
+    cue.apply(Command::Next, 2.).unwrap();
+    cue.show.drawn(true, 2.);
+    cue.save_progress(&mut docs, &mut last, 2000);
+    assert!(docs.last_on_air().is_none(), "the new picture has not been drawn yet");
+    cue.set_docs(docs.clone());
+    cue.show.drawn(false, 2.5);
+    cue.save_progress(&mut docs, &mut last, 2500);
+    let (_, _, point) = docs.last_on_air().unwrap();
+    assert_eq!((point.slide_id.as_str(), point.confirmed_ms), ("deck-3", 2500));
+}
+
+#[test]
+fn studio_checks_the_preset_of_a_standalone_clip_before_the_take() {
+    let mut lib = service();
+    let clip = &mut lib.rundowns[0].segments[1].after[1];
+    let PlaylistItem::Media { display_preset_id, .. } = &mut clip.kind else { unreachable!() };
+    *display_preset_id = Some("clip-look".into());
+    assert!(first(&lib).looks_in_use().contains("clip-look"));
+}
+
+#[test]
 fn a_frame_saves_the_last_visible_slide_and_the_cursor_of_each_service() {
     let mut lib = service();
     lib.rundowns.push(Rundown { id: "evening".into(), ..lib.rundowns[0].clone() });

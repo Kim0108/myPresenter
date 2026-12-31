@@ -1592,6 +1592,8 @@ fn run() {
     let mut outputs = ndi_outputs(&mut targets, &ndi_out);
     let mut next_output_sample = 0;
     let mut last_service = cue.live_rundown().map(str::to_owned);
+    // A successful automatic retake needs a confirmation in this run, too.
+    let mut checkpoint_due = last_service.is_some();
     let mut assistant = core::help::Assistant::default();
     let mut apply_update = None; // the operator chose "Restart to update"
     // SetupInfo now (a macro: what it reads changes while running)
@@ -2253,6 +2255,7 @@ fn run() {
                         use api::pb::segment_control::Action as Control;
                         let marks = matches!(&c, core::cue::Command::SegmentControl(s) if
                             matches!(s.action(), Control::SkipItems | Control::RestoreItems));
+                        let visibility = matches!(&c, core::cue::Command::SetOutputVisible { .. });
                         let events = cue.apply(c, t).map_err(|e| {
                             let code = match e.as_str() {
                                 core::cue::STALE_TARGET | core::cue::STALE_GRAPHIC => ErrorCode::StaleRevision,
@@ -2261,6 +2264,7 @@ fn run() {
                             error(code, e)
                         })?;
                         changed |= marks;
+                        checkpoint_due |= visibility;
                         Ok(events)
                     })
                     .map(|events| publish(events, &mut changed))
@@ -2811,6 +2815,7 @@ fn run() {
             !monitors_only || previews.list.iter().any(|p| !p.scene.as_ref().is_some_and(|s| s.drawn_there)),
         );
         let late_media = std::mem::take(&mut cache.waiting);
+        checkpoint_due |= cue.show.waiting_for_picture() && !late_media;
         cue.show.drawn(late_media, t);
         // Screens that browsers draw themselves: what changed goes out, and no picture.
         for p in &mut previews.list {
@@ -2912,7 +2917,8 @@ fn run() {
             }
         }
         // The frame has been composed. The store writer runs off the frame thread.
-        if changed {
+        if changed || checkpoint_due {
+            checkpoint_due = false;
             let confirmed_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
                 .unwrap_or_default().as_millis() as i64;
             let updates = cue.save_progress(&mut docs, &mut last_service, confirmed_ms);

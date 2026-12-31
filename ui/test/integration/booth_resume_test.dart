@@ -216,8 +216,9 @@ void main() {
   );
 
   testWidgets(
-    'A stopped booth recovers the confirmed repetition from its store and waits for a take',
+    'A supervised retake keeps hidden screens and a manual restart waits for a take',
     (t) async {
+      final started = DateTime.now().millisecondsSinceEpoch;
       final original = await runCore(store: '');
       final (client, show) = await connect(t, original.port);
       final song = await addServices(client, ['service']);
@@ -230,22 +231,47 @@ void main() {
       );
       await until(t, 'second chorus', () => show.air.value.slide == 6);
       await t.pump(const Duration(milliseconds: 450));
+      final screen = show.lib.value.contentScreens.first.id;
+      await show.setOutputVisible(screen, false);
+      await until(t, 'output hidden after the take', () => show.hiddenOutputs.value.contains(screen));
+      await show.setStandby(true);
+      await until(t, 'standby', () => show.standby.value);
+      await t.pump(const Duration(milliseconds: 450));
       await client.close();
       original.process.kill(ProcessSignal.sigkill);
       await original.process.exitCode;
+
+      final retakenAt = DateTime.now().millisecondsSinceEpoch;
+      final automatic = await runCore(store: '', dir: original.dir, write: false, takeAgainSince: started);
+      final (supervisor, retaken) = await connect(t, automatic.port);
+      await until(t, 'retake', () => retaken.air.value.slide == 6);
+      expect(retaken.hiddenOutputs.value, contains(screen));
+      expect(retaken.standby.value, isTrue);
+      await t.pump(const Duration(milliseconds: 450));
+      await supervisor.close();
+      automatic.process.kill(ProcessSignal.sigkill);
+      await automatic.process.exitCode;
 
       final restarted = await runCore(store: '', dir: original.dir, write: false);
       final (controller, restored) = await connect(t, restarted.port);
       await until(t, 'resume offer', () => restored.resumeOffer.value != null);
       final saved = restored.resumeOffer.value!;
+      expect(saved.progress.resume.confirmedMs.toInt(), greaterThanOrEqualTo(retakenAt));
       expect(saved.progress.resume.occurrence, 2);
+      expect(saved.progress.resume.hidden, contains(screen));
       expect(restored.air.value.active, isFalse);
+      expect(restored.standby.value, isTrue);
+      expect(await restored.prepareRecovery(saved), isFalse);
+      await restored.setOutputVisible(screen, false);
+      await until(t, 'output hidden before resuming', () => restored.hiddenOutputs.value.contains(screen));
       await restored.loadDoc(song.id);
       expect(await restored.prepareRecovery(saved), isTrue);
       expect(restored.air.value.active, isFalse);
       expect(restored.cue.value!.index, 6);
       await restored.send(restored.cue.value!);
       await until(t, 'confirmed position', () => restored.air.value.slide == 6);
+      expect(restored.hiddenOutputs.value, contains(screen));
+      expect(restored.standby.value, isFalse);
       await controller.close();
     },
     skip: noCore != null,

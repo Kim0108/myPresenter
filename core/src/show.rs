@@ -1565,6 +1565,11 @@ impl Show {
         Some(show)
     }
 
+    /// At least one screen still shows the picture before the take.
+    pub fn waiting_for_picture(&self) -> bool {
+        self.waiting
+    }
+
     /// After the screens are drawn, once a frame: whether one of them still shows the show before
     /// the take, because the picture or video of the slide on air is not ready.
     pub fn drawn(&mut self, waiting: bool, now: f64) {
