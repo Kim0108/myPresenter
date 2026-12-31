@@ -12,7 +12,14 @@ pub fn list(bibles: &crate::Bibles) -> pb::response::Result {
 
 fn passages(b: &Bible, reference: &str) -> Result<Vec<bible::Passage>, pb::Error> {
     let ps = b.parse_reference(reference).map_err(|e| error(ErrorCode::BadRequest, e))?;
-    if let Some(p) = ps.iter().find(|p| b.book(p.book).is_none()) {
+    // A passage can skip verses the translation omits, but it cannot extend
+    // beyond the book or silently start in a different chapter.
+    if let Some(p) = ps.iter().find(|p| {
+        [p.start, p.end].into_iter().any(|(c, v)| {
+            b.book(p.book).and_then(|book| book.chapters.get(c as usize - 1))
+                .is_none_or(|ch| ch.is_empty() || (v != u32::MAX && v as usize > ch.len()))
+        })
+    }) {
         return Err(error(
             ErrorCode::NotFound,
             format!("{} has no {}", b.abbreviation, b.label(p)),
@@ -29,9 +36,13 @@ pub fn lookup(
     let ps = passages(&b, &l.reference)?;
     let mut verses = Vec::new();
     for p in &ps {
+        let found = b.verses(p);
+        if found.is_empty() {
+            return Err(error(ErrorCode::NotFound, format!("{} has no {}", b.abbreviation, b.label(p))));
+        }
         let book = b.book(p.book).map(|x| x.name.clone()).unwrap_or_default();
         verses.extend(
-            b.verses(p)
+            found
                 .into_iter()
                 .map(|(chapter, verse, text)| pb::Verse {
                     book: book.clone(),
@@ -40,12 +51,6 @@ pub fn lookup(
                     text: text.to_owned(),
                 }),
         );
-    }
-    if verses.is_empty() {
-        return Err(error(
-            ErrorCode::NotFound,
-            format!("{} has no verses for {}", b.abbreviation, l.reference),
-        ));
     }
     let label = ps.iter().map(|p| b.label(p)).collect::<Vec<_>>().join("; ");
     Ok(pb::response::Result::Scripture(pb::Scripture {
@@ -129,7 +134,7 @@ pub fn make(
         slide_parts: if (1..=12).contains(&m.slide_parts) { m.slide_parts as usize } else { 0 },
     };
     let doc = bible::scripture_presentation(&b, &ps, &crate::new_id(), library, &style, &opts);
-    if doc.groups.iter().all(|g| g.slides.is_empty()) {
+    if doc.groups.iter().any(|g| g.slides.is_empty()) {
         return Err(error(
             ErrorCode::NotFound,
             format!("{} has no verses for {}", b.abbreviation, m.reference),
@@ -197,5 +202,36 @@ pub(crate) fn default_style() -> engine::model::TextBox {
         align: engine::model::Align::Center,
         valign: engine::model::VAlign::Middle,
         ..Default::default()
+    }
+}
+
+#[test]
+fn scripture_never_cues_a_different_range_than_the_one_requested() {
+    let bibles = crate::Bibles::default();
+    bibles.set(vec![Bible {
+        abbreviation: "WORDS".into(),
+        language: "en".into(),
+        books: vec![bible::Book { number: 43, name: "John".into(),
+            chapters: vec![vec!["one".into(), "".into(), "three".into()], vec!["four".into()]] }],
+        ..Default::default()
+    }]);
+    let lookup_ref = |reference: &str| lookup(&bibles, &pb::LookupScripture {
+        bible: "WORDS".into(), reference: reference.into(),
+    });
+    let create = |reference: &str| make(&bibles, &Library::default(), &pb::MakeScripture {
+        bible: "WORDS".into(), reference: reference.into(), ..Default::default()
+    });
+    for reference in ["John 1:0", "John 1:", "John 1:1-4", "John 1:4-2:1", "John 1-3",
+        "John 1:1; 2:2", "John 1:1,2", "John 1:1-2:0"] {
+        assert!(lookup_ref(reference).is_err(), "{reference}");
+        assert!(create(reference).is_err(), "{reference}");
+    }
+    // The translation omits verse two. It must still be possible to show the chapter.
+    for (reference, count) in [("John 1", 2), ("John 1:1-3", 2), ("John 1-2:1", 3),
+        ("約翰福音１：３－２：１", 2), ("John 1:1,3; 2", 3)] {
+        let pb::response::Result::Scripture(reading) = lookup_ref(reference).unwrap() else { panic!() };
+        assert_eq!(reading.verses.len(), count);
+        let doc = create(&reading.label).unwrap();
+        assert_eq!(doc.groups.iter().map(|g| g.slides.len()).sum::<usize>(), count);
     }
 }

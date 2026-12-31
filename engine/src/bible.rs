@@ -130,7 +130,8 @@ pub struct Passage {
 /// The verse whose text also holds this one: "(1:6)" is chapter 1, verse 6.
 fn joined(text: &str) -> Option<(u32, u32)> {
     let (c, v) = text.strip_prefix('(')?.strip_suffix(')')?.split_once(':')?;
-    Some((c.parse().ok()?, v.parse().ok()?))
+    let (c, v) = (c.parse().ok()?, v.parse().ok()?);
+    (c > 0 && v > 0).then_some((c, v))
 }
 
 fn norm(s: &str) -> String {
@@ -241,6 +242,9 @@ fn parse_reference_with(s: &str, find: impl Fn(&str) -> Result<u8, String>) -> R
             find(name.trim())?
         };
         book = Some(b);
+        if spec.trim_end().ends_with(':') {
+            return Err(format!("\"{part}\": which verse?"));
+        }
         // "3章16節", "3장 16절"
         let spec = spec.replace(['章', '장', '篇', '편'], ":").replace(['節', '节', '절'], "").replace(": ", ":");
         let spec = spec.trim_end_matches([':', ' ']).replace(":-", "-");
@@ -257,10 +261,10 @@ fn parse_reference_with(s: &str, find: impl Fn(&str) -> Result<u8, String>) -> R
         if spec.is_empty() {
             return Err(format!("\"{part}\": which chapter?"));
         }
-        let num = |x: &str| {
-            x.parse::<u32>()
-                .map_err(|_| format!("\"{part}\": \"{x}\" is not a number"))
-        };
+        // The whole-chapter markers are internal. A typed zero must never select a chapter.
+        let num = |x: &str| x.parse::<u32>().ok()
+            .filter(|n| (1..u32::MAX).contains(n))
+            .ok_or_else(|| format!("\"{part}\": \"{x}\" is not a chapter or verse number"));
         let mut chapter = None;
         for piece in spec.split(',').filter(|p| !p.is_empty()) {
             let (from, to) = piece
@@ -312,7 +316,7 @@ pub fn label_with(p: &Passage, book: &str) -> String {
         if one {
             v.to_string()
         } else {
-            format!("{c}:{v}")
+            format!("{c}:{}", v.max(1))
         }
     };
     if s.1 == 0 && e.1 == u32::MAX {
@@ -808,6 +812,12 @@ mod tests {
         assert_eq!(p("Ibrani 4.15-16"), [one(58, (4, 15), (4, 16))]);
         assert!(parse_reference("Y 3:16").unwrap_err().contains("could be"));
         assert!(parse_reference("Yoh 3:18-16").is_err());
+        assert!(parse_reference("John 3:0").is_err());
+        assert!(parse_reference("John 3:1-4294967295").is_err());
+        assert_eq!(p("約翰福音３章"), [one(43, (3, 0), (3, u32::MAX))]);
+        assert_eq!(label(&p("John 1-2:3")[0], "en"), "John 1:1-2:3");
+        assert_eq!(joined("(0:3)"), None);
+        assert_eq!(joined("(1:0)"), None);
         assert!(parse_reference("Zzz 1:1").is_err());
         assert_eq!(label(&p("1 kor 13:4-7")[0], "id"), "1 Korintus 13:4-7");
         assert_eq!(label(&p("kej 1:1-2:3")[0], "id"), "Kejadian 1:1-2:3");
