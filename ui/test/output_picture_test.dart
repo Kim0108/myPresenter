@@ -143,7 +143,7 @@ void main() {
       }
       expect(core.shown?.outsideSafePx, outside);
     }
-    Widget view(RenderOutput request) => Directionality(textDirection: TextDirection.ltr, child: DraftPicture(
+    Widget view(RenderOutput? request) => Directionality(textDirection: TextDirection.ltr, child: DraftPicture(
       core: core, request: request, waiting: const Text('Pending'),
       builder: (_, frame, info, failed) { core.shown = info; return frame ?? Text(failed ? 'Retry' : 'Local'); }));
     RenderOutput on(String screen, [String look = 'Songs']) => _card()..screenId = screen..preset.look.name = look;
@@ -166,12 +166,30 @@ void main() {
     expect(find.text('Pending'), findsOneWidget, reason: 'an edit never shows the picture from before it');
     await answer(outside: 4);
 
+    await tester.pumpWidget(view(on('ndi')));
+    await answer(outside: 5);
+    await tester.pumpWidget(view(on('audience')));
+    await tester.pump(const Duration(milliseconds: 70));
+    await tester.pumpWidget(view(on('ndi')));
+    expect(core.shown?.outsideSafePx, 5, reason: 'the newest of two pictures of one request');
+    core.pending.last.complete(Response(outputPicture: OutputPicture(png: bytes, outsideSafePx: 6)));
+    await tester.pump();
+    await tester.pumpWidget(view(on('ndi')));
+    expect(core.shown?.outsideSafePx, 5, reason: 'the warning stays while the booth draws the picture again');
+
     core.link.value = Link.lost;
     await tester.pump();
     expect(find.text('Retry'), findsOneWidget);
     core.link.value = Link.ok;
     await tester.pumpWidget(view(on('audience')));
     expect(find.text('Pending'), findsOneWidget, reason: 'the booth may have changed while it was away');
+
+    await answer(outside: 9);
+    await tester.pumpWidget(view(null));
+    core.link.value = Link.lost;
+    core.link.value = Link.ok;
+    await tester.pumpWidget(view(on('audience')));
+    expect(find.text('Pending'), findsOneWidget, reason: 'also when nothing was chosen at that moment');
     await tester.pumpWidget(const SizedBox.shrink());
     for (final response in core.pending.where((p) => !p.isCompleted)) {
       response.complete(Response());

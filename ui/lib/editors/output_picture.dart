@@ -108,6 +108,9 @@ class _DraftPictureState extends State<DraftPicture> {
     _image = _drawn = _shown = null;
     if (image == null) return;
     if (request == null || info == null) return image.dispose();
+    // An edit that was undone draws the same request again. Keep only its newest picture.
+    final older = _kept.indexWhere((k) => k.request == request);
+    if (older >= 0) _kept.removeAt(older).image.dispose();
     _kept.add((request: request, image: image, info: info));
     if (_kept.length > _keptPictures) _kept.removeAt(0).image.dispose();
   }
@@ -140,6 +143,7 @@ class _DraftPictureState extends State<DraftPicture> {
   bool get _offline => widget.core.link.value == Link.lost || widget.core.link.value == Link.connecting;
 
   void _connectionChanged() {
+    if (_offline) _forget();
     if (widget.request == null || widget.core.protocolMinor < 23) return;
     // Slow is still the same connection. A lost session invalidates even
     // a matching preview: the booth may have changed while disconnected.
@@ -175,7 +179,8 @@ class _DraftPictureState extends State<DraftPicture> {
     _generation++;
     _wait?.cancel();
     _pending.remove(this);
-    _info = null;
+    // A picture of exactly this request keeps its warning while the booth draws it again.
+    _info = keep && _drawn == widget.request ? _shown : null;
     _failed = widget.request != null && _offline;
     if (!keep) {
       _leave();
