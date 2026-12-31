@@ -577,6 +577,12 @@ class CoreClient implements Core, HelpSource {
     _proveFrom = null;
     _inbox = Future.value();
     _positionReady = false;
+    // A welcome alone cannot be resumed. Replaying events from zero would
+    // leave us without the library if the first snapshot was interrupted.
+    if (_welcomed && !_synced) {
+      _session = '';
+      _seq = Int64.ZERO;
+    }
     _synced = false;
     // Keep the last contact time for the offline status in the title bar.
     if (socket != null && closeSocket) unawaited(_closeSocket(socket));

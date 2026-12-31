@@ -22,6 +22,7 @@ class Server {
   var way = Duration.zero;
   var monitoring = false;
   var sendWelcome = true;
+  var sendSnapshot = true;
   Presentation? deck;
   var presentations = 3;
   int protocolMinor = 0;
@@ -41,7 +42,7 @@ class Server {
           ws.add(ServerMessage(welcome: Welcome(protocolMajor: 1, protocolMinor: protocolMinor, readOnly: monitoring, webPreviews: monitoring, session: 's1', seq: Int64(5), resumed: resumed)).writeToBuffer());
           if (resumed) {
             ws.add(ServerMessage(event: Event(seq: Int64(6), live: LiveEvent(lookChanged: 'Ayat'))).writeToBuffer());
-          } else {
+          } else if (sendSnapshot) {
             ws.add(
               ServerMessage(
                 snapshot: Snapshot(
@@ -246,6 +247,22 @@ void main() {
     await c.live(LiveCommand(previous: Empty()));
     expect(server.hellos, hasLength(3));
     expect(server.requests.single.live.hasPrevious(), isTrue);
+  });
+
+  test('losing the first snapshot asks for the library again before accepting changes', () async {
+    final server = Server()..sendSnapshot = false;
+    final snapshots = <Snapshot>[];
+    final client = CoreClient(await server.start(), onSnapshot: snapshots.add, onTelemetry: (_) {});
+    addTearDown(() => server.http.close(force: true));
+    addTearDown(client.close);
+    await client.start();
+    await until(() => client.session == 's1');
+    server.sendSnapshot = true;
+    await server.sockets.single.close();
+    await until(() => server.hellos.length == 2);
+    expect(server.hellos.last.resumeSession, isEmpty);
+    await until(() => snapshots.length == 1);
+    expect(snapshots.single.presentations, hasLength(3));
   });
 
   test('a failed event forces a new snapshot and the inbox receives frames again', () async {
