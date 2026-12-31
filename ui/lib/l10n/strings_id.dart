@@ -16272,4 +16272,7 @@ class SId extends S {
 
   @override
   String get webOnline => 'Online';
+
+  @override
+  String get editSourceGone => 'Materi ini sudah tidak ada di pustaka. Salin teks yang ingin Anda simpan.';
 }

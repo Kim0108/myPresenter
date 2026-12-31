@@ -1115,6 +1115,7 @@ class ShowController {
 
   /// The Edit workspace's editor follows the presentation it has open (corrections, Undo).
   void Function(PresentationChanged)? onPresentationChanged;
+  void Function(String id)? onPresentationRemoved;
   void Function(bool restarted)? onLibrarySync;
   final librarySession = ValueNotifier<String?>(null);
 
@@ -1637,6 +1638,7 @@ class ShowController {
         if (pending.value?.presentationId == id) _settled();
         if (temp.value == id) _dropTemp();
         lib.value = _copy(l, presentations: Map.of(l.presentations)..remove(e.presentationRemoved.id));
+        onPresentationRemoved?.call(id);
       case Event_Kind.playlistChanged:
         _applyPlaylist(e.playlistChanged);
       case Event_Kind.lookRenamed:

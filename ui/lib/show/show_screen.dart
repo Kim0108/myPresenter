@@ -1758,7 +1758,7 @@ class _ShowScreenState extends State<ShowScreen> {
                                         : _ev.paste.value != null || _languageDraft.value != null ? null
                                         : kind == EditKind.outputs && c.core.protocolMinor >= 14 ? s.scrOutputUndo
                                         : kind == EditKind.preset || kind == EditKind.outputs ? s.presetApplyLine
-                                        : kind == EditKind.lyrics && _edit.doc?.hasBibleReference() == true ? null
+                                        : kind == EditKind.lyrics && (_edit.doc == null || _edit.doc!.hasBibleReference()) ? null
                                         : kind == EditKind.lyrics && _edit.failure.value != null ? null
                                         : kind == EditKind.lyrics && (_edit.edits.confirming.value != null || _edit.edits.conflict.value != null) ? s.editHeld
                                         : kind == EditKind.lyrics && _edit.liveDraft.value ? s.liveLyricsDraft

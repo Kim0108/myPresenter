@@ -896,6 +896,33 @@ void main() {
     await done(tester);
   });
 
+  testWidgets('A removed source keeps the local lyrics until the operator confirms discard', (tester) async {
+    final (show, core, _) = await live(tester, rundownTelemetry(slide: 0));
+    await key(tester, LogicalKeyboardKey.f12);
+    await tap(tester, find.descendant(of: find.byType(Storyboard), matching: find.text('Lagu Kedua')).first);
+    await tap(tester, find.text('Edit lyrics'));
+    final edit = tester.widget<EditScreen>(find.byType(EditScreen)).edit;
+    final draft = '${edit.field.text}\n\nUnsaved lyrics';
+    edit.field.text = draft;
+    show.onEvent(Event(presentationRemoved: pb.PresentationRemoved(id: 'b', revision: Int64(2))));
+    await tester.pumpAndSettle();
+    expect(find.text('Use my version…'), findsNothing);
+    expect(find.text('Use booth version…'), findsNothing);
+    final discard = find.text('Discard changes');
+    await tap(tester, discard);
+    await key(tester, LogicalKeyboardKey.escape);
+    expect(edit.field.text, draft);
+    await tap(tester, discard);
+    await tap(tester, discard.last);
+    expect(edit.edits.busy.value, isFalse);
+    expect(edit.id.value, isNull);
+    expect(find.text('Saved'), findsNothing);
+    await tap(tester, find.text('Back to rundown'));
+    expect(find.byType(Storyboard), findsOneWidget);
+    expect(core.sent, isEmpty);
+    await done(tester);
+  });
+
   testWidgets('A rename follows the library in Edit and Live and keeps the PIC title for the other use', (tester) async {
     final (show, core, edits) = await live(tester, rundownTelemetry(slide: 0));
     final library = sundayRundownSnapshot();

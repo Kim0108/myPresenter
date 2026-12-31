@@ -4669,5 +4669,6 @@
   "panelHideInspectorTip": "Sembunyikan detail kartu. Ruangnya dipakai untuk rundown. Yang sedang tayang tetap terlihat.",
   "panelShowInspectorTip": "Tampilkan detail kartu. Detailnya kembali di sebelah kanan rundown.",
   "webSlow": "Menunggu booth…",
-  "webOnline": "Online"
+  "webOnline": "Online",
+  "editSourceGone": "Materi ini sudah tidak ada di pustaka. Salin teks yang ingin Anda simpan."
 }

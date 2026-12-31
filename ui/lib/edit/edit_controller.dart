@@ -88,6 +88,7 @@ class EditController {
     show.core.link.addListener(edits.protectLive);
     field.addListener(_changed);
     show.onPresentationChanged = _event;
+    show.onPresentationRemoved = _removed;
     show.onLibrarySync = _resync;
   }
 
@@ -212,12 +213,21 @@ class EditController {
   }
 
   int _syncSequence = 0;
+  void _removed(String current) {
+    if (current != id.value) return;
+    _retry?.cancel();
+    edits.verifyBase(current, Int64.ZERO);
+    if (edits.conflict.value == null) _clear();
+  }
+
   void _resync(bool restarted) {
     final sequence = ++_syncSequence;
     final current = id.value;
     if (current == null || doc == null) return;
     final revision = show.lib.value.presentations[current]?.revision;
-    if (revision == null || !restarted && revision == edits.savedRevision(current) && !edits.checking(current)) return;
+    if (revision == null) return _removed(current);
+    if (!restarted && revision == edits.savedRevision(current) && !edits.checking(current) &&
+        edits.conflict.value?.revision != Int64.ZERO) return;
     _retry?.cancel();
     edits.verifyBase(current, revision);
     if (edits.conflict.value != null) return;
@@ -240,12 +250,14 @@ class EditController {
 
   Future<bool> reloadConflict() async {
     final conflict = edits.conflict.value;
-    if (conflict == null || conflict.id != id.value) return false;
+    if (conflict == null || conflict.id != id.value || conflict.revision == Int64.ZERO) return false;
     final sequence = _openSequence;
+    final session = show.librarySession.value;
     final generation = edits.generation;
     try {
       final r = await show.core.request(Request(getPresentation: GetPresentation(id: conflict.id)));
-      if (sequence != _openSequence || generation != edits.generation || edits.conflict.value != conflict ||
+      if (sequence != _openSequence || session != show.librarySession.value ||
+          generation != edits.generation || edits.conflict.value != conflict ||
           !r.hasPresentation() || r.presentation.presentation.id != conflict.id ||
           r.presentation.revision < conflict.revision) {
         return false;
@@ -339,6 +351,8 @@ class EditController {
       return;
     }
     // Hide the previous field before the first await. It still belongs to the previous card.
+    final session = show.librarySession.value;
+    final listed = show.lib.value.presentations.containsKey(presentationId);
     opening.value = (id: presentationId, failed: false);
     await edits.flush();
     if (sequence != _openSequence) return;
@@ -353,7 +367,9 @@ class EditController {
         opening.value = null;
         return;
       }
-      if (!r.hasPresentation() || r.presentation.presentation.id != presentationId) {
+      final latest = show.lib.value.presentations[presentationId]?.revision;
+      if (session != show.librarySession.value || !r.hasPresentation() || r.presentation.presentation.id != presentationId ||
+          (latest == null ? listed : r.presentation.revision < latest)) {
         opening.value = (id: presentationId, failed: true);
         return;
       }
@@ -378,9 +394,13 @@ class EditController {
   void close() {
     cancelOpen();
     edits.flush();
-    if (liveDraft.value) return;
+    if (edits.busy.value || liveDraft.value) return;
+    _clear();
+  }
+
+  void _clear() {
+    failure.value = null;
     id.value = null;
-    model.value = null;
     _load(null);
   }
 
@@ -504,7 +524,11 @@ class EditController {
   /// send brings the old spelling back), a change made elsewhere (Undo, a suggestion) replaces words
   /// the operator has not touched since.
   void _event(PresentationChanged c) {
-    if (c.id != id.value || doc == null || edits.conflict.value?.id == c.id || edits.checking(c.id)) return;
+    if (c.id != id.value || doc == null) return;
+    if (edits.conflict.value?.id == c.id && edits.conflict.value?.revision == Int64.ZERO && c.revision > Int64.ZERO) {
+      edits.verifyBase(c.id, c.revision);
+    }
+    if (edits.conflict.value?.id == c.id || edits.checking(c.id)) return;
     if (edits.hasBufferedTitle(c.id) && c.revision > (edits.savedRevision(c.id) ?? Int64.ZERO) &&
         c.ops.any((op) => op.hasReplace() || op.hasSetName())) {
       edits.verifyBase(c.id, c.revision);
@@ -922,6 +946,7 @@ class EditController {
     _retry?.cancel();
     edits.flush();
     if (show.onPresentationChanged == _event) show.onPresentationChanged = null;
+    if (show.onPresentationRemoved == _removed) show.onPresentationRemoved = null;
     if (show.onLibrarySync == _resync) show.onLibrarySync = null;
     edits.dispose();
     field.dispose();

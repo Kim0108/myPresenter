@@ -27893,6 +27893,12 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Online'**
   String get webOnline;
+
+  /// No description provided for @editSourceGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This presentation is no longer in the Library. Copy any text you want to keep.'**
+  String get editSourceGone;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

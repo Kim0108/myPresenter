@@ -1249,5 +1249,8 @@
   "bibleOtherTip": "選擇其他檔案。返回第一步，重新選擇檔案。什麼都不會儲存。",
   "bibleNotRemoved": "譯本仍在。請再試一次。",
   "songImportDoneUnread": "{n, plural, other{已加入 {n} 首歌曲}}，{files, plural, other{{files} 個檔案無法讀取}}。再次開啟「匯入歌曲」可查看是哪些檔案。",
-  "songImportNoneNew": "{name}：它的歌曲都已在資料庫中。"
+  "songImportNoneNew": "{name}：它的歌曲都已在資料庫中。",
+  "editSourceGone": "資料庫中已沒有這份簡報。請複製你要保留的文字。",
+  "segDiscard": "放棄變更",
+  "segDiscardTip": "放棄變更。關閉編輯器並放棄你的變更。此動作無法復原。"
 }

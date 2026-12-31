@@ -312,17 +312,31 @@ class _ConflictBarState extends State<_ConflictBar> {
     final edit = widget.edit;
     final conflict = edit.edits.conflict.value;
     if (conflict == null || _loading) return;
+    final removed = conflict.revision == Int64.ZERO;
+    final generation = edit.edits.generation;
     final s = S.of(context);
     final accepted = await confirm(Overlay.of(context),
       title: mine ? s.editReplaceBooth : s.editDiscardDraft,
-      body: mine ? s.editReplaceEffect : s.editDiscardEffect,
+      body: removed ? s.editSourceGone : mine ? s.editReplaceEffect : s.editDiscardEffect,
       keep: s.editCancel,
-      act: mine ? s.editReplaceAction : s.outputLoadLatest, destructive: true,
+      act: removed ? s.segDiscard : mine ? s.editReplaceAction : s.outputLoadLatest, destructive: true,
+      cancelOnChange: edit.show.librarySession,
     );
-    if (!mounted || !accepted || edit.edits.conflict.value != conflict || !edit.show.boothConnected ||
-        (mine && edit.show.remoteReadOnly)) {
+    if (!mounted || !accepted || edit.edits.conflict.value != conflict || generation != edit.edits.generation) return;
+    if (removed) {
+      // Retire an in-flight answer before clearing the draft it belongs to.
+      setState(() => _loading = true);
+      await edit.edits.flush();
+      if (!mounted || edit.edits.conflict.value != conflict) return;
+      if (generation != edit.edits.generation) {
+        setState(() => _loading = false);
+        return;
+      }
+      edit.edits.useLatest(conflict.id, Int64.ZERO);
+      edit.close();
       return;
     }
+    if (!edit.show.boothConnected || (mine && edit.show.remoteReadOnly)) return;
     if (mine) {
       await edit.edits.overwrite(conflict.id);
     } else {
@@ -336,6 +350,16 @@ class _ConflictBarState extends State<_ConflictBar> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final show = widget.edit.show;
+    if (widget.edit.edits.conflict.value?.revision == Int64.ZERO) {
+      return EditBar(
+        lead: MpIcon(MpIcons.warn, color: MpTheme.of(context).c.warn),
+        text: s.editSourceGone,
+        actions: [
+          MpButton(tooltip: s.segDiscardTip, label: s.segDiscard, destructive: true, kind: ButtonKind.quiet,
+            busy: _loading, onPressed: _loading ? null : () => _resolve(false)),
+        ],
+      );
+    }
     return Watch([show.air, show.core.link], (context) {
       final air = show.air.value;
       final connected = show.boothConnected;

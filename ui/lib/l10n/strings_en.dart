@@ -16406,4 +16406,7 @@ class SEn extends S {
 
   @override
   String get webOnline => 'Online';
+
+  @override
+  String get editSourceGone => 'This presentation is no longer in the Library. Copy any text you want to keep.';
 }

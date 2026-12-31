@@ -16406,6 +16406,9 @@ class SZh extends S {
 
   @override
   String get webOnline => 'Online';
+
+  @override
+  String get editSourceGone => 'This presentation is no longer in the Library. Copy any text you want to keep.';
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -19058,6 +19061,9 @@ class SZhTw extends SZh {
   String get libraryMediaStill => '靜態背景';
 
   @override
+  String get segDiscard => '放棄變更';
+
+  @override
   String get editSaveUnconfirmed => '控制台尚未確認儲存。請先檢查聚會流程，再決定是否重試。';
 
   @override
@@ -20486,6 +20492,9 @@ class SZhTw extends SZh {
   String get lyricSuggestionsCloseTip => '關閉檢查。關閉建議。未接受的建議不會被使用。';
 
   @override
+  String get segDiscardTip => '放棄變更。關閉編輯器並放棄你的變更。此動作無法復原。';
+
+  @override
   String get editStageTip => '編輯講台版面。在編輯器中開啟這個預設顯示組合的講台版面。你未儲存的變更會保留。';
 
   @override
@@ -20918,4 +20927,7 @@ class SZhTw extends SZh {
   String songImportNoneNew(String name) {
     return '$name：它的歌曲都已在資料庫中。';
   }
+
+  @override
+  String get editSourceGone => '資料庫中已沒有這份簡報。請複製你要保留的文字。';
 }

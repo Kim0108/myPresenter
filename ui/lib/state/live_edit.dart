@@ -238,7 +238,8 @@ class LiveEdits {
 
   Future<void> overwrite(String id) {
     final version = conflict.value;
-    if (version == null || version.id != id) return _finished();
+    // Revision zero means that the source is gone. A replace would create it again.
+    if (version == null || version.id != id || version.revision == Int64.ZERO) return _finished();
     opened(id, version.revision);
     conflict.value = null;
     return flush();
@@ -392,6 +393,13 @@ class LiveEdits {
       _revision[id] = r.done.revision;
     } on CoreError catch (e) {
       if (_disposed) return;
+      // A removal or reconnect while this request was in flight takes precedence
+      // over a late reply, including a prompt from the previous booth.
+      if (checking(id)) {
+        _restore(id, ops);
+        conflict.value = _checking;
+        return;
+      }
       if (guarded && e.code == ErrorCode.ERROR_CODE_REJECTED && e.message == 'LIVE_LYRICS_CHANGED' &&
           ops.any((op) => op.hasReplace() || op.hasSetSlideText())) {
         liveRejected = true;
@@ -404,8 +412,8 @@ class LiveEdits {
         return;
       }
       if (e.code == ErrorCode.ERROR_CODE_STALE_REVISION && e.currentRevision != null &&
-          ops.any((op) => op.hasReplace() || op.hasSetSlideElements() || op.hasSetName() ||
-              (op.hasSetSlideText() && e.currentRevision != _revision[id]))) {
+          (e.currentRevision == Int64.ZERO || ops.any((op) => op.hasReplace() || op.hasSetSlideElements() || op.hasSetName() ||
+              (op.hasSetSlideText() && e.currentRevision != _revision[id])))) {
         _restore(id, ops);
         conflict.value = (id: id, revision: e.currentRevision!);
         return;

@@ -267,6 +267,56 @@ void main() {
       await core.close();
     });
 
+    testWidgets('a delayed open belongs to the same booth and library entry', (tester) async {
+      final core = _RestartingCore();
+      addTearDown(core.close);
+      final show = ShowController(core)..onSnapshot(snapshot());
+      final edit = EditController(show);
+      addTearDown(edit.dispose);
+      await tester.pump();
+      for (final restart in [true, false]) {
+        core.backend.delayDocument = 'b';
+        final opening = edit.open('b');
+        await tester.pump();
+        final reply = core.backend.replies.last;
+        core.backend.delayDocument = null;
+        if (restart) {
+          core.epoch = 'second';
+          show.onSnapshot(snapshot());
+        } else {
+          show.onEvent(Event(presentationRemoved: PresentationRemoved(id: 'b', revision: Int64(2))));
+        }
+        reply.complete(Response(presentation: PresentationDoc(presentation: songB(), revision: Int64.ONE)));
+        await opening;
+        expect(edit.id.value, isNull);
+        expect(edit.opening.value, (id: 'b', failed: true));
+      }
+      expect(core.backend.edits, isEmpty);
+    });
+
+    testWidgets('an offline draft never recreates a source removed from the booth', (tester) async {
+      final core = _RestartingCore();
+      addTearDown(core.close);
+      final show = ShowController(core)..onSnapshot(snapshot());
+      final edit = EditController(show);
+      addTearDown(edit.dispose);
+      await edit.open('b');
+      final draft = '${edit.field.text}\n\nLocal draft';
+      edit.field.text = draft;
+      core.epoch = 'second';
+      show.onSnapshot(snapshot()..presentations.removeWhere((p) => p.id == 'b'));
+      await tester.pump(const Duration(seconds: 3));
+      expect(edit.edits.conflict.value, (id: 'b', revision: Int64.ZERO));
+      await edit.edits.overwrite('b');
+      expect(edit.field.text, draft);
+      expect(core.backend.edits, isEmpty);
+      show.onEvent(Event(presentationChanged: PresentationChanged(
+        id: 'b', revision: Int64(3), summary: PresentationSummary(id: 'b', revision: Int64(3)),
+      )));
+      expect(edit.edits.conflict.value, (id: 'b', revision: Int64(3)));
+      expect(edit.field.text, draft);
+    });
+
     for (final typingDuringFetch in [false, true]) {
       testWidgets('a restart cannot overwrite a local draft (typing during fetch: $typingDuringFetch)', (tester) async {
         final core = _RestartingCore();
@@ -360,6 +410,24 @@ void main() {
       expect(show.cue.value, isNull);
       expect(core.sent.last, target.commands.last);
       await done(tester);
+    });
+
+    test('removal takes precedence over an older answer that asks to confirm a change', () {
+      fakeAsync((clock) {
+        final core = _DelayedCore();
+        final edits = LiveEdits(core)..opened('b', Int64.ONE);
+        edits.typed('b', 'b1', 0, 'mine', finished: true);
+        clock.flushMicrotasks();
+        edits.verifyBase('b', Int64.ZERO);
+        core.replies.single.completeError(CoreError(ErrorCode.ERROR_CODE_CONFIRM_MEANING_CHANGE, 'confirm'));
+        clock.flushMicrotasks();
+        expect(edits.confirming.value, isNull);
+        expect(edits.conflict.value, (id: 'b', revision: Int64.ZERO));
+        edits.useLatest('b', Int64.ZERO);
+        expect(edits.busy.value, isFalse);
+        expect(core.edits, hasLength(1));
+        edits.dispose();
+      });
     });
 
     test('a stale canvas stays local and a second conflict requires a new decision', () {
