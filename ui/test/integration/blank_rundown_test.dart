@@ -620,7 +620,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await b.press('Review options');
-    await b.tap('Slide breaks');
+    await b.tap('Fit lyrics to slides');
     await b.until('operator can review the split', () => find.textContaining('The current slide stays on air.').evaluate().isNotEmpty);
     await b.press('Apply breaks');
     await b.until('confirmed split with old frame', () => b.show.air.value.revisedSlide == 0 &&
