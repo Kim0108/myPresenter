@@ -253,6 +253,7 @@ async function connect(s) {
   const mine = () => session === s && s.link === link;
   air.onmessage = ({data}) => {
     if (!mine()) return;
+    if (data === 'bye') return end(say.ended, say.asked);
     s.air = data === 'on';
     if (!link.connected) return;
     const {title, lead} = onAir(s);
@@ -324,9 +325,15 @@ async function connect(s) {
 }
 
 async function share() {
+  const mine = asked;
   $('share').disabled = true;
   const stream = await pick();
   $('share').disabled = false;
+  if (mine !== asked) {
+    // The speaker went back to the code while the browser picker was open.
+    for (const track of stream?.getTracks() || []) track.stop();
+    return;
+  }
   if (!stream) return $('share').focus();
   const [track] = stream.getVideoTracks();
   // One id for this share: the booth lets it back in at once after a drop.
@@ -342,27 +349,32 @@ async function change() {
   if (!s) return;
   $('change').disabled = true;
   const stream = await pick();
-  $('change').disabled = false;
-  if (session === s) $('change').focus();
-  if (!stream) return;
-  const [track] = stream.getVideoTracks();
-  const sound = stream.getAudioTracks()[0] || null;
+  const link = s.link;
   try {
+    if (!stream) return;
+    const [track] = stream.getVideoTracks();
+    const sound = stream.getAudioTracks()[0] || null;
     if (session !== s) throw new Error('stopped');
-    await s.link?.video.sender.replaceTrack(track);
-    await s.link?.audio.sender.replaceTrack(sound);
+    await link?.video.sender.replaceTrack(track);
+    if (session !== s || s.link !== link) throw new Error('stopped');
+    await link?.audio.sender.replaceTrack(sound);
+    if (session !== s || s.link !== link) throw new Error('stopped');
+    for (const previous of [s.track, s.sound]) {
+      if (previous) {
+        previous.onended = null;
+        previous.stop();
+      }
+    }
+    [s.track, s.sound] = [track, sound];
+    follow(s, track);
   } catch {
     for (const fresh of stream.getTracks()) fresh.stop();
-    return;
+    // If only one sender changed, reconnect the original pair.
+    if (session === s && s.link === link) retry(s);
+  } finally {
+    $('change').disabled = false;
+    if (session === s) $('change').focus();
   }
-  for (const previous of [s.track, s.sound]) {
-    if (previous) {
-      previous.onended = null;
-      previous.stop();
-    }
-  }
-  [s.track, s.sound] = [track, sound];
-  follow(s, track);
 }
 
 input.oninput = () => {
@@ -372,6 +384,11 @@ input.oninput = () => {
   $('note').textContent = '';
   main.classList.toggle('complete', digits.length === 4);
   if (digits.length === 4) lookup();
+  else {
+    // A delayed answer for the fourth digit no longer belongs to this input.
+    ++asked;
+    $('check').disabled = false;
+  }
 };
 $('entry').onsubmit = event => {
   event.preventDefault();
@@ -392,6 +409,7 @@ const again = () => session && !session.link?.connected && retry(session, '', 0)
 addEventListener('online', again);
 navigator.connection?.addEventListener?.('change', again);
 $('back').onclick = () => {
+  ++asked;
   show('code', {lead: [say.enter]});
   input.select();
 };

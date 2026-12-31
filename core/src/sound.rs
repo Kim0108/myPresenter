@@ -91,8 +91,8 @@ impl Sound {
                         });
                         continue;
                     }
-                    let opened = if path == crate::laptop::KEY {
-                        Ok(crate::laptop::input().sound_source())
+                    let opened = if let Some(share) = crate::laptop::share_in(&path) {
+                        Ok(crate::laptop::input().audio(share))
                     } else {
                         open(&path)
                     };

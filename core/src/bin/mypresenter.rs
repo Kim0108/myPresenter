@@ -1433,6 +1433,7 @@ fn run() {
     let mut previews = core::preview::Previews::default();
     let mut scenes = core::web_scene::Exporter::default();
     let mut look_ahead = false;
+    let mut laptop_share = core::laptop::input().share();
     if flag("--previews") || flag("--ui-previews") {
         let ask = |screen: &Screen, next: Vec<api::pb::LiveCommand>, (width, height, max_fps)| {
             api::pb::PreviewRequest {
@@ -2754,7 +2755,10 @@ fn run() {
             cache.start_warm(&cue.show, targets.iter().map(|t| &t.screen)); // the look-ahead moves on
             need_preload = true; // in this frame's slack, below: the live slide comes first
         }
-        if changed || look_ahead {
+        // The same Next command now points at a new share. Leave Program on its last picture.
+        let share = core::laptop::input().share();
+        if changed || look_ahead || share != laptop_share {
+            laptop_share = share;
             previews.look_ahead(&cue, t);
             look_ahead = false;
         }

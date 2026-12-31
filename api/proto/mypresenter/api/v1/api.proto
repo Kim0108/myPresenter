@@ -1838,6 +1838,7 @@ message LaptopStatus {
   uint32 height = 5;
   float fps = 6;         // pictures decoded in the last second
   bool sound = 7;        // sound arrived in the last second
+  bool holding_previous = 8; // 1.97. The screens keep an earlier share. The current laptop still needs a take.
 }
 
 enum LaptopState {

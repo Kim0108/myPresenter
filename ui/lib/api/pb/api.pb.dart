@@ -21700,6 +21700,7 @@ class LaptopStatus extends $pb.GeneratedMessage {
     $core.int? height,
     $core.double? fps,
     $core.bool? sound,
+    $core.bool? holdingPrevious,
   }) {
     final result = LaptopStatus._();
     if (code != null) result.code = code;
@@ -21709,6 +21710,7 @@ class LaptopStatus extends $pb.GeneratedMessage {
     if (height != null) result.height = height;
     if (fps != null) result.fps = fps;
     if (sound != null) result.sound = sound;
+    if (holdingPrevious != null) result.holdingPrevious = holdingPrevious;
     return result;
   }
 
@@ -21734,6 +21736,7 @@ class LaptopStatus extends $pb.GeneratedMessage {
     ..aI(5, _omitFieldNames ? '' : 'height', fieldType: $pb.PbFieldType.OU3)
     ..aD(6, _omitFieldNames ? '' : 'fps', fieldType: $pb.PbFieldType.OF)
     ..aOB(7, _omitFieldNames ? '' : 'sound')
+    ..aOB(8, _omitFieldNames ? '' : 'holdingPrevious')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -21820,6 +21823,15 @@ class LaptopStatus extends $pb.GeneratedMessage {
   $core.bool hasSound() => $_has(6);
   @$pb.TagNumber(7)
   void clearSound() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.bool get holdingPrevious => $_getBF(7);
+  @$pb.TagNumber(8)
+  set holdingPrevious($core.bool value) => $_setBool(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasHoldingPrevious() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearHoldingPrevious() => $_clearField(8);
 }
 
 class CuePreview extends $pb.GeneratedMessage {

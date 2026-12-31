@@ -387,6 +387,7 @@ class Air {
     this.groupOrder = const [],
     this.slideRange,
     this.playingMedia,
+    this.holdingPreviousLaptop = false,
     this.preview,
     this.mediaFailed = false,
     this.stageAfterClear = false,
@@ -424,6 +425,7 @@ class Air {
     slideRange: t.hasSlideRange() ? t.slideRange : null,
     preview: t.hasCuePreview() ? t.cuePreview : null,
     playingMedia: t.hasPlayingMedia() ? t.playingMedia : null,
+    holdingPreviousLaptop: t.laptop.holdingPrevious,
     mediaFailed: t.mediaFailed,
     stageAfterClear: t.stageAfterClear,
     deckBoundary: t.deckBoundary,
@@ -464,6 +466,7 @@ class Air {
     slideRange: slideRange,
     preview: preview,
     playingMedia: playingMedia,
+    holdingPreviousLaptop: holdingPreviousLaptop,
     mediaFailed: mediaFailed,
     stageAfterClear: stageAfterClear,
     deckBoundary: deckBoundary,
@@ -496,6 +499,7 @@ class Air {
   final List<String> groupOrder;
   final SlideRange? slideRange;
   final MediaItem? playingMedia;
+  final bool holdingPreviousLaptop;
   final CuePreview? preview;
   final bool mediaFailed;
 
@@ -553,6 +557,7 @@ class Air {
       listEquals(other.groupOrder, groupOrder) &&
       other.slideRange == slideRange &&
       other.preview == preview && other.playingMedia == playingMedia &&
+      other.holdingPreviousLaptop == holdingPreviousLaptop &&
       other.mediaFailed == mediaFailed &&
       other.stageAfterClear == stageAfterClear &&
       other.deckBoundary == deckBoundary &&
@@ -1295,6 +1300,8 @@ class ShowController {
     if (i == null || tempLive) return null;
     final it = lib.value.playlist(id)?.items.elementAtOrNull(i);
     if (it == null) return null;
+    // The tile shows the new speaker's preview. Only the previous picture is on the screens.
+    if (it.hasLaptop() && air.value.holdingPreviousLaptop) return null;
     if (it.hasMedia() && !it.media.standalone) return air.value.background == null ? null : i;
     return air.value.slide == null ? null : i;
   }

@@ -13,7 +13,7 @@
 //! 1920x1080 with black bars when the laptop's shape differs, and go to every open view, newest
 //! first. Opus sound decodes on another thread for the mixer (audio::source::OpusLive). Only a
 //! live laptop card shows the picture (cue.rs): a connection alone puts nothing on air. The page's
-//! "air" data channel gets "on" or "off" whenever that changes, so the speaker knows.
+//! "air" data channel gets "on" or "off" whenever that changes, and "bye" when either end stops.
 
 use std::io::ErrorKind;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, ToSocketAddrs, UdpSocket};
@@ -33,8 +33,12 @@ use str0m::net::{Protocol, Receive};
 use str0m::channel::ChannelId;
 use str0m::{Candidate, Event, IceConnectionState, Input, Output, Rtc, RtcConfig};
 
-/// The media path of a laptop card's picture and sound (videos.rs, sound.rs).
+/// The path the operator app knows. Inside the booth each share has its own picture and sound.
 pub const KEY: &str = "laptop:";
+
+pub(crate) fn share_in(path: &str) -> Option<u64> {
+    path.strip_prefix(KEY)?.parse().ok()
+}
 /// Every picture reaches the renderer at this size, so a laptop that changes its size mid-stream
 /// (Chrome adapts it; a 16:10 screen; another window) never needs new textures.
 pub const SIZE: (u32, u32) = (1920, 1080);
@@ -52,9 +56,9 @@ const RETURN_MS: u64 = 60_000;
 /// STUN's fixed value in every message (RFC 8489).
 const MAGIC: u32 = 0x2112_A442;
 
-/// Whether `slide` is a card with the speaker's laptop.
+/// A frozen picture from the previous speaker is not the current laptop on air.
 pub fn on_card(slide: &Slide) -> bool {
-    slide.elements.iter().any(|e| matches!(e, Element::Video { path, .. } if path == KEY))
+    slide.elements.iter().any(|e| matches!(e, Element::Video { path, .. } if share_in(path) == Some(input().share())))
 }
 
 pub fn input() -> &'static Laptop {
@@ -99,11 +103,31 @@ struct Pictures {
 }
 
 #[derive(Default)]
+struct Shares {
+    /// The stop flag of the current connection and the page that made it.
+    current: Option<(Arc<AtomicBool>, String)>,
+    dismissed: String,
+}
+
+impl Shares {
+    fn check(&self, from: &str, recent: bool) -> Result<(), &'static str> {
+        if !from.is_empty() && self.dismissed == from {
+            return Err("ended");
+        }
+        if recent && self.current.as_ref().is_some_and(|(stop, page)| !stop.load(Relaxed) && (from.is_empty() || page != from)) {
+            return Err("busy");
+        }
+        Ok(())
+    }
+}
+
+#[derive(Default)]
 pub struct Laptop {
     /// The gateway's code and the page that takes it; empty while the gateway is out of reach.
     code: Mutex<(String, String)>,
-    /// The stop flag of the current connection and the page that made it.
-    session: Mutex<Option<(Arc<AtomicBool>, String)>>,
+    session: Mutex<Shares>,
+    /// Changes when a share ends, never when its network reconnects.
+    share: AtomicU64,
     pictures: Mutex<Pictures>,
     sound: Mutex<Option<audio::source::Live>>,
     /// The connection the counters below describe.
@@ -116,13 +140,19 @@ pub struct Laptop {
     last_sound: AtomicU64,
     /// When a showing laptop dropped without the speaker stopping (0: it did not).
     lost: AtomicU64,
-    /// The share the operator disconnected: its page may not connect again.
-    dismissed: Mutex<String>,
     /// A laptop card is on air (the frame loop): the page tells the speaker.
     on_air: AtomicBool,
 }
 
 impl Laptop {
+    pub fn share(&self) -> u64 {
+        self.share.load(Relaxed)
+    }
+
+    pub(crate) fn path(&self) -> String {
+        format!("{KEY}{}", self.share())
+    }
+
     /// The code the gateway gave this booth; empty when the gateway is out of reach.
     pub fn set_code(&self, code: &str, page: &str) {
         if let Ok(mut c) = self.code.lock() {
@@ -145,6 +175,7 @@ impl Laptop {
         };
         let connected = state == pb::LaptopState::Connected;
         let size = if connected { self.size.load(Relaxed) } else { 0 };
+        let last_sound = self.last_sound.load(Relaxed);
         pb::LaptopStatus {
             code,
             url,
@@ -152,7 +183,8 @@ impl Laptop {
             width: size >> 16,
             height: size & 0xffff,
             fps: if connected { f32::from_bits(self.fps.load(Relaxed)).round() } else { 0.0 },
-            sound: connected && now_ms().saturating_sub(self.last_sound.load(Relaxed)) < 1_000,
+            sound: connected && last_sound != 0 && now_ms().saturating_sub(last_sound) < 1_000,
+            holding_previous: false, // the frame loop checks which share is on the card
         }
     }
 
@@ -168,16 +200,8 @@ impl Laptop {
     /// take), "off" (no address).
     pub fn offer(&'static self, sdp: &str, from: &str, turn: Option<&Turn>) -> Result<String, &'static str> {
         let offer = SdpOffer::from_sdp_string(sdp).map_err(|_| "bad")?;
-        if !from.is_empty() && self.dismissed.lock().is_ok_and(|d| *d == from) {
-            return Err("ended");
-        }
-        let busy = |session: &Option<(Arc<AtomicBool>, String)>| {
-            session.as_ref().is_some_and(|(stop, page)| !stop.load(Relaxed) && (from.is_empty() || page != from))
-                && now_ms().saturating_sub(self.last_packet.load(Relaxed)) < SILENT_MS
-        };
-        if busy(&*self.session.lock().map_err(|_| "off")?) {
-            return Err("busy");
-        }
+        let recent = || now_ms().saturating_sub(self.last_packet.load(Relaxed)) < SILENT_MS;
+        self.session.lock().map_err(|_| "off")?.check(from, recent())?;
         let mut sockets = lan_sockets();
         let public = turn.into_iter().flat_map(Turn::servers).find_map(|server| public_address(server, &mut sockets));
         // Full ICE: a laptop elsewhere needs this PC to send checks through both routers too.
@@ -201,14 +225,13 @@ impl Laptop {
         }
         let answer = rtc.sdp_api().accept_offer(offer).map_err(|_| "bad")?;
         let mut session = self.session.lock().map_err(|_| "off")?;
-        if busy(&session) {
-            return Err("busy");
-        }
-        let before = session.take();
+        // The operator may have disconnected this page while we waited for its address.
+        session.check(from, recent())?;
+        let before = session.current.take();
         if let Some((old, _)) = &before {
             old.store(true, Relaxed);
         }
-        let id = self.finish(from.is_empty() || before.is_none_or(|(_, page)| page != from));
+        let id = self.finish(before.is_some_and(|(_, page)| from.is_empty() || page != from));
         let stop = Arc::new(AtomicBool::new(false));
         self.state.store(pb::LaptopState::Connecting as u32, Relaxed);
         let running = stop.clone();
@@ -216,17 +239,16 @@ impl Laptop {
             .name("laptop".into())
             .spawn(move || { crate::system::live_thread(); receive(rtc, sockets, running, id) })
             .map_err(|_| "off")?;
-        *session = Some((stop, from.to_owned()));
+        session.current = Some((stop, from.to_owned()));
         Ok(answer.to_sdp_string())
     }
 
     /// Ends the connection. That share's page stops trying; the speaker can share again.
     pub fn disconnect(&self) {
-        if let Some((stop, page)) = self.session.lock().ok().and_then(|mut s| s.take()) {
+        let mut session = self.session.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((stop, page)) = session.current.take() {
             stop.store(true, Relaxed);
-            if let Ok(mut dismissed) = self.dismissed.lock() {
-                *dismissed = page;
-            }
+            session.dismissed = page;
         }
         self.lost.store(0, Relaxed);
         self.finish(true);
@@ -240,7 +262,16 @@ impl Laptop {
         let pictures = self.pictures.lock();
         self.state.store(pb::LaptopState::Waiting as u32, Relaxed);
         let next = self.current.fetch_add(1, Relaxed) + 1;
-        if let (true, Ok(mut pictures)) = (ended, pictures) {
+        if ended {
+            // Keep the last rendered picture on the screens. Only a new take can put the
+            // next speaker there, even on the same card. Delayed opens keep their old number.
+            let mut sound = self.sound.lock().unwrap_or_else(|e| e.into_inner());
+            self.share.fetch_add(1, Relaxed);
+            self.on_air.store(false, Relaxed);
+            self.last_sound.store(0, Relaxed);
+            *sound = None;
+            let mut pictures = pictures.unwrap_or_else(|e| e.into_inner());
+            pictures.views.clear();
             pictures.last = None;
         }
         next
@@ -254,9 +285,13 @@ impl Laptop {
     /// A view of the picture for the renderer (videos.rs). It starts with the share's last picture,
     /// and is empty until one arrives.
     pub fn video_source(&self) -> VideoSource {
+        self.view(self.share())
+    }
+
+    pub(crate) fn view(&self, share: u64) -> VideoSource {
         let (tx, rx) = sync_channel(2);
         let showing = self.showing();
-        if let Ok(mut pictures) = self.pictures.lock() {
+        if let Ok(mut pictures) = self.pictures.lock() && self.share() == share {
             if let Some(last) = pictures.last.as_ref().filter(|_| showing) {
                 let _ = tx.try_send(last.clone());
             }
@@ -268,8 +303,12 @@ impl Laptop {
     /// The sound for the mixer (sound.rs). It replaces an earlier one, so a new take never starts
     /// with sound that waited while the card was off air.
     pub fn sound_source(&self) -> audio::Source {
+        self.audio(self.share())
+    }
+
+    pub(crate) fn audio(&self, share: u64) -> audio::Source {
         let (source, live) = audio::Source::live(2, 48_000, SOUND_AHEAD);
-        if let Ok(mut sound) = self.sound.lock() {
+        if let Ok(mut sound) = self.sound.lock() && self.share() == share {
             *sound = Some(live);
         }
         source
@@ -429,6 +468,11 @@ fn receive(mut rtc: Rtc, sockets: Vec<UdpSocket>, stop: Arc<AtomicBool>, id: u64
     // The page's "air" channel and what it last heard.
     let (mut air, mut told): (Option<ChannelId>, Option<bool>) = (None, None);
     let mut heard = now_ms();
+    let transmit = |t: str0m::net::Transmit| {
+        if let Some(socket) = sockets.iter().find(|s| s.local_addr().ok() == Some(t.source)) {
+            let _ = socket.send_to(&t.contents, t.destination);
+        }
+    };
     // Checks may still find a path after ICE reports none; a path lost after it worked is the end.
     let (mut joined, mut bye) = (false, false);
     while !stop.load(Relaxed) && now_ms().saturating_sub(heard) < GONE_MS {
@@ -441,9 +485,7 @@ fn receive(mut rtc: Rtc, sockets: Vec<UdpSocket>, stop: Arc<AtomicBool>, id: u64
         let timeout = match rtc.poll_output() {
             Ok(Output::Timeout(t)) => t,
             Ok(Output::Transmit(t)) => {
-                if let Some(socket) = sockets.iter().find(|s| s.local_addr().ok() == Some(t.source)) {
-                    let _ = socket.send_to(&t.contents, t.destination);
-                }
+                transmit(t);
                 continue;
             }
             Ok(Output::Event(event)) => {
@@ -482,7 +524,7 @@ fn receive(mut rtc: Rtc, sockets: Vec<UdpSocket>, stop: Arc<AtomicBool>, id: u64
                     }
                     Event::MediaData(d) if Some(d.mid) == sound => {
                         if laptop.mine(id) {
-                            laptop.last_sound.store(now_ms(), Relaxed);
+                            laptop.last_sound.store(now_ms().max(1), Relaxed);
                         }
                         let _ = sounds.send(d.data);
                     }
@@ -524,12 +566,24 @@ fn receive(mut rtc: Rtc, sockets: Vec<UdpSocket>, stop: Arc<AtomicBool>, id: u64
             break;
         }
     }
+    // Tell the page at once. If the last datagram is lost its reconnect still gets "ended".
+    if stop.load(Relaxed) && let Some(mut channel) = air.and_then(|c| rtc.channel(c))
+        && channel.write(false, b"bye").unwrap_or(false) {
+        while let Ok(output) = rtc.poll_output() {
+            match output {
+                Output::Timeout(_) => break,
+                Output::Event(_) => continue,
+                Output::Transmit(t) => transmit(t),
+            }
+        }
+    }
     stop.store(true, Relaxed);
     // Held, so this clean-up cannot end the connection of a laptop that connects now.
-    let _session = laptop.session.lock();
+    let mut session = laptop.session.lock().unwrap_or_else(|e| e.into_inner());
     if laptop.mine(id) {
         // A try that never showed leaves the time of the drop it follows.
         if bye {
+            session.current = None;
             laptop.lost.store(0, Relaxed);
         } else if laptop.state.load(Relaxed) == pb::LaptopState::Connected as u32 {
             laptop.lost.store(now_ms().max(1), Relaxed); // 0 means no drop
@@ -654,10 +708,10 @@ fn decode_sound(queue: Receiver<Arc<[u8]>>, id: u64) {
         }
     };
     for packet in queue {
+        let Ok(mut sound) = laptop.sound.lock() else { return };
         if !laptop.mine(id) {
             return;
         }
-        let Ok(mut sound) = laptop.sound.lock() else { return };
         if sound.as_ref().is_some_and(|live| live.abandoned()) {
             *sound = None;
         }
@@ -734,6 +788,63 @@ mod tests {
     }
 
     #[test]
+    fn a_new_share_does_not_take_the_previous_speakers_picture_or_sound() {
+        let laptop = super::Laptop::default();
+        let old = laptop.share();
+        let mut screen = laptop.view(old);
+        let mut mixer = laptop.audio(old);
+        let first = laptop.finish(false);
+        laptop.last_packet.store(super::now_ms(), super::Relaxed);
+        laptop.show(first, 0, picture(1.));
+        assert_eq!(screen.prime().unwrap().time, 1.);
+        screen.frame_at(0.);
+        assert!(!laptop.status().sound);
+        let resumed = laptop.finish(false);
+        laptop.show(resumed, 0, picture(2.));
+        assert_eq!(screen.frame_at(2.).unwrap().time, 2., "the same page recovered");
+        assert_eq!(laptop.share(), old);
+
+        laptop.disconnect();
+        let new = laptop.share();
+        assert_ne!(new, old);
+        let mut preview = laptop.view(new);
+        let mut new_audio = laptop.audio(new);
+        // The opener of an older take may finish after the new one.
+        let mut late = laptop.view(old);
+        let mut late_audio = laptop.audio(old);
+        let next = laptop.finish(false);
+        laptop.show(next, 0, picture(3.));
+        assert!(screen.frame_at(3.).is_none());
+        assert!(late.prime().is_none());
+        assert_eq!(preview.prime().unwrap().time, 3.);
+        for source in [&mut mixer, &mut new_audio, &mut late_audio] {
+            let mut silence = vec![0.0; super::SOUND_AHEAD * 2];
+            assert_eq!(source.read(&mut silence), super::SOUND_AHEAD);
+            assert!(silence.iter().all(|&sample| sample == 0.0));
+        }
+        laptop.sound.lock().unwrap().as_mut().unwrap().push(&[0.25, 0.50]);
+        let mut out = [0.0; 2];
+        assert_eq!(mixer.read(&mut out), 0);
+        assert_eq!(late_audio.read(&mut out), 0);
+        assert_eq!(new_audio.read(&mut out), 1);
+        assert_eq!(out, [0.25, 0.50]);
+    }
+
+    #[test]
+    fn a_disconnect_also_cancels_a_reconnect_still_waiting_for_an_address() {
+        let laptop = super::Laptop::default();
+        let stop = super::Arc::new(super::AtomicBool::new(false));
+        laptop.session.lock().unwrap().current = Some((stop.clone(), "first".into()));
+        let check = |from| laptop.session.lock().unwrap().check(from, true);
+        assert_eq!(check("first"), Ok(()));
+        assert_eq!(check("second"), Err("busy"));
+        laptop.disconnect();
+        assert!(stop.load(super::Relaxed));
+        assert_eq!(check("first"), Err("ended"));
+        assert_eq!(check("second"), Ok(()));
+    }
+
+    #[test]
     fn the_card_shows_the_laptop_before_its_take_and_starts_no_clip() {
         use crate::show::{Cache, Show, frame, frame_ahead};
         use engine::model::{Element, Group, Library, Presentation, Screen, Slide};
@@ -766,7 +877,7 @@ mod tests {
             }
             panic!("{path} did not open")
         };
-        assert_eq!(ahead(super::KEY), 1);
+        assert_eq!(ahead(&laptop.path()), 1);
         assert_eq!(ahead(&clip.to_string_lossy()), 0, "a clip starts from its beginning when it goes live");
         std::fs::remove_file(clip).unwrap();
         laptop.disconnect();
@@ -855,7 +966,7 @@ mod tests {
         let cleared = screens(&cue, 10.);
         assert!(black(&cleared) && cleared.iter().all(|s| s.0 == 0 && s.2.is_some()), "F3 still clears the background");
 
-        laptop.show(laptop.finish(true), 0, picture(0.));
+        laptop.show(laptop.finish(false), 0, picture(0.));
         assert!(screens(&cue, 11.).iter().all(|s| s.0 == 1), "the first picture shows the laptop");
         laptop.disconnect();
         cue.apply(guest.clone(), 12.).unwrap();
@@ -883,7 +994,7 @@ mod tests {
         let out = engine.add_output(2);
         let mut sound = Sound::new(engine, vec![audio::Route::to(out)], 30.);
         let want = |key: &str, path: String, video| Want { key: key.into(), path, looping: false, video, playlist: None, playback: Default::default() };
-        let wants = [want("track:0", tone.to_string_lossy().into_owned(), None), want("slide:guest", super::KEY.into(), Some(view))];
+        let wants = [want("track:0", tone.to_string_lossy().into_owned(), None), want("slide:guest", laptop.path(), Some(view))];
         let mut paused = |r: &renderer::Renderer, now: f64| {
             // both sounds open on a thread of their own
             for _ in 0..30 {
@@ -896,7 +1007,7 @@ mod tests {
             segment.music_paused
         };
         assert!(!paused(&r, 1.), "the laptop is not connected");
-        laptop.show(laptop.finish(true), 0, picture(0.));
+        laptop.show(laptop.finish(false), 0, picture(0.));
         r.update(2.);
         assert!(r.video_ready(view) && paused(&r, 2.));
         laptop.disconnect();

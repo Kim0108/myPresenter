@@ -25,7 +25,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:protobuf/protobuf.dart' show GeneratedMessage, ProtobufEnum;
 
 import 'package:mypresenter_ui/api/pb/api.pb.dart';
-import 'package:mypresenter_ui/show/slide_tile.dart' show SlideTile, Tally;
+import 'package:mypresenter_ui/show/slide_tile.dart' show MpCard, SlideTile, Tally;
 import 'package:mypresenter_ui/settings/setup.dart' show SetupController;
 import 'package:mypresenter_ui/state/show.dart' show ShowController;
 import 'package:mypresenter_ui/settings/fields.dart' show FieldRow;
@@ -903,6 +903,14 @@ Future<void> _disconnectLaptop(WidgetTester t, _Recorder core) async {
   expect(disconnects(), isEmpty);
   await t.tap(find.text('Disconnect laptop'));
   await t.pump(const Duration(milliseconds: 400));
+  show.onTelemetry(telemetry(id: 'laptop', slide: 0, item: card)..laptop = LaptopStatus(code: '4821', url: url));
+  show.onTelemetry(telemetry(id: 'laptop', slide: 0, item: card)..laptop = LaptopStatus(code: '4821', url: url,
+      state: LaptopState.LAPTOP_STATE_CONNECTED));
+  await t.pump(const Duration(milliseconds: 400));
+  expect(find.text('Disconnect the laptop?'), findsNothing, reason: 'the next guest cannot inherit the question');
+  expect(disconnects(), isEmpty);
+  await t.tap(find.text('Disconnect laptop'));
+  await t.pump(const Duration(milliseconds: 400));
   await t.tap(find.text('Disconnect laptop').last);
   await t.pump(const Duration(milliseconds: 400));
   expect(disconnects(), hasLength(1));
@@ -912,6 +920,23 @@ Future<void> _disconnectLaptop(WidgetTester t, _Recorder core) async {
   expect(panel('remote.mypresenter.app/laptop'), findsOneWidget);
   expect(find.text('Disconnect laptop'), findsNothing);
   expect(core.sent, isEmpty, reason: 'the card stays on air');
+  // A second share on the same card is still a preview, including on a newly attached client.
+  core.protocolMinor = 97;
+  final tile = find.byWidgetPredicate((w) => w is MpCard && w.title == "Speaker's laptop");
+  void guest(bool held) => show.onTelemetry(telemetry(id: 'laptop', slide: 0, item: card)..laptop =
+      LaptopStatus(code: '4821', url: url, state: LaptopState.LAPTOP_STATE_CONNECTED, holdingPrevious: held));
+  guest(true);
+  await t.pumpAndSettle();
+  expect(show.liveItem, card);
+  expect(show.onAirItem, isNull);
+  expect(t.widget<MpCard>(tile).tally, isNot(Tally.live));
+  await t.tap(tile);
+  await t.pump();
+  expect(core.sent.single.goItem, card);
+  core.sent.clear();
+  guest(false);
+  await t.pumpAndSettle();
+  expect(t.widget<MpCard>(tile).tally, Tally.live);
   show.onTelemetry(telemetry(item: card)..laptop = LaptopStatus(code: '4821', url: url,
       state: LaptopState.LAPTOP_STATE_CONNECTED));
   await t.pumpAndSettle();

@@ -3239,7 +3239,9 @@ fn video_key(id: &str, p: model::MediaPlayback, path: &str, looping: bool) -> St
 pub fn video_path(key: &str) -> Option<&str> {
     key.strip_prefix("bg:").or_else(|| {
         let key = key.strip_prefix("slide:")?;
-        [":false:", ":true:"].iter().find_map(|looping| key.split_once(looping)).map(|(_, path)| path)
+        [":false:", ":true:"].iter().find_map(|looping| key.split_once(looping)).map(|(_, path)| {
+            if crate::laptop::share_in(path).is_some() { crate::laptop::KEY } else { path }
+        })
     })
 }
 
@@ -3603,7 +3605,13 @@ impl Cache {
         }
         let Some(slide) = show.on_air() else { return; };
         let Some(settings) = slide.playback else { return; };
-        let path = match slide.elements.first() {
+        let path: &str = match slide.elements.first() {
+            Some(ModelElement::Video { path, .. }) if crate::laptop::share_in(path).is_some() => {
+                if let Some(laptop) = t.laptop.as_mut() {
+                    laptop.holding_previous = !crate::laptop::on_card(slide);
+                }
+                crate::laptop::KEY
+            }
             Some(ModelElement::Image { path, .. }) => {
                 t.media_failed = self.media.missing(path);
                 path
@@ -3631,7 +3639,7 @@ impl Cache {
             _ => return,
         };
         t.playing_media = Some(api::pb::MediaItem {
-            name: slide.label.clone(), path: path.clone(), standalone: true,
+            name: slide.label.clone(), path: path.to_owned(), standalone: true,
             playback: (settings != model::MediaPlayback { on_end: model::MediaEnd::Inherit, ..Default::default() })
                 .then(|| api::convert::media_playback(settings)),
             ..Default::default()
@@ -6436,6 +6444,7 @@ mod tests {
             assert_eq!(video_path(&key), Some(clip), "{key}");
         }
         assert_eq!(video_path(&video_key("media-item:9bce", Default::default(), crate::laptop::KEY, false)), Some("laptop:"));
+        assert_eq!(video_path(&video_key("media-item:9bce", Default::default(), "laptop:79", false)), Some("laptop:"));
         assert_eq!(video_path("track:song.mp3"), None);
     }
 

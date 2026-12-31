@@ -3429,6 +3429,9 @@ pub struct LaptopStatus {
     /// sound arrived in the last second
     #[prost(bool, tag = "7")]
     pub sound: bool,
+    /// 1.97. The screens keep an earlier share. The current laptop still needs a take.
+    #[prost(bool, tag = "8")]
+    pub holding_previous: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CuePreview {
@@ -29433,6 +29436,9 @@ impl serde::Serialize for LaptopStatus {
         if self.sound {
             len += 1;
         }
+        if self.holding_previous {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("mypresenter.api.v1.LaptopStatus", len)?;
         if !self.code.is_empty() {
             struct_ser.serialize_field("code", &self.code)?;
@@ -29457,6 +29463,9 @@ impl serde::Serialize for LaptopStatus {
         if self.sound {
             struct_ser.serialize_field("sound", &self.sound)?;
         }
+        if self.holding_previous {
+            struct_ser.serialize_field("holdingPrevious", &self.holding_previous)?;
+        }
         struct_ser.end()
     }
 }
@@ -29474,6 +29483,8 @@ impl<'de> serde::Deserialize<'de> for LaptopStatus {
             "height",
             "fps",
             "sound",
+            "holding_previous",
+            "holdingPrevious",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -29485,6 +29496,7 @@ impl<'de> serde::Deserialize<'de> for LaptopStatus {
             Height,
             Fps,
             Sound,
+            HoldingPrevious,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -29513,6 +29525,7 @@ impl<'de> serde::Deserialize<'de> for LaptopStatus {
                             "height" => Ok(GeneratedField::Height),
                             "fps" => Ok(GeneratedField::Fps),
                             "sound" => Ok(GeneratedField::Sound),
+                            "holdingPrevious" | "holding_previous" => Ok(GeneratedField::HoldingPrevious),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -29539,6 +29552,7 @@ impl<'de> serde::Deserialize<'de> for LaptopStatus {
                 let mut height__ = None;
                 let mut fps__ = None;
                 let mut sound__ = None;
+                let mut holding_previous__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Code => {
@@ -29589,6 +29603,12 @@ impl<'de> serde::Deserialize<'de> for LaptopStatus {
                             }
                             sound__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::HoldingPrevious => {
+                            if holding_previous__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("holdingPrevious"));
+                            }
+                            holding_previous__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(LaptopStatus {
@@ -29599,6 +29619,7 @@ impl<'de> serde::Deserialize<'de> for LaptopStatus {
                     height: height__.unwrap_or_default(),
                     fps: fps__.unwrap_or_default(),
                     sound: sound__.unwrap_or_default(),
+                    holding_previous: holding_previous__.unwrap_or_default(),
                 })
             }
         }

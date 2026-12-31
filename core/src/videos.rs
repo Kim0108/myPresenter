@@ -73,8 +73,8 @@ impl Default for Videos {
                                 return;
                             }
                             let source = Source::read(&job.path);
-                            let opened = if job.path == crate::laptop::KEY {
-                                Ok(crate::laptop::input().video_source())
+                            let opened = if let Some(share) = crate::laptop::share_in(&job.path) {
+                                Ok(crate::laptop::input().view(share))
                             } else if crate::cameras::is_camera(&job.path) {
                                 crate::cameras::view(&job.path)
                             } else {

@@ -132,7 +132,8 @@ class LaptopConnect extends StatelessWidget {
     final card = position == null ? null : show.playlist?.items.elementAtOrNull(position);
     if (card != null && card.hasLaptop()) {
       final sure = await confirm(Overlay.of(context), title: s.laptopDisconnectTitle, body: s.laptopDisconnectLive,
-          keep: s.editCancel, act: s.laptopDisconnect, destructive: true);
+          keep: s.editCancel, act: s.laptopDisconnect, destructive: true,
+          cancelOnChange: Listenable.merge([show.laptopLink, show.air, show.core.link, show.librarySession]));
       if (!sure) return;
     }
     await show.disconnectLaptop();

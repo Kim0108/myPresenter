@@ -127,11 +127,16 @@ on, the gateway gives the booth a 4-digit code, and `Telemetry.laptop`
 the fps and whether sound arrives. The guest opens `/laptop` on the gateway,
 enters the code and shares a screen or a tab. The gateway relays only the WebRTC
 offer and answer (`GET` and `POST /laptop/api/{code}`) over the booth's control
-socket. Pictures and sound go straight from the laptop to the booth PC over the
-LAN: the core answers as an ICE-lite peer with its host addresses (str0m),
-decodes H.264 or VP8 and Opus, and the page asks for the booth's output frame
+socket. Pictures and sound go straight from the laptop to the booth PC when
+possible, with a TURN relay as a fallback. The core uses ICE, decodes H.264
+or VP8 and Opus, and the page asks for the booth's output frame
 rate. One laptop connects at a time, and a second one gets `busy`.
 `DisconnectLaptop` ends the session and keeps the code.
+
+From 1.97, `LaptopStatus.holdingPrevious` means the card still shows the
+last picture of an earlier share. A new share stays in preview without sound
+on the outputs until the operator takes the card again. Reconnecting the
+same share after a network interruption needs no new take.
 
 A laptop card goes on air only when the operator takes it. Until the first
 picture arrives the outputs stay as they were, and if the laptop drops while live,

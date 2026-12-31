@@ -1405,10 +1405,11 @@ impl Cue {
             PlaylistItem::Laptop { name } => {
                 // The speaker's laptop (laptop.rs): a live picture that fills the screen like a video card.
                 let playback = MediaPlayback { on_end: MediaEnd::Hold, ..Default::default() };
-                let id = media_slide_id(&item_id, index, crate::laptop::KEY, playback);
+                let path = crate::laptop::input().path();
+                let id = media_slide_id(&item_id, index, &path, playback);
                 let element = Element::Video {
                     name: name.clone(), rect: [0.0, 0.0, 1920.0, 1080.0],
-                    path: crate::laptop::KEY.into(), opacity: 1.0, looping: false,
+                    path, opacity: 1.0, looping: false,
                 };
                 let events = self.go((Arc::new(Presentation {
                     id: id.clone(),
@@ -2831,7 +2832,7 @@ mod tests {
         cue.apply(Command::GoItem { index: 0 }, 0.0).unwrap();
         cue.apply(Command::Next, 1.0).unwrap();
         let slide = cue.show.current().unwrap();
-        assert!(matches!(&slide.elements[..], [Element::Video { path, .. }] if path == crate::laptop::KEY));
+        assert!(matches!(&slide.elements[..], [Element::Video { path, .. }] if crate::laptop::share_in(path).is_some()));
         assert_eq!(cue.telemetry(1.0).playlist_item, Some(1));
         cue.apply(Command::Next, 2.0).unwrap();
         assert_eq!(cue.show.presentation.id, "reading");
@@ -2861,7 +2862,7 @@ mod tests {
         };
         let (first, other) = (take("service"), take("other"));
         let ahead = cue.ahead(std::slice::from_ref(&first), 0.).unwrap();
-        assert!(matches!(&ahead.current().unwrap().elements[..], [Element::Video { path, .. }] if path == crate::laptop::KEY));
+        assert!(matches!(&ahead.current().unwrap().elements[..], [Element::Video { path, .. }] if crate::laptop::share_in(path).is_some()));
         assert!(cue.ahead(&[other], 0.).is_err());
         assert_eq!(cue.playlist, None, "a picture selects nothing");
         assert!(cue.apply(first, 0.).is_err(), "a take still needs its rundown");

@@ -7759,6 +7759,7 @@ const LaptopStatus$json = {
     {'1': 'height', '3': 5, '4': 1, '5': 13, '10': 'height'},
     {'1': 'fps', '3': 6, '4': 1, '5': 2, '10': 'fps'},
     {'1': 'sound', '3': 7, '4': 1, '5': 8, '10': 'sound'},
+    {'1': 'holding_previous', '3': 8, '4': 1, '5': 8, '10': 'holdingPrevious'},
   ],
 };
 
@@ -7767,7 +7768,8 @@ final $typed_data.Uint8List laptopStatusDescriptor = $convert.base64Decode(
     'CgxMYXB0b3BTdGF0dXMSEgoEY29kZRgBIAEoCVIEY29kZRIQCgN1cmwYAiABKAlSA3VybBI1Cg'
     'VzdGF0ZRgDIAEoDjIfLm15cHJlc2VudGVyLmFwaS52MS5MYXB0b3BTdGF0ZVIFc3RhdGUSFAoF'
     'd2lkdGgYBCABKA1SBXdpZHRoEhYKBmhlaWdodBgFIAEoDVIGaGVpZ2h0EhAKA2ZwcxgGIAEoAl'
-    'IDZnBzEhQKBXNvdW5kGAcgASgIUgVzb3VuZA==');
+    'IDZnBzEhQKBXNvdW5kGAcgASgIUgVzb3VuZBIpChBob2xkaW5nX3ByZXZpb3VzGAggASgIUg9o'
+    'b2xkaW5nUHJldmlvdXM=');
 
 @$core.Deprecated('Use cuePreviewDescriptor instead')
 const CuePreview$json = {
