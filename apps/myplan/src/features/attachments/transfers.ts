@@ -351,6 +351,24 @@ export class Transfers {
     this.emit();
     return this.save(job);
   }
+  private async storeSource(slot: FileState, file: Source) {
+    const { job } = slot;
+    const current = () => this.files.get(job.upload) === slot && job.step !== "cancel";
+    // Cancellation and a booth switch wait for this same queue before
+    // deleting the copy or letting another tab take it over.
+    slot.pending = slot.pending.then(async () => {
+      if (!current()) return;
+      try {
+        slot.source = await keep(this.prefix + job.upload, file);
+        job.local = true;
+      } catch {
+        slot.source = file;
+        job.local = false;
+      }
+    });
+    await slot.pending;
+    return !this.stopped && current();
+  }
   private async finish(job: UploadJob, saved?: Attachment) {
     const slot = this.files.get(job.upload);
     if (!slot) return;
@@ -383,7 +401,8 @@ export class Transfers {
         unlock();
         continue;
       }
-      const source = await restoreFile(key).catch(() => undefined);
+      const copy = await restoreFile(key).catch(() => undefined);
+      const source = copy?.bytes === job.bytes ? copy : undefined;
       if (this.stopped) {
         unlock();
         return;
@@ -441,14 +460,8 @@ export class Transfers {
       const entry: FileState = { job, unlock, pending: Promise.resolve() };
       this.files.set(upload, entry);
       this.emit();
-      await this.save(job);
-      try {
-        entry.source = await keep(key, file);
-        job.local = true;
-      } catch {
-        entry.source = file;
-        job.local = false;
-      }
+      void this.save(job);
+      if (!(await this.storeSource(entry, file))) continue;
       await this.update(job, "ready");
       this.pump();
     }
@@ -469,13 +482,7 @@ export class Transfers {
         (job.sha256 && (await digest(replacement)) !== job.sha256)
       )
         throw new ApiError(409, t("Choose the original file. Its contents must match."));
-      try {
-        slot.source = await keep(this.prefix + job.upload, replacement);
-        job.local = true;
-      } catch {
-        slot.source = replacement;
-        job.local = false;
-      }
+      if (this.stopped || !(await this.storeSource(slot, replacement))) return;
     }
     await this.update(job, "ready");
     this.pump();
