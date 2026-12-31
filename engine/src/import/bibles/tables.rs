@@ -92,6 +92,11 @@ fn columns(rows: &[Vec<String>]) -> Option<([Option<usize>; 5], bool)> {
     let sample: Vec<&Vec<String>> = rows.iter().step_by((rows.len() / 200).max(1)).collect();
     let width = sample.iter().map(|r| r.len()).max()?;
     let most = |fits: &dyn Fn(&str) -> bool, c: usize| sample.iter().filter(|r| r.get(c).is_some_and(|w| fits(w))).count() * 10 >= sample.len() * 9;
+    if width == 2 {
+        // A short verse can be shorter than its reference.
+        let c = (0..2).find(|c| most(&|w| reference(w).is_some(), *c))?;
+        return Some(([None, None, None, Some(1 - c), Some(c)], false));
+    }
     let letters = |c: usize| sample.iter().filter_map(|r| r.get(c)).map(|w| w.chars().count()).sum::<usize>();
     let words = (0..width).max_by_key(|c| letters(*c))?;
     if letters(words) < sample.len() * 8 { return None; }
@@ -131,15 +136,19 @@ fn put(out: &mut Text, book: u8, name: &str, chapter: usize, both: (usize, usize
 
 /// CSV and other tables in plain text, and lines that start with their reference.
 pub(super) fn lines(words: &str, out: &mut Text) {
-    let first: Vec<&str> = words.lines().filter(|l| !l.trim().is_empty()).skip(1).take(20).collect();
-    if first.is_empty() { return; }
-    let mark = ['\t', '|', ';', ','].into_iter().find(|m| first.iter().all(|l| l.matches(*m).count() >= if *m == '\t' { 1 } else { 2 }));
+    let mut lines = words.lines().filter(|l| !l.trim().is_empty());
+    let Some(first) = lines.next() else { return };
+    let sample: Vec<&str> = lines.take(20).collect();
+    let marks = ['\t', '|', ';', ','];
+    // A named table can have just two columns and line breaks inside a quoted verse.
+    let mark = marks.into_iter().find(|m| first.contains(*m) && columns(&cells(first, *m)).is_some_and(|(_, named)| named))
+        .or_else(|| marks.into_iter().find(|m| first.contains(*m) && sample.iter().all(|l| l.contains(*m))));
     if let Some(mark) = mark { table(&cells(words, mark), out); }
     if !out.books.is_empty() { return; }
     let mut books: HashMap<String, Option<u8>> = HashMap::new();
     for line in words.lines() {
         // "1 Yoh 3:16 Karena": the first word with a chapter and a verse ends the reference
-        let Some((at, word)) = line.match_indices(char::is_whitespace).map(|(i, _)| i + 1).filter_map(|i| Some((i, line[i..].split_whitespace().next()?)))
+        let Some((at, word)) = line.match_indices(char::is_whitespace).map(|(i, space)| i + space.len()).filter_map(|i| Some((i, line[i..].split_whitespace().next()?)))
             .take(6).find(|(_, w)| w.starts_with(|c: char| c.is_ascii_digit()) && w.contains([':', '.'])) else { continue };
         let Some((chapter, verses)) = word.split_once([':', '.']) else { continue };
         let (name, Ok(chapter)) = (line[..at].trim().to_owned(), chapter.parse()) else { continue };
@@ -254,7 +263,11 @@ pub(super) fn database(bytes: &[u8], bible: &mut Bible, out: &mut Text) -> Resul
         let find = |c: usize| columns.iter().find(|n| column(n) == Some(c)).map(|n| quoted(n));
         let (Some(b), Some(c), Some(v), Some(t)) = (find(0), find(1), find(2), find(3)) else { continue };
         for row in rows(&format!("SELECT {b}, {c}, {v}, {t} FROM {}", quoted(name)))? {
-            let own = books.get(&row[0]).cloned().or_else(|| if books.is_empty() { book(&row[0]).map(|n| (n, row[0].clone())) } else { None });
+            let own = if mybible.is_some() || openlp.is_some() {
+                books.get(&row[0]).cloned()
+            } else {
+                book(&row[0]).map(|n| (n, row[0].clone()))
+            };
             let Some((number, called)) = own else { continue };
             put(out, number, &called, numbers(&row[1]).0, numbers(&row[2]), &row[3]);
         }
