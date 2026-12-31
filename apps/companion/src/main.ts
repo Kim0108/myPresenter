@@ -1,6 +1,6 @@
 import { InstanceBase, InstanceStatus, type SomeCompanionConfigField } from '@companion-module/base';
 import { Booth, type Status } from './booth.ts';
-import { actions, feedbacks, presets, type Types, values, variables } from './definitions.ts';
+import { actions, feedbacks, presets, timerState, type Types, values, variables } from './definitions.ts';
 
 const STATUS: Record<Status, [InstanceStatus, string?]> = {
   connecting: [InstanceStatus.Connecting],
@@ -19,15 +19,20 @@ export default class MyPresenter extends InstanceBase<Types> {
 
   async init(config: Types['config'], _first: boolean, secrets: Types['secrets']): Promise<void> {
     this.setVariableDefinitions(variables);
-    this.setFeedbackDefinitions(feedbacks(() => this.#booth));
-    this.#define();
     await this.configUpdated(config, secrets);
   }
 
   async configUpdated(config: Types['config'], secrets: Types['secrets']): Promise<void> {
     await this.destroy();
-    if (!config.host) return this.updateStatus(InstanceStatus.BadConfig, 'Type the address of the myPresenter computer.');
-    this.#booth = new Booth(config.host.trim(), Number(config.port) || 4710, secrets?.token?.trim() ?? '', {
+    this.#define();
+    this.#show();
+    const host = config.host?.trim() ?? '';
+    const address = host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
+    const url = `ws://${address}:${Number(config.port) || 4710}/api`;
+    if (!host || /[\s/?#@\\]/.test(host) || !URL.canParse(url)) {
+      return this.updateStatus(InstanceStatus.BadConfig, 'Type the address of the myPresenter computer.');
+    }
+    this.#booth = new Booth(url, secrets?.token?.trim() ?? '', {
       status: (status, detail) => {
         // It tries again every two seconds: "connecting" in between would only blink.
         if (status === 'connecting' && this.#status) return;
@@ -39,7 +44,6 @@ export default class MyPresenter extends InstanceBase<Types> {
       presets: () => { this.#define(); this.checkAllFeedbacks(); },
       refused: (reason) => this.log('warn', `myPresenter refused the command: ${reason}`),
     });
-    this.#show();
   }
 
   async destroy(): Promise<void> {
@@ -68,7 +72,7 @@ export default class MyPresenter extends InstanceBase<Types> {
   /** Telemetry arrives many times a second: only a change goes to Companion. */
   #show(): void {
     const next = values(this.#booth), now = this.#booth?.now;
-    const state = JSON.stringify([next, now?.standby, now?.stageTimer?.running, this.#booth?.ready]);
+    const state = JSON.stringify([next, now?.standby, timerState(now), this.#booth?.ready]);
     if (state === this.#shown) return;
     this.#shown = state;
     this.setVariableValues(next);

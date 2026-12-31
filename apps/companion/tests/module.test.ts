@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
-import { after, before, test } from 'node:test';
+import { after, before, test, type TestContext } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import MyPresenter from '../src/main.ts';
 import { clock } from '../src/definitions.ts';
@@ -36,7 +36,7 @@ const stop = (child: ChildProcess) => child.exitCode !== null || child.signalCod
 
 /** What Companion gives a module, as far as this one uses it. */
 class Host {
-  status = ''; reason = ''; log: string[] = [];
+  status = ''; reason = ''; log: string[] = []; refreshes = 0;
   readonly values: Record<string, string> = {};
   actions: Record<string, any> = {}; feedbacks: Record<string, any> = {}; presets: Record<string, any> = {}; structure: any[] = [];
   readonly module: MyPresenter;
@@ -49,7 +49,7 @@ class Host {
       setActionDefinitions: (all: any) => { this.actions = all; }, setFeedbackDefinitions: (all: any) => { this.feedbacks = all; },
       setPresetDefinitions: (structure: any, all: any) => { this.structure = structure; this.presets = all; },
       setVariableDefinitions: nothing, setVariableValues: (values: any) => Object.assign(this.values, values),
-      checkFeedbacks: nothing, checkAllFeedbacks: nothing, checkFeedbacksById: nothing, saveConfig: nothing,
+      checkFeedbacks: nothing, checkAllFeedbacks: () => this.refreshes++, checkFeedbacksById: nothing, saveConfig: nothing,
       subscribeActions: nothing, unsubscribeActions: nothing, unsubscribeFeedbacks: nothing,
     });
   }
@@ -68,6 +68,65 @@ after(async () => { for (const host of hosts) await host.module.destroy(); await
 
 test('the time left reads like the Stage screen', () => {
   assert.deepEqual([312.4, 59, 0, -4.2, 3661].map(clock), ['5:13', '0:59', '0:00', '-0:04', '1:01:01']);
+});
+
+/** Deliver the same frames as the booth, with a pause before each one. */
+async function connecting(t: TestContext) {
+  let socket!: Socket;
+  class Socket {
+    static OPEN = 1;
+    readyState = 1;
+    onmessage!: (event: { data: string }) => void;
+    constructor() { socket = this; }
+    receive(frame: object) { this.onmessage({ data: JSON.stringify(frame) }); }
+    send() {}
+    close() { this.readyState = 3; }
+  }
+  const original = globalThis.WebSocket, host = new Host();
+  globalThis.WebSocket = Socket as unknown as typeof WebSocket;
+  t.after(async () => { globalThis.WebSocket = original; await host.module.destroy(); });
+  await host.module.init({ host: '127.0.0.1', port: 4710 }, true, undefined);
+  socket.receive({ welcome: { protocolMinor: 89 } });
+  socket.receive({ snapshot: { presentations: [{ id: 'a', name: 'Morning' }] } });
+  return { host, socket };
+}
+
+test('buttons wait for the screens and stop accepting presses when the socket closes', async (t) => {
+  const { host, socket } = await connecting(t);
+  assert.ok(!host.lit('clear'));
+  assert.throws(() => host.press('standby', { mode: 'toggle' }), /not connected/);
+  socket.receive({ telemetry: { presentationId: 'a', slide: 0, standby: true } });
+  assert.equal(host.status, 'ok');
+  assert.equal(host.values.title, 'Morning');
+  assert.ok(host.lit('standby'));
+  socket.receive({ event: { presentationRemoved: { id: 'a' } } });
+  assert.equal(host.values.title, '');
+  socket.close();
+  assert.throws(() => host.press('next'), /not connected/);
+});
+
+test('the timer light changes as soon as time runs out, even while the clock reads zero', async (t) => {
+  const { host, socket } = await connecting(t);
+  socket.receive({ telemetry: { stageTimer: { running: true } } });
+  const count = host.refreshes;
+  socket.receive({ telemetry: { stageTimer: { running: true, remaining: -0.1 } } });
+  assert.equal(host.values.stage_timer, '0:00');
+  assert.ok(host.lit('timer', { state: 'over' }));
+  assert.ok(host.refreshes > count);
+});
+
+test('a missing address leaves no title or display buttons from the last computer', async (t) => {
+  const { host, socket } = await connecting(t);
+  socket.receive({ telemetry: { presentationId: 'a', slide: 0 } });
+  socket.receive({ response: { displayPresets: { presets: [{ name: 'Main' }] } } });
+  assert.equal(host.values.title, 'Morning');
+  assert.ok('display_0' in host.presets);
+  for (const address of ['', '  ', 'localhost:4710']) {
+    await host.module.configUpdated({ host: address, port: 4710 }, undefined);
+    assert.equal(host.status, 'bad_config');
+    assert.equal(host.values.title, '');
+    assert.ok(!('display_0' in host.presets));
+  }
 });
 
 test('buttons change the screens and show what is on them', { skip: !core }, async () => {

@@ -50,8 +50,8 @@ const LAYERS = [
   { id: 'LAYER_ALL', label: 'Clear all' },
 ];
 
-const timerState = (now: Telemetry): string => {
-  const timer = now.stageTimer;
+export const timerState = (now?: Telemetry): string => {
+  const timer = now?.stageTimer;
   return !timer ? 'none' : (timer.remaining ?? 0) < 0 ? 'over' : timer.running ? 'running' : 'paused';
 };
 

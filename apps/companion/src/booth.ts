@@ -51,6 +51,7 @@ export class Booth {
   readonly rundowns = new Map<string, string>();
   #socket: WebSocket | undefined;
   #timer: NodeJS.Timeout | undefined;
+  #welcomed = false;
   #ready = false;
   #closed = false;
   #lastId = 0;
@@ -58,18 +59,18 @@ export class Booth {
   readonly #token: string;
   readonly #on: Listener;
 
-  constructor(host: string, port: number, token: string, on: Listener) {
-    this.#url = `ws://${host.includes(':') ? `[${host}]` : host}:${port}/api`;
+  constructor(url: string, token: string, on: Listener) {
+    this.#url = url;
     this.#token = token;
     this.#on = on;
     this.#open();
   }
 
-  get ready(): boolean { return this.#ready; }
+  get ready(): boolean { return this.#ready && this.#socket?.readyState === WebSocket.OPEN; }
 
   /** Sends one live command now. A command for a booth that is away is refused, never kept for later. */
   live(command: Record<string, unknown>): void {
-    if (!this.#ready) throw new Error('myPresenter is not connected. The screens did not change.');
+    if (!this.ready) throw new Error('myPresenter is not connected. The screens did not change.');
     this.#request({ live: command });
   }
 
@@ -93,7 +94,6 @@ export class Booth {
     socket.onopen = mine(() => this.#send({ hello: { protocolMajor: 1, protocolMinor: MINOR, client: 'companion', telemetry: true } }));
     socket.onmessage = (event) => {
       if (this.#socket !== socket) return;
-      this.#wait(SILENCE);
       this.#receive(JSON.parse(String(event.data)) as Message);
     };
     socket.onerror = socket.onclose = mine(() => this.#away('away'));
@@ -108,6 +108,7 @@ export class Booth {
   #drop(): void {
     const socket = this.#socket;
     this.#socket = undefined;
+    this.#welcomed = false;
     this.#ready = false;
     this.now = {};
     socket?.close();
@@ -127,8 +128,7 @@ export class Booth {
     if (ask) this.#send({ authenticate: { response: digest(digest(this.#token + ask.salt) + ask.challenge) } });
     if (welcome) {
       if ((welcome.protocolMinor ?? 0) < MINOR) return this.#away('old');
-      this.#ready = true;
-      this.#on.status('ok');
+      this.#welcomed = true;
       this.#request({ getDisplayPresets: {} });
     }
     if (snapshot) {
@@ -138,8 +138,14 @@ export class Booth {
       for (const one of snapshot.rundowns ?? []) this.rundowns.set(one.id, one.name ?? '');
       this.#on.changed();
     }
-    if (telemetry && this.#ready) {
+    // Until the first frame, an empty local state says nothing about the screens.
+    if (telemetry && this.#welcomed) {
+      this.#wait(SILENCE);
       this.now = telemetry;
+      if (!this.#ready) {
+        this.#ready = true;
+        this.#on.status('ok');
+      }
       this.#on.changed();
     }
     if (response?.displayPresets) {
@@ -159,7 +165,7 @@ export class Booth {
     if (presentationRemoved?.id) this.titles.delete(presentationRemoved.id);
     if (rundown) this.rundowns.set(rundown.id, rundown.name ?? '');
     else if (rundownChanged?.id) this.rundowns.delete(rundownChanged.id);
-    if (song || rundown) this.#on.changed();
+    if (song || presentationRemoved?.id || rundown || rundownChanged?.id) this.#on.changed();
     if (lookRenamed || displayConfigurationChanged) this.#request({ getDisplayPresets: {} });
   }
 }
