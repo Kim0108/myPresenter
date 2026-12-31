@@ -393,18 +393,22 @@ class MpCard extends StatelessWidget {
                           ))
                         : Row(
                             children: [
-                              if (title.length <= 4) number else Expanded(flex: 2, child: number),
-                              const SizedBox(width: MpSpace.s1),
-                              if (bar != null) ...[
-                                MpPartMark(bar!),
-                                const SizedBox(width: MpSpace.s0),
-                              ] else if (numericSub) ...[
-                                Text('·', style: t.caption.copyWith(color: t.c.text4)),
-                                const SizedBox(width: MpSpace.s0),
+                              if (bar == null && subtitle.isEmpty)
+                                Expanded(child: number)
+                              else ...[
+                                if (title.length <= 4) number else Expanded(flex: 2, child: number),
+                                const SizedBox(width: MpSpace.s1),
+                                if (bar != null) ...[
+                                  MpPartMark(bar!),
+                                  const SizedBox(width: MpSpace.s0),
+                                ] else if (numericSub) ...[
+                                  Text('·', style: t.caption.copyWith(color: t.c.text4)),
+                                  const SizedBox(width: MpSpace.s0),
+                                ],
+                                Expanded(flex: 4, child: ExcludeSemantics(child:
+                                  MpTooltip(message: subtitle, onlyWhenClipped: true, child:
+                                    Text(subtitle, style: t.caption, maxLines: 1, overflow: TextOverflow.ellipsis)))),
                               ],
-                              Expanded(flex: 4, child: ExcludeSemantics(child:
-                                MpTooltip(message: subtitle, onlyWhenClipped: true, child:
-                                  Text(subtitle, style: t.caption, maxLines: 1, overflow: TextOverflow.ellipsis)))),
                               if (changes != null)
                                 Expanded(flex: 3, child: Padding(padding: const EdgeInsets.only(left: MpSpace.s0),
                                   child: Align(alignment: Alignment.centerRight, child: changes))),

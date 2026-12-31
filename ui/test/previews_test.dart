@@ -1,10 +1,21 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter/widgets.dart' as fw;
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mypresenter_ui/api/client.dart' show Link;
 import 'package:mypresenter_ui/api/pb/api.pb.dart';
 import 'package:mypresenter_ui/api/preview_pacing.dart';
+import 'package:mypresenter_ui/design/theme.dart';
+import 'package:mypresenter_ui/l10n/strings.dart';
 import 'package:mypresenter_ui/platform/monitor_native.dart';
+import 'package:mypresenter_ui/platform/scene.dart';
 import 'package:mypresenter_ui/show/chrome.dart' show Mode;
+import 'package:mypresenter_ui/show/next_picture.dart';
 import 'package:mypresenter_ui/show/previews.dart';
+import 'package:mypresenter_ui/show/slide_tile.dart' show MpCard, Tally;
 import 'package:mypresenter_ui/state/show.dart' show ShowController;
 
 import 'support.dart';
@@ -127,6 +138,44 @@ void main() {
 
   // One test: a second one in this file would await previewTexturesAvailable, completed in the first
   // test's fake zone, and never resume.
+  testWidgets('Next shows the laptop feed without a desktop texture and keeps it during reconnection', (tester) async {
+    final snap = snapshot();
+    snap.playlists.single.items.insert(0, PlaylistItem(laptop: "Speaker's laptop"));
+    final show = ShowController(FakeCore())..onSnapshot(snap);
+    await tester.pump();
+    show.cueItem(0);
+    expect(show.next?.item, 0);
+    final mode = ValueNotifier(Mode.live);
+    final monitors = Previews(show, mode);
+    addTearDown(() {
+      monitors.dispose();
+      mode.dispose();
+    });
+    void connection(LaptopState state) => show.laptop.value = LaptopStatus(code: '4821', state: state);
+    connection(LaptopState.LAPTOP_STATE_WAITING);
+    await tester.pumpWidget(fw.WidgetsApp(
+      color: const fw.Color(0xff232323),
+      localizationsDelegates: const [S.delegate, GlobalWidgetsLocalizations.delegate],
+      builder: (context, _) => MpTheme(reducedMotion: false, textScale: 1, highContrast: false,
+        child: fw.Center(child: fw.SizedBox(width: 214, child: NextPicture(show: show, previews: monitors, width: 214, height: 120)))),
+    ));
+    MpCard card() => tester.widget<MpCard>(find.byType(MpCard));
+    expect(card().tally, Tally.next);
+    expect(card().onPressed, isNull);
+    expect(card().semanticLabel, contains('Waiting for the laptop'));
+    connection(LaptopState.LAPTOP_STATE_CONNECTED);
+    final frame = WebFeed(base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='));
+    monitors.pictures.value = {Previews.laptopPreview: frame};
+    await tester.pump();
+    expect(find.byType(fw.Image), findsOneWidget);
+    expect(card().semanticLabel, contains('Laptop connected'));
+    connection(LaptopState.LAPTOP_STATE_CONNECTING);
+    await tester.pump();
+    expect(find.byType(fw.Image), findsOneWidget);
+    expect(card().semanticLabel, contains('Connecting'));
+    await tester.pumpWidget(const fw.SizedBox());
+  });
+
   testWidgets('Live restores the three monitors while a preset draft stays open and adds a connected laptop',
       (tester) async {
     final messenger = tester.binding.defaultBinaryMessenger;
@@ -190,5 +239,35 @@ void main() {
     show.onTelemetry(telemetry()..laptop = status(LaptopState.LAPTOP_STATE_WAITING));
     await tester.pump();
     expect(sent.last, hasLength(3), reason: 'the speaker stopped sharing');
+
+    // The same display can recover without a further cue or a change of mode.
+    var attempts = 0, opens = 0;
+    core.answer = (r) {
+      if (!r.hasSetPreviews()) return null;
+      if (++attempts == 1) throw StateError('The booth is busy');
+      return Response(previews: PreviewsInfo(previews: [PreviewInfo(name: 'live'), PreviewInfo(name: 'broadcast')]));
+    };
+    final closed = <Object?>[];
+    messenger.setMockMethodCallHandler(previewChannel, (call) async {
+      if (call.method == 'close') closed.add(call.arguments);
+      if (call.method != 'open') return null;
+      if (++opens == 2) throw PlatformException(code: 'unavailable');
+      return opens;
+    });
+    core.link.value = Link.lost;
+    await tester.pump();
+    core.link.value = Link.slow;
+    await tester.pump();
+    expect(attempts, 1);
+    await tester.pump(const Duration(seconds: 1));
+    expect(monitors.textures.value, {'scr': 1});
+    await tester.pump(const Duration(seconds: 2));
+    expect(monitors.textures.value, {'scr': 1, 'bc': 3});
+    await tester.pump(const Duration(seconds: 10));
+    expect(attempts, 3);
+    core.link.value = Link.lost;
+    await tester.pump();
+    expect(monitors.textures.value, isEmpty);
+    expect(closed, unorderedEquals([1, 3]));
   });
 }

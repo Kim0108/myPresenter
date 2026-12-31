@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../l10n/strings.dart';
 import '../settings/setup.dart';
 import '../state/show.dart';
+import 'laptop.dart' show laptopCard;
 import 'media_preview.dart';
 import 'playlist_pane.dart' show Watch, itemMeta;
 import 'previews.dart';
@@ -67,6 +68,9 @@ class _NextPictureState extends State<NextPicture> {
       final name = item == null ? library[target.presentationId]?.name ?? '' : itemLabel(item, library);
       if (target.presentationId.isEmpty) {
         if (item == null) return const SizedBox.shrink();
+        if (item.hasLaptop() && output == null) {
+          return laptopCard(context, c, widget.previews, name, Tally.next, widget.height);
+        }
         return MpCard(
           tally: Tally.next, title: name, subtitle: itemMeta(s, item, c), pictureHeight: widget.height,
           semanticLabel: '${s.next}, $name',

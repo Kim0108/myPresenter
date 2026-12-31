@@ -4,7 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/widgets.dart';
 
 import '../api/client.dart' show Link;
-import '../api/pb/api.pb.dart' show Group, LaptopState, MediaEnd, MediaPoster, PlaylistItem, PresentationItem, SegmentControl_Action, Slide;
+import '../api/pb/api.pb.dart' show Group, MediaEnd, MediaPoster, PlaylistItem, PresentationItem, SegmentControl_Action, Slide;
 import '../api/pb/api.pb.dart' as pb show Element, Image;
 import '../backgrounds/camera.dart' show CameraPicture;
 import '../backgrounds/catalog.dart' show churchBackground;
@@ -15,7 +15,6 @@ import '../design/widgets.dart';
 import '../edit/lyrics.dart' show textBox;
 import '../edit/rundown_details.dart';
 import '../edit/song_order.dart';
-import '../platform/browser_picture_stub.dart' if (dart.library.js_interop) '../platform/browser_picture.dart';
 import '../l10n/strings.dart';
 import '../plan/check.dart';
 import '../plan/materials.dart';
@@ -1097,46 +1096,9 @@ class _SlidesPaneState extends State<SlidesPane> {
   // Beside the laptop panel the tile leaves the status to it; as the next card it carries the status itself.
   Widget _laptopTile(BuildContext context, PlaylistItem it, Target? target, Tally tally, double? height,
       {bool status = true}) {
-    final s = S.of(context);
-    final t = MpTheme.of(context);
     final c = widget.show;
-    final name = itemLabel(it, c.lib.value.presentations);
-    final p = widget.previews;
-    return Watch([c.laptop, ?p?.textures, ?p?.pictures], (context) {
-      final value = c.laptop.value;
-      final (state, details) = laptopState(s, value);
-      final line = status ? details : null;
-      // The picture the card takes (Previews.laptopPreview). A dropped laptop keeps its last one.
-      final texture = p?.textures.value[Previews.laptopPreview];
-      final jpeg = p?.pictures.value[Previews.laptopPreview];
-      return MpCard(
-        // Beside the laptop panel the state is already there: the card shows its name only.
-        title: status ? state : name, subtitle: status ? name : '', tally: tally, pictureHeight: height,
-        semanticLabel: [if (tally == Tally.live) Standby.of(context) ?? s.live, if (tally == Tally.next) s.next, name, state, ?line].join(', '),
-        onPressed: c.liveControlsAvailable && target != null ? () => c.clickTarget(target) : null,
-        picture: Stack(fit: StackFit.expand, children: [
-          if (texture != null || jpeg != null)
-            Center(child: AspectRatio(
-                aspectRatio: p!.aspect(Previews.laptopPreview, fallback: screenAspect(multiviewScreens(c.lib.value).$1)),
-                child: texture != null
-                    ? Texture(textureId: texture, filterQuality: FilterQuality.medium)
-                    : BrowserPicture(jpeg: jpeg!, label: name)))
-          else
-            Padding(
-              padding: const EdgeInsets.all(MpSpace.s2),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                MpIcon(MpIcons.laptop, size: 32, color: t.c.text2),
-                if (line != null) ...[
-                  const SizedBox(height: MpSpace.s1),
-                  Text(line, style: t.caption, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
-                ],
-              ]),
-            ),
-          Positioned(right: MpSpace.s0, bottom: MpSpace.s0,
-            child: LaptopLinkMark(state: value?.state ?? LaptopState.LAPTOP_STATE_WAITING)),
-        ]),
-      );
-    });
+    return laptopCard(context, c, widget.previews, itemLabel(it, c.lib.value.presentations), tally, height,
+        status: status, onPressed: c.liveControlsAvailable && target != null ? () => c.clickTarget(target) : null);
   }
 
   /// The cards that follow [item] and that Space goes to, as many as the centre holds now.

@@ -67,7 +67,6 @@ class Previews {
         // Only a frame actually copied or decoded in the popup counts.
         final at = window.lastFrame;
         final current = show.lib.value.screens.where((v) => v.id == screen.id).firstOrNull;
-        window.scene(connected ? pictures.value[screen.id]?.scene.value : null, aspect(screen.id));
         final available = current != null;
         final String info;
         if (!connected || !available) {
@@ -81,6 +80,7 @@ class Previews {
         }
         var open = false;
         try {
+          window.scene(connected && available && !hidden ? pictures.value[screen.id]?.scene.value : null, aspect(screen.id));
           final title = current == null ? name : liveOutputName(s, current);
           open = await window.update(connected ? texture : null, [title, if (info.isNotEmpty) info].join(' · '), hidden || !available);
         } catch (_) {
@@ -218,9 +218,10 @@ class Previews {
     final tabHidden = WidgetsBinding.instance.lifecycleState == AppLifecycleState.hidden;
     SceneEngine.instance.behind(tabHidden && pin != null);
     final visible = pace.visible([...requests.take(3), ?card], tabHidden: tabHidden, detached: pin, hiddenOutputs: show.hiddenOutputs.value);
-    // A booth before 1.95 answers with pictures.
-    for (final (_, request) in visible) {
-      request.scene = SceneEngine.instance.format.value;
+    // The speaker's input uses a picture-only canvas. A booth before 1.95
+    // answers with pictures for every monitor.
+    for (final (key, request) in visible) {
+      request.scene = key == laptopPreview ? 0 : SceneEngine.instance.format.value;
     }
     return visible;
   }
@@ -243,14 +244,14 @@ class Previews {
     return go == null ? null : (laptopPreview, PreviewRequest(screenId: screen, next: go, width: 480, height: 270, maxFps: 15));
   }
 
-  void _update() {
+  void _update({bool retry = false}) {
     if (_disposed) return;
     if (_busy) {
       _again = true; // one request at a time; the latest wish goes next
       return;
     }
     final want = _wanted();
-    if (listEquals(want, _sent)) return;
+    if (!retry && listEquals(want, _sent)) return;
     _retry?.cancel();
     _busy = true;
     _send(want).whenComplete(() {
@@ -277,7 +278,7 @@ class Previews {
       // Lost: the core dropped this connection's previews; a reconnect asks again. Connected (an Edit
       // workspace with nothing open): the core stops drawing them.
       await _show(const {});
-      if (show.core.link.value == Link.ok || show.core.link.value == Link.slow) {
+      if (show.boothConnected) {
         try {
           await show.core.request(Request(setPreviews: SetPreviews()));
         } catch (_) {
@@ -288,23 +289,28 @@ class Previews {
     }
     try {
       final r = await show.core.request(Request(setPreviews: SetPreviews(previews: [for (final w in want) w.$2])));
-      _backoff = 1;
       final info = r.previews.previews;
       _ratios.clear();
       for (var i = 0; i < want.length && i < info.length; i++) {
         final p = info[i];
         if (p.width > 0 && p.height > 0) _ratios[want[i].$1] = p.width / p.height;
       }
-      await _show({
+      final names = {
         for (var i = 0; i < want.length && i < info.length; i++)
           if (info[i].name.isNotEmpty) want[i].$1: info[i].name,
-      }, keep: keep, drawn: {for (final p in info) if (p.scene > 0) p.name});
-    } catch (_) {
-      _sent = const [];
-      if (!_disposed && show.core.link.value == Link.ok) {
-        _retry = Timer(Duration(seconds: _backoff), _update);
-        if (_backoff < 8) _backoff *= 2;
+      };
+      await _show(names, keep: keep, drawn: {for (final p in info) if (p.scene > 0) p.name});
+      if (_names.length == names.length) {
+        _backoff = 1;
+        return;
       }
+    } catch (_) {
+      // Retry a refused request just like a texture that could not be opened yet.
+    }
+    if (!_disposed && show.boothConnected) {
+      // Keep the last request so a disconnect still releases the old pictures.
+      _retry = Timer(Duration(seconds: _backoff), () => _update(retry: true));
+      if (_backoff < 8) _backoff *= 2;
     }
   }
 
@@ -332,6 +338,7 @@ class Previews {
       _streamKeys
         ..clear()
         ..addEntries(names.entries.map((entry) => MapEntry(entry.value, entry.key)));
+      _refreshMonitor?.call();
       return;
     }
     if (_disposed) return;
@@ -402,7 +409,7 @@ class Previews {
       for (final id in textures.value.values) {
         previewChannel.invokeMethod<void>('close', id).ignore();
       }
-      if (show.core.link.value == Link.ok) show.core.request(Request(setPreviews: SetPreviews())).ignore();
+      if (show.boothConnected) show.core.request(Request(setPreviews: SetPreviews())).ignore();
     }
     _web?.cancel();
     textures.dispose();

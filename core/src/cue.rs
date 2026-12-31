@@ -1128,7 +1128,7 @@ impl Cue {
                 if self.skipped.contains(&item.id) { continue; }
                 let title = match &item.kind {
                     PlaylistItem::Presentation { name, .. } if Self::card_entry(&self.docs, &item.kind, false).is_ok() => name,
-                    PlaylistItem::Media { name, .. } => name,
+                    PlaylistItem::Media { name, .. } | PlaylistItem::Laptop { name } => name,
                     _ => continue,
                 };
                 self.show.next_title = if item.plan.planning_title.trim().is_empty() {
@@ -2830,10 +2830,14 @@ mod tests {
         let mut cue = Cue::new(&lib, api::Library::from_model(&lib), None).unwrap();
         cue.apply(Command::SelectPlaylist { id: "service".into() }, 0.0).unwrap();
         cue.apply(Command::GoItem { index: 0 }, 0.0).unwrap();
+        cue.refresh_stage_next(0.0);
+        assert_eq!(cue.show.next_title, "Speaker's laptop");
         cue.apply(Command::Next, 1.0).unwrap();
         let slide = cue.show.current().unwrap();
         assert!(matches!(&slide.elements[..], [Element::Video { path, .. }] if crate::laptop::share_in(path).is_some()));
         assert_eq!(cue.telemetry(1.0).playlist_item, Some(1));
+        cue.refresh_stage_next(1.0);
+        assert_eq!(cue.show.next_title, "reading");
         cue.apply(Command::Next, 2.0).unwrap();
         assert_eq!(cue.show.presentation.id, "reading");
     }

@@ -9,8 +9,13 @@ import '../design/icons.dart';
 import '../design/theme.dart';
 import '../design/widgets.dart';
 import '../l10n/strings.dart';
+import '../platform/browser_picture_stub.dart' if (dart.library.js_interop) '../platform/browser_picture.dart';
 import '../state/show.dart';
+import 'air_pane.dart' show multiviewScreens;
+import 'media_preview.dart' show screenAspect;
 import 'playlist_pane.dart' show Watch;
+import 'previews.dart';
+import 'slide_tile.dart' show MpCard, Standby, Tally;
 
 /// The address the speaker types: the gateway page without its scheme and code.
 String laptopPage(LaptopStatus status) {
@@ -35,6 +40,48 @@ String laptopShort(S s, (String, LaptopState) link) => link.$1.isEmpty ? s.lapto
     if (status.fps >= 1) s.laptopFps(status.fps.round()),
     status.sound ? s.laptopSound : s.laptopNoSound,
   ].join(' · '));
+}
+
+/// The speaker's input in the rundown and Next. Only a rundown card can take it live.
+Widget laptopCard(BuildContext context, ShowController c, Previews? p, String name, Tally tally, double? height,
+    {bool status = true, VoidCallback? onPressed}) {
+  final s = S.of(context);
+  final t = MpTheme.of(context);
+  return Watch([c.laptop, ?p?.textures, ?p?.pictures], (context) {
+    final value = c.laptop.value;
+    final (state, details) = laptopState(s, value);
+    final line = status ? details : null;
+    // The picture the card takes (Previews.laptopPreview). A dropped laptop keeps its last one.
+    final texture = p?.textures.value[Previews.laptopPreview];
+    final jpeg = p?.pictures.value[Previews.laptopPreview];
+    return MpCard(
+      // Beside the laptop panel the state is already there: the card shows its name only.
+      title: status ? '$state · $name' : name, tally: tally, pictureHeight: height,
+      semanticLabel: [if (tally == Tally.live) Standby.of(context) ?? s.live, if (tally == Tally.next) s.next, name, state, ?line].join(', '),
+      onPressed: onPressed,
+      picture: Stack(fit: StackFit.expand, children: [
+        if (texture != null || jpeg != null)
+          Center(child: AspectRatio(
+              aspectRatio: p!.aspect(Previews.laptopPreview, fallback: screenAspect(multiviewScreens(c.lib.value).$1)),
+              child: texture != null
+                  ? Texture(textureId: texture, filterQuality: FilterQuality.medium)
+                  : BrowserPicture(jpeg: jpeg!, label: name)))
+        else
+          Padding(
+            padding: const EdgeInsets.all(MpSpace.s2),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              MpIcon(MpIcons.laptop, size: 32, color: t.c.text2),
+              if (line != null) ...[
+                const SizedBox(height: MpSpace.s1),
+                Text(line, style: t.caption, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
+              ],
+            ]),
+          ),
+        Positioned(right: MpSpace.s0, bottom: MpSpace.s0,
+          child: LaptopLinkMark(state: value?.state ?? LaptopState.LAPTOP_STATE_WAITING)),
+      ]),
+    );
+  });
 }
 
 /// The mark at the bottom right of the laptop's picture: "Connecting…" while the page connects,
