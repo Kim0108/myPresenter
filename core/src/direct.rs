@@ -154,6 +154,8 @@ pub fn answer(sdp: &str, near: bool, turn: Option<&Turn>) -> Result<(String, Dir
     let (to, copies) = mpsc::channel(MAX_HELD);
     let (open, stop) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
     let sockets: Vec<Arc<UdpSocket>> = sockets.into_iter().map(Arc::new).collect();
+    // Stop the listeners even if the worker cannot start.
+    let end = End(stop.clone());
     listen(&sockets, &stop, &wake, Wake::Packet);
     let (opened, stopped) = (open.clone(), stop.clone());
     std::thread::Builder::new()
@@ -164,7 +166,7 @@ pub fn answer(sdp: &str, near: bool, turn: Option<&Turn>) -> Result<(String, Dir
             stopped.store(true, Relaxed);
         })
         .map_err(|_| "off")?;
-    Ok((answer, Direct(Sending { wake, open, _end: End(stop.clone()) }, Receiving { copies, _end: End(stop) })))
+    Ok((answer, Direct(Sending { wake, open, _end: end }, Receiving { copies, _end: End(stop) })))
 }
 
 fn carry(mut rtc: Rtc, sockets: &[Arc<UdpSocket>], stop: &AtomicBool, open: &AtomicBool,

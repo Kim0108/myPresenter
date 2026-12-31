@@ -227,8 +227,9 @@ impl Laptop {
         let mut session = self.session.lock().map_err(|_| "off")?;
         // The operator may have disconnected this page while we waited for its address.
         session.check(from, recent())?;
-        let before = session.current.take();
-        if let Some((old, _)) = &before {
+        // Keep the previous owner's name until the replacement has a receiver.
+        let before = session.current.as_ref();
+        if let Some((old, _)) = before {
             old.store(true, Relaxed);
         }
         let id = self.finish(before.is_some_and(|(_, page)| from.is_empty() || page != from));
@@ -238,7 +239,10 @@ impl Laptop {
         std::thread::Builder::new()
             .name("laptop".into())
             .spawn(move || { crate::system::live_thread(); receive(rtc, sockets, running, id) })
-            .map_err(|_| "off")?;
+            .map_err(|_| {
+                self.state.store(pb::LaptopState::Waiting as u32, Relaxed);
+                "off"
+            })?;
         session.current = Some((stop, from.to_owned()));
         Ok(answer.to_sdp_string())
     }
