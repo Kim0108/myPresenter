@@ -12,13 +12,23 @@ app=org.gkbj.presenter.remote
 base="$HOME/Library/Caches/myPresenter-Remote"
 [[ "$root" =~ ^/[a-zA-Z0-9._/-]+$ ]] || exit 2
 [[ "$mode" == auto || "$mode" == build || "$mode" == serve ]] || { echo "Use build or serve."; exit 2; }
-sim=$(xcrun simctl list devices available -j | node -e '
- const data=JSON.parse(require("fs").readFileSync(0,"utf8"));
- const candidates=Object.entries(data.devices).filter(([os])=>os.includes("SimRuntime.iOS-"))
-   .flatMap(([,devices])=>devices).filter(d=>d.name==="myGKBJ Explainer");
- const running=candidates.filter(d=>d.state==="Booted");
- if(candidates.length!==1 && running.length!==1)process.exit(1);
- console.log((running[0]||candidates[0]).udid)') || { echo "Cannot identify the myGKBJ Explainer simulator."; exit 1; }
+# Never boot another project's simulator. A new device uses only the model and OS of an available iPhone.
+sim=$(xcrun simctl list devices -j | node -e '
+ const name = "myPresenter Remote";
+ const { devices } = JSON.parse(require("fs").readFileSync(0, "utf8"));
+ const ios = Object.entries(devices).filter(([os]) => os.includes("SimRuntime.iOS-"))
+   .flatMap(([os, list]) => list.map(d => ({ ...d, os })));
+ const matches = ios.filter(d => d.name === name);
+ if (matches.length) {
+   if (matches.length !== 1 || !matches[0].isAvailable) process.exit(1);
+   console.log(matches[0].udid);
+ } else {
+   const phone = ios.find(d => d.isAvailable && d.deviceTypeIdentifier?.includes(".iPhone-"));
+   if (!phone || process.argv[1] === "serve") process.exit(1);
+   const args = ["simctl", "create", name, phone.deviceTypeIdentifier, phone.os];
+   process.stdout.write(require("child_process").execFileSync("xcrun", args));
+ }' "$mode") || { echo "Cannot select a dedicated myPresenter Remote simulator."; exit 1; }
+[[ "$sim" =~ ^[a-fA-F0-9-]{36}$ ]] || exit 1
 xcrun simctl bootstatus "$sim" -b
 mkdir -p "$base"
 status() {
@@ -45,7 +55,7 @@ if [[ "$mode" == build && "${1:-auto}" == auto && -d "$bundle" &&
   mode=install
 fi
 if [[ "$mode" == build ]]; then
-  status "Preparing the Expo development build for myGKBJ Explainer"
+  status "Preparing the Expo development build for myPresenter Remote"
   : > "$base/build.native"
   if ! node -e 'process.exit(+process.versions.node.split(".")[0] < 24 ? 1 : 0)'; then
     export PATH="$(npx --yes --package=node@26.13.1 -c 'node -p process.env.PATH')"
@@ -56,7 +66,7 @@ if [[ "$mode" == build ]]; then
   export PATH="$base/tools/node_modules/.bin:$PATH" EXPO_NO_TELEMETRY=1 EXPO_NO_DOTENV=1
   mkdir -p "$base/app"
   cd "$base/app"
-  ssh -nT "$server" "git -C '$root' archive '$commit:apps/remote'" | tar xzf -
+  ssh -nT "$server" "git -C '$root' archive '$commit:apps/remote'" | tar -xf -
   pnpm install --frozen-lockfile --prod=false
   pnpm exec expo prebuild --platform ios --no-install --clean
   status "Installing iOS pods"
@@ -64,7 +74,7 @@ if [[ "$mode" == build ]]; then
     status "CocoaPods failed. See $base/pods.log"
     exit 1
   fi
-  status "Compiling Debug for myGKBJ Explainer"
+  status "Compiling Debug for myPresenter Remote"
   export RCT_NO_LAUNCH_PACKAGER=1 SKIP_BUNDLING=1
   if ! xcodebuild -workspace ios/myPresenterRemote.xcworkspace -scheme myPresenterRemote \
     -configuration Debug -destination "platform=iOS Simulator,id=$sim" -derivedDataPath "$base/build" \
@@ -75,7 +85,7 @@ if [[ "$mode" == build ]]; then
   fi
 fi
 if [[ "$mode" == build || "$mode" == install ]]; then
-  status "Installing myPresenter Remote on myGKBJ Explainer"
+  status "Installing myPresenter Remote on its simulator"
   test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$bundle/Info.plist")" = "$app"
   xcrun simctl terminate "$sim" "$app" >/dev/null 2>&1 || true
   xcrun simctl install "$sim" "$bundle"
@@ -89,10 +99,10 @@ if [[ "$mode" != serve ]]; then printf '%s %s\n' "$native" "$installed" > "$rece
 # A second terminal can update native modules while the original tunnel stays open.
 if curl -fsS --max-time 2 "http://127.0.0.1:$port/status" 2>/dev/null | grep -q packager-status:running; then
   xcrun simctl openurl "$sim" "exp+mypresenter-remote://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A$port"
-  status "Expo connected to myGKBJ Explainer. Keep the original tunnel open for Fast Refresh."
+  status "Expo connected to myPresenter Remote. Keep the original tunnel open for Fast Refresh."
   exit
 fi
-status "Connecting myGKBJ Explainer to Expo"
+status "Connecting myPresenter Remote to Expo"
 ssh -nNT -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
   -L "127.0.0.1:$port:127.0.0.1:$port" "$server" &
 tunnel=$!
@@ -101,7 +111,7 @@ for i in {1..45}; do
   kill -0 "$tunnel" || exit 1
   if curl -fsS --max-time 2 "http://127.0.0.1:$port/status" 2>/dev/null | grep -q packager-status:running; then
     xcrun simctl openurl "$sim" "exp+mypresenter-remote://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A$port"
-    status "Expo connected to myGKBJ Explainer. Keep Terminal open for Fast Refresh."
+    status "Expo connected to myPresenter Remote. Keep Terminal open for Fast Refresh."
     wait "$tunnel"
     exit
   fi
