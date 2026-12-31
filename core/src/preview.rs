@@ -547,6 +547,10 @@ impl Previews {
         if wanted.len() > MAX_PER_CLIENT {
             return Err(format!("at most {MAX_PER_CLIENT} previews"));
         }
+        // Reserve every new block before taking a running monitor away. A refused
+        // request leaves the previous subscription and its still pictures intact.
+        enum Block { Keep(usize), New(Shm) }
+        let mut available: Vec<_> = self.list.iter().filter(|p| p.client == client).collect();
         let mut asked = Vec::new();
         for w in wanted {
             // a screen this computer does not draw (output "none", or not set up here): no picture
@@ -563,13 +567,22 @@ impl Previews {
                 .cloned()
                 .map(crate::control::live)
                 .collect::<Result<Vec<_>, _>>()?;
-            asked.push(Some((
-                screen,
-                next,
-                fit(screens[screen], w.width, w.height),
-                w.max_fps,
-                w.scene == renderer::wire::SCENE_FORMAT,
-            )));
+            let (width, height) = fit(screens[screen], w.width, w.height);
+            let scene = w.scene == renderer::wire::SCENE_FORMAT;
+            let block = if let Some(k) = available.iter().position(|p| {
+                p.screen == screen
+                    && p.next.is_empty() == next.is_empty()
+                    && (p.out.width, p.out.height) == (width, height)
+                    && p.scene.is_some() == scene
+            }) {
+                available.remove(k);
+                Block::Keep(k)
+            } else {
+                self.made += 1;
+                Block::New(Shm::create(self.made, width, height, renderer::padded_row(width))
+                    .map_err(|e| format!("shared memory for a preview: {e}"))?)
+            };
+            asked.push(Some((screen, next, width, height, w.max_fps, scene, block)));
         }
         let mut old: Vec<Preview> = Vec::new();
         let mut i = 0;
@@ -582,22 +595,13 @@ impl Previews {
         }
         let mut info = Vec::new();
         for a in asked {
-            let Some((screen, next, (width, height), fps, scene)) = a else {
+            let Some((screen, next, width, height, fps, scene, block)) = a else {
                 info.push(pb::PreviewInfo::default());
                 continue;
             };
-            let kept = old.iter().position(|p| {
-                p.screen == screen
-                    && p.next.is_empty() == next.is_empty()
-                    && (p.out.width, p.out.height) == (width, height)
-                    && p.scene.is_some() == scene
-            });
-            let mut p = match kept {
-                Some(k) => old.remove(k),
-                None => {
-                    self.made += 1;
-                    let shm = Shm::create(self.made, width, height, renderer::padded_row(width))
-                        .map_err(|e| format!("shared memory for a preview: {e}"))?;
+            let mut p = match block {
+                Block::Keep(k) => old.remove(k),
+                Block::New(shm) => {
                     let shm_name = shm.name.clone();
                     Preview {
                         client,
@@ -685,6 +689,35 @@ mod tests {
         assert_eq!(batch.assign(3, 640, 360, false), (3, true));
         assert_eq!(batch.assign(4, 400, 225, false), (4, true));
         assert_eq!(batch.assign(3, 640, 360, false), (3, false));
+    }
+
+    #[test]
+    #[cfg(target_pointer_width = "64")]
+    fn a_refused_preview_batch_keeps_the_existing_monitors() {
+        let font = include_bytes!("../../assets/fonts/NotoSans-Black.ttf");
+        let r = renderer::Renderer::for_slide_check(font.to_vec(), false);
+        let screen = Screen { id: "a".into(), width: 64, height: 32, ..Screen::default() };
+        // The ring size overflows in checked_mul before any allocation.
+        let oversized = Screen { id: "b".into(), width: 1_000_000_000, height: 2_000_000_000, ..Screen::default() };
+        let screens = [&screen, &oversized];
+        let ask = |id: &str, width, height| pb::PreviewRequest {
+            screen_id: id.into(), width, height, ..Default::default()
+        };
+        let full = ask("a", 64, 32);
+        let small = ask("a", 32, 16);
+        let mut monitors = Previews::default();
+        let first = monitors.set(1, &[full.clone(), small.clone()], &screens, &r).unwrap();
+        monitors.set(2, std::slice::from_ref(&full), &screens, &r).unwrap();
+        let fail = ask("b", oversized.width, oversized.height);
+        let error = monitors.set(1, &[small.clone(), ask("a", 48, 24), fail], &screens, &r).unwrap_err();
+        assert!(error.contains("preview size overflow"));
+        assert_eq!(monitors.list.len(), 3);
+        assert_eq!(monitors.list[0].shm.name, first.previews[0].name);
+        assert_eq!(monitors.list[1].shm.name, first.previews[1].name);
+        assert_eq!(monitors.list[2].client, 2);
+        let switched = monitors.set(1, &[small, full], &screens, &r).unwrap();
+        assert_eq!(switched.previews[0], first.previews[1]);
+        assert_eq!(switched.previews[1], first.previews[0]);
     }
 
     #[test]
