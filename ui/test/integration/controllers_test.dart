@@ -115,8 +115,16 @@ void main() {
     await until('the saved keys', () => key('36').evaluate().isNotEmpty);
     await shot('saved');
     for (var i = 0; i < 40; i++) { await tester.pump(const Duration(milliseconds: 20)); }
+    // Closing the same page in another window must leave this window learning.
+    final other = CoreClient(client.uri);
+    addTearDown(other.close);
+    await other.start();
+    await until('the second window', () => other.link.value == Link.ok);
+    await other.request(Request(findControllers: FindControllers(learn: true)));
+    await other.request(Request(findControllers: FindControllers(learn: false)));
     osc('previous');
     await until('the message', () => key(r'^/mypresenter/previous \(').evaluate().isNotEmpty);
+    expect(slide(), 2);
     pedal([0x90, 39, 100]);
     await until('the slide of a key in the row', () => key(r'^Slide 4$').evaluate().isNotEmpty);
     await shot('row');

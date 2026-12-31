@@ -225,16 +225,23 @@ async fn client(app: App, mut ws: WebSocket, forced: Option<Format>, peer: std::
         return ws.send(encode(format, failure(0, e))).await;
     }
     let local = peer.ip().to_canonical().is_loopback();
-    // its previews stop however the connection ends
+    // Its previews and controller learning stop however the connection ends.
     static CLIENTS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
     let id = CLIENTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    struct Gone(Arc<dyn Core>, u64);
+    struct Gone {
+        core: Arc<dyn Core>,
+        client: u64,
+        learning: bool,
+    }
     impl Drop for Gone {
         fn drop(&mut self) {
-            self.0.submit(Command::SetPreviews { client: self.1, previews: Default::default(), local: true }, oneshot::channel().0);
+            if self.learning {
+                self.core.submit(Command::FindControllers { client: self.client, learn: false }, oneshot::channel().0);
+            }
+            self.core.submit(Command::SetPreviews { client: self.client, previews: Default::default(), local: true }, oneshot::channel().0);
         }
     }
-    let _gone = Gone(app.core.clone(), id);
+    let mut gone = Gone { core: app.core.clone(), client: id, learning: false };
     // a client that had to show the token is disconnected when the token changes
     let mut epoch = app.token.epoch.subscribe();
     let by_token = !(app.trust_loopback && local) && app.token.token.read().expect("token").is_some();
@@ -375,6 +382,18 @@ async fn client(app: App, mut ws: WebSocket, forced: Option<Format>, peer: std::
                             continue;
                         }
                         pending += 1;
+                        if let Some(pb::request::Body::FindControllers(r)) = &req.body && local {
+                            // Queue learning and closing in wire order. Looking for the device can finish later.
+                            let (reply, answer) = crate::reply_channel();
+                            gone.learning = r.learn;
+                            app.core.submit(Command::FindControllers { client: id, learn: r.learn }, reply);
+                            let responses = responses.clone();
+                            tokio::spawn(async move {
+                                let result = wait_for_core(answer, CORE_TIMEOUT).await.unwrap_or_else(pb::response::Result::Error);
+                                let _ = responses.send(pb::Response { id: req.id, result: Some(result) });
+                            });
+                            continue;
+                        }
                         let progress_supported = match &req.body {
                             Some(pb::request::Body::ImportMedia(_)) => hello.protocol_minor >= 60,
                             Some(pb::request::Body::ImportDeck(d)) if !d.drive_url.is_empty() => hello.protocol_minor >= 60,
@@ -517,7 +536,6 @@ async fn request(app: &App, req: pb::Request, local: bool, client: u64, help: &c
         Some(Body::InspectMusicLink(_)) => Err(error(ErrorCode::BadRequest, "Paste a YouTube or YouTube Music link.")),
         Some(Body::FindCameras(_)) if local => to_core(app, Command::FindCameras).await,
         Some(Body::FindCameras(_)) => Err(error(ErrorCode::Unauthorized, "Choose cameras on the booth computer.")),
-        Some(Body::FindControllers(r)) if local => to_core(app, Command::FindControllers(r.learn)).await,
         Some(Body::FindControllers(_)) => Err(error(ErrorCode::Unauthorized, "Choose controllers on the booth computer.")),
         Some(Body::FontSamples(r)) if r.fonts.len() <= 32 => to_core_within(app, Command::FontSamples(r), CHECK_TIMEOUT).await,
         Some(Body::FontSamples(_)) => Err(error(ErrorCode::BadRequest, "Ask for at most 32 fonts at a time.")),
@@ -725,6 +743,10 @@ async fn review_new_song(app: &App, draft: Option<pb::Presentation>) -> Result<p
 async fn to_core_within(app: &App, command: Command, timeout: Duration) -> Result<pb::response::Result, pb::Error> {
     let (reply, answer) = oneshot::channel();
     app.core.submit(command, reply);
+    wait_for_core(answer, timeout).await
+}
+
+async fn wait_for_core(answer: crate::ReplyReceiver, timeout: Duration) -> Result<pb::response::Result, pb::Error> {
     match tokio::time::timeout(timeout, answer).await {
         Ok(Ok(Ok(answer))) => Ok(answer),
         Ok(Ok(Err(e))) => Err(e),

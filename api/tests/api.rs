@@ -456,6 +456,29 @@ async fn library_search_after_reload_reads_new_text_even_if_id_and_revision_matc
 // then the client is closed with the new address and gets in there; the old address is closed. A
 // bind that fails keeps the old address.
 #[tokio::test]
+async fn a_learning_window_releases_its_keys_even_during_device_lookup() {
+    let (core, commands) = std::sync::mpsc::channel();
+    let config = Config { addr: "127.0.0.1:0".parse().unwrap(), ..Default::default() };
+    let lib = Library::from_model(&m::Library::default());
+    let (_api, server) = api::start(config, &lib, Arc::new(core)).unwrap();
+    let mut c = Client::connect(&server, false, pb::Hello::default(), None).await;
+    c.welcome().await;
+    for (id, learn) in [(1, true), (2, false), (3, true)] {
+        c.request(id, pb::request::Body::FindControllers(pb::FindControllers { learn })).await;
+    }
+    c.ws.close(None).await.unwrap();
+    let mut owner = None;
+    let mut held = Vec::new();
+    for expected in [true, false, true, false] {
+        let (cmd, reply) = commands.recv_timeout(Duration::from_secs(3)).unwrap();
+        let Command::FindControllers { client, learn } = cmd else { panic!("expected the learning state") };
+        assert_eq!(client, *owner.get_or_insert(client));
+        assert_eq!(learn, expected);
+        held.push(reply);
+    }
+}
+
+#[tokio::test]
 async fn the_api_moves_without_losing_an_answer() {
     let (api, mut server) = start(64 * 1024);
     let old = server.addr;

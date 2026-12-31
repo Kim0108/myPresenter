@@ -1,4 +1,6 @@
 // Settings, MIDI and OSC: a pedal shows its keys when they are pressed, and OSC has one port.
+import 'dart:async';
+
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart' hide Element;
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +19,7 @@ class ControllerCore extends SetupCore {
   final devices = ['Foot pedal'];
   String last = '', oscError = '', message = '';
   int count = 0;
+  Completer<void>? holdReply;
 
   void press(String key) { last = key; count++; }
 
@@ -24,9 +27,13 @@ class ControllerCore extends SetupCore {
   Future<Response> request(Request r, {Duration timeout = const Duration(seconds: 5)}) async {
     if (!r.hasFindControllers()) return super.request(r, timeout: timeout);
     requests.add(r);
-    return Response(controllers: ControllerList(midiAvailable: midi, devices: midi ? devices : null, lastInput: last, count: count, oscError: oscError,
+    final response = Response(controllers: ControllerList(midiAvailable: midi, devices: midi ? devices : null, lastInput: last, count: count, oscError: oscError,
       address: '192.0.2.7', lastMessage: message, messageKnown: message.startsWith('/mypresenter/'),
       lastAction: last == 'note:38' && saved.keys.any((k) => k.action == 'slides') ? 'slide/3' : ''));
+    final pending = holdReply;
+    holdReply = null;
+    if (pending != null) await pending.future;
+    return response;
   }
 
   ControllerSettings get saved => info.settings.controllers;
@@ -165,6 +172,33 @@ void main() {
   testWidgets('MIDI and OSC: a pedal gets its keys by pressing them, and OSC a port', (tester) async {
     final sent = await controllerKeys(tester);
     expect(sent.where((r) => r.hasSetSettings()), isNotEmpty);
+  });
+
+  testWidgets('A late key from the old MIDI device cannot be assigned to its replacement', (tester) async {
+    window(tester, const Size(1920, 1032));
+    final core = ControllerCore()..devices.add('Keyboard');
+    final (show, _) = await setupLoaded(tester, core: core);
+    await tester.pumpWidget(app(show));
+    await settle(tester);
+    await _open(tester);
+    await _choose(tester, _menu('MIDI device'), 'Foot pedal');
+    final old = Completer<void>();
+    core.holdReply = old;
+    core.press('note:15');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(core.holdReply, isNull);
+    core.last = '';
+    await _choose(tester, _menu('MIDI device'), 'Keyboard');
+    core.press('note:44');
+    await tester.pump(const Duration(milliseconds: 300));
+    await settle(tester);
+    expect(_in(find.text('Note 44')), findsOneWidget);
+    old.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(_in(find.text('Note 44')), findsOneWidget);
+    expect(_in(find.text('Note 15')), findsNothing);
+    await done(tester);
   });
 
   testWidgets('MIDI and OSC: the page says what is missing', (tester) async {

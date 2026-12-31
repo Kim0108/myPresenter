@@ -2051,8 +2051,10 @@ fn run() {
                 }
                 continue;
             }
-            if let api::Command::FindControllers(learn) = command {
-                std::thread::spawn(move || { let _ = reply.send(Ok(api::Answer::Controllers(core::controllers::find(learn)))); });
+            if let api::Command::FindControllers { client, learn } = command {
+                core::controllers::learning(client, learn);
+                if reply.is_closed() { continue; }
+                std::thread::spawn(move || { let _ = reply.send(Ok(api::Answer::Controllers(core::controllers::find()))); });
                 continue;
             }
             if let api::Command::FindCameras = command {

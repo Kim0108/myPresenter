@@ -152,18 +152,23 @@ fn osc(packet: &[u8], out: &mut Vec<Cmd>, depth: u8) {
     }
     let Some((address, rest)) = text(packet) else { return };
     let Some(wanted) = address.strip_prefix("/mypresenter/") else { return };
-    let (types, rest) = text(rest).unwrap_or((",", &[]));
-    let number = || rest.first_chunk::<4>().copied();
+    // Some senders omit the type list. A partial value is never a press.
+    let (types, rest) = if rest.is_empty() { (",", rest) } else if let Some(pair) = text(rest) { pair } else { return };
+    if !types.starts_with(',') { return; }
+    let rounded = |n: f64| n.is_finite().then(|| (n.round() as i64).to_string());
     let value = match types.as_bytes().get(1) {
-        Some(b'i') => number().map(|n| i32::from_be_bytes(n).to_string()),
-        Some(b'f') => number().map(|n| f32::from_be_bytes(n)).filter(|n| n.is_finite()).map(|n| (n.round() as i64).to_string()),
+        Some(b'i') => rest.first_chunk().map(|n| i32::from_be_bytes(*n).to_string()),
+        Some(b'h') => rest.first_chunk().map(|n| i64::from_be_bytes(*n).to_string()),
+        Some(b'f') => rest.first_chunk().and_then(|n| rounded(f32::from_be_bytes(*n) as f64)),
+        Some(b'd') => rest.first_chunk().and_then(|n| rounded(f64::from_be_bytes(*n))),
         Some(b's') => text(rest).map(|(s, _)| s.to_owned()),
-        Some(b'F') => Some("0".into()),
-        _ => None,
+        None | Some(b'T' | b'I') => return out.extend(command(wanted)),
+        _ => return,
     };
-    out.extend(match (wanted, value) {
-        ("slide" | "section", Some(value)) => command(&format!("{wanted}/{value}")),
-        (_, Some(value)) if value == "0" => None,
+    let Some(value) = value else { return };
+    out.extend(match wanted {
+        "slide" | "section" => command(&format!("{wanted}/{value}")),
+        _ if value == "0" => None,
         _ => command(wanted),
     });
 }
@@ -183,14 +188,14 @@ struct State {
     count: u32,
     /// The address of the last OSC message, and whether it is one of ours.
     message: (String, bool),
-    /// While the page learns, keys and messages do nothing else.
-    learning: Option<Instant>,
+    /// While any window learns, keys and messages do nothing else.
+    learning: Vec<(u64, Instant)>,
     /// The devices, and when they were looked for: a learning page asks several times a second.
     devices: Option<(Instant, Option<Vec<String>>)>,
 }
 
 impl State {
-    fn learns(&self) -> bool { self.learning.is_some_and(|at| at.elapsed() < LEARN) }
+    fn learns(&self) -> bool { self.learning.iter().any(|(_, at)| at.elapsed() < LEARN) }
 }
 
 struct Running(Arc<AtomicBool>);
@@ -201,8 +206,8 @@ impl Drop for Running {
 static STATE: Mutex<Option<State>> = Mutex::new(None);
 fn state() -> MutexGuard<'static, Option<State>> { STATE.lock().unwrap_or_else(|e| e.into_inner()) }
 
-/// How long a learning page counts after its last question.
-const LEARN: Duration = Duration::from_secs(3);
+/// A frozen window eventually lets go. Allow a full five-second lookup and the next poll.
+const LEARN: Duration = Duration::from_secs(7);
 
 /// Takes the settings. Only what changed starts again.
 pub fn set(next: &Controllers, send: &Send) {
@@ -224,6 +229,7 @@ pub fn set(next: &Controllers, send: &Send) {
         }
     }
     if old.midi != next.midi {
+        state.last.clear();
         state.midi = (!next.midi.is_empty()).then(|| ports::open(next.midi.clone(), send.clone()));
     }
 }
@@ -302,15 +308,24 @@ fn address() -> Option<String> {
     socket.local_addr().ok().map(|a| a.ip()).filter(|ip| !ip.is_loopback() && !ip.is_unspecified()).map(|ip| ip.to_string())
 }
 
-/// The answer to FindControllers. `learn`: until the page closes, keys and messages only say what they are.
-pub fn find(learn: bool) -> pb::ControllerList {
+/// Do this before enumerating the devices. A slow driver must never reopen a window that has closed.
+pub fn learning(client: u64, learn: bool) {
+    let mut guard = state();
+    let windows = &mut guard.get_or_insert_default().learning;
+    windows.retain(|(id, at)| *id != client && at.elapsed() < LEARN);
+    if learn { windows.push((client, Instant::now())); }
+}
+
+/// The answer to FindControllers, off the frame thread.
+pub fn find() -> pb::ControllerList {
+    crate::system::awaited_thread();
     let known = state().as_ref().and_then(|s| s.devices.clone()).filter(|(at, _)| at.elapsed() < Duration::from_millis(1500));
     let (at, devices) = known.unwrap_or_else(|| (Instant::now(), ports::names()));
     let mut guard = state();
     let state = guard.get_or_insert_default();
     state.devices = Some((at, devices.clone()));
-    state.learning = learn.then(Instant::now);
-    pb::ControllerList {
+    let osc = state.set.osc;
+    let mut list = pb::ControllerList {
         midi_available: devices.is_some(),
         devices: devices.unwrap_or_default(),
         last_input: state.last.clone(),
@@ -318,9 +333,12 @@ pub fn find(learn: bool) -> pb::ControllerList {
         osc_error: state.osc_error.clone(),
         last_message: state.message.0.clone(),
         message_known: state.message.1,
-        address: if state.set.osc { address().unwrap_or_default() } else { String::new() },
+        address: String::new(),
         last_action: state.last.parse().ok().and_then(|input| action(&state.set.keys, input)).unwrap_or_default(),
-    }
+    };
+    drop(guard);
+    if osc { list.address = address().unwrap_or_default(); }
+    list
 }
 
 /// The MIDI devices of Windows and macOS.
@@ -443,6 +461,13 @@ mod tests {
         assert_eq!(read(&padded("/mypresenter/next")), next, "without the list of types");
         assert_eq!(read(&message("/mypresenter/next", ",f", &1f32.to_be_bytes())), next);
         assert_eq!(read(&message("/mypresenter/next", ",f", &0f32.to_be_bytes())), [], "a button that is released");
+        for (tag, one) in [(",d", 1f64.to_be_bytes()), (",h", 1i64.to_be_bytes())] {
+            assert_eq!(read(&message("/mypresenter/next", tag, &one)), next);
+            assert_eq!(read(&message("/mypresenter/next", tag, &[0; 8])), [], "release with {tag}");
+        }
+        assert_eq!(read(&message("/mypresenter/next", ",i", &[])), []);
+        assert_eq!(read(&message("/mypresenter/next", ",f", &f32::NAN.to_be_bytes())), []);
+        assert_eq!(read(&message("/mypresenter/section", ",F", &[])), []);
         assert_eq!(read(&message("/mypresenter/slide/3", ",", &[])), [Cmd::GoNumber(3)]);
         assert_eq!(read(&message("/mypresenter/slide/3", ",i", &0i32.to_be_bytes())), []);
         assert_eq!(read(&message("/mypresenter/slide", ",i", &12i32.to_be_bytes())), [Cmd::GoNumber(12)]);
@@ -466,15 +491,18 @@ mod tests {
         set(&Controllers { osc: true, osc_port: port, ..Default::default() }, &send);
         press();
         assert_eq!(rx.recv_timeout(Duration::from_secs(5)), Ok(Cmd::Next(pb::Empty {})));
-        find(true);
+        learning(1, true);
+        learning(2, true);
+        learning(2, false);
         press();
         client.send_to(&message("/other", ",", &[]), ("127.0.0.1", port)).unwrap();
         assert!(rx.recv_timeout(Duration::from_millis(300)).is_err(), "the page is open");
-        let seen = find(false);
+        let seen = find();
+        learning(1, false);
         assert_eq!((seen.last_message.as_str(), seen.message_known), ("/other", false));
         press();
         assert_eq!(rx.recv_timeout(Duration::from_secs(5)), Ok(Cmd::Next(pb::Empty {})));
-        assert!(find(false).message_known);
+        assert!(find().message_known);
         // A receiver may already be waiting on the socket when it is switched off.
         set(&Controllers::default(), &send);
         press();
@@ -483,13 +511,13 @@ mod tests {
         let busy = taken.local_addr().unwrap().port();
         let active = Controllers { osc: true, osc_port: busy, ..Default::default() };
         set(&active, &send);
-        assert!(!find(false).osc_error.is_empty(), "another program has this port");
-        assert!(find(false).last_message.is_empty(), "a new port has not received the previous port's message");
+        assert!(!find().osc_error.is_empty(), "another program has this port");
+        assert!(find().last_message.is_empty(), "a new port has not received the previous port's message");
         // The port only becomes available after set returns to the Live thread.
         drop(taken);
         let ready = || {
             let until = Instant::now() + Duration::from_secs(3);
-            while !find(false).osc_error.is_empty() {
+            while !find().osc_error.is_empty() {
                 assert!(Instant::now() < until, "the port was released");
                 std::thread::sleep(Duration::from_millis(10));
             }
@@ -504,16 +532,19 @@ mod tests {
         set(&Controllers { osc: true, osc_port: taken.local_addr().unwrap().port(), ..Default::default() }, &send);
         set(&Controllers::default(), &send);
         assert!(rx.recv_timeout(Duration::from_millis(300)).is_err());
-        assert!(find(false).osc_error.is_empty(), "a retired worker must not report an error for the old port");
+        assert!(find().osc_error.is_empty(), "a retired worker must not report an error for the old port");
 
         let (mut presses, pedal) = (Presses::default(), Controllers { keys: vec![key("note:60", "next")], ..Default::default() });
         set(&pedal, &send);
         let on = Arc::new(AtomicBool::new(true));
         let running = Running(on.clone());
-        let before = find(true).count;
+        learning(1, true);
+        let before = find().count;
+        learning(2, false);
         received(&[0x90, 60, 100], &mut presses, &send, &on);
         assert!(rx.try_recv().is_err(), "the page learns");
-        let learned = find(false);
+        let learned = find();
+        learning(1, false);
         assert_eq!((learned.last_input.as_str(), learned.count), ("note:60", before + 1));
         received(&[0x90, 60, 100], &mut presses, &send, &on);
         received(&[0x90, 61, 100], &mut presses, &send, &on);

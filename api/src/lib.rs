@@ -78,8 +78,8 @@ pub enum Command {
     InspectMusicLink(String),
     /// The cameras that can be chosen, looked for on a thread of the core's own (CameraList).
     FindCameras,
-    /// The MIDI devices and the last key; `true`: the keys only show themselves (ControllerList).
-    FindControllers(bool),
+    /// The MIDI devices and the last key. A learning window holds the keys until it closes.
+    FindControllers { client: u64, learn: bool },
     /// One line of text in each font, drawn on a thread of the core's own (FontSamplePictures).
     FontSamples(pb::FontSamples),
     /// Each display's number on it for a moment; only from the core's own computer.

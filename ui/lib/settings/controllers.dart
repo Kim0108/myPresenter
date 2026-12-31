@@ -65,6 +65,7 @@ class _ControllersPanelState extends State<ControllersPanel> {
   ControllerList? _now;
   Timer? _next, _fade;
   int? _count;
+  int _lookup = 0;
   late (String, bool, int) _source;
   /// The key pressed last while this page is open, and whether that was just now.
   String _pressed = '';
@@ -105,10 +106,11 @@ class _ControllersPanelState extends State<ControllersPanel> {
       widget.setup.core.request(Request(findControllers: FindControllers(learn: learn)), timeout: const Duration(seconds: 5));
 
   Future<void> _look() async {
+    final lookup = ++_lookup;
     _next?.cancel();
     try {
       final now = (await _ask(_listening)).controllers;
-      if (!mounted) return;
+      if (!mounted || lookup != _lookup) return;
       setState(() {
         if (_count != null && now.count != _count && now.lastInput.isNotEmpty) {
           _pressed = now.lastInput;
@@ -122,9 +124,8 @@ class _ControllersPanelState extends State<ControllersPanel> {
     } on CoreError {
       // The strip says that the booth is away. The next try follows.
     }
-    // Two questions can overlap after a change. Only one timer goes on.
-    _next?.cancel();
-    if (mounted) _next = Timer(Duration(milliseconds: _listening ? 250 : 2000), _look);
+    // After a change only the latest reply belongs to the selected device.
+    if (mounted && lookup == _lookup) _next = Timer(Duration(milliseconds: _listening ? 250 : 2000), _look);
   }
 
   Future<void> _change(void Function(ControllerSettings) edit) async {
