@@ -20389,7 +20389,7 @@ class SZhTw extends SZh {
   String get layoutFontForAll => '在這個畫面上全程使用這個字型';
 
   @override
-  String get layoutVisible => '標誌與圖形';
+  String get layoutVisible => 'Logo 與圖形';
 
   @override
   String get layoutReplacePreset => '要取代這張卡片的版面嗎？';
