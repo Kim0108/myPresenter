@@ -2,8 +2,8 @@
 use crate::ndi_out::{Audio, AudioQueue};
 use openmediatransport::{Codec, ColorSpace, Discovery, FrameType, MediaFrame, Sender};
 use renderer::{NetworkTexture, ndi::Tally};
-use std::time::Instant;
 use std::sync::{Arc, Condvar, Mutex};
+use std::time::{Duration, Instant};
 
 struct Frame {
     texture: Arc<NetworkTexture>,
@@ -32,9 +32,7 @@ impl OmtOut {
             .name("omt-out".into())
             .spawn(move || {
                 crate::system::live_thread();
-                if let Err(error) = run(&worker, &name) {
-                    eprintln!("OMT {name}: {error}");
-                }
+                serve(&worker, &name, Duration::from_secs(2), || run(&worker, &name));
             })
             .expect("OMT worker");
         Self(inner)
@@ -74,6 +72,28 @@ impl Drop for OmtOut {
     fn drop(&mut self) {
         self.0.0.lock().expect("OMT state").stop = true;
         self.0.1.notify_one();
+    }
+}
+
+// A sender can lose its network or start while another output still owns the port.
+// Keep just the latest picture while waiting. Closing the output cancels the wait.
+fn serve(
+    shared: &(Mutex<State>, Condvar),
+    name: &str,
+    delay: Duration,
+    mut session: impl FnMut() -> Result<(), Box<dyn std::error::Error>>,
+) {
+    let (lock, wake) = shared;
+    let mut reported = false;
+    while let Err(error) = session() {
+        if !reported {
+            eprintln!("OMT output {name}: {error}, retrying");
+            reported = true;
+        }
+        let mut state = lock.lock().expect("OMT state");
+        state.tally = Tally::default();
+        let (state, _) = wake.wait_timeout_while(state, delay, |s| !s.stop).expect("OMT state");
+        if state.stop { return; }
     }
 }
 
@@ -178,6 +198,26 @@ fn run(shared: &(Mutex<State>, Condvar), name: &str) -> Result<(), Box<dyn std::
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_sender_fault_clears_tally_and_retries_until_the_output_closes() {
+        let shared = (Mutex::new(State::default()), Condvar::new());
+        let mut attempts = 0;
+        serve(&shared, "Stage", Duration::ZERO, || {
+            attempts += 1;
+            let mut state = shared.0.lock().unwrap();
+            match attempts {
+                1 => state.tally = Tally { receivers: 1, program: true, preview: false },
+                2 => {
+                    assert_eq!(state.tally, Tally::default());
+                    state.stop = true;
+                }
+                _ => panic!("reopened a retired output"),
+            }
+            Err("sender offline".into())
+        });
+        assert_eq!(attempts, 2);
+    }
 
     #[test]
     #[ignore = "requires a GPU and an isolated local network"]
