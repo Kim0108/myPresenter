@@ -706,11 +706,14 @@ class Doc {
         presentation.groups.length == 1 && presentation.arrangements.isEmpty &&
         groups.isEmpty && slides.firstOrNull?.deckPosition == null ? slides.length : null;
     if (range.slideOrder.isNotEmpty) {
-      final byId = {for (final ref in slides) ref.slide.id: ref};
-      slides = [
-        for (final id in range.slideOrder) ?byId.remove(id),
-        ...byId.values,
-      ];
+      // A page can occur more than once in the arrangement. As in playing_range,
+      // keep every occurrence and leave new pages in their relative order.
+      final ranked = {for (final id in range.slideOrder) id: <SlideRef>[]};
+      final rest = <SlideRef>[];
+      for (final ref in slides) {
+        (ranked[ref.slide.id] ?? rest).add(ref);
+      }
+      slides = [for (final group in ranked.values) ...group, ...rest];
     }
     final first = range.hasFirstSlideId() ? slides.indexWhere((s) => s.slide.id == range.firstSlideId) : 0;
     final end = range.hasLastSlideId() ? slides.lastIndexWhere((s) => s.slide.id == range.lastSlideId) + 1 : slides.length;

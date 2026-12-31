@@ -264,6 +264,19 @@ void main() {
     expect(DeckComparison(file(['A']), file(['A', 'B']), corrected: true).samePages, isFalse);
   });
 
+  test('Ordering deck pages keeps repeated groups and newly added pages in booth order', () {
+    final doc = Doc(deck('r', 'Message', ['Start', 'Second', 'Third']), Int64.ONE);
+    final card = pb.PresentationItem(presentationId: 'r', groupOrder: ['slides', 'slides'],
+        slideRange: pb.SlideRange(slideOrder: ['r-2']));
+    final pages = doc.orderForItem(card);
+    expect(pages.map((p) => (p.slide.id, p.occurrence)), [
+      ('r-2', 1), ('r-2', 2), ('r-0', 1), ('r-1', 1), ('r-0', 2), ('r-1', 2),
+    ]);
+    card.slideRange.lastSlideId = 'r-0';
+    expect(doc.orderForItem(card).map((p) => p.index), [0, 1, 2, 3, 4]);
+    expect(doc.order.map((p) => p.slide.id), ['r-0', 'r-1', 'r-2']);
+  });
+
   testWidgets('A split PDF uses its source page in Live, the picker and the Stage preview', (t) async {
     window(t, booth);
     final source = deck('r', 'Message', ['Start', 'Second', 'Third', 'Fourth']);
