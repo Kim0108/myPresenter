@@ -363,11 +363,12 @@ export function Materials({ api, event, back, outline, connected }: Props) {
           {docs.length > 0 && mode !== 'change' ? <>
             <View style={s.panel}>
               <Text style={s.bold}>{docs.length > 1 ? t('{count} images', { count: docs.length }) : docs[0].name}</Text>
-              <Text style={s.body}>{info.files.some(f => f.check.state === 'error') || docs.some(f => f.check.state === 'error') ? t('Check slides with your organiser.') :
+              <Text style={s.body}>{info.files.some(f => !f.reference && f.check.state === 'error') || docs.some(f => f.check.state === 'error') ? t('Check slides with your organiser.') :
                 info.files.length && info.files.every(f => f.arrived) ? t('Ready at booth') :
                   t('Saved · Awaiting booth')}</Text>
-              {info.files.filter(f => f.kind === 'video').map(f => <Text key={f.version} style={s.small}>{f.name} · {f.placed ?
-                t('In playback order') : t('Awaiting organiser')}</Text>)}
+              {info.files.filter(f => f.kind === 'video').map(f => <Text key={f.version} style={s.small}>{f.name} · {
+                f.reference ? t('Reference only') : f.check.state === 'error' ? t('Video unavailable. Contact the organiser.') :
+                f.placed ? t('In playback order') : t('Awaiting organiser')}</Text>)}
             </View>
             {!!last && <Text style={s.body}>{t('Last rehearsal')} · {last}</Text>}
             {info.orderPending && <Text style={s.body}>{t('Waiting for the slide order from the operator.')}</Text>}

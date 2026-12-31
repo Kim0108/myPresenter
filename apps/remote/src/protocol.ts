@@ -86,7 +86,8 @@ export function decks(info: Presentation) {
 }
 
 export function rehearsal(info: Presentation) {
-  if (info.order?.length) return info.order;
+  if (info.orderPending) return [];
+  if (info.order) return info.order;
   const slides: Frame[] = [];
   let index = 0;
   for (const file of decks(info)) {

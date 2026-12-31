@@ -1881,6 +1881,9 @@ class AttachmentsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([p["n"] for p in practice()["order"]], [1, 4])
         bounds["lastSlideId"] = second
         self.assertEqual([p["n"] for p in practice()["order"]], [1])
+        bounds["firstSlideId"] = second
+        self.assertTrue(practice().get("orderPending"))
+        bounds["firstSlideId"] = first
         bounds["lastSlideId"] = "removed"
         self.assertTrue(practice()["orderPending"])
 

@@ -69,10 +69,13 @@ test('practice follows booth order and otherwise honours builds, hidden pages an
   const info = { files: [
     { version: 'talk', check: { pages: 3, hidden: [2], builds: [[false,true],[false],[false]] } },
     { version: 'clip', kind: 'video', after: 1, check: { state: 'ok' } },
+    { version: 'broken', kind: 'video', after: 3, check: { state: 'error' } },
   ] };
   assert.deepEqual(rehearsal(info).map(x => [x.version,x.n]), [['talk',1],['talk',1],['clip',0],['talk',3]]);
   const order = [{ version: 'talk', n: 3 }];
   assert.deepEqual(rehearsal({ ...info, order }), order);
+  assert.deepEqual(rehearsal({ ...info, order: [] }), []);
+  assert.deepEqual(rehearsal({ ...info, orderPending: true }), []);
 });
 
 test('resume only the matching prefix, never skip changed files', () => {

@@ -1052,6 +1052,10 @@ class Speakers:
             except (KeyError, ValueError):
                 result["orderPending"] = True
                 return
+        if lookup and not order:
+            # The booth selected only hidden pages. Do not offer the whole upload instead.
+            result["orderPending"] = True
+            return
         result["order"] = order
 
     def summary(self, row):

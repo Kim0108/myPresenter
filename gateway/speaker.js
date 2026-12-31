@@ -134,6 +134,7 @@ function speakerPortal(code) {
         #guest #gsegments b{font-size:1rem}
       }
       #guest #gstart,#guest #gdone{margin-block:0;align-content:start;padding-top:clamp(6px,8vh - 1rem,56px)}
+      #guest #gdone{grid-auto-rows:max-content}
       #guest #gstart h1{font-size:1.18rem;letter-spacing:-.015em}
       #guest .summary{overflow-wrap:anywhere;border-bottom:1px solid var(--line);padding-bottom:1.15rem}
       #guest .summary summary{display:grid;gap:.4rem;cursor:pointer;list-style:none;min-height:48px}
@@ -173,6 +174,7 @@ function speakerPortal(code) {
       #guest :is(input,textarea):focus-visible{outline:2px solid var(--next);outline-offset:1px}
       #guest .file{overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-weight:650}
       #guest .success{color:var(--next);display:flex;align-items:center;gap:8px;font-size:.93rem;font-weight:600}
+      #guest .success.alert svg{display:none}
       #guest .alert{color:var(--alert);overflow-wrap:anywhere}
       #guest progress{width:100%;height:.5rem;accent-color:var(--next)}
       #guest .card{aspect-ratio:16/9;height:auto;width:100%;border-radius:.75rem;overflow:hidden;display:grid;place-items:center;
@@ -209,6 +211,10 @@ function speakerPortal(code) {
       #guest .sample{max-height:28vh;max-width:100%;margin:auto}
       #guest .sample button{position:absolute;inset:0;background:none;min-height:0;border:none;height:100%}
       #guest .sample button:focus-visible{outline-offset:-4px}
+      @media (max-height:720px) {
+        #guest #gdone{gap:10px;padding-top:8px}
+        #guest .sample{max-height:18vh}
+      }
       #guest .cliphint{position:absolute;bottom:10px;background:#15201cea;color:white;font-size:.87rem;padding:6px 10px;border-radius:8px}
       @media (max-height:610px) {#guest{row-gap:5px;padding-block:10px} #guest article{gap:9px} #guest .sample{display:none}
         #guest h1{font-size:1.5rem}#guest .hint{margin-top:0;padding-top:10px} #guest button{min-height:44px}}
@@ -626,9 +632,13 @@ function speakerPortal(code) {
   function sourcePages(docs) {
     return docs.flatMap(f=>Array.from({length:f.check.pages||0},(_,i)=>({version:f.version,n:i+1})));
   }
+  function waitingForOrder(data) {
+    return data.orderPending || data.order?.length===0;
+  }
   // An in-place PowerPoint edit keeps the same target but retires the old image URLs.
   function practiceKey(data) {
-    return JSON.stringify([data.target,data.canva?.id,data.files.map(f=>[f.version,f.after,f.reference]),data.order]);
+    return JSON.stringify([data.target,data.canva?.id,data.files.map(f=>[f.version,f.after,f.reference,f.check.state]),
+      data.order,data.orderPending]);
   }
   function clipStatus(f) {
     if(f.reference)return t('Reference only');
@@ -670,8 +680,9 @@ function speakerPortal(code) {
     const checking=docs.some(f=>f.check.state==='checking');
     const broken=docs.some(f=>f.check.state==='error');
     const pages=sourcePages(docs);
-    text('state',info.assigned?t('Presentation selected'):
-      broken || info.files.some(f=>f.check.state==='error') ? t('Check slides with your organiser.') :
+    const problem=broken || info.files.some(f=>!f.reference && f.check.state==='error');
+    el('state').parentElement.classList.toggle('alert',problem);
+    text('state',problem?t('Check slides with your organiser.'):info.assigned?t('Presentation selected'):
       info.files.length && info.files.every(f=>f.arrived)?t('Ready at booth'):t('Saved · Awaiting booth'));
     text('name',docs.length===1?docs[0].name:t('{count} images',{count:docs.length}));
     const timing=info.timer ? t('Stage timer {time}',{time:clock(info.timer)}) :
@@ -691,8 +702,9 @@ function speakerPortal(code) {
       el('last').hidden=!last;
       if(last)text('last',t('Last rehearsal')+' · '+last);
     }catch{}
-    if(info.orderPending)text('detail2',t('Waiting for the slide order from the operator.'));
-    const ok=!info.orderPending && docs.some(f=>f.check.pages>(f.check.hidden?.length||0)) && !checking && !broken;
+    const waiting=waitingForOrder(info);
+    if(waiting&&!checking&&!broken)text('detail2',t('Waiting for the slide order from the operator.'));
+    const ok=!waiting && docs.some(f=>f.check.pages>(f.check.hidden?.length||0)) && !checking && !broken;
     el('cover').hidden=el('practice').hidden=el('video').hidden=!ok;
     const first=info.order?.find(p=>!p.video) || pages.find(p=>!docs.find(f=>f.version===p.version)?.check.hidden?.includes(p.n));
     picture(el('cover').querySelector('img'),ok?first:null);
@@ -709,7 +721,7 @@ function speakerPortal(code) {
     show('done');
     if(practiceUpdated && !checking){
       practiceUpdated=false;
-      text('state',t('Slides updated'));
+      if(!problem)text('state',t('Slides updated'));
       el(ok?'practice':'replace').focus();
     }
   }
@@ -1025,6 +1037,7 @@ function speakerPortal(code) {
   const noteKey=()=> 'mp-note-'+code+'-'+pages[page].version+'-'+pages[page].n;
   note.oninput=()=>{try {localStorage.setItem(noteKey(),note.value)}catch{note.setCustomValidity(t('Storage unavailable.'));note.reportValidity()}};
   function practice(clip) {
+    if(waitingForOrder(info))return;
     insert=clip;page=0;noteOpen=false;
     // Reopening video placement must use the original numbers, including hidden slides.
     original=sourcePages(slides());
@@ -1035,10 +1048,11 @@ function speakerPortal(code) {
       const draft=original.flatMap((p,i)=>{
         if(slides().find(f=>f.version===p.version)?.check.hidden?.includes(p.n))return [];
         const builds=slides().find(f=>f.version===p.version)?.check.builds?.[p.n-1]??[false];
-        const videos=info.files.filter(f=>f.after===i+1&&!f.reference).map(f=>({...f,video:true,seconds:f.check.seconds}));
+        const videos=info.files.filter(f=>f.after===i+1&&!f.reference&&f.check.state==='ok')
+          .map(f=>({...f,video:true,seconds:f.check.seconds}));
         return [...builds.map((movie,k)=>({...p,step:k+1,movie})),...videos];
       });
-      pages=(info.order?.length?info.order:draft).map(p=>({...p,
+      pages=(info.order??draft).map(p=>({...p,
         index:original.findIndex(o=>o.n===p.n&&o.version===p.version)+1,
         build:!!slides().find(f=>f.version===p.version)?.check.builds}));
       target=info.timer||info.minutes*60||0;
