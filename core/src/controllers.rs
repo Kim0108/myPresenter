@@ -245,6 +245,8 @@ fn listen(port: u16, send: Send) -> std::io::Result<Running> {
             let mut commands = Vec::new();
             osc(packet, &mut commands, 0);
             if let Some(state) = state().as_mut() {
+                // Settings can retire this port while recv_from is waiting.
+                if !on.load(Ordering::Relaxed) { break; }
                 let end = packet.iter().position(|b| *b == 0).unwrap_or(size);
                 let address = String::from_utf8_lossy(&packet[..end]).chars().filter(|c| !c.is_control()).take(80).collect::<String>();
                 let released = commands.is_empty() && address.strip_prefix("/mypresenter/").is_some_and(|a| command(a).is_some());
@@ -258,11 +260,13 @@ fn listen(port: u16, send: Send) -> std::io::Result<Running> {
 }
 
 /// A MIDI message of the chosen device.
-fn received(message: &[u8], presses: &mut Presses, send: &Send) {
+fn received(message: &[u8], presses: &mut Presses, send: &Send, on: &AtomicBool) {
     let Some(input) = presses.press(message) else { return };
     let command = {
         let mut guard = state();
         let Some(state) = guard.as_mut() else { return };
+        // A callback from the old device must never use the new device's keys.
+        if !on.load(Ordering::Relaxed) { return; }
         state.last = input.to_string();
         state.count = state.count.wrapping_add(1);
         if state.learns() { return; }
@@ -319,11 +323,11 @@ mod ports {
         Some(names)
     }
 
-    fn connect(device: &str, send: Send) -> Option<MidiInputConnection<()>> {
+    fn connect(device: &str, send: Send, on: Arc<AtomicBool>) -> Option<MidiInputConnection<()>> {
         let input = input()?;
         let port = input.ports().into_iter().find(|p| input.port_name(p).is_ok_and(|name| name == device))?;
         let mut presses = Presses::default();
-        input.connect(&port, "keys", move |_, message, _| received(message, &mut presses, &send), ())
+        input.connect(&port, "keys", move |_, message, _| received(message, &mut presses, &send, &on), ())
             .map_err(|e| eprintln!("MIDI device {device}: {e}")).ok()
     }
 
@@ -335,7 +339,7 @@ mod ports {
             let mut open = None;
             while on.load(Ordering::Relaxed) {
                 let there = names().is_some_and(|names| names.contains(&device));
-                if !there { open = None; } else if open.is_none() { open = connect(&device, send.clone()); }
+                if !there { open = None; } else if open.is_none() { open = connect(&device, send.clone(), on.clone()); }
                 for _ in 0..10 {
                     if on.load(Ordering::Relaxed) { std::thread::sleep(Duration::from_millis(200)); }
                 }
@@ -362,7 +366,7 @@ mod ports {
         std::thread::spawn(move || {
             let (mut presses, mut message) = (Presses::default(), [0; 16]);
             while on.load(Ordering::Relaxed) {
-                if let Ok(size) = socket.recv(&mut message) { received(&message[..size], &mut presses, &send); }
+                if let Ok(size) = socket.recv(&mut message) { received(&message[..size], &mut presses, &send, &on); }
             }
         });
         running
@@ -451,24 +455,30 @@ mod tests {
         press();
         assert_eq!(rx.recv_timeout(Duration::from_secs(5)), Ok(Cmd::Next(pb::Empty {})));
         assert!(find(false).message_known);
+        // A receiver may already be waiting on the socket when it is switched off.
+        set(&Controllers::default(), &send);
+        press();
+        assert!(rx.recv_timeout(Duration::from_millis(300)).is_err(), "the port was just disabled");
         let taken = UdpSocket::bind("0.0.0.0:0").unwrap();
         set(&Controllers { osc: true, osc_port: taken.local_addr().unwrap().port(), ..Default::default() }, &send);
         assert!(!find(false).osc_error.is_empty(), "another program has this port");
         set(&Controllers::default(), &send);
         assert!(find(false).osc_error.is_empty());
-        std::thread::sleep(Duration::from_millis(300));
-        let _ = client.send_to(&message("/mypresenter/next", ",", &[]), ("127.0.0.1", port));
-        assert!(rx.recv_timeout(Duration::from_millis(300)).is_err());
 
         let (mut presses, pedal) = (Presses::default(), Controllers { keys: vec![key("note:60", "next")], ..Default::default() });
         set(&pedal, &send);
+        let on = Arc::new(AtomicBool::new(true));
+        let running = Running(on.clone());
         let before = find(true).count;
-        received(&[0x90, 60, 100], &mut presses, &send);
+        received(&[0x90, 60, 100], &mut presses, &send, &on);
         assert!(rx.try_recv().is_err(), "the page learns");
         let learned = find(false);
         assert_eq!((learned.last_input.as_str(), learned.count), ("note:60", before + 1));
-        received(&[0x90, 60, 100], &mut presses, &send);
-        received(&[0x90, 61, 100], &mut presses, &send);
+        received(&[0x90, 60, 100], &mut presses, &send, &on);
+        received(&[0x90, 61, 100], &mut presses, &send, &on);
         assert_eq!(rx.try_iter().collect::<Vec<_>>(), [Cmd::Next(pb::Empty {})], "the page is closed, and note 61 has no action");
+        drop(running);
+        received(&[0x90, 60, 100], &mut presses, &send, &on);
+        assert!(rx.try_recv().is_err(), "the last callback of a disabled device has no action");
     }
 }
