@@ -227,7 +227,9 @@ class EditController {
     final revision = show.lib.value.presentations[current]?.revision;
     if (revision == null) return _removed(current);
     if (!restarted && revision == edits.savedRevision(current) && !edits.checking(current) &&
-        edits.conflict.value?.revision != Int64.ZERO) return;
+        edits.conflict.value?.revision != Int64.ZERO) {
+      return;
+    }
     _retry?.cancel();
     edits.verifyBase(current, revision);
     if (edits.conflict.value != null) return;
