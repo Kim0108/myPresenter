@@ -40,7 +40,7 @@ def api(path, method='GET', **body):
         done = run(*command, text=json.dumps(body) if body else None)
         if not done.returncode:
             return json.loads(done.stdout) if done.stdout.strip() else {}
-        if 'HTTP 404' in done.stderr:
+        if method == 'GET' and 'HTTP 404' in done.stderr:
             return None
         if 'HTTP 4' in done.stderr:
             break
@@ -89,7 +89,10 @@ def branch(me, name, files, version, message):
     copy = api(fork)
     if copy is None:
         api(f'repos/{THEIRS}/forks', 'POST', default_branch_only=True)
+        deadline = time.monotonic() + 300
         while not api(f'{fork}/git/ref/heads/master'):
+            if time.monotonic() >= deadline:
+                stop(f'{fork} has no master branch after five minutes. Check the fork before retrying.')
             time.sleep(3)
     elif not copy['fork'] or copy['parent']['full_name'] != THEIRS:
         stop(f'{fork} is not a copy of {THEIRS}')
