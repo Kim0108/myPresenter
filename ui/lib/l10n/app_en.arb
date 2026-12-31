@@ -7422,5 +7422,7 @@
   "panelShowInspectorTip": "Show the card details. They are at the right of the rundown again.",
   "webSlow": "Waiting for the booth…",
   "webOnline": "Online",
-  "editSourceGone": "This presentation is no longer in the Library. Copy any text you want to keep."
+  "editSourceGone": "This presentation is no longer in the Library. Copy any text you want to keep.",
+  "canvaImportWait": "Wait for the import from {source} to finish.",
+  "@canvaImportWait": {"placeholders": {"source": {"type": "String"}}}
 }

@@ -16275,4 +16275,9 @@ class SId extends S {
 
   @override
   String get editSourceGone => 'Materi ini sudah tidak ada di pustaka. Salin teks yang ingin Anda simpan.';
+
+  @override
+  String canvaImportWait(String source) {
+    return 'Tunggu sampai impor dari $source selesai.';
+  }
 }

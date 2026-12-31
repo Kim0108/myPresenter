@@ -16409,4 +16409,9 @@ class SEn extends S {
 
   @override
   String get editSourceGone => 'This presentation is no longer in the Library. Copy any text you want to keep.';
+
+  @override
+  String canvaImportWait(String source) {
+    return 'Wait for the import from $source to finish.';
+  }
 }

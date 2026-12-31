@@ -27899,6 +27899,12 @@ abstract class S {
   /// In en, this message translates to:
   /// **'This presentation is no longer in the Library. Copy any text you want to keep.'**
   String get editSourceGone;
+
+  /// No description provided for @canvaImportWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for the import from {source} to finish.'**
+  String canvaImportWait(String source);
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

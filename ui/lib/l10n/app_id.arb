@@ -4670,5 +4670,6 @@
   "panelShowInspectorTip": "Tampilkan detail kartu. Detailnya kembali di sebelah kanan rundown.",
   "webSlow": "Menunggu booth…",
   "webOnline": "Online",
-  "editSourceGone": "Materi ini sudah tidak ada di pustaka. Salin teks yang ingin Anda simpan."
+  "editSourceGone": "Materi ini sudah tidak ada di pustaka. Salin teks yang ingin Anda simpan.",
+  "canvaImportWait": "Tunggu sampai impor dari {source} selesai."
 }

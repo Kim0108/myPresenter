@@ -4639,4 +4639,5 @@ List<String> everyText(S s, int n, String t) => [
   s.webSlow,
   s.webOnline,
   s.editSourceGone,
+  s.canvaImportWait(t),
 ];

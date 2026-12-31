@@ -1611,6 +1611,111 @@ void main() {
     });
   }
 
+  testWidgets('Another file cannot redirect a minimized presentation to its own segment', (tester) async {
+    final (show, core) = await loadedRundown(tester, fake: FakeCore()..protocolMinor = 92);
+    final controller = PlanController(show)..choosePlaylist('r1');
+    final arrived = Completer<Response>();
+    core.later = (r) => r.hasImportDeck() && r.importDeck.canvaUrl.isNotEmpty ? arrived.future : null;
+    final job = controller.importDeck('https://docs.google.com/presentation/d/example', 'PPT', source: LinkSource.slides,
+      place: (planId: 'r1', segmentId: 'g4', name: 'Firman'));
+    controller.closeImport();
+    await controller.importDeck('other.pdf', 'PPT', place: (planId: 'r1', segmentId: 'g6', name: 'Pengumuman'));
+    final renamed = controller.document!.deepCopy()..revision += Int64.ONE;
+    renamed.segments.firstWhere((g) => g.id == 'g4').name = 'Reading';
+    show.onEvent(Event(rundownChanged: RundownChanged(id: renamed.id, revision: renamed.revision, rundown: renamed)));
+    arrived.complete(Response(deckImported: DeckImported(presentationId: 'deck')));
+    await job;
+    final note = show.note.value!;
+    expect(note.addTo, 'Reading');
+    final edits = <Rundown>[];
+    core.answer = (r) {
+      if (!r.hasEditRundown()) return null;
+      final next = r.editRundown.replace.deepCopy()..revision += Int64.ONE;
+      edits.add(next);
+      show.onEvent(Event(rundownChanged: RundownChanged(id: next.id, revision: next.revision, rundown: next)));
+      return Response(done: Done(id: next.id, revision: next.revision));
+    };
+    await Future.wait([note.onAdd!(), note.onAdd!()]);
+    expect(edits.single.segments.firstWhere((s) => s.id == 'g4').items.single.presentation.presentationId, 'deck');
+    expect(core.sent, isEmpty);
+    controller.dispose();
+    await tester.pump(const Duration(seconds: 31));
+  });
+
+  testWidgets('A second public link waits for the minimized import and keeps its own address', (tester) async {
+    window(tester, const Size(1366, 768));
+    final (show, core) = await loadedRundown(tester, fake: FakeCore()..protocolMinor = 92);
+    final requests = <ImportDeck>[];
+    final first = Completer<Response>();
+    core.later = (r) {
+      if (!r.hasImportDeck()) return null;
+      requests.add(r.importDeck);
+      return requests.length == 1 ? first.future : Future.value(Response(deckImported: DeckImported(
+        presentationId: 'slides', slides: 2, canvaPages: 2,
+        deck: DeckImport(file: 'Talk', pictures: DeckPictures.DECK_PICTURES_CANVA, googleSlides: true))));
+    };
+    core.answer = (r) => r.hasSearchLibrary() ? Response(libraryHits: LibraryHits()) : null;
+    show.onTelemetry(rundownTelemetry(slide: 0));
+    await tester.pumpWidget(app(show));
+    await tester.pumpAndSettle();
+    await key(tester, LogicalKeyboardKey.f12);
+    await tester.pumpAndSettle();
+    final deck = plan(find.text('Add presentation'));
+    await tester.ensureVisible(deck);
+    await tester.tap(deck);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Canva'));
+    await tester.pumpAndSettle();
+    const canva = 'https://canva.link/example';
+    await tester.enterText(field('Public view link'), canva);
+    await tester.pump();
+    final prepare = find.widgetWithText(MpButton, 'Prepare slides');
+    await tester.tap(prepare);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Continue in background'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byWidgetPredicate((w) => w is Pressable && w.semanticLabel == 'Import from Google Drive'));
+    await tester.pumpAndSettle();
+    const slides = 'https://docs.google.com/presentation/d/example/edit';
+    await tester.enterText(field('Google Drive file link'), slides);
+    await tester.pumpAndSettle();
+    expect(find.text('Wait for the import from Canva to finish.'), findsOneWidget);
+    expect(tester.widget<MpButton>(prepare).onPressed, isNull);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(requests.single.canvaUrl, canva);
+    first.completeError(CoreError(ErrorCode.ERROR_CODE_REJECTED, 'Canva: link'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<EditableText>(field('Google Slides link')).controller.text, slides);
+    await tester.tap(prepare);
+    await tester.pumpAndSettle();
+    expect(requests.map((r) => r.canvaUrl), [canva, slides]);
+    expect(find.widgetWithText(MpButton, 'Add to Firman'), findsOneWidget);
+    expect(core.sent, isEmpty);
+    await done(tester);
+  });
+
+  for (final dispose in [true, false]) {
+    testWidgets('A late import ignores a closed editor or a different booth (dispose $dispose)', (tester) async {
+      final (show, core) = await loadedRundown(tester, fake: FakeCore()..protocolMinor = 92);
+      final controller = PlanController(show)..choosePlaylist('r1');
+      final arrived = Completer<Response>();
+      core.later = (r) => r.hasImportDeck() ? arrived.future : null;
+      final job = controller.importDeck('https://canva.link/example', 'PPT', source: LinkSource.canva);
+      controller.closeImport();
+      if (dispose) {
+        controller.dispose();
+      } else {
+        show.librarySession.value = 'another booth';
+        expect(controller.backgroundCanva.value, isNull);
+      }
+      arrived.complete(Response(deckImported: DeckImported(presentationId: 'deck')));
+      expect(await job, isNull);
+      expect(show.note.value, isNull);
+      if (!dispose) controller.dispose();
+    });
+  }
+
   for (final button in [true, false]) {
   testWidgets('An import that ends ${button ? 'in the background' : 'after its panel gave way to a card'} says so and adds to its segment', (tester) async {
     window(tester, const Size(1366, 768));

@@ -16409,6 +16409,11 @@ class SZh extends S {
 
   @override
   String get editSourceGone => 'This presentation is no longer in the Library. Copy any text you want to keep.';
+
+  @override
+  String canvaImportWait(String source) {
+    return 'Wait for the import from $source to finish.';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan (`zh_TW`).
@@ -20930,4 +20935,9 @@ class SZhTw extends SZh {
 
   @override
   String get editSourceGone => '資料庫中已沒有這份簡報。請複製你要保留的文字。';
+
+  @override
+  String canvaImportWait(String source) {
+    return '請等候從 $source 匯入完成。';
+  }
 }

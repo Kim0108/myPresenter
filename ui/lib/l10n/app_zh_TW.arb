@@ -1252,5 +1252,6 @@
   "songImportNoneNew": "{name}：它的歌曲都已在資料庫中。",
   "editSourceGone": "資料庫中已沒有這份簡報。請複製你要保留的文字。",
   "segDiscard": "放棄變更",
-  "segDiscardTip": "放棄變更。關閉編輯器並放棄你的變更。此動作無法復原。"
+  "segDiscardTip": "放棄變更。關閉編輯器並放棄你的變更。此動作無法復原。",
+  "canvaImportWait": "請等候從 {source} 匯入完成。"
 }

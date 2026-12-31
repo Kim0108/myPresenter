@@ -170,10 +170,11 @@ typedef ImportPlace = ({String planId, String segmentId, String name});
 @immutable
 class ImportRun {
   const ImportRun({this.source, this.path = '', this.library = '', this.running = false,
-    this.progress, this.result, this.error, this.started, this.updated});
+    this.progress, this.result, this.error, this.started, this.updated, this.retryLink = ''});
   final DateTime? started, updated;
   final DeckProgress? progress;
   final String path, library;
+  final String retryLink;
   final bool running;
 
   /// Null for a file.
@@ -221,7 +222,7 @@ class PlanController {
     show.displayVersion.addListener(_keepFindings);
     show.playlistId.addListener(_followSelection);
     show.musicDownloads.addListener(_musicDownloaded);
-    show.librarySession.addListener(_clearUndo);
+    show.librarySession.addListener(_newSession);
   }
   final ShowController show;
   final VoidCallback? onSelectionChanged;
@@ -235,7 +236,7 @@ class PlanController {
     show.displayVersion.removeListener(_keepFindings);
     show.playlistId.removeListener(_followSelection);
     show.musicDownloads.removeListener(_musicDownloaded);
-    show.librarySession.removeListener(_clearUndo);
+    show.librarySession.removeListener(_newSession);
     searchFocus.dispose();
   }
   Core get core => show.core;
@@ -281,13 +282,8 @@ class PlanController {
   final importing = ValueNotifier<ImportRun?>(null);
   final backgroundCanva = ValueNotifier<ImportRun?>(null);
 
-  /// The segment that the running import is for. It names the button of the notice when the operator went on working.
-  ImportPlace? importPlace;
-
   /// The import panels in view. Without one, a result needs a notice.
   int importPanels = 0;
-  String _canvaUrl = '';
-  String get retryCanvaUrl => importing.value?.canva == true && importing.value?.error != null ? _canvaUrl : '';
   final editing = ValueNotifier<Editing>(Editing.none);
   final searchFocus = FocusNode(debugLabel: 'library search');
 
@@ -419,6 +415,12 @@ class PlanController {
       final saved = id == show.playlistId.value ? _liveChecks?.currentCheck : null;
       check.value = saved != null && !saved.running ? saved : null;
     }
+  }
+
+  void _newSession() {
+    _clearUndo();
+    importing.value = null;
+    backgroundCanva.value = null;
   }
 
   void _clearUndo() {
@@ -712,36 +714,31 @@ class PlanController {
 
   void closeImport() {
     final run = importing.value;
-    if (run != null && run.canva) {
-      if (run.running) {
-        backgroundCanva.value = run;
-      } else {
-        _canvaUrl = '';
-      }
-    }
+    if (run != null && run.canva && run.running) backgroundCanva.value = run;
     importing.value = null;
   }
 
   /// A speaker's PDF or PPTX at [path] (on this PC, where the core runs) into [library]. The core
   /// saves it like any edit; the result says what drew the slides and which fonts are missing.
-  Future<DeckImported?> importDeck(String path, String library, {LinkSource? source}) async {
+  Future<DeckImported?> importDeck(String path, String library, {LinkSource? source, ImportPlace? place}) async {
+    if (_disposed || importing.value?.running == true) return null;
     if (source != null) source = LinkSource.of(path, source, core.protocolMinor);
     final canva = source?.plays == true, drive = source == LinkSource.drive;
-    if (drive && (core.protocolMinor < 60 || importing.value?.running == true)) return null;
-    if (canva && (backgroundCanva.value?.running == true || importing.value?.running == true)) return null;
-    if (canva) _canvaUrl = path;
+    if (source != null && core.protocolMinor < source.since) return null;
+    if (canva && backgroundCanva.value?.running == true) return null;
     final start = DateTime.now();
     var run = ImportRun(path: canva || drive ? '' : path, library: library, running: true, source: source, started: start);
     importing.value = run;
 
     // A minimized Canva request can finish while a different file is open.
     // Only its own panel or its own button can receive the result.
-    void publish(ImportRun next) {
-      if (_disposed) return;
+    bool publish(ImportRun next) {
+      if (_disposed) return false;
       final target = importing.value == run ? importing : backgroundCanva.value == run ? backgroundCanva : null;
-      if (target == null) return;
+      if (target == null) return false;
       run = next;
       target.value = next;
+      return true;
     }
 
     try {
@@ -751,35 +748,43 @@ class PlanController {
         (progress) => publish(ImportRun(path: run.path, library: library, running: true, source: source,
           progress: progress, started: start, updated: DateTime.now())),
       )).deckImported;
-      if (canva) _canvaUrl = '';
       final away = canva && (backgroundCanva.value == run || importPanels == 0);
-      publish(ImportRun(path: run.path, library: library, result: r, source: source));
-      if (away) _sayReady(run);
+      if (!publish(ImportRun(path: run.path, library: library, result: r, source: source))) return null;
+      if (away) _sayReady(r, place);
       return r;
     } on CoreError catch (e) {
       final error = drive && e.code == ErrorCode.ERROR_CODE_CORE_UNAVAILABLE ? 'Drive: unavailable'
           : canva && e.code == ErrorCode.ERROR_CODE_CORE_UNAVAILABLE ? 'Canva: unavailable' : e.message;
       final away = canva && (backgroundCanva.value == run || importPanels == 0);
-      publish(ImportRun(path: run.path, library: library, error: error, source: source));
-      if (away) show.say(StatusNote(Note.deckStopped, arg: source!.label));
+      final current = publish(ImportRun(path: run.path, library: library, error: error, source: source,
+          retryLink: canva ? path : ''));
+      if (current && away) show.say(StatusNote(Note.deckStopped, arg: source!.label));
       return null;
     }
   }
 
   /// The import ended while the operator worked on something else: say so, and offer the segment it was for.
-  void _sayReady(ImportRun run) {
-    final result = run.result!, place = importPlace;
+  void _sayReady(DeckImported result, ImportPlace? place) {
+    final session = show.librarySession.value;
     final name = show.lib.value.presentations[result.presentationId]?.name ?? result.deck.file;
     Segment? segment() => place == null || id != place.planId ? null
         : document?.segments.where((g) => g.id == place.segmentId).firstOrNull;
-    show.say(StatusNote(Note.deckReady, arg: name, addTo: segment() == null ? null : place!.name, onAdd: () async {
+    var adding = false;
+    show.say(StatusNote(Note.deckReady, arg: name, addTo: segment()?.name, onAdd: () async {
+      if (adding || _disposed || session != show.librarySession.value) return;
       final (g, doc) = (segment(), document);
-      if (g == null || doc == null) return;
+      if (g == null || doc == null) {
+        show.say(const StatusNote(Note.planChanged));
+        return;
+      }
+      adding = true;
       try {
         await insert(PlaylistItem(presentation: PresentationItem(name: name, presentationId: result.presentationId)),
-          at: flat(doc).ids.indexOf(g.id) + 1 + g.items.length);
-        if (backgroundCanva.value?.result == result) backgroundCanva.value = null;
-        if (importing.value?.result == result) importing.value = null;
+          at: flat(doc).ids.indexOf(g.id) + 1 + g.items.length,
+          stillCurrent: () => session == show.librarySession.value);
+        if (_disposed || session != show.librarySession.value) return;
+        if (identical(backgroundCanva.value?.result, result)) backgroundCanva.value = null;
+        if (identical(importing.value?.result, result)) importing.value = null;
         show.say(StatusNote(Note.planAdded, arg: name));
       } on CoreError {
         // _edit says why.

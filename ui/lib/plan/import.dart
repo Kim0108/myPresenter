@@ -502,7 +502,8 @@ class _ImportPanelState extends State<ImportPanel> {
   void initState() {
     super.initState();
     plan.importPanels++;
-    _path.text = plan.importing.value?.canva == true && plan.retryCanvaUrl.isNotEmpty ? plan.retryCanvaUrl : plan.importing.value?.path ?? '';
+    final run = plan.importing.value;
+    _path.text = run == null ? '' : run.retryLink.isNotEmpty ? run.retryLink : run.path;
     _path.addListener(() => setState(() {}));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -537,13 +538,12 @@ class _ImportPanelState extends State<ImportPanel> {
 
   Future<void> _import(String path, String library) async {
     var run = plan.importing.value;
-    plan.importPlace = widget.add?.place;
-    final r = await plan.importDeck(path, library, source: run?.source);
+    final r = await plan.importDeck(path, library, source: run?.source, place: widget.add?.place);
     run = plan.importing.value;
-    if (r == null || !mounted || plan.importing.value?.result != r) return;
-    if (run?.drive == true || run?.canva == true) _path.clear();
+    if (r == null || !mounted || !identical(run?.result, r)) return;
+    if (run?.source != null) _path.clear();
     final name = plan.show.lib.value.presentations[r.presentationId]?.name ??
-        (run?.drive == true ? r.deck.file : path).split(RegExp(r'[\\/]')).last.replaceFirst(RegExp(r'\.[^.]*$'), '');
+        (run?.source != null ? r.deck.file : path).split(RegExp(r'[\\/]')).last.replaceFirst(RegExp(r'\.[^.]*$'), '');
     widget.onImported?.call(name, library);
   }
 
@@ -556,7 +556,7 @@ class _ImportPanelState extends State<ImportPanel> {
   Widget build(BuildContext context) {
     final t = MpTheme.of(context);
     final s = S.of(context);
-    return Watch([plan.importing, plan.show.lib], (context) {
+    return Watch([plan.importing, plan.backgroundCanva, plan.show.lib], (context) {
       final run = plan.importing.value;
       if (run == null) return const SizedBox.shrink();
       final libraries = _libraries();
@@ -572,6 +572,9 @@ class _ImportPanelState extends State<ImportPanel> {
       final pathLabel = source == null ? s.planImportFile : _linkName(s, source);
       final pptx = !link && (run.progress != null || (run.result?.pptxPages ?? 0) > 0);
       final preparingCanva = run.canva && run.running;
+      final background = plan.backgroundCanva.value;
+      final waiting = canva && background?.running == true ? background?.source : null;
+      final error = source == run.source ? run.error : null;
       KeyEventResult dismiss(FocusNode _, KeyEvent event) {
         if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.escape) {
           return KeyEventResult.ignored;
@@ -653,8 +656,8 @@ class _ImportPanelState extends State<ImportPanel> {
                       ),
                     ] else if (run.running)
                       Semantics(liveRegion: true, child: Text(s.planImporting, style: t.caption))
-                    else if (run.error != null)
-                      MpBanner(text: run.drive ? _driveProblem(s, run.error!, 'deck') : run.canva ? switch (run.error!) {
+                    else if (error != null)
+                      MpBanner(text: run.drive ? _driveProblem(s, error, 'deck') : run.canva ? switch (error) {
                         'Canva: link' => run.source == LinkSource.slides ? s.slidesLinkError : s.canvaLinkError,
                         'Canva: private' => s.slidesPrivate,
                         'Canva: browser' => s.canvaBrowserError,
@@ -662,10 +665,10 @@ class _ImportPanelState extends State<ImportPanel> {
                         'Canva: storage' => s.canvaStorageError,
                         'Canva: limit' => s.canvaLimitError,
                         _ => s.canvaViewerError,
-                      } : pdfImportProblem(s, run.error!) ?? s.planImportFailed(run.error!))
+                      } : pdfImportProblem(s, error) ?? s.planImportFailed(error))
                     else if (run.result != null)
                       ..._result(context, run.result!),
-                    if (!preparingCanva && (run.running || run.result != null || run.error != null)) const SizedBox(height: MpSpace.s2),
+                    if (!preparingCanva && (run.running || run.result != null || error != null)) const SizedBox(height: MpSpace.s2),
                     if (widget.add?.place case final place? when run.result != null && plan.document?.id == place.planId &&
                         plan.document!.segments.any((g) => g.id == place.segmentId &&
                             g.items.any((i) => i.presentation.presentationId == run.result!.presentationId)))
@@ -703,7 +706,7 @@ class _ImportPanelState extends State<ImportPanel> {
                               keyboardType: link ? TextInputType.url : TextInputType.text,
                               onEscape: plan.closeImport,
                               onSubmitted: (value) {
-                                if (value.trim().isNotEmpty && plan.importing.value?.running != true) {
+                                if (waiting == null && value.trim().isNotEmpty && plan.importing.value?.running != true) {
                                   _import(value.trim(), library);
                                 }
                               },
@@ -715,7 +718,10 @@ class _ImportPanelState extends State<ImportPanel> {
                           ],
                         ],
                       ),
-                      if (link && run.error == null) ...[
+                      if (waiting != null) ...[
+                        const SizedBox(height: MpSpace.s1),
+                        Semantics(liveRegion: true, child: Text(s.canvaImportWait(waiting.label), style: t.caption)),
+                      ] else if (link && error == null) ...[
                         const SizedBox(height: MpSpace.s1),
                         Text(drive ? s.driveHint : slides ? s.slidesHelp : s.mediaCanvaHelp, style: t.caption),
                       ],
@@ -733,7 +739,7 @@ class _ImportPanelState extends State<ImportPanel> {
                                   MpButton(label: from.label, leading: DeckFormatMark(from.label),
                                     tooltip: s.importLinkTip(from.label), kind: ButtonKind.quiet, onPressed: () {
                                       plan.openLink(from);
-                                      _path.text = plan.retryCanvaUrl;
+                                      _path.text = plan.importing.value?.retryLink ?? '';
                                       _pathFocus.requestFocus();
                                     }),
                             ]),
@@ -755,7 +761,7 @@ class _ImportPanelState extends State<ImportPanel> {
                             kind: modern ? ButtonKind.primary : ButtonKind.standard,
                             strong: true,
                             busy: run.running,
-                            onPressed: path.isEmpty || run.running ? null : () => _import(path, library),
+                            onPressed: path.isEmpty || run.running || waiting != null ? null : () => _import(path, library),
                           ),
                         ],
                       ),
