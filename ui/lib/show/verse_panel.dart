@@ -19,13 +19,14 @@ import 'slide_tile.dart' show OnAirTag;
 /// Bible verses beside the slides of a presentation. The slides stay in the centre while a verse is on air,
 /// and the next press after the verse goes back to them. The verses that the file itself names stand ready.
 class VersePanel extends StatefulWidget {
-  const VersePanel({super.key, required this.show, required this.card, required this.presentation, required this.field, required this.onClose});
+  const VersePanel({super.key, required this.show, required this.card, required this.presentation, required this.field,
+    required this.onSearch, required this.onClose});
   final ShowController show;
 
   /// The card of the presentation in the rundown, and the presentation itself.
   final String card, presentation;
   final FocusNode field;
-  final VoidCallback onClose;
+  final VoidCallback onSearch, onClose;
 
   @override
   State<VersePanel> createState() => _VersePanelState();
@@ -42,58 +43,82 @@ class _VersePanelState extends State<VersePanel> {
 
   /// The verse that the booth prepares at this moment.
   String? _taking;
-  String _query = '';
+  (String, String)? _query;
   String? _problem;
   List<_Verse> _hits = const [];
 
   /// The passages of the file in the chosen translation. Null while the Bible looks them up.
   List<_Verse>? _named;
-  (Object?, String)? _read;
+  (Doc?, String)? _read;
 
   @override
   void initState() {
     super.initState();
     if (c.bibles.value.isEmpty) unawaited(c.loadBibles());
+    _query = ('', c.bible.value);
     _text.addListener(_typed);
+    c.bible.addListener(_typed);
+  }
+
+  @override
+  void didUpdateWidget(VersePanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.show != c) {
+      oldWidget.show.bible.removeListener(_typed);
+      c.bible.addListener(_typed);
+      _query = null;
+      _typed();
+    }
   }
 
   @override
   void dispose() {
     _wait?.cancel();
+    c.bible.removeListener(_typed);
     _text.dispose();
     super.dispose();
   }
 
   void _typed() {
-    if (_text.text.trim() == _query && _wait == null) return;
+    final query = (_text.text.trim(), c.bible.value);
+    if (query == _query) return;
     _wait?.cancel();
-    _wait = Timer(const Duration(milliseconds: 100), _find);
+    // Retire the old take buttons immediately, including while the next lookup waits.
+    _asked++;
+    setState(() {
+      _query = query;
+      _hits = const [];
+      _problem = null;
+    });
+    if (query.$1.isNotEmpty) _wait = Timer(const Duration(milliseconds: 100), _find);
   }
 
   String _words(Scripture p) => [for (final v in p.verses) v.text].join(' ');
 
-  Future<void> _find() async {
+  Future<void> _find({bool prepare = false}) async {
     _wait?.cancel();
     _wait = null;
     final q = _text.text.trim(), n = ++_asked, s = S.of(context);
     final (passage, verses, problem) = q.isEmpty ? (null, const <ScriptureHit>[], null) : await bibleSearch(c, q, s);
     if (!mounted || n != _asked) return;
     setState(() {
-      _query = q;
       _problem = problem;
       _hits = [
         if (passage != null) (label: passage.label, reference: passage.label, text: _words(passage), row: null),
         for (final v in verses) (label: v.label, reference: v.reference, text: v.text, row: null),
       ];
     });
+    if (prepare && _hits.isNotEmpty) await _take(_hits.first, live: false);
   }
 
   /// Reads the file again only when the file or the translation changes.
   void _readFile() {
     final doc = c.doc(widget.presentation);
-    final now = (doc?.revision, c.bible.value);
-    if (doc == null || now == _read) return;
+    final now = (doc, c.bible.value);
+    if (now == _read) return;
     _read = now;
+    _named = null;
+    if (doc == null) return;
     final names = bibleReferences([
       for (final g in doc.presentation.groups) for (final slide in g.slides)
         [...slide.sourceText.paragraphs, for (final e in slide.elements) if (e.hasText()) e.text.text, slide.notes].join('\n'),
@@ -114,19 +139,19 @@ class _VersePanelState extends State<VersePanel> {
   }
 
   Future<void> _take(_Verse v, {required bool live}) async {
-    if (_busy || !c.liveControlsAvailable) return;
+    if (!mounted || _busy || !c.liveControlsAvailable) return;
+    final request = _asked;
     setState(() { _busy = true; _taking = v.label; _problem = null; });
     final s = S.of(context);
     try {
       await c.takeVerse(v.reference, v.label, row: v.row, live: live);
-      if (!mounted) return;
+      if (!mounted || request != _asked) return;
       _text.clear();
       widget.field.unfocus();
-      setState(() { _hits = const []; _query = ''; });
     } on CoreError catch (e) {
-      if (mounted) setState(() => _problem = bibleProblem(c, e, v.label, s));
+      if (mounted && request == _asked) setState(() => _problem = bibleProblem(c, e, v.label, s));
     } on StateError {
-      if (mounted) setState(() => _problem = s.planChanged);
+      if (mounted && request == _asked) setState(() => _problem = s.planChanged);
     } on TimeoutException {
       // The booth has it. The rundown follows a moment later.
     } finally {
@@ -199,23 +224,17 @@ class _VersePanelState extends State<VersePanel> {
           if (c.bibles.value.isNotEmpty) SizedBox(width: t.height(104), child: ChoiceMenu<String>(label: s.translation, selected: c.bible.value,
             searchHint: c.bibles.value.length > 8 ? s.layoutPickTranslation : null,
             values: [for (final b in c.bibles.value) (b.abbreviation, b.abbreviation)],
-            onSelect: (v) { c.bible.value = v; if (searching) unawaited(_find()); })),
+            onSelect: (v) => c.bible.value = v)),
           const SizedBox(width: MpSpace.s1),
           MpButton(icon: MpIcons.x, tooltip: s.closeTip, kind: ButtonKind.quiet, large: true, onPressed: widget.onClose),
         ])),
         Padding(padding: const EdgeInsets.symmetric(horizontal: MpSpace.s3), child: CallbackShortcuts(
           bindings: {
-            const SingleActivator(LogicalKeyboardKey.enter): () async {
-              await _find();
-              if (_hits.isNotEmpty) await _take(_hits.first, live: false);
-            },
-            const SingleActivator(LogicalKeyboardKey.numpadEnter): () async {
-              await _find();
-              if (_hits.isNotEmpty) await _take(_hits.first, live: false);
-            },
+            const SingleActivator(LogicalKeyboardKey.enter): () => _find(prepare: true),
+            const SingleActivator(LogicalKeyboardKey.numpadEnter): () => _find(prepare: true),
           },
           child: MpTextField(controller: _text, focusNode: widget.field, name: s.verseFind, hint: s.verseFindHint,
-            onChanged: (_) => setState(() {}),
+            onChanged: (_) => widget.onSearch(),
             onEscape: () => _text.text.isEmpty ? widget.field.unfocus() : _text.clear()),
         )),
         if (_problem case final problem? when searching || !searching && _hits.isEmpty) Padding(

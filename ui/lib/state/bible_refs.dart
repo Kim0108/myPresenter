@@ -21,23 +21,33 @@ const _numbered = {'samuel', 'raja-raja', 'tawarikh', 'korintus', 'tesalonika', 
   'corinthians', 'thessalonians', 'timothy', 'peter', 'john', 'sam', 'raj', 'taw', 'kor', 'tes', 'tim', 'ptr', 'pet', 'yoh', 'kgs', 'chr',
   'cor', 'thess', 'jn'};
 
-const _verses = r'(\d{1,3})(?:\s*[:.]\s*|\s+(?:ayat|ay\.?|verses?)\s*)(\d{1,3}(?:\s*[-–—,]\s*\d{1,3}(?!\d|\s*[:.]\s*\d))*)';
+// The other end of a range may be in the next chapter. A comma before
+// another book ("John 1:1, 1 Peter 2:3") does not add a verse to this one.
+final _range = r'(\d{1,3}(?!\d)(?:\s*(?:[-–—]|,(?!\s*[1-3][ .]\s*(?:'
+    + _numbered.join('|') + r')\b))\s*(?:\d{1,3}\s*[:.]\s*)?\d{1,3}(?!\d))*)';
+final _verses = r'(\d{1,3})(?:\s*[:.]\s*|\s+(?:ayat|ay\.?|verses?)\s*)' + _range;
 final _withVerse = RegExp('(?<![\\p{L}\\d])(?:([1-3]|i{1,3})[ .]\\s*)?($_books|$_short)\\.?\\s+$_verses', caseSensitive: false, unicode: true);
 final _chapter = RegExp('(?<![\\p{L}\\d])(?:([1-3]|i{1,3})[ .]\\s*)?($_books)\\s+(?:pasal\\s+|chapter\\s+)?(\\d{1,3})(?![\\d%]|\\s*[:.,]\\s*\\d|\\s*[\\p{L}])',
     caseSensitive: false, unicode: true);
-final _han = RegExp(r'([\u4e00-\u9fff]{1,5})\s*(\d{1,3})\s*[:：]\s*(\d{1,3}(?:\s*[-–—,，]\s*\d{1,3})*)');
+final _han = RegExp(r'([\u4e00-\u9fff]{1,5})\s*(\d{1,3})\s*:\s*' + _range);
+final _wide = RegExp('[０-９：，－～、]');
 
 /// The passages in [texts], in the order of the slides, each once.
 List<String> bibleReferences(Iterable<String> texts) {
   final found = <String>{};
-  for (final text in texts) {
+  for (final source in texts) {
+    final text = source.replaceAllMapped(_wide, (m) => switch (m[0]) {
+      '、' || '，' => ',',
+      '～' => '-',
+      _ => String.fromCharCode(m[0]!.codeUnitAt(0) - 0xfee0),
+    });
     final here = <(int, String)>[];
     String name(RegExpMatch m) {
       final book = m[2]!, number = m[1];
       if (number == null || !_numbered.contains(book.toLowerCase())) return book;
       return '${number.toLowerCase().startsWith('i') ? number.length : number} $book';
     }
-    String verses(String raw) => raw.replaceAll(RegExp(r'\s+'), '').replaceAll(RegExp('[–—]'), '-').replaceAll('，', ',');
+    String verses(String raw) => raw.replaceAll(RegExp(r'\s+'), '').replaceAll(RegExp('[–—]'), '-');
     for (final m in _withVerse.allMatches(text)) {
       here.add((m.start, '${name(m)} ${m[3]}:${verses(m[4]!)}'));
     }

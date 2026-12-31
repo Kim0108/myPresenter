@@ -17,5 +17,11 @@ void main() {
 
   test('A number belongs only to a book that has one', () {
     expect(bibleReferences(['Bagian 2 Lukas 2:10', '3 Yohanes 1:4']), ['Lukas 2:10', '3 Yohanes 1:4']);
+    expect(bibleReferences(['John 1:1, 1 Peter 2:3']), ['John 1:1', '1 Peter 2:3']);
+  });
+
+  test('Passages from a file keep their last chapter and verse', () {
+    expect(bibleReferences(['John 3:35–4:3, 5', 'Kej 1:30 - 2:2', '约翰福音３：３５－４：３', 'John 3:16-18; John 4:1']),
+        ['John 3:35-4:3,5', 'Kej 1:30-2:2', '约翰福音3:35-4:3', 'John 3:16-18', 'John 4:1']);
   });
 }

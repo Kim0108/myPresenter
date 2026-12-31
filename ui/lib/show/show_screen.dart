@@ -256,6 +256,7 @@ class _ShowScreenState extends State<ShowScreen> {
     _outputDrafts = null;
     _presetEditor = GlobalKey<ScreensScreenState>();
     _ev.presetExample = null;
+    _versesChoice = null;
   }
 
   SongCard? _orderCard;
@@ -1898,6 +1899,7 @@ class _ShowScreenState extends State<ShowScreen> {
   /// The operator opened or closed the verses beside this card. Without a choice they stand ready beside
   /// the presentation of a sermon, when the window has the room.
   (String, bool)? _versesChoice;
+  final _versePanelKey = GlobalKey();
   final _verseField = FocusNode(debugLabel: 'verses beside the slides');
 
   ({String card, String presentation})? _versesFor(bool beside) {
@@ -1991,8 +1993,12 @@ class _ShowScreenState extends State<ShowScreen> {
 
   Widget? _versePanel(bool beside) {
     final verses = _versesFor(beside);
-    return verses == null ? null : VersePanel(key: ValueKey(verses.card), show: c, card: verses.card, presentation: verses.presentation,
-      field: _verseField, onClose: () => _closeVerses(verses.card));
+    if (verses == null) return null;
+    // An active search travels between the side pane and the rundown rail on resize.
+    return KeyedSubtree(key: _versePanelKey, child: VersePanel(
+      key: ValueKey((c.librarySession.value, c.playlistId.value, verses.card, verses.presentation)),
+      show: c, card: verses.card, presentation: verses.presentation, field: _verseField,
+      onSearch: () => _versesChoice = (verses.card, true), onClose: () => _closeVerses(verses.card)));
   }
 
   bool get _canReviewCard => _canEdit && !_hasDraft && !_songEditor && _quick == null;

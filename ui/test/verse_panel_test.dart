@@ -1,5 +1,7 @@
 // The verses beside a presentation: its slides stay in the centre while a verse is on air, and the slide to which
 // the next press goes back is marked.
+import 'dart:async';
+
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Action, Element;
@@ -104,6 +106,12 @@ void main() {
     await t.pump(const Duration(milliseconds: 150));
     await t.pumpAndSettle();
     expect(asked.where((r) => r.hasLookupScripture()).last.lookupScripture.reference, 'yoh 3 16');
+    for (final size in [const Size(1366, 768), const Size(1920, 1032)]) {
+      t.view.physicalSize = size;
+      await t.pumpAndSettle();
+      expect(t.widget<MpTextField>(field).focusNode.hasFocus, isTrue);
+      expect(t.widget<MpTextField>(field).controller.text, 'yoh 3 16');
+    }
     expect(find.descendant(of: find.byType(VersePanel), matching: find.text('Yohanes 3:16')), findsOneWidget);
     await t.sendKeyEvent(LogicalKeyboardKey.enter);
     await t.pumpAndSettle();
@@ -112,6 +120,85 @@ void main() {
     expect(show.viewed.value == null || show.viewed.value == show.rowOf('talk'), isTrue, reason: 'the sermon stays in the centre');
     await _close(t);
   });
+
+  testWidgets('Typing a different reference retires the old verse and a pending Enter', (t) async {
+    final (_, core, asked) = await _open(t);
+    final field = find.descendant(of: find.byType(VersePanel), matching: find.byType(MpTextField));
+    await t.enterText(field, 'yoh 3 16');
+    await t.pump(const Duration(milliseconds: 150));
+    await t.pumpAndSettle();
+    final first = find.descendant(of: find.byType(VersePanel), matching: find.text('Yohanes 3:16'));
+    expect(first, findsOneWidget);
+    final pending = Completer<Response>();
+    core.later = (r) => r.hasLookupScripture() ? pending.future : null;
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.enterText(field, 'Luke 2:8');
+    await t.pump();
+    expect(first, findsNothing);
+    pending.complete(Response(scripture: Scripture(label: 'Yohanes 3:16', bible: 'TB')));
+    await t.pumpAndSettle();
+    expect(asked.where((r) => r.hasMakeScripture()), isEmpty);
+    expect(core.sent, isEmpty);
+    await _close(t);
+  });
+
+  testWidgets('A late rundown update must not take an unrelated cue instead of the requested verse', (t) async {
+    final (show, core, asked) = await _open(t);
+    final previous = show.itemTarget(show.rowOf('verse')!)!;
+    show.cue.value = previous;
+    final answer = core.answer;
+    core.answer = (r) {
+      if (r.hasMakeScripture()) {
+        return Response(presentation: PresentationDoc(presentation: reading()..id = 'late'));
+      }
+      if (r.hasEditRundown()) {
+        asked.add(r);
+        return Response(done: Done(id: 'r1', revision: r.editRundown.baseRevision + Int64.ONE));
+      }
+      return answer?.call(r);
+    };
+    final panel = find.byType(VersePanel);
+    await t.enterText(find.descendant(of: panel, matching: find.byType(MpTextField)), 'yoh 3 16');
+    await t.pump(const Duration(milliseconds: 150));
+    await t.pumpAndSettle();
+    await t.tap(find.descendant(of: panel, matching: find.text('Yohanes 3:16')));
+    await t.pump();
+    expect(asked.where((r) => r.hasEditRundown()), hasLength(1));
+    await t.pump(const Duration(seconds: 6));
+    await t.pumpAndSettle();
+    expect(core.sent, isEmpty);
+    expect(show.cue.value, previous);
+    await _close(t);
+  });
+
+  for (final moved in [false, true]) {
+    testWidgets('An inserted reading only takes from the same sermon page (moved $moved)', (t) async {
+      final (show, core, _) = await _open(t);
+      final answer = core.answer;
+      core.answer = (r) {
+        if (r.hasMakeScripture()) {
+          return Response(presentation: PresentationDoc(presentation: reading()..id = 'found'));
+        }
+        if (r.hasEditRundown()) {
+          final next = r.editRundown.replace.deepCopy()..revision = r.editRundown.baseRevision + Int64.ONE;
+          next.segments.expand((s) => s.items).singleWhere((i) => i.presentation.presentationId == 'found').id = 'new-reading';
+          if (moved) show.onTelemetry(_onPage(2));
+          show.onEvent(Event(rundownChanged: RundownChanged(id: next.id, revision: next.revision, rundown: next)));
+          return Response(done: Done(id: next.id, revision: next.revision));
+        }
+        return answer?.call(r);
+      };
+      final panel = find.byType(VersePanel);
+      await t.enterText(find.descendant(of: panel, matching: find.byType(MpTextField)), 'yoh 3 16');
+      await t.pump(const Duration(milliseconds: 150));
+      await t.pumpAndSettle();
+      await t.tap(find.descendant(of: panel, matching: find.text('Yohanes 3:16')));
+      await t.pumpAndSettle();
+      expect(show.rowOf('new-reading'), isNotNull);
+      expect(core.sent.map((cmd) => cmd.goItemId), moved ? isEmpty : ['new-reading']);
+      await _close(t);
+    });
+  }
 
   testWidgets('A reading that stands in the segment is used again, on air with one click', (t) async {
     final (show, core, asked) = await _open(t);

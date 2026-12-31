@@ -2902,15 +2902,22 @@ class ShowController {
   /// Makes the passage a presentation in the Ayat library, puts it in the playlist right after the
   /// live item (so the item numbers the core is playing from do not move) and makes its first slide
   /// next: Space shows it. Throws [CoreError] when the core refuses, [StateError] with no playlist.
-  Future<void> addScripture(String reference, String label, {int parts = 0, ScriptureFormat format = plainScripture, bool beside = false}) async {
+  Future<Target?> addScripture(String reference, String label, {int parts = 0, ScriptureFormat format = plainScripture, bool beside = false}) async {
     final id = playlist?.id;
     if (id == null) throw StateError('no playlist');
     final session = librarySession.value;
     final version = bible.value;
+    final opening = _opening, position = air.value.preview?.position;
+    PlaylistNode checkedPlaylist() {
+      final current = playlist;
+      if (current == null || current.id != id || beside && (opening != _opening || position != air.value.preview?.position)) {
+        throw CoreError(ErrorCode.ERROR_CODE_STALE_REVISION, 'The service changed.');
+      }
+      return current;
+    }
     final p = await prepareScripture(reference, parts: parts, format: format);
     _checkSession(session);
-    final pl = playlist;
-    if (pl == null || pl.id != id) throw StateError('rundown changed');
+    final pl = checkedPlaylist();
     final at = scriptureInsertIndex;
     final name = '$label ($version)';
     // Use the same serialized edit path as the storyboard. A native rundown
@@ -2919,15 +2926,16 @@ class ShowController {
       index: at, item: PlaylistItem(presentation: PresentationItem(name: name, presentationId: p.id)),
     ))], stillCurrent: () => playlist?.id == id && playlist?.revision == pl.revision);
     _checkSession(session);
-    if (playlist?.id != id) return;
-    final items = playlist!.items;
+    final items = checkedPlaylist().items;
     final index = items.elementAtOrNull(at)?.presentation.presentationId == p.id
         ? at : items.indexWhere((item) => item.hasPresentation() && item.presentation.presentationId == p.id);
-    if (index < 0) return;
+    if (index < 0) throw CoreError(ErrorCode.ERROR_CODE_STALE_REVISION, 'The reading is not in the rundown.');
     _insertedReading = _flatShown?.ids.elementAtOrNull(index);
     if (!beside) viewed.value = index;
-    cue.value = itemTarget(index);
-    if (cue.value != null) say(StatusNote(Note.scriptureAdded, arg: name, presentationId: p.id));
+    final target = itemTarget(index);
+    cue.value = target;
+    if (target != null) say(StatusNote(Note.scriptureAdded, arg: name, presentationId: p.id));
+    return target;
   }
 
   /// A verse from beside a presentation: on air at once, or next. A reading that already stands in the
@@ -2947,14 +2955,17 @@ class ShowController {
         if (_flatShown?.ids.elementAtOrNull(row) != card || isSkipped(row)) return;
       }
     }
+    // An insert can be acknowledged before its card arrives. Never take a
+    // different card just because it is still cued when the request finishes.
+    final Target? target;
     if (row == null) {
-      await addScripture(reference, label, beside: true);
+      target = await addScripture(reference, label, beside: true);
     } else {
       _insertedReading = _flatShown?.ids.elementAtOrNull(row);
-      cue.value = itemTarget(row);
+      target = itemTarget(row);
+      cue.value = target;
     }
-    final target = cue.value;
-    if (live && !clickCues && target != null) await send(target, explicit: true);
+    if (live && !clickCues && target != null && target == cue.value) await send(target, explicit: true);
   }
 
   Future<Presentation> prepareScripture(String reference, {int parts = 0, ScriptureFormat format = plainScripture}) async {
