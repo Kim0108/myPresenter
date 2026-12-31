@@ -382,6 +382,7 @@ class _ShowScreenState extends State<ShowScreen> {
     FocusManager.instance.addListener(_focusChanged);
     _checkInputs.addListener(_scheduleCheck);
     _numberScope.addListener(_cancelNumber);
+    c.liveSeconds.addListener(_numberLiveChanged);
     if (!kIsWeb && c.onUpdateAccepted != null) {
       widget.setup.info.addListener(_startupUpdate);
       c.updateReady.addListener(_startupUpdate);
@@ -487,6 +488,7 @@ class _ShowScreenState extends State<ShowScreen> {
     FocusManager.instance.removeListener(_focusChanged);
     _checkInputs.removeListener(_scheduleCheck);
     _numberScope.removeListener(_cancelNumber);
+    c.liveSeconds.removeListener(_numberLiveChanged);
     widget.setup.info.removeListener(_startupUpdate);
     c.updateReady.removeListener(_startupUpdate);
     c.core.link.removeListener(_numberLinkChanged);
@@ -606,6 +608,11 @@ class _ShowScreenState extends State<ShowScreen> {
 
   void _numberLinkChanged() {
     if (!c.boothConnected) _cancelNumber();
+  }
+
+  void _numberLiveChanged() {
+    // Another operator can end Live without changing the selected card or run.
+    if (c.liveSeconds.value == null) _cancelNumber();
   }
 
   /// The clears, standby and the next slide also work while a window of the overlay has the keys.

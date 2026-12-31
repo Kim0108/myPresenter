@@ -1981,6 +1981,17 @@ impl Show {
         self.enter(index, now, before);
     }
 
+    /// Unlike a temporary clear, End Live retires both the picture and its saved backgrounds.
+    pub(crate) fn end_live(&mut self, now: f64) {
+        self.clear(Layer::All, now);
+        self.hidden_background = None;
+        self.cleared_background = None;
+        self.segment = None;
+        self.start_pending = true;
+        self.saved_pages = None;
+        self.speaker_video = None;
+    }
+
     /// Clears one layer at `now`. A cleared slide transitions out with its slide's transition.
     pub fn clear(&mut self, layer: Layer, now: f64) {
         if layer == Layer::All {

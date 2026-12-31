@@ -993,6 +993,9 @@ fn end_live_guards_the_visit_and_keeps_progress_even_after_clear() {
     cue.checkpoint(4000);
     let mut kept = cue.progress().unwrap().1;
     kept.resume = None;
+    cue.show.set_background(Some("morning.jpg".into()));
+    cue.apply(Command::Clear(Layer::Background), 4.5).unwrap();
+    assert!(cue.show.background_hidden());
     let finish = end(&cue);
     cue.apply(finish.clone(), 5.).unwrap();
     assert_eq!(cue.live_rundown(), None);
@@ -1000,6 +1003,8 @@ fn end_live_guards_the_visit_and_keeps_progress_even_after_clear() {
     assert!(cue.apply(finish, 6.).is_err());
     assert!(cue.apply(Command::Undo, 7.).is_err());
     assert!(cue.apply(Command::GoNumber(1), 7.).is_err(), "a controller must not revive the retired deck");
+    cue.apply(Command::ShowBackground, 7.).unwrap();
+    assert!(cue.show.background_on_air().is_none(), "an earlier background cannot come back after End Live");
     assert_eq!(cue.progress().unwrap().1, kept);
     cue.refresh_stage_next(7.);
     assert!(!cue.preview.as_ref().unwrap().restore);

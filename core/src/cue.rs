@@ -1580,13 +1580,8 @@ impl Cue {
             }
             // End this visit, not the saved run. An Undo or a queued phone step
             // must never resurrect the retired picture or its speaker controls.
-            self.show.clear(Layer::All, now);
-            self.show.segment = None;
-            // Next can only take a new card, never unblank the retired frame.
-            self.show.start_pending = true;
+            self.show.end_live(now);
             self.segment_has_deck = false;
-            self.show.saved_pages = None;
-            self.show.speaker_video = None;
             self.interrupted = None;
             self.deck = None;
             self.deck_copy_id.clear();
