@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds, releases and tests the Windows installer of one commit on the Windows VM on the Proxmox host, without GitHub.
 #   vm-build.sh <version> [commit]                  a test build: throwaway key, nothing released
-#   vm-build.sh --stage <version> [commit]          a stable release staged for tools/package/staged.py seal
+#   vm-build.sh --stage <version> [commit]          a stable release staged for tools/package/staged.py
 #   vm-build.sh --install <stage> <public version>  staged.py install: the sealed stable's installer test, updating
 #                                                   from the public version; the ticket arrives on standard input
 # myPresenter has stable releases only (owner, 18 Dec 2026). The commit defaults to HEAD of this checkout;
@@ -129,7 +129,7 @@ stage)
   digest=$(sha256sum "$record/windows.tar" | cut -d' ' -f1)
   tr -d '\r' < "$record/log" | grep -qix "Windows archive SHA256 $digest" || { echo 'windows.tar changed on the way here' >&2; exit 1; }
   result success "{\"stage\": \"$build-1\", \"archive_sha256\": \"$digest\"}"
-  echo "staged $version as $build-1: python3 -IB tools/package/staged.py seal $build <mac folder> <seal binary> <new folder>"
+  echo "staged $version as $build-1: python3 -IB tools/package/staged.py seal-windows $build <seal binary> <new folder>"
   ;;
 install)
   # The public version to update from, where install-stable.ps1 looks for it, under its staged names

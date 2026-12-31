@@ -221,9 +221,17 @@ class StableDownload(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Mac verification'):
             staged.verified(folder, proof['commit'])
         receipt.write_text('b' * 64 + '  manifest.txt\n')
+        # Windows and Web are sealed and tested before the Mac package joins them
+        half = dict(proof, targets=['windows', 'web'], pending_signatures=True,
+                    sha256={name: digest for name, digest in proof['sha256'].items()
+                            if 'osx' not in name and not name.endswith('.pkg')}, bootstrap='c' * 64)
+        del half['mac_manifest']
+        proof['bootstrap'] = half['bootstrap']
+        (folder / 'sealed.json').write_text(json.dumps(proof))
+        (folder / 'windows.json').write_text(json.dumps(half))
         # The Windows VM's stage run 71 and installer run 72, as vm-build.sh records them
         runs = Path(self.enterContext(TemporaryDirectory()))
-        sealed = release.sha(folder / 'sealed.json')
+        sealed = release.sha(folder / 'windows.json')
         for run, mode, extra in (('71', 'stage', {'stage': '71-1'}), ('72', 'install', {'stage': '71-1', 'release': sealed})):
             (runs / run).mkdir()
             (runs / run / 'result.json').write_text(json.dumps(dict(status='success', mode=mode, commit=proof['commit'], **extra)))
@@ -233,6 +241,17 @@ class StableDownload(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'run evidence'):
                 staged.complete(folder, '72', proof['commit'])
             log.write_text(log.read_text().replace('wrong', sealed))
+            other = dict(half, sha256=dict(half['sha256'], **{'myPresenter_app.exe': 'd' * 64}))
+            (folder / 'windows.json').write_text(json.dumps(other))
+            with self.assertRaisesRegex(ValueError, 'Windows changed'):
+                staged.complete(folder, '72', proof['commit'])
+            (folder / 'windows.json').write_text(json.dumps(dict(half, version='0.9.9')))
+            with self.assertRaisesRegex(ValueError, 'not the ones of this release'):
+                staged.complete(folder, '72', proof['commit'])
+            (folder / 'windows.json').write_text(json.dumps(half, indent=1))
+            with self.assertRaisesRegex(ValueError, 'Different installer run'):
+                staged.complete(folder, '72', proof['commit'])
+            (folder / 'windows.json').write_text(json.dumps(half))
             verified, checked_web = staged.complete(folder, '72', proof['commit'])
             self.assertEqual(checked_web, web)
             self.assertIs(release.read(verified / 'release-check.json')['distributable'], True)

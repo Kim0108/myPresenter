@@ -40,6 +40,15 @@ else
   pkg="$output/myPresenter-local-test.pkg"
 fi
 tools/package/macos/bundle.sh "$staging/input"
+if [[ $MAC_DISTRIBUTION == 1 ]]; then
+  # The core and the libraries are final now. check.sh takes these tests for the package when its files are the same.
+  early="$MAC_BUILD_DIR/tested"
+  rm -rf "$early"
+  mkdir "$early"
+  ditto "$staging/input/myPresenter.app" "$early/myPresenter.app"
+  GITHUB_SHA=$GITHUB_SHA tools/package/macos/check.sh --app "$early" > "$early/log" 2>&1 &
+  echo $! > "$early/pid"
+fi
 # Use a private vpk copy so neither a global tool nor its default .NET
 # entitlements are required. The core has its own (core.entitlements).
 runtime="$MAC_BUILD_DIR/runtime/dotnet"

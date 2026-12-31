@@ -3,6 +3,8 @@
 The Mac and the Windows VM never receive the private seeds. Publication still uses
 the shared stable verifier and requires the original stage run on main, the notarized
 Mac verification, and a successful installer run on the VM for exactly these bytes.
+Windows and the Web app are sealed as soon as they are built, so their installer test
+does not wait for the Mac. The Mac package joins the same folder when it is there.
 The VM runs' logs and results in /var/lib/mypresenter-build/runs are the evidence.
 """
 import argparse
@@ -167,39 +169,66 @@ def check_update(artifact, version, os_name, pins):
     return path
 
 
-def seal(folder, mac, signer, run, commit):
+def sign(folder, signer, os_name, version, pins):
+    """The checked update package of one system in the sealed folder gets its signature."""
+    path = check_update(folder / 'artifact', version, os_name, pins)
+    key = KEYS / f'{os_name}.key'
+    output = subprocess.check_output([signer, 'public', key], text=True).strip()
+    require(output == pins['public'][os_name], 'Wrong update seed on signing host')
+    subprocess.run([signer, 'sign', key, path], check=True)
+    return path
+
+
+def seal_windows(folder, signer, run, commit):
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     stage = fetch(folder, run, commit)
     proof = check_windows(folder, commit)
-    manifest, files = check_mac(mac, proof)
     bootstrap = (folder / 'bootstrap.sha256').read_text().strip()
     require(re.fullmatch(r'[0-9a-f]{64}', bootstrap), 'Invalid bootstrap hash')
     pins = read(REPO / 'tools/package/update-key-fingerprints.json')
     require(proof['windows_update_public_key'] == pins['public']['windows'], 'Different Windows key')
     artifact = folder / 'artifact'
     artifact.mkdir()
-    for source, paths in ((folder / 'windows', proof['sha256']), (mac, files)):
-        for name in paths:
-            shutil.copyfile(source / name, artifact / name)
-    packages = {os_name: check_update(artifact, proof['version'], os_name, pins) for os_name in ['windows', 'macos']}
-    for os_name in packages:
-        key = KEYS / f'{os_name}.key'
-        output = subprocess.check_output([signer, 'public', key], text=True).strip()
-        require(output == pins['public'][os_name], 'Wrong update seed on signing host')
-    for os_name, path in packages.items():
-        subprocess.run([signer, 'sign', KEYS / f'{os_name}.key', path], check=True)
+    for name in proof['sha256']:
+        shutil.copyfile(folder / 'windows' / name, artifact / name)
+    sign(folder, signer, 'windows', proof['version'], pins)
+    proof.update(stage=stage, bootstrap=bootstrap, sha256=web_hashes(artifact))
+    (folder / 'windows.json').write_text(json.dumps(proof, sort_keys=True) + '\n')
+    print(f"Sealed Windows and Web {proof['version']} at {commit}. Run the installer test, and add the Mac package.")
+
+
+def windows_half(folder, commit):
+    """What seal_windows recorded, for exactly the files that lie there now."""
+    proof = read(folder / 'windows.json')
+    require(proof['commit'] == commit and proof['distributable'] is False and
+            proof['targets'] == ['windows', 'web'], 'Unexpected sealed Windows release')
+    require({name: sha(folder / 'artifact' / name) for name in proof['sha256']} == proof['sha256'],
+            'Windows changed after sealing')
+    require(proof['stage'] == check_run(proof['stage'].split('-')[0], commit, 'stage')['stage'],
+            'Different packaging run')
+    return proof
+
+
+def seal_mac(folder, mac, signer, commit):
+    proof = windows_half(folder, commit)
+    manifest, files = check_mac(mac, proof)
+    pins = read(REPO / 'tools/package/update-key-fingerprints.json')
+    artifact = folder / 'artifact'
+    require(set(web_hashes(artifact)) == set(proof['sha256']), 'Only the Windows files are expected here')
+    for name in files:
+        shutil.copyfile(mac / name, artifact / name)
+    package = sign(folder, signer, 'macos', proof['version'], pins)
 
     # Return only the signature and complete manifest to the Mac for the
     # installed-payload checks. No application binary changes after signing.
     receipt = folder / 'macos'
     receipt.mkdir()
-    sig = packages['macos'].name + '.sig'
+    sig = package.name + '.sig'
     shutil.copyfile(artifact / sig, receipt / sig)
     manifest.insert(-1, f'{sha(receipt / sig)}  ./{sig}')
     (receipt / 'manifest.txt').write_text('\n'.join(manifest) + '\n')
-    proof.update(stage=stage, targets=['windows', 'web', 'macos'], pending_signatures=False,
-                 sha256=web_hashes(artifact), mac_manifest=sha(receipt / 'manifest.txt'),
-                 bootstrap=bootstrap)
+    proof.update(targets=['windows', 'web', 'macos'], pending_signatures=False,
+                 sha256=web_hashes(artifact), mac_manifest=sha(receipt / 'manifest.txt'))
     (folder / 'sealed.json').write_text(json.dumps(proof, sort_keys=True) + '\n')
     print(f"Sealed {proof['version']} at {commit}. Return macos/ to the Mac and run check.sh.")
 
@@ -241,11 +270,11 @@ def stable_recovery(download, presenter, repo, previous, version):
 
 
 def install(folder, commit, upgrade):
-    proof = verified(folder, commit)
+    proof = windows_half(folder, commit)
     version = proof['version']
     name = f'myPresenter.App-{version}-stable-full.nupkg'
     hashes = proof['sha256']
-    ticket = dict(commit=commit, version=version, release=sha(folder / 'sealed.json'), stage=proof['stage'],
+    ticket = dict(commit=commit, version=version, release=sha(folder / 'windows.json'), stage=proof['stage'],
                   bootstrap=proof['bootstrap'], installer=hashes['myPresenter_app.exe'], package=hashes[name],
                   index=hashes['releases.stable.json'], manifest=sha(folder / 'windows/release-check.json'),
                   signature=base64.b64encode((folder / 'artifact' / (name + '.sig')).read_bytes()).decode())
@@ -257,10 +286,14 @@ def install(folder, commit, upgrade):
 
 
 def complete(folder, run, commit):
-    proof = verified(folder, commit)
+    proof, half = verified(folder, commit), windows_half(folder, commit)
+    require(half['sha256'].items() <= proof['sha256'].items() and
+            all(half[key] == proof[key] for key in ('version', 'stage', 'bootstrap', 'web_sha256')),
+            'The Windows files are not the ones of this release')
+    tested = sha(folder / 'windows.json')
     info = check_run(run, commit, 'install')
-    require(info['stage'] == proof['stage'] and info['release'] == sha(folder / 'sealed.json'), 'Different installer run')
-    expected = f"Verified stable stage {proof['stage']} release {sha(folder / 'sealed.json')} at {commit}"
+    require(info['stage'] == proof['stage'] and info['release'] == tested, 'Different installer run')
+    expected = f"Verified stable stage {proof['stage']} release {tested} at {commit}"
     log_line(run, re.escape(expected))
     proof.update(distributable=True, installation_run=run)
     artifact = folder / 'artifact'
@@ -271,11 +304,14 @@ def complete(folder, run, commit):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subs = parser.add_subparsers(dest='command', required=True)
-    stage = subs.add_parser('seal')
-    stage.add_argument('run')
-    stage.add_argument('mac', type=Path)
-    stage.add_argument('signer', type=Path)
-    stage.add_argument('folder', type=Path)
+    windows = subs.add_parser('seal-windows', help='Windows and Web, as soon as the stage run ended')
+    windows.add_argument('run')
+    windows.add_argument('signer', type=Path)
+    windows.add_argument('folder', type=Path)
+    mac = subs.add_parser('seal-mac', help='adds the notarized Mac package to that folder')
+    mac.add_argument('mac', type=Path)
+    mac.add_argument('signer', type=Path)
+    mac.add_argument('folder', type=Path)
     verify = subs.add_parser('install')
     verify.add_argument('folder', type=Path)
     verify.add_argument('--upgrade-stable', required=True, help='the public stable version the test updates from')
@@ -289,8 +325,10 @@ def main():
     main = git('ls-remote', 'origin', 'refs/heads/main').split()[0]
     require(commit == git('rev-parse', 'refs/heads/main') == main and
             not git('status', '--porcelain', '--untracked-files=no'), 'Use the clean, current main commit')
-    if args.command == 'seal':
-        seal(args.folder, args.mac, args.signer, args.run, commit)
+    if args.command == 'seal-windows':
+        seal_windows(args.folder, args.signer, args.run, commit)
+    elif args.command == 'seal-mac':
+        seal_mac(args.folder, args.mac, args.signer, commit)
     elif args.command == 'install':
         install(args.folder, commit, args.upgrade_stable)
     else:

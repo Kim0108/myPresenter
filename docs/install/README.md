@@ -274,9 +274,10 @@ the evidence `staged.py` and `publish.sh` check.
 
 1. Use a clean checkout of a commit that follows the current `main`. Set
    `VERSION` to a stable version higher than the one on the public download page.
-   Start these three at the same time: `tools/check.sh` with all its parts and
-   `qa`, `tools/package/vm-build.sh --stage "$VERSION"`
+   Start these three at the same time: `tools/check.sh --missing` with all its
+   parts and `qa`, `tools/package/vm-build.sh --stage "$VERSION"`
    and the Mac build (step 2). None of them waits for another.
+   `--missing` leaves out what passed before for exactly this commit.
    The server builds the Web app (`tools/package/web.sh`) and the Rust programs
    (`tools/package/rust-windows.sh`). At the same time the VM builds the operator
    app, and it plays the scene that the core is optimized with. When every check has passed, push the commit
@@ -293,17 +294,21 @@ the evidence `staged.py` and `publish.sh` check.
    `NDI_DYLIB`, `NDI_NOTICES`, `MAC_DISTRIBUTION=1`, `MAC_EXTERNAL_SEAL=1` and
    `MYPRESENTER_UPDATE_FEED=https://mypresenter.app/download/`.
    Use the signed Universal NDI runtime and its matching notices.
-   Apple checks both the app and the installer. Transfer the output to
+   Apple checks both the app and the installer. While it does, the Flutter tests
+   run on a copy of the signed app. Transfer the output to
    a private directory on the signing host through an authenticated channel.
 3. Build `mypresenter-seal` from that commit. On the signing host, run
-   `python3 -IB tools/package/staged.py seal RUN MAC_FOLDER SEAL_BINARY NEW_FOLDER`.
+   `python3 -IB tools/package/staged.py seal-windows RUN SEAL_BINARY NEW_FOLDER`
+   as soon as the stage run ended, and start step 5. When the Mac package is
+   there, run `python3 -IB tools/package/staged.py seal-mac MAC_FOLDER SEAL_BINARY NEW_FOLDER`.
    The host verifies the archive, installed keys, build identity, and file hashes.
-   It signs the two full update packages. Return only the files in
+   Each command signs its full update package. Return only the files in
    `NEW_FOLDER/macos/` to the Mac output folder.
 4. Run `tools/package/macos/check.sh "$out"` on the Mac with the same settings.
    Copy `verified.sha256` back to `NEW_FOLDER/macos/` only after success.
    The test expands the installer, checks Gatekeeper and the staple, compares
-   the app with the update, and runs Flutter tests with its bundled engine.
+   the app with the update, and takes the results of the Flutter tests from
+   step 2 when the package holds the same engine and libraries. If not, it runs them.
 5. Run `python3 -IB tools/package/staged.py install NEW_FOLDER --upgrade-stable PUBLIC_VERSION`.
    On the VM it installs the public version and lets that version create an
    operator profile. It then runs `install-stable.ps1`, which checks both
@@ -313,7 +318,7 @@ the evidence `staged.py` and `publish.sh` check.
    The installation and its profile are removed at the end. The command prints
    the run number.
 6. On the site host, run `tools/package/publish.sh --staged NEW_FOLDER INSTALL_RUN`.
-   The second run must report the exact release digest. The shared verifier
+   It needs both seals and steps 4 and 5. The run must report the exact release digest. The shared verifier
    checks the signatures and Web files again. It switches the public site
    and `access.mypresenter.app` together. Check both downloads and update
    indexes over HTTPS.
